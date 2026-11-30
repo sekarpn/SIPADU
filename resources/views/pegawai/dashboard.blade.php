@@ -1236,7 +1236,7 @@
         height: 28px;
         border: none;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.92);
+        background: rgba(255, 255, 255, 0.9);
         color: #163626;
         display: inline-flex;
         align-items: center;
@@ -1276,12 +1276,6 @@
         backdrop-filter: blur(4px);
     }
 
-    .aud-slider.is-modal-slider .aud-slider-count {
-        right: auto;
-        left: 14px;
-        top: 14px;
-    }
-
     .aud-slider-dots {
         position: absolute;
         bottom: 9px;
@@ -1312,6 +1306,12 @@
         width: 14px;
         border-radius: 999px;
         background: #ffffff;
+    }
+
+    .aud-slider.is-modal-slider .aud-slider-count {
+        right: auto;
+        left: 14px;
+        top: 14px;
     }
 
     .auditorium-no-image {

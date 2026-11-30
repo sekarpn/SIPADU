@@ -408,6 +408,14 @@
         pointer-events: auto;
     }
 
+    /* KUNCI SCROLL HALAMAN LUAR SAAT PANEL AUDITORIUM TERBUKA; SCROLL FORM TETAP AKTIF */
+    html.aud-panel-open,
+    body.aud-panel-open {
+        overflow: hidden !important;
+        height: 100% !important;
+        overscroll-behavior: none;
+    }
+
     .aud-form-drawer {
         position: fixed;
         top: 18px;
@@ -1155,6 +1163,55 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
+    /* PENYERAGAMAN ADD/EDIT DENGAN KOMPONEN DETAIL AUDITORIUM (ISI TETAP) */
+    .aud-form-drawer {
+        border-radius: 18px;
+        border: 1px solid #e2ebe5;
+        box-shadow: -12px 10px 42px rgba(22, 54, 38, .12);
+    }
+    .aud-form-header h3 {
+        font-family: inherit;
+        font-size: 16.5px;
+        line-height: 1.35;
+        font-weight: 800;
+        letter-spacing: -.02em;
+    }
+    .aud-form-body, .aud-form-header, .aud-form-footer, .auditorium-form {
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    }
+    .auditorium-form label {
+        font-size: 12.8px;
+        line-height: 1.5;
+        font-weight: 700;
+        margin-top: 13px;
+        margin-bottom: 6px;
+    }
+    .auditorium-form input:not([type="checkbox"]):not([type="file"]),
+    .auditorium-form textarea,
+    .glass-select-trigger {
+        border-radius: 12px !important;
+        font-size: 13px !important;
+        line-height: 1.55;
+        font-family: inherit !important;
+    }
+    .aud-form-header {
+        padding: 20px 22px 14px;
+    }
+    .aud-form-body {
+        padding: 16px 22px 20px;
+    }
+    .aud-form-footer {
+        padding: 14px 22px 18px;
+        gap: 10px;
+    }
+    .aud-form-footer .aud-btn {
+        min-height: 40px;
+        border-radius: 11px;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+    }
+
 </style>
 
 @php
@@ -1691,19 +1748,37 @@ function clearSelectedAudCards() {
     });
 }
 
+function lockAuditoriumPageScroll() {
+    document.documentElement.classList.add('aud-panel-open');
+    document.body.classList.add('aud-panel-open');
+}
+
+
+function unlockAuditoriumPageScroll() {
+    // Jangan membuka scroll halaman jika modal status masih aktif.
+    const statusModal = document.getElementById('auditoriumStatusModal');
+    if (statusModal && statusModal.classList.contains('is-open')) return;
+    document.documentElement.classList.remove('aud-panel-open');
+    document.body.classList.remove('aud-panel-open');
+}
+
+
 function showAudPanel() {
     closeAllGlassSelects();
+    lockAuditoriumPageScroll();
     document.getElementById('audDrawerBackdrop').classList.add('is-open');
     document.getElementById('audFormPanel').classList.add('is-open');
     const body = document.querySelector('#audFormPanel .aud-form-body');
     if (body) body.scrollTop = 0;
 }
 
+
 function closeAuditoriumPanel() {
     closeAllGlassSelects();
     document.getElementById('audDrawerBackdrop').classList.remove('is-open');
     document.getElementById('audFormPanel').classList.remove('is-open');
     clearSelectedAudCards();
+    unlockAuditoriumPageScroll();
 }
 
 /* KELOLA MULTIPLE FOTO SECARA BERTAHAP TANPA PERLU KLIK SAVE DULU */
@@ -2213,6 +2288,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 : 'Yakin ingin menonaktifkan ' + auditoriumName + '? Auditorium tidak akan tersedia untuk peminjaman baru.';
             confirmButton.textContent = willActivate ? 'Ya, Aktifkan' : 'Ya, Nonaktifkan';
             confirmButton.classList.toggle('is-deactivate', !willActivate);
+            lockAuditoriumPageScroll();
             modal.classList.add('is-open');
             modal.setAttribute('aria-hidden', 'false');
             confirmButton.focus({ preventScroll: true });
@@ -2222,6 +2298,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function closeModal(restoreSwitch) {
         modal.classList.remove('is-open');
         modal.setAttribute('aria-hidden', 'true');
+        unlockAuditoriumPageScroll();
         if (restoreSwitch && pendingSwitch) {
             pendingSwitch.checked = pendingSwitch.dataset.currentStatus === '1';
         }

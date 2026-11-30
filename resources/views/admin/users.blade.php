@@ -204,6 +204,16 @@
     overflow: hidden;
 }
 
+
+/* PAGINATION: DISELARASKAN DENGAN KELOLA PENGAJUAN */
+.user-page .up-pagination { padding:14px 18px; border-top:1px solid var(--up-line); background:rgba(255,255,255,.25); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.user-page .up-pagination-info { font-size:12.5px; font-weight:500; color:var(--up-muted); }
+.user-page .up-pagination-nav { display:inline-flex; align-items:center; gap:6px; margin-left:auto; }
+.user-page .up-page-btn { min-width:32px; height:32px; padding:0 9px; border-radius:9px; border:1px solid rgba(22,54,38,.10); background:#fff; color:var(--up-ink); font-size:12px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+.user-page .up-page-btn.is-active { background:#1f7a49; color:#fff; border-color:#1f7a49; }
+.user-page .up-page-btn.is-disabled { opacity:.4; cursor:default; }
+.user-page .up-page-btn:hover:not(.is-active):not(.is-disabled) { background:#f1f7f3; }
+
 /* TOOLBAR SEARCH */
 .user-page .up-toolbar {
     padding: 16px 18px;
@@ -991,6 +1001,10 @@ body.user-drawer-open {
                 </tbody>
             </table>
         </div>
+        <div class="up-pagination" id="userPagination">
+            <div class="up-pagination-info" id="userPaginationInfo">Menampilkan 0 data</div>
+            <nav class="up-pagination-nav" id="userPaginationNav" aria-label="Navigasi Halaman Pengguna"></nav>
+        </div>
 
     </section>
 </div>
@@ -1379,6 +1393,36 @@ document.addEventListener('DOMContentLoaded', function () {
         window.history.replaceState({}, '', nextUrl.toString());
     }
 
+    const usersPerPage = 10;
+    let userCurrentPage = 1;
+    const paginationInfo = document.getElementById('userPaginationInfo');
+    const paginationNav = document.getElementById('userPaginationNav');
+
+    function renderUserPagination(filteredRows) {
+        const total = filteredRows.length;
+        const pages = Math.max(1, Math.ceil(total / usersPerPage));
+        userCurrentPage = Math.min(userCurrentPage, pages);
+        const first = total ? (userCurrentPage - 1) * usersPerPage + 1 : 0;
+        const last = Math.min(userCurrentPage * usersPerPage, total);
+        if (paginationInfo) paginationInfo.textContent = total ? `Menampilkan ${first}–${last} dari ${total} data` : 'Menampilkan 0 data';
+        if (paginationNav) {
+            paginationNav.innerHTML = '';
+            const addButton = (label, page, disabled, active=false) => {
+                const btn = document.createElement('button');
+                btn.type = 'button'; btn.className = 'up-page-btn' + (active ? ' is-active' : '') + (disabled ? ' is-disabled' : '');
+                btn.textContent = label; btn.disabled = disabled;
+                if (!disabled) btn.addEventListener('click', () => { userCurrentPage = page; applyUserFilter(); });
+                paginationNav.appendChild(btn);
+            };
+            addButton('‹', userCurrentPage - 1, userCurrentPage <= 1);
+            for (let p = 1; p <= pages; p++) addButton(String(p), p, false, p === userCurrentPage);
+            addButton('›', userCurrentPage + 1, userCurrentPage >= pages);
+        }
+        filteredRows.forEach((row, index) => {
+            row.style.display = (index >= (userCurrentPage - 1) * usersPerPage && index < userCurrentPage * usersPerPage) ? '' : 'none';
+        });
+    }
+
     function applyUserFilter() {
         const query = (searchInput?.value || '').trim().toLowerCase();
 
@@ -1391,6 +1435,8 @@ document.addEventListener('DOMContentLoaded', function () {
             tab.classList.toggle('active', tabRole === activeRole);
         });
 
+        const filterKey = query + '|' + activeRole;
+        if (window.__sipaduUserFilterKey !== filterKey) { userCurrentPage = 1; window.__sipaduUserFilterKey = filterKey; }
         let matchedAll = 0;
         let matchedMahasiswa = 0;
         let matchedPegawai = 0;
@@ -1424,6 +1470,11 @@ document.addEventListener('DOMContentLoaded', function () {
         if (emptyFilterRow) {
             emptyFilterRow.style.display = (userRows.length > 0 && visibleCount === 0) ? '' : 'none';
         }
+        renderUserPagination(userRows.filter(row => {
+            const rowRole = (row.dataset.role || '').toLowerCase();
+            const rowText = (row.dataset.search || '').toLowerCase();
+            return (query === '' || rowText.includes(query)) && (activeRole === '' || rowRole === activeRole);
+        }));
 
         syncUrlParams(query, activeRole);
     }
