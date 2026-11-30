@@ -34,7 +34,7 @@
 
     $formatBookingCode = function ($booking) {
         $datePart = ($booking->booking_date ?? $booking->created_at)->format('Ymd');
-        return '#SPD-' . $datePart . '-' . str_pad($booking->id, 3, '0', STR_PAD_LEFT);
+        return 'SPD-' . str_pad((int) $booking->id, 4, '0', STR_PAD_LEFT);
     };
 
     $formatSessionRange = function ($booking) {
@@ -1313,6 +1313,8 @@ body.bp-drawer-open {
     flex-shrink: 0 !important;
     white-space: nowrap !important;
 }
+
+.bp-soft-arrow { width: 13px; height: 13px; stroke-width: 1.6; vertical-align: middle; color: #819488; margin: 0 4px; }
 </style>
 
 <div class="booking-page">
@@ -1656,13 +1658,13 @@ body.bp-drawer-open {
 
                         <div class="bp-drawer-tags">
                             @if($item->organization)
-                                <span>#{{ preg_replace('/\s+/', '', $item->organization) }}</span>
+                                <span>{{ preg_replace('/\s+/', '', $item->organization) }}</span>
                             @endif
                             @if($item->auditorium)
-                                <span>#{{ preg_replace('/\s+/', '', $item->auditorium->name) }}</span>
+                                <span>{{ preg_replace('/\s+/', '', $item->auditorium->name) }}</span>
                             @endif
                             @if($item->event_description)
-                                <span>#Kegiatan</span>
+                                <span>Kegiatan</span>
                             @endif
                         </div>
 
@@ -1740,7 +1742,7 @@ body.bp-drawer-open {
                             <strong>Riwayat Status & Keputusan</strong>
                             @foreach($item->histories->sortByDesc('created_at') as $history)
                                 <div class="bp-history-item">
-                                    <span>{{ $history->from_status ?: 'Pengajuan' }} → {{ $history->to_status }}</span>
+                                    <span>{{ $history->from_status ?: 'Pengajuan' }} <i data-lucide="arrow-right" class="bp-soft-arrow"></i> {{ $history->to_status }}</span>
                                     <small>{{ $history->created_at->format('d/m/Y H:i') }}</small>
                                     @if($history->note)
                                         <p>{{ str_replace('[Ditolak otomatis karena bentrok]', '[Ditolak karena bentrok]', $history->note) }}</p>

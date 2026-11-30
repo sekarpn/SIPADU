@@ -20,7 +20,7 @@
 
     $formatBookingCode = function ($booking) {
         $datePart = ($booking->booking_date ?? $booking->created_at)->format('Ymd');
-        return '#SPD-' . $datePart . '-' . str_pad($booking->id, 3, '0', STR_PAD_LEFT);
+        return 'SPD-' . str_pad((int) $booking->id, 4, '0', STR_PAD_LEFT);
     };
 
     $formatSessionRange = function ($booking) {
@@ -797,7 +797,7 @@
     right: -540px;
     bottom: 12px;
     z-index: 99995;
-    width: min(490px, calc(100vw - 24px));
+    width: min(560px, calc(100vw - 24px));
     background: #ffffff;
     border-radius: 18px;
     box-shadow: -14px 0 44px rgba(12, 32, 21, .2);
@@ -1501,6 +1501,20 @@ body.bp-drawer-open {
     .booking-page .bp-table-heading { flex-wrap:wrap; }
 }
 
+
+/* Softer and roomier detail panel */
+.sipadu-booking-panel { width: min(560px, calc(100vw - 24px)); border-radius: 20px; }
+.bp-drawer-summary { padding: 20px; border-radius: 18px; box-shadow: 0 3px 14px rgba(31,122,73,.035); }
+.bp-drawer-info-grid { gap: 18px 22px; }
+.bp-drawer-info-grid > div { min-width: 0; padding: 2px 0; }
+.bp-drawer-tags span { border-radius: 9px; padding: 6px 11px; font-weight: 600; }
+.bp-check-icon { border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; }
+.bp-soft-arrow { width: 14px; height: 14px; vertical-align: -2px; opacity: .72; stroke-width: 1.6; }
+.bp-soft-status-icon { width: 15px; height: 15px; stroke-width: 1.7; }
+.bp-inline-pdf-link { display: inline-flex; align-items: center; gap: 5px; }
+.bp-drawer-description, .bp-drawer-check, .bp-history-item { border-radius: 14px; }
+@media (max-width: 560px) { .sipadu-booking-panel-header { padding: 17px 18px 14px; } .sipadu-booking-panel-body { padding: 16px 16px 10px; } .bp-drawer-info-grid { grid-template-columns: 1fr; gap: 13px; } }
+
 </style>
 
 <div class="booking-page">
@@ -1802,10 +1816,10 @@ body.bp-drawer-open {
                         </p>
 
                         <div class="bp-drawer-tags">
-                            <span>#{{ preg_replace('/\s+/', '', $item->organization) }}</span>
-                            <span>#{{ preg_replace('/\s+/', '', $item->auditorium->name) }}</span>
+                            <span>{{ $item->organization }}</span>
+                            <span>{{ $item->auditorium->name }}</span>
                             @if($item->event_description)
-                                <span>#Kegiatan</span>
+                                <span>Kegiatan</span>
                             @endif
                         </div>
 
@@ -1834,7 +1848,7 @@ body.bp-drawer-open {
 
                         <div class="bp-drawer-check">
                             <span class="bp-check-icon {{ $item->surat_path ? '' : 'is-missing' }}">
-                                {{ $item->surat_path ? '✓' : '!' }}
+                                <i data-lucide="{{ $item->surat_path ? 'check' : 'alert-circle' }}" class="bp-soft-status-icon"></i>
                             </span>
                             <div>
                                 @if($item->surat_path)
@@ -1846,7 +1860,7 @@ body.bp-drawer-open {
                                         class="bp-inline-pdf-link"
                                         data-preview-pdf="{{ route('admin.booking.letter', $item) }}"
                                     >
-                                        Lihat Surat Permohonan (PDF) ↗
+                                        Lihat Surat Permohonan (PDF) <i data-lucide="arrow-up-right" class="bp-soft-arrow"></i>
                                     </button>
                                 @else
                                     <p>
@@ -1914,8 +1928,8 @@ body.bp-drawer-open {
                                         </p>
 
                                         <div class="bp-conflict-tags">
-                                            <span>#{{ preg_replace('/\s+/', '', $conflict->organization) }}</span>
-                                            <span>#{{ preg_replace('/\s+/', '', $conflict->auditorium->name) }}</span>
+                                            <span>{{ $conflict->organization }}</span>
+                                            <span>{{ $conflict->auditorium->name }}</span>
                                         </div>
                                     </div>
                                 @endforeach
@@ -1929,7 +1943,7 @@ body.bp-drawer-open {
                             <strong>Riwayat Keputusan</strong>
                             @foreach($item->histories->sortByDesc('created_at') as $history)
                                 <div class="bp-history-item">
-                                    <span>{{ $history->from_status ?: 'Pengajuan' }} → {{ $history->to_status }}</span>
+                                    <span>{{ $history->from_status ?: 'Pengajuan' }} <i data-lucide="arrow-right" class="bp-soft-arrow"></i> {{ $history->to_status }}</span>
                                     <small>{{ $history->created_at->format('d/m/Y H:i') }}</small>
                                     @if($history->note)
                                         <p>{{ $history->note }}</p>

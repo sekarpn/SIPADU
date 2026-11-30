@@ -518,7 +518,7 @@
                             data-card-id="contentCard-{{ $c->id }}"
                             data-key="{{ $c->key }}"
                             data-title="{{ $c->title }}"
-                            data-body="{{ $c->body }}"
+                            data-body-encoded="{{ base64_encode($c->body) }}"
                             onclick="fillContentForm(this)"
                         >
                             Edit
@@ -549,6 +549,7 @@
 <aside
     class="sipadu-content-panel {{ $errors->any() ? 'is-open' : '' }}"
     id="contentFormPanel"
+    data-has-errors="{{ $errors->any() ? '1' : '0' }}"
     role="dialog"
     aria-modal="true"
     aria-labelledby="contentFormHeading"
@@ -559,7 +560,7 @@
             <p id="contentFormSubtitle">Atur informasi yang ditampilkan pada halaman utama dan peminjam.</p>
         </div>
         <button type="button" class="sipadu-content-panel-close" onclick="closeContentForm()" aria-label="Tutup">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
             </svg>
         </button>
@@ -675,8 +676,8 @@ function fillContentForm(btn) {
 
     const keyVal = btn.dataset.key || 'alur';
     document.getElementById('contentFormHeading').textContent = 'Edit Konten Informasi';
-    document.getElementById('contentFormSubtitle').textContent = '#' + keyVal.toUpperCase() + ' • ' + (btn.dataset.title || 'Konten');
-    document.getElementById('contentDrawerModeLabel').textContent = 'TINJAU & EDIT • #' + keyVal.toUpperCase();
+    document.getElementById('contentFormSubtitle').textContent = keyVal.toUpperCase() + ' • ' + (btn.dataset.title || 'Konten');
+    document.getElementById('contentDrawerModeLabel').textContent = 'TINJAU & EDIT • ' + keyVal.toUpperCase();
 
     const submitBtn = document.getElementById('contentSubmitBtn');
     submitBtn.textContent = '✓ Simpan Perubahan';
@@ -684,7 +685,15 @@ function fillContentForm(btn) {
 
     document.getElementById('contentKey').value = keyVal;
     document.getElementById('contentTitle').value = btn.dataset.title || '';
-    document.getElementById('contentBody').value = btn.dataset.body || '';
+    const encodedBody = btn.dataset.bodyEncoded || '';
+    try {
+        const binary = atob(encodedBody);
+        const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+        document.getElementById('contentBody').value = new TextDecoder('utf-8').decode(bytes);
+    } catch (error) {
+        document.getElementById('contentBody').value = '';
+        console.error('Konten gagal dibaca:', error);
+    }
     syncContentKeyBadge();
 
     showContentPanel();
@@ -699,9 +708,10 @@ document.addEventListener('keydown', function (event) {
 
 document.addEventListener('DOMContentLoaded', function () {
     syncContentKeyBadge();
-    @if($errors->any())
+    const contentPanel = document.getElementById('contentFormPanel');
+    if (contentPanel?.dataset.hasErrors === '1') {
         showContentPanel();
-    @endif
+    }
 });
 </script>
 

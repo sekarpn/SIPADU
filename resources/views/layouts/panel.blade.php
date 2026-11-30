@@ -1107,6 +1107,37 @@ html.page-ready .app-layout > main > .main-content {
         height: 36px !important;
     }
 }
+
+/* GLOBAL GLASS BLUR: SAMAKAN DENGAN HALAMAN DATA PENGGUNA */
+html, body {
+    overflow-x: hidden !important;
+    scrollbar-gutter: auto !important;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+    width: 8px !important;
+    background: transparent !important;
+}
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+    background: transparent !important;
+}
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+    background: rgba(95, 137, 116, .24) !important;
+    border-radius: 20px !important;
+    border: 2px solid transparent !important;
+    background-clip: padding-box !important;
+}
+/* Konsistensi blur 18px pada kartu/panel glass semua halaman */
+.app-layout > main > .main-content .sipadu-glass-card,
+.app-layout > main > .main-content [class*="-card"],
+.app-layout > main > .main-content [class*="-panel"],
+.app-layout > main > .main-content .table-wrap,
+.app-layout > main > .main-content .dashboard-table-wrap {
+    backdrop-filter: blur(18px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+}
 </style>
 
 <div class="app-layout">
@@ -1540,5 +1571,87 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 </script>
+
+<style>
+/* Soft, consistent Lucide icon treatment across SIPADU */
+.main-content svg.lucide,
+.app-layout svg.lucide,
+.topbar svg.lucide,
+.sidebar svg.lucide,
+button svg.lucide,
+a svg.lucide,
+[data-lucide] svg {
+    stroke-width: 1.65 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+    opacity: .88;
+}
+button:hover svg.lucide,
+a:hover svg.lucide { opacity: 1; }
+
+/* Universal sortable table headers */
+.main-content table thead th.sipadu-sortable { cursor: pointer; user-select: none; }
+.main-content table thead th .sipadu-sort-indicator { display:inline-flex; align-items:center; justify-content:center; margin-left:6px; width:14px; height:14px; vertical-align:middle; color:#91a098; opacity:.72; transition:color .18s ease, opacity .18s ease; }
+.main-content table thead th .sipadu-sort-indicator svg { width:13px; height:13px; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; }
+.main-content table thead th.sipadu-sortable:hover .sipadu-sort-indicator { color:#1f7a49; opacity:1; }
+.main-content table thead th.sipadu-sortable[aria-sort="ascending"] .sipadu-sort-indicator,
+.main-content table thead th.sipadu-sortable[aria-sort="descending"] .sipadu-sort-indicator { color:#1f7a49; opacity:1; }
+</style>
+<script>
+/* Sort any data table by clicking its column header. */
+(function () {
+    function cleanText(text) { return (text || '').replace(/\s+/g, ' ').trim(); }
+    function sortValue(text) {
+        var v = cleanText(text);
+        // Recognize dates written as dd/mm/yyyy, dd-mm-yyyy, or yyyy-mm-dd.
+        var m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+        if (m) return Date.UTC(+m[3], +m[2]-1, +m[1]);
+        m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (m) return Date.UTC(+m[1], +m[2]-1, +m[3]);
+        var numeric = v.replace(/[Rp.\s]/g, '').replace(/,/g, '.');
+        if (numeric && /^-?\d+(\.\d+)?$/.test(numeric)) return Number(numeric);
+        return v.toLocaleLowerCase();
+    }
+    document.querySelectorAll('.main-content table').forEach(function(table) {
+        var headRow = table.querySelector('thead tr');
+        var tbody = table.querySelector('tbody');
+        if (!headRow || !tbody || table.dataset.sipaduSortable === '1') return;
+        table.dataset.sipaduSortable = '1';
+        Array.prototype.forEach.call(headRow.children, function(th, index) {
+            if (th.tagName !== 'TH' || /^(aksi|action)$/i.test(cleanText(th.textContent)) || th.querySelector('input[type="checkbox"]')) return;
+            th.classList.add('sipadu-sortable');
+            th.setAttribute('aria-sort', 'none');
+            var indicator = document.createElement('span');
+            indicator.className = 'sipadu-sort-indicator';
+            indicator.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m8 7 4-4 4 4M12 3v8M16 17l-4 4-4-4M12 21v-8"/></svg>';
+            th.appendChild(indicator);
+            th.addEventListener('click', function() {
+                var ascending = th.getAttribute('aria-sort') !== 'ascending';
+                Array.prototype.forEach.call(headRow.children, function(other) {
+                    if (other !== th && other.classList.contains('sipadu-sortable')) {
+                        other.setAttribute('aria-sort', 'none');
+                        var icon = other.querySelector('.sipadu-sort-indicator'); if (icon) icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m8 7 4-4 4 4M12 3v8M16 17l-4 4-4-4M12 21v-8"/></svg>';
+                    }
+                });
+                th.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
+                indicator.innerHTML = ascending ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>';
+                var rows = Array.prototype.filter.call(tbody.rows, function(row) {
+                    return !row.querySelector('td[colspan]') && row.cells.length > index;
+                });
+                var placeholders = Array.prototype.filter.call(tbody.rows, function(row) { return row.querySelector('td[colspan]'); });
+                rows.sort(function(a,b) {
+                    var av = sortValue(a.cells[index].innerText), bv = sortValue(b.cells[index].innerText);
+                    if (av < bv) return ascending ? -1 : 1;
+                    if (av > bv) return ascending ? 1 : -1;
+                    return 0;
+                });
+                rows.forEach(function(row) { tbody.appendChild(row); });
+                placeholders.forEach(function(row) { tbody.appendChild(row); });
+            });
+        });
+    });
+})();
+</script>
+
 @include('components.sipadu-chatbot')
 @endsection
