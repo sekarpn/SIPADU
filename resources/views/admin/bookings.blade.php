@@ -794,22 +794,28 @@
 .sipadu-booking-panel {
     position: fixed;
     top: 12px;
-    right: -540px;
+    right: -620px;
     bottom: 12px;
     z-index: 99995;
     width: min(560px, calc(100vw - 24px));
     background: #ffffff;
-    border-radius: 18px;
+    border-radius: 20px;
     box-shadow: -14px 0 44px rgba(12, 32, 21, .2);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    transition: right .26s cubic-bezier(.22, .61, .36, 1);
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: right .26s cubic-bezier(.22, .61, .36, 1), opacity .2s ease, visibility .2s ease;
     color: #163626;
 }
 
 .sipadu-booking-panel.is-open {
     right: 12px;
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
 }
 
 .sipadu-booking-panel-header {
