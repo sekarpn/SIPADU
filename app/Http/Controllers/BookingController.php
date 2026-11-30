@@ -123,6 +123,7 @@ class BookingController extends Controller
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'required|date_format:H:i|after:start_time',
             'surat' => 'required|file|mimes:pdf|max:5120',
+            'proposal' => 'required|file|mimes:pdf|max:5120',
         ]);
 
         // Tolak tanggal acara yang kurang dari 7 hari kalender penuh dari tanggal pengajuan (WIB).
@@ -170,13 +171,15 @@ class BookingController extends Controller
             ]);
         }
 
-        // Simpan surat PDF
+        // Simpan surat peminjaman & proposal kegiatan PDF
         $suratPath = $r->file('surat')->store('surat-peminjaman', 'local');
+        $proposalPath = $r->file('proposal')->store('proposal-kegiatan', 'local');
 
         // Siapkan data pengajuan
-        unset($data['surat']);
+        unset($data['surat'], $data['proposal']);
 
         $data['surat_path'] = $suratPath;
+        $data['proposal_path'] = $proposalPath;
         $user = $r->user();
         $data['user_id'] = $user->id;
         $data['applicant_role'] = $user->role;
@@ -571,6 +574,36 @@ class BookingController extends Controller
         return $disk->response(
             $booking->surat_path,
             'Surat-Peminjaman-' . $booking->id . '.pdf',
+            [
+                'Content-Type' => 'application/pdf',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, max-age=0, must-revalidate',
+            ],
+            'inline'
+        );
+    }
+
+    // Download proposal kegiatan oleh admin
+    public function downloadProposal(Booking $booking)
+    {
+        abort_unless(
+            Auth::check() && Auth::user()->role === 'admin',
+            403
+        );
+
+        abort_unless(
+            $booking->proposal_path &&
+            Storage::disk('local')->exists($booking->proposal_path),
+            404,
+            'File proposal kegiatan tidak ditemukan.'
+        );
+
+        $disk = Storage::disk('local');
+
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+        return $disk->response(
+            $booking->proposal_path,
+            'Proposal-Kegiatan-' . $booking->id . '.pdf',
             [
                 'Content-Type' => 'application/pdf',
                 'X-Content-Type-Options' => 'nosniff',

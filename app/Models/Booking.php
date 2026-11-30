@@ -24,6 +24,7 @@ class Booking extends Model
         'start_time',
         'end_time',
         'surat_path',
+        'proposal_path',
         'status',
         'admin_note',
         'applicant_role',

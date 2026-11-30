@@ -72,45 +72,152 @@
         transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* SECTION HEADER DI DALAM FORM */
-    .form-section {
-        padding-bottom: 22px;
+    /* MULTI-STEP WIZARD STEPPER (HORIZONTAL DASHED) */
+    .wizard-stepper {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0;
+        padding: 4px 6px 22px;
         margin-bottom: 22px;
         border-bottom: 1px solid var(--bp-line);
+        overflow-x: auto;
     }
 
-    .form-section:last-of-type {
-        padding-bottom: 0;
-        margin-bottom: 18px;
-        border-bottom: none;
-    }
-
-    .section-title-row {
+    .wizard-step-item {
+        position: relative;
+        flex: 1 1 0;
+        min-width: 110px;
         display: flex;
+        flex-direction: column;
         align-items: center;
-        gap: 10px;
-        margin-bottom: 16px;
+        text-align: center;
+        background: none;
+        border: none;
+        padding: 0 6px;
+        cursor: pointer;
+        font-family: inherit;
+        appearance: none;
+        -webkit-appearance: none;
     }
 
-    .section-step-badge {
-        width: 26px;
-        height: 26px;
-        border-radius: 8px;
-        background: rgba(35, 124, 77, 0.14);
-        color: var(--bp-green);
-        font-size: 12px;
-        font-weight: 800;
+    .wizard-step-item:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        top: 17px;
+        left: calc(50% + 22px);
+        width: calc(100% - 44px);
+        border-top: 2px dashed rgba(22, 54, 38, 0.18);
+        pointer-events: none;
+        transition: border-color 0.25s ease;
+    }
+
+    .wizard-step-item.is-completed:not(:last-child)::after {
+        border-top: 2px dashed var(--bp-green);
+    }
+
+    .wizard-step-circle {
+        position: relative;
+        z-index: 1;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
         display: grid;
         place-items: center;
-        flex-shrink: 0;
+        background: rgba(22, 54, 38, 0.08);
+        color: var(--bp-subtle);
+        border: 1.5px solid transparent;
+        transition: all 0.25s ease;
     }
 
-    .section-title-row h3 {
+    .wizard-step-circle svg {
+        width: 15px;
+        height: 15px;
+        stroke-width: 2.6;
+    }
+
+    .wizard-step-label {
+        margin-top: 9px;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.35;
+        color: var(--bp-subtle);
+        transition: color 0.25s ease;
+    }
+
+    /* ACTIVE STEP */
+    .wizard-step-item.is-active .wizard-step-circle {
+        background: var(--bp-green);
+        color: #ffffff;
+        box-shadow: 0 0 0 4px rgba(35, 124, 77, 0.16);
+    }
+
+    .wizard-step-item.is-active .wizard-step-label {
+        color: var(--bp-ink);
+        font-weight: 800;
+    }
+
+    /* COMPLETED STEP */
+    .wizard-step-item.is-completed .wizard-step-circle {
+        background: #dcfce7;
+        color: var(--bp-green);
+        border-color: rgba(35, 124, 77, 0.45);
+    }
+
+    .wizard-step-item.is-completed .wizard-step-label {
+        color: var(--bp-ink);
+        font-weight: 700;
+    }
+
+    .wizard-step-item:hover:not(.is-active) .wizard-step-circle {
+        border-color: rgba(35, 124, 77, 0.4);
+    }
+
+    /* STEP PANEL */
+    .form-step-panel {
+        display: none;
+        animation: stepPanelFadeIn 0.24s ease;
+    }
+
+    .form-step-panel.is-active {
+        display: block;
+    }
+
+    @keyframes stepPanelFadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(5px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .step-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .step-panel-header h3 {
         margin: 0;
-        font-size: 15.5px;
+        font-size: 16.5px;
         font-weight: 800;
         color: var(--bp-ink);
         letter-spacing: -0.015em;
+    }
+
+    .step-counter-pill {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--bp-green);
+        background: rgba(35, 124, 77, 0.11);
+        padding: 4px 11px;
+        border-radius: 999px;
+        white-space: nowrap;
     }
 
     /* GRID INPUT 2 KOLOM */
@@ -177,8 +284,8 @@
     .applicant-card {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px 18px;
-        padding: 15px 18px;
+        gap: 14px 18px;
+        padding: 18px 20px;
         background: rgba(242, 249, 245, 0.85);
         border: 1px solid rgba(35, 124, 77, 0.16);
         border-radius: 13px;
@@ -189,12 +296,12 @@
         font-size: 11px;
         font-weight: 600;
         color: var(--bp-subtle);
-        margin-bottom: 2px;
+        margin-bottom: 3px;
     }
 
     .applicant-item strong {
         display: block;
-        font-size: 13px;
+        font-size: 13.5px;
         font-weight: 700;
         color: var(--bp-ink);
     }
@@ -274,7 +381,7 @@
         display: block;
     }
 
-    /* UPLOAD SURAT & TEMPLATE */
+    /* UPLOAD SURAT, PROPOSAL & TEMPLATE */
     .letter-upload {
         padding: 16px 18px;
         background: rgba(255, 255, 255, 0.72);
@@ -288,7 +395,7 @@
         justify-content: space-between;
         gap: 14px;
         padding: 12px 14px;
-        margin-bottom: 14px;
+        margin-bottom: 16px;
         background: #eef9f2;
         border: 1px solid #bfe7ce;
         border-radius: 10px;
@@ -329,6 +436,12 @@
         transform: translateY(-1px);
     }
 
+    .upload-field-block + .upload-field-block {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px dashed rgba(22, 54, 38, 0.14);
+    }
+
     .letter-upload input[type="file"] {
         display: block;
         width: 100%;
@@ -348,29 +461,57 @@
         margin-top: 6px;
     }
 
-    /* FOOTER SUBMIT (MENYESUAIKAN LEBAR FORM SECARA DINAMIS) */
-    .submit-footer {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        flex-wrap: wrap;
-        margin-top: 18px;
-        padding-top: 16px;
-        border-top: 1px solid var(--bp-line);
-    }
-
-    .submit-note {
-        flex: 1 1 260px;
-        min-width: 0;
-        margin: 0;
+    /* FOOTER NAVIGASI STEP & SUBMIT */
+    .submit-note-banner {
+        margin: 18px 0 0;
+        padding: 12px 14px;
+        border-radius: 11px;
+        background: rgba(242, 249, 245, 0.9);
+        border: 1px solid rgba(35, 124, 77, 0.16);
         font-size: 12px;
         color: var(--bp-muted);
         line-height: 1.5;
     }
 
+    .wizard-nav-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 22px;
+        padding-top: 18px;
+        border-top: 1px solid var(--bp-line);
+    }
+
+    .wizard-nav-footer.is-first-step {
+        justify-content: flex-end;
+    }
+
+    .btn-wizard-prev {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 10px 18px;
+        border-radius: 11px;
+        border: 1px solid rgba(22, 54, 38, 0.16);
+        background: rgba(255, 255, 255, 0.9);
+        color: var(--bp-ink);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-wizard-prev:hover {
+        background: #ffffff;
+        border-color: var(--bp-green);
+        color: var(--bp-green);
+        transform: translateY(-1px);
+    }
+
+    .btn-wizard-next,
     .btn-submit-booking {
-        flex: 0 0 auto;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -387,6 +528,7 @@
         transition: background 0.2s ease, transform 0.2s ease;
     }
 
+    .btn-wizard-next:hover,
     .btn-submit-booking:hover {
         background: var(--bp-green-dark);
         transform: translateY(-1px);
@@ -649,6 +791,14 @@
             padding: 20px 18px;
         }
 
+        .wizard-step-item {
+            min-width: 86px;
+        }
+
+        .wizard-step-label {
+            font-size: 11px;
+        }
+
         .form-grid-2,
         .applicant-card,
         .session-grid {
@@ -667,18 +817,50 @@
 
     <div class="booking-layout" id="bookingLayout">
 
-        {{-- KOLOM KIRI: FORM PENGAJUAN PEGAWAI (DOSEN & TENDIK) --}}
+        {{-- KOLOM KIRI: FORM PENGAJUAN PEGAWAI MULTI-STEP --}}
         <form class="booking-form booking-form-col"
+              id="multiStepBookingForm"
               method="POST"
               action="{{ route('pegawai.booking.store') }}"
               enctype="multipart/form-data">
             @csrf
 
-            {{-- BAGIAN 1: INFORMASI PEMINJAMAN --}}
-            <div class="form-section">
-                <div class="section-title-row">
-                    <span class="section-step-badge">1</span>
+            {{-- STEPPER INDICATOR HORIZONTAL --}}
+            <div class="wizard-stepper" id="wizardStepper" role="tablist" aria-label="Tahapan pengajuan peminjaman">
+                <button type="button" class="wizard-step-item is-active" data-step-target="1" aria-current="step">
+                    <span class="wizard-step-circle">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                    <span class="wizard-step-label">Informasi Peminjaman</span>
+                </button>
+
+                <button type="button" class="wizard-step-item" data-step-target="2">
+                    <span class="wizard-step-circle">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                    <span class="wizard-step-label">Data Pemohon</span>
+                </button>
+
+                <button type="button" class="wizard-step-item" data-step-target="3">
+                    <span class="wizard-step-circle">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                    <span class="wizard-step-label">Informasi Kegiatan</span>
+                </button>
+
+                <button type="button" class="wizard-step-item" data-step-target="4">
+                    <span class="wizard-step-circle">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                    <span class="wizard-step-label">PJ &amp; Dokumen</span>
+                </button>
+            </div>
+
+            {{-- STEP 1: INFORMASI PEMINJAMAN --}}
+            <div class="form-step-panel is-active" data-step-panel="1">
+                <div class="step-panel-header">
                     <h3>Informasi Peminjaman</h3>
+                    <span class="step-counter-pill">Langkah 1 dari 4</span>
                 </div>
 
                 <div class="form-grid-2">
@@ -758,11 +940,11 @@
                 </div>
             </div>
 
-            {{-- BAGIAN 2: DATA PEMOHON (DOSEN & TENDIK) --}}
-            <div class="form-section">
-                <div class="section-title-row">
-                    <span class="section-step-badge">2</span>
+            {{-- STEP 2: DATA PEMOHON (DOSEN & TENDIK) --}}
+            <div class="form-step-panel" data-step-panel="2">
+                <div class="step-panel-header">
                     <h3>Data Pemohon</h3>
+                    <span class="step-counter-pill">Langkah 2 dari 4</span>
                 </div>
 
                 <div class="applicant-card">
@@ -785,47 +967,62 @@
                 </div>
             </div>
 
-            {{-- BAGIAN 3: INFORMASI KEGIATAN --}}
-            <div class="form-section">
-                <div class="section-title-row">
-                    <span class="section-step-badge">3</span>
+            {{-- STEP 3: INFORMASI KEGIATAN --}}
+            <div class="form-step-panel" data-step-panel="3">
+                <div class="step-panel-header">
                     <h3>Informasi Kegiatan</h3>
+                    <span class="step-counter-pill">Langkah 3 dari 4</span>
                 </div>
 
                 <div class="form-grid-2">
                     <div class="form-group">
                         <label for="eventNameInput">Nama Kegiatan *</label>
                         <input name="event_name" id="eventNameInput" value="{{ old('event_name') }}" placeholder="Contoh: Rapat Kerja Fakultas / Seminar Akademik" required>
+                        @error('event_name')
+                            <p class="notice">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="form-group">
                         <label for="organizationInput">Unit Kerja / Fakultas *</label>
                         <input name="organization" id="organizationInput" value="{{ old('organization') }}" placeholder="Contoh: Fakultas Ilmu Komputer, Biro Umum, LPPM, dll." required>
+                        @error('organization')
+                            <p class="notice">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label for="eventDescriptionInput">Deskripsi Kegiatan</label>
-                    <textarea name="event_description" id="eventDescriptionInput" rows="3" placeholder="Jelaskan secara singkat tujuan dan rangkaian kegiatan...">{{ old('event_description') }}</textarea>
+                    <textarea name="event_description" id="eventDescriptionInput" rows="4" placeholder="Jelaskan secara singkat tujuan dan rangkaian kegiatan...">{{ old('event_description') }}</textarea>
+                    @error('event_description')
+                        <p class="notice">{{ $message }}</p>
+                    @enderror
                 </div>
             </div>
 
-            {{-- BAGIAN 4: KONTAK PJ & DOKUMEN --}}
-            <div class="form-section">
-                <div class="section-title-row">
-                    <span class="section-step-badge">4</span>
+            {{-- STEP 4: PENANGGUNG JAWAB & DOKUMEN --}}
+            <div class="form-step-panel" data-step-panel="4">
+                <div class="step-panel-header">
                     <h3>Penanggung Jawab &amp; Dokumen</h3>
+                    <span class="step-counter-pill">Langkah 4 dari 4</span>
                 </div>
 
                 <div class="form-grid-2" style="margin-bottom:16px;">
                     <div class="form-group">
                         <label for="picNameInput">Nama Penanggung Jawab *</label>
                         <input name="pic_name" id="picNameInput" value="{{ old('pic_name', auth()->user()->name) }}" required>
+                        @error('pic_name')
+                            <p class="notice">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="form-group">
                         <label for="picPhoneInput">Nomor WhatsApp / Telepon *</label>
                         <input name="pic_phone" id="picPhoneInput" value="{{ old('pic_phone') }}" placeholder="08xxxxxxxxxx" required>
+                        @error('pic_phone')
+                            <p class="notice">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
 
@@ -840,21 +1037,45 @@
                         </a>
                     </div>
 
-                    <label for="surat">Upload Surat Peminjaman (PDF) *</label>
-                    <input type="file" name="surat" id="surat" accept=".pdf,application/pdf" required>
-                    <small>Format file PDF dengan ukuran maksimal 5 MB.</small>
+                    <div class="upload-field-block">
+                        <label for="surat">Upload Surat Peminjaman (PDF) *</label>
+                        <input type="file" name="surat" id="surat" accept=".pdf,application/pdf" required>
+                        <small>Format file PDF dengan ukuran maksimal 5 MB.</small>
 
-                    @error('surat')
-                        <p class="notice">{{ $message }}</p>
-                    @enderror
+                        @error('surat')
+                            <p class="notice">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="upload-field-block">
+                        <label for="proposal">Upload Proposal Kegiatan (PDF) *</label>
+                        <input type="file" name="proposal" id="proposal" accept=".pdf,application/pdf" required>
+                        <small>Lampirkan proposal kegiatan lengkap dalam format PDF (maksimal 5 MB).</small>
+
+                        @error('proposal')
+                            <p class="notice">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="submit-note-banner">
+                    Pengajuan akan diperiksa Admin terlebih dahulu. Jadwal dianggap bentrok hanya jika sudah ada peminjaman lain yang <strong>Disetujui</strong> pada waktu yang sama.
                 </div>
             </div>
 
-            <div class="submit-footer">
-                <p class="submit-note">
-                    Pengajuan akan diperiksa Admin terlebih dahulu. Jadwal dianggap bentrok hanya jika sudah ada peminjaman lain yang <strong>Disetujui</strong> pada waktu yang sama.
-                </p>
-                <button type="submit" class="btn-submit-booking">Kirim Pengajuan</button>
+            {{-- FOOTER TOMBOL NAVIGASI STEP --}}
+            <div class="wizard-nav-footer is-first-step" id="wizardNavFooter">
+                <button type="button" class="btn-wizard-prev" id="btnPrevStep" style="display:none;">
+                    ← Sebelumnya
+                </button>
+
+                <button type="button" class="btn-wizard-next" id="btnNextStep">
+                    Selanjutnya →
+                </button>
+
+                <button type="submit" class="btn-submit-booking" id="btnSubmitBooking" style="display:none;">
+                    Kirim Pengajuan
+                </button>
             </div>
         </form>
 
@@ -917,6 +1138,10 @@
                         <div class="summary-item" id="rowFile">
                             <span class="summary-label">Berkas Surat (PDF)</span>
                             <span class="summary-value" id="sumFile"></span>
+                        </div>
+                        <div class="summary-item" id="rowProposal">
+                            <span class="summary-label">Proposal Kegiatan (PDF)</span>
+                            <span class="summary-value" id="sumProposal"></span>
                         </div>
                     </div>
                 </div>
@@ -1069,6 +1294,7 @@
     const picNameInput = document.getElementById('picNameInput');
     const picPhoneInput = document.getElementById('picPhoneInput');
     const suratInput = document.getElementById('surat');
+    const proposalInput = document.getElementById('proposal');
 
     const summarySidebar = document.getElementById('summarySidebar');
     const summaryCard = document.getElementById('summaryCard');
@@ -1080,6 +1306,7 @@
     const sumOrganization = document.getElementById('sumOrganization');
     const sumPic = document.getElementById('sumPic');
     const sumFile = document.getElementById('sumFile');
+    const sumProposal = document.getElementById('sumProposal');
 
     const previewImage = document.getElementById('previewImage');
     const previewFallback = document.getElementById('previewFallback');
@@ -1233,11 +1460,16 @@
         toggleSummaryItem('rowFile', sumFile, fileName);
     });
 
+    proposalInput.addEventListener('change', function () {
+        const fileName = this.files && this.files[0] ? this.files[0].name : '';
+        toggleSummaryItem('rowProposal', sumProposal, fileName);
+    });
+
     const sessionCards = document.querySelectorAll('.session-card');
     const startTimeInput = document.getElementById('start_time');
     const endTimeInput = document.getElementById('end_time');
     const sessionError = document.getElementById('sessionError');
-    const bookingForm = document.querySelector('.booking-form');
+    const bookingForm = document.getElementById('multiStepBookingForm');
 
     function selectSession(card) {
         sessionCards.forEach(item => item.classList.remove('active'));
@@ -1266,6 +1498,111 @@
         if (oldCard) selectSession(oldCard);
     }
 
+    /* MULTI-STEP WIZARD LOGIC */
+    let currentStep = 1;
+    const totalSteps = 4;
+    const stepItems = document.querySelectorAll('.wizard-step-item');
+    const stepPanels = document.querySelectorAll('.form-step-panel');
+    const wizardNavFooter = document.getElementById('wizardNavFooter');
+    const btnPrevStep = document.getElementById('btnPrevStep');
+    const btnNextStep = document.getElementById('btnNextStep');
+    const btnSubmitBooking = document.getElementById('btnSubmitBooking');
+
+    function validateStep(step) {
+        if (step === 1) {
+            if (!auditoriumSelect.value) {
+                auditoriumSelect.reportValidity();
+                return false;
+            }
+            if (!validateBookingDateSelection() || !bookingDateInput.value) {
+                bookingDateInput.reportValidity();
+                return false;
+            }
+            if (!startTimeInput.value || !endTimeInput.value) {
+                sessionError.style.display = 'block';
+                sessionError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return false;
+            }
+            return true;
+        }
+
+        if (step === 2) {
+            return true;
+        }
+
+        if (step === 3) {
+            if (!eventNameInput.value.trim()) {
+                eventNameInput.reportValidity();
+                return false;
+            }
+            if (!organizationInput.value.trim()) {
+                organizationInput.reportValidity();
+                return false;
+            }
+            return true;
+        }
+
+        return true;
+    }
+
+    function goToStep(targetStep) {
+        if (targetStep < 1 || targetStep > totalSteps) return;
+
+        currentStep = targetStep;
+
+        stepPanels.forEach(panel => {
+            const panelStep = parseInt(panel.dataset.stepPanel, 10);
+            panel.classList.toggle('is-active', panelStep === currentStep);
+        });
+
+        stepItems.forEach(item => {
+            const itemStep = parseInt(item.dataset.stepTarget, 10);
+            item.classList.toggle('is-active', itemStep === currentStep);
+            item.classList.toggle('is-completed', itemStep < currentStep);
+            if (itemStep === currentStep) {
+                item.setAttribute('aria-current', 'step');
+            } else {
+                item.removeAttribute('aria-current');
+            }
+        });
+
+        // Update tombol navigasi bawah
+        wizardNavFooter.classList.toggle('is-first-step', currentStep === 1);
+        btnPrevStep.style.display = currentStep > 1 ? 'inline-flex' : 'none';
+        btnNextStep.style.display = currentStep < totalSteps ? 'inline-flex' : 'none';
+        btnSubmitBooking.style.display = currentStep === totalSteps ? 'inline-flex' : 'none';
+
+        if (currentStep === 4) {
+            updateSummaryInputs(true);
+        }
+    }
+
+    btnNextStep.addEventListener('click', function () {
+        if (validateStep(currentStep)) {
+            goToStep(currentStep + 1);
+            bookingForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    });
+
+    btnPrevStep.addEventListener('click', function () {
+        goToStep(currentStep - 1);
+        bookingForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    stepItems.forEach(item => {
+        item.addEventListener('click', function () {
+            const targetStep = parseInt(this.dataset.stepTarget, 10);
+            if (targetStep < currentStep) {
+                goToStep(targetStep);
+                return;
+            }
+            for (let s = currentStep; s < targetStep; s++) {
+                if (!validateStep(s)) return;
+            }
+            goToStep(targetStep);
+        });
+    });
+
     // Inisialisasi awal: jangan munculkan sidebar jika user belum memilih/mengisi apapun
     updateAuditoriumPreview();
     updateSummarySchedule();
@@ -1273,15 +1610,25 @@
         updateSummaryInputs(false);
     }
 
+    // Jika ada error validasi server-side dari Laravel, buka step yang bermasalah
+    const initialWizardStep = {{
+        $errors->hasAny(['auditorium_id', 'booking_date', 'start_time', 'end_time']) ? 1 :
+        ($errors->hasAny(['event_name', 'organization', 'event_description']) ? 3 :
+        ($errors->hasAny(['pic_name', 'pic_phone', 'surat', 'proposal']) ? 4 : 1))
+    }};
+    goToStep(initialWizardStep);
+
     bookingForm.addEventListener('submit', function (event) {
         if (!validateBookingDateSelection() || !bookingDateInput.value) {
             event.preventDefault();
+            goToStep(1);
             bookingDateWarning.style.display = 'block';
             bookingDateWarning.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
         }
         if (!startTimeInput.value || !endTimeInput.value) {
             event.preventDefault();
+            goToStep(1);
             sessionError.style.display = 'block';
             sessionError.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }

@@ -179,9 +179,9 @@
 .booking-page .bp-heading {
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
+    align-items: center;
     gap: 18px;
-    margin: 0 0 22px;
+    margin: 0 0 20px;
 }
 
 .booking-page .bp-heading h1 {
@@ -193,7 +193,7 @@
 }
 
 .booking-page .bp-heading p {
-    margin: 6px 0 0;
+    margin: 5px 0 0;
     color: var(--bp-muted);
     font-size: 13px;
     line-height: 1.55;
@@ -203,8 +203,10 @@
 .booking-page .bp-primary-cta {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    padding: 10px 16px;
+    height: 42px;
+    padding: 0 18px;
     border-radius: 12px;
     background: #1f7a49;
     color: #ffffff !important;
@@ -328,8 +330,9 @@
     overflow: hidden;
 }
 
+/* TOOLBAR PENCARIAN & FILTER */
 .booking-page .bp-toolbar {
-    padding: 16px 18px;
+    padding: 16px 20px;
     display: flex;
     gap: 10px;
     align-items: center;
@@ -340,7 +343,8 @@
 
 .booking-page .bp-search {
     position: relative;
-    flex: 1 1 240px;
+    flex: 1 1 280px;
+    min-width: 220px;
 }
 
 .booking-page .bp-search input {
@@ -349,7 +353,7 @@
     padding: 0 34px 0 38px;
     border: 1px solid rgba(22, 54, 38, .12);
     border-radius: 12px;
-    background: rgba(255, 255, 255, .78);
+    background: rgba(255, 255, 255, .82);
     color: var(--bp-ink);
     font-size: 12.5px;
     font-weight: 500;
@@ -413,12 +417,21 @@
     padding: 0 12px;
     border: 1px solid rgba(22, 54, 38, .12);
     border-radius: 12px;
-    background: rgba(255, 255, 255, .78);
+    background: rgba(255, 255, 255, .82);
     color: var(--bp-ink);
     font-size: 12.5px;
     font-weight: 600;
-    min-width: 145px;
+    box-sizing: border-box;
+    cursor: pointer;
     transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+
+.booking-page select.bp-filter {
+    min-width: 195px;
+}
+
+.booking-page input[type="date"].bp-filter {
+    min-width: 160px;
 }
 
 .booking-page .bp-filter:focus,
@@ -430,20 +443,36 @@
 }
 
 .booking-page .bp-reset {
-    font-size: 12px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(22, 54, 38, .14);
+    background: rgba(255, 255, 255, .82);
+    color: var(--bp-muted);
+    font-size: 12.5px;
     font-weight: 700;
-    color: var(--bp-green);
-    padding: 10px 10px;
-    border-radius: 10px;
-    border: 0;
-    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-sizing: border-box;
     cursor: pointer;
     text-decoration: none;
-    transition: background .2s ease;
+    transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.booking-page .bp-reset svg {
+    width: 14px;
+    height: 14px;
 }
 
 .booking-page .bp-reset:hover {
-    background: rgba(31, 122, 73, .12);
+    background: #ffffff;
+    border-color: rgba(31, 122, 73, .32);
+    color: var(--bp-green);
+    transform: translateY(-1px);
 }
 
 /* STATUS FILTER TABS */
@@ -452,7 +481,7 @@
     align-items: center;
     gap: 8px;
     overflow-x: auto;
-    padding: 0 18px;
+    padding: 0 20px;
     border-bottom: 1px solid rgba(22, 54, 38, .12);
     background: rgba(255, 255, 255, .18);
 }
@@ -505,7 +534,7 @@
     font-weight: 700;
 }
 
-/* TABLE STYLING (HEADER & ISI SEJAJAR RAPI + OVERRIDE DATATABLES) */
+/* TABLE STYLING */
 .booking-page .bp-table-wrap {
     width: 100%;
     overflow-x: auto;
@@ -531,7 +560,8 @@
     letter-spacing: .07em;
     text-transform: uppercase;
     color: var(--bp-muted) !important;
-    white-space: nowrap;
+    text-align: left !important;
+    white-space: nowrap !important;
     vertical-align: middle !important;
     box-sizing: border-box !important;
 }
@@ -544,65 +574,49 @@
     font-size: 12.5px;
     line-height: 1.5;
     color: var(--bp-ink);
+    text-align: left !important;
     box-sizing: border-box !important;
     transition: background .18s ease;
 }
 
-/* 1. PENGAJUAN (RATA KIRI) */
+/* 1. PENGAJUAN */
 .booking-page thead th:nth-child(1),
-.booking-page thead th:nth-child(1) .dt-column-title,
-.booking-page thead th:nth-child(1) > div,
 .booking-page tbody td:nth-child(1) {
-    width: 22% !important;
-    text-align: left !important;
+    width: 23% !important;
 }
 
-/* 2. AUDITORIUM & JADWAL (RATA KIRI) */
+/* 2. AUDITORIUM & JADWAL */
 .booking-page thead th:nth-child(2),
-.booking-page thead th:nth-child(2) .dt-column-title,
-.booking-page thead th:nth-child(2) > div,
 .booking-page tbody td:nth-child(2) {
-    width: 26% !important;
-    text-align: left !important;
+    width: 25% !important;
 }
 
-/* 3. STATUS (HEADER & PILL RATA TENGAH) */
+/* 3. STATUS */
 .booking-page thead th:nth-child(3),
-.booking-page thead th:nth-child(3) .dt-column-title,
-.booking-page thead th:nth-child(3) > div,
 .booking-page tbody td:nth-child(3) {
-    width: 13% !important;
-    text-align: left !important;
-    white-space: nowrap;
+    width: 14% !important;
+    white-space: nowrap !important;
 }
 
-/* Isi kolom status dimulai dari titik yang sama pada setiap baris */
 .booking-page tbody td:nth-child(3) .bp-status {
     margin: 0;
 }
 
-/* 4. CATATAN ADMIN (RATA KIRI) */
+/* 4. CATATAN ADMIN */
 .booking-page thead th:nth-child(4),
-.booking-page thead th:nth-child(4) .dt-column-title,
-.booking-page thead th:nth-child(4) > div,
 .booking-page tbody td:nth-child(4) {
     width: 19% !important;
-    text-align: left !important;
 }
 
-/* 5. AKSI (HEADER & TOMBOL SEJAJAR RATA KANAN) */
+/* 5. AKSI */
 .booking-page thead th:nth-child(5),
-.booking-page thead th:nth-child(5) .dt-column-title,
-.booking-page thead th:nth-child(5) > div,
 .booking-page tbody td:nth-child(5) {
-    width: 20% !important;
-    text-align: left !important;
-    white-space: nowrap;
-    padding-left: 20px !important;
+    width: 19% !important;
+    white-space: nowrap !important;
+    padding-left: 16px !important;
     padding-right: 20px !important;
 }
 
-/* Tombol aksi selalu dimulai dari garis kiri yang sama */
 .booking-page .bp-action-row {
     display: flex;
     width: 100%;
@@ -659,12 +673,12 @@
     line-height: 1.4;
 }
 
-/* CATATAN ADMIN (MENDUKUNG CATATAN PERBAIKAN & BENTROK SEKALIGUS) */
+/* CATATAN ADMIN */
 .bp-note-stack {
     display: flex;
     flex-direction: column;
     gap: 7px;
-    min-width: 200px;
+    min-width: 180px;
     max-width: 290px;
 }
 
@@ -817,14 +831,6 @@
     background: #fecaca;
 }
 
-.bp-action-row {
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 7px;
-    white-space: nowrap;
-}
-
 .booking-page .bp-empty {
     padding: 46px 20px;
     text-align: center;
@@ -845,7 +851,7 @@
 
 /* FOOTER PAGINATION (KONTROL HALAMAN JIKA DATA > 10) */
 .booking-page .bp-pagination {
-    padding: 12px 18px;
+    padding: 12px 20px;
     border-top: 1px solid var(--bp-line);
     background: rgba(255, 255, 255, .25);
     display: none;
@@ -912,22 +918,28 @@
 .sipadu-booking-panel {
     position: fixed;
     top: 12px;
-    right: -540px;
+    right: -620px;
     bottom: 12px;
     z-index: 99995;
     width: min(560px, calc(100vw - 24px));
     background: #ffffff;
-    border-radius: 18px;
+    border-radius: 20px;
     box-shadow: -14px 0 44px rgba(12, 32, 21, .2);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    transition: right .26s cubic-bezier(.22, .61, .36, 1);
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: right .26s cubic-bezier(.22, .61, .36, 1), opacity .2s ease, visibility .2s ease;
     color: #163626;
 }
 
 .sipadu-booking-panel.is-open {
     right: 12px;
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
 }
 
 .sipadu-booking-panel-header {
@@ -1001,11 +1013,11 @@
 
 /* KARTU UTAMA PENGAJUAN */
 .bp-drawer-summary {
-    padding: 18px 18px 16px;
+    padding: 20px;
     border: 1px solid rgba(22, 54, 38, .12);
-    border-radius: 16px;
+    border-radius: 18px;
     background: #ffffff;
-    box-shadow: 0 4px 16px rgba(31, 122, 73, .05);
+    box-shadow: 0 3px 14px rgba(31, 122, 73, .035);
 }
 
 .bp-drawer-summary.is-pending {
@@ -1047,19 +1059,24 @@
 }
 
 .bp-drawer-tags span {
-    padding: 4px 10px;
-    border-radius: 8px;
+    padding: 6px 11px;
+    border-radius: 9px;
     background: #f1f6f3;
     color: #2c5e43;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .bp-drawer-info-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 14px 18px;
+    gap: 18px 22px;
     padding: 14px 0 16px;
+}
+
+.bp-drawer-info-grid > div {
+    min-width: 0;
+    padding: 2px 0;
 }
 
 .bp-drawer-info-grid small,
@@ -1094,18 +1111,19 @@
     gap: 10px;
     padding: 13px 14px;
     border: 1px solid rgba(31, 122, 73, .14);
-    border-radius: 12px;
+    border-radius: 14px;
     background: #f2f9f5;
 }
 
 .bp-check-icon {
-    display: grid;
-    place-items: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 20px;
     height: 20px;
     margin-top: 1px;
     flex-shrink: 0;
-    border-radius: 6px;
+    border-radius: 7px;
     background: #1f7a49;
     color: #ffffff;
     font-size: 11.5px;
@@ -1131,7 +1149,7 @@
 .bp-drawer-description {
     margin-top: 12px;
     padding: 12px 14px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: #f6faf7;
     border: 1px solid rgba(22, 54, 38, .08);
 }
@@ -1161,7 +1179,7 @@
     margin-top: 8px;
     padding: 11px 13px;
     border: 1px solid rgba(22, 54, 38, .09);
-    border-radius: 12px;
+    border-radius: 14px;
     background: #fcfefd;
 }
 
@@ -1205,6 +1223,20 @@
     font-weight: 700;
 }
 
+.bp-soft-arrow {
+    width: 14px;
+    height: 14px;
+    vertical-align: -2px;
+    opacity: .72;
+    stroke-width: 1.6;
+}
+
+.bp-soft-status-icon {
+    width: 15px;
+    height: 15px;
+    stroke-width: 1.7;
+}
+
 body.bp-drawer-open {
     overflow: hidden;
 }
@@ -1225,6 +1257,18 @@ body.bp-drawer-open {
         flex-direction: column;
         align-items: flex-start;
     }
+
+    .booking-page .bp-search,
+    .booking-page select.bp-filter,
+    .booking-page input[type="date"].bp-filter {
+        flex: 1 1 100%;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .booking-page .bp-reset {
+        width: 100%;
+    }
 }
 
 @media (max-width: 600px) {
@@ -1240,16 +1284,21 @@ body.bp-drawer-open {
     }
 
     .sipadu-booking-panel-header {
-        padding: 15px 17px;
+        padding: 17px 18px 14px;
     }
 
     .sipadu-booking-panel-body {
-        padding: 16px 16px 0;
+        padding: 16px 16px 10px;
     }
 
     .bp-drawer-actions {
         margin: 0 -16px;
         padding: 13px 16px 18px;
+    }
+
+    .bp-drawer-info-grid {
+        grid-template-columns: 1fr;
+        gap: 13px;
     }
 }
 
@@ -1278,70 +1327,7 @@ body.bp-drawer-open {
     .booking-page .bp-toolbar {
         padding: 12px;
     }
-
-    .booking-page .bp-filter {
-        flex: 1 1 100%;
-        width: 100%;
-    }
 }
-    /* =====================================================
-    FIX ALIGNMENT KOLOM AKSI
-    ===================================================== */
-
-    /* Samakan posisi header AKSI dengan tombol */
-    .booking-page table#borrowerDataTable thead th:nth-child(5),
-    .booking-page table#borrowerDataTable thead th:nth-child(5) .dt-column-title,
-    .booking-page table#borrowerDataTable thead th:nth-child(5) > div {
-        text-align: left !important;
-        justify-content: flex-start !important;
-        padding-left: 14px !important;
-        padding-right: 14px !important;
-    }
-
-    /* Samakan posisi isi kolom AKSI */
-    .booking-page table#borrowerDataTable tbody td:nth-child(5) {
-        text-align: left !important;
-        padding-left: 14px !important;
-        padding-right: 14px !important;
-        vertical-align: middle !important;
-    }
-
-    /* Posisi tombol konsisten pada setiap baris */
-    .booking-page table#borrowerDataTable tbody td:nth-child(5) .bp-action-row {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: flex-start !important;
-        width: 100% !important;
-        gap: 7px !important;
-        margin: 0 !important;
-    }
-
-    /* Form tombol Batalkan tidak menambah jarak */
-    .booking-page table#borrowerDataTable tbody td:nth-child(5) form {
-        display: flex !important;
-        align-items: center !important;
-        margin: 0 !important;
-    }
-
-    /* Ukuran tombol tetap konsisten */
-    .booking-page table#borrowerDataTable tbody td:nth-child(5) .bp-btn {
-        flex-shrink: 0 !important;
-        white-space: nowrap !important;
-    }
-
-/* Softer and roomier detail panel */
-.sipadu-booking-panel { width: min(560px, calc(100vw - 24px)); border-radius: 20px; }
-.bp-drawer-summary { padding: 20px; border-radius: 18px; box-shadow: 0 3px 14px rgba(31,122,73,.035); }
-.bp-drawer-info-grid { gap: 18px 22px; }
-.bp-drawer-info-grid > div { min-width: 0; padding: 2px 0; }
-.bp-drawer-tags span { border-radius: 9px; padding: 6px 11px; font-weight: 600; }
-.bp-check-icon { border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; }
-.bp-soft-arrow { width: 14px; height: 14px; vertical-align: -2px; opacity: .72; stroke-width: 1.6; }
-.bp-soft-status-icon { width: 15px; height: 15px; stroke-width: 1.7; }
-.bp-inline-pdf-link { display: inline-flex; align-items: center; gap: 5px; }
-.bp-drawer-description, .bp-drawer-check, .bp-history-item { border-radius: 14px; }
-@media (max-width: 560px) { .sipadu-booking-panel-header { padding: 17px 18px 14px; } .sipadu-booking-panel-body { padding: 16px 16px 10px; } .bp-drawer-info-grid { grid-template-columns: 1fr; gap: 13px; } }
-
 </style>
 
 <div class="booking-page">
@@ -1464,8 +1450,9 @@ body.bp-drawer-open {
                 aria-label="Filter tanggal"
             >
 
-            <button type="button" class="bp-reset" id="resetBorrowerFilter">
-                Reset
+            <button type="button" class="bp-reset" id="resetBorrowerFilter" title="Reset filter pencarian">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Reset</span>
             </button>
         </div>
 
@@ -1500,23 +1487,19 @@ body.bp-drawer-open {
         <div class="bp-table-wrap">
             <table id="borrowerDataTable">
                 <colgroup>
-                    <col style="width: 22%;">
-                    <col style="width: 26%;">
-                    <col style="width: 13%;">
+                    <col style="width: 23%;">
+                    <col style="width: 25%;">
+                    <col style="width: 14%;">
                     <col style="width: 19%;">
-                    <col style="width: 20%;">
+                    <col style="width: 19%;">
                 </colgroup>
                 <thead>
                     <tr>
-                        <th style="width: 22%;">Pengajuan</th>
-                        <th style="width: 26%;">Auditorium & Jadwal</th>
-                        <th style="width: 13%;" class="dt-center">
-                            <div style="width: 100%; text-align: left;">Status</div>
-                        </th>
-                        <th style="width: 19%;">Catatan Admin</th>
-                        <th style="width: 20%;" class="dt-right">
-                            <div style="width: 100%; text-align: left;">Aksi</div>
-                        </th>
+                        <th>Pengajuan</th>
+                        <th>Auditorium &amp; Jadwal</th>
+                        <th>Status</th>
+                        <th>Catatan Admin</th>
+                        <th>Aksi</th>
                     </tr>
                 </thead>
 
@@ -1545,7 +1528,7 @@ body.bp-drawer-open {
                         data-date="{{ $dateIso }}"
                         data-search="{{ $searchBlob }}"
                     >
-                        <td style="text-align: left;">
+                        <td>
                             <span class="bp-code">{{ $bookingCode }}</span>
                             <span class="bp-sub">
                                 {{ $b->created_at->format('d M Y, H:i') }}
@@ -1556,7 +1539,7 @@ body.bp-drawer-open {
                             @endif
                         </td>
 
-                        <td style="text-align: left;">
+                        <td>
                             <span class="bp-primary">{{ $b->auditorium->name ?? '-' }}</span>
                             <span class="bp-sub">
                                 {{ $b->booking_date ? $b->booking_date->translatedFormat('d M Y') : '-' }}
@@ -1564,14 +1547,14 @@ body.bp-drawer-open {
                             </span>
                         </td>
 
-                        <td style="text-align: left;">
+                        <td>
                             <span class="bp-status {{ $statusClass }}">
                                 <span class="bp-status-dot"></span>
                                 {{ $b->status === 'Pending' ? 'Pending' : $b->status }}
                             </span>
                         </td>
 
-                        <td style="text-align: left;">
+                        <td>
                             @if(count($feedbackItems) > 0)
                                 <div class="bp-note-stack">
                                     @foreach($feedbackItems as $fb)
@@ -1586,7 +1569,7 @@ body.bp-drawer-open {
                             @endif
                         </td>
 
-                        <td style="text-align: left;">
+                        <td>
                             <div class="bp-action-row">
                                 <button
                                     type="button"
@@ -1617,7 +1600,7 @@ body.bp-drawer-open {
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" style="text-align: center;">
+                        <td colspan="5" style="text-align: center !important;">
                             <div class="bp-empty">
                                 <div class="bp-empty-icon">
                                     <i data-lucide="inbox"></i>
@@ -1633,7 +1616,7 @@ body.bp-drawer-open {
 
                 @if($allUserBookings->isNotEmpty())
                     <tr id="borrowerFilterEmptyRow" style="display: none;">
-                        <td colspan="5" style="text-align: center;">
+                        <td colspan="5" style="text-align: center !important;">
                             <div class="bp-empty">
                                 <div class="bp-empty-icon">
                                     <i data-lucide="inbox"></i>
@@ -1766,7 +1749,7 @@ body.bp-drawer-open {
                     {{-- RIWAYAT KEPUTUSAN --}}
                     @if($item->histories->isNotEmpty())
                         <div class="bp-drawer-history">
-                            <strong>Riwayat Status & Keputusan</strong>
+                            <strong>Riwayat Status &amp; Keputusan</strong>
                             @foreach($item->histories->sortByDesc('created_at') as $history)
                                 <div class="bp-history-item">
                                     <span>{{ $history->from_status ?: 'Pengajuan' }} <i data-lucide="arrow-right" class="bp-soft-arrow"></i> {{ $history->to_status }}</span>
@@ -1988,6 +1971,14 @@ body.bp-drawer-open {
         audSelect?.addEventListener('change', function () {
             borrowerPage = 1;
             renderBorrowerBookings();
+        });
+
+        dateInput?.addEventListener('click', function () {
+            if (typeof this.showPicker === 'function') {
+                try {
+                    this.showPicker();
+                } catch (e) {}
+            }
         });
 
         dateInput?.addEventListener('change', function () {

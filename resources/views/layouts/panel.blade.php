@@ -148,6 +148,7 @@ body,
 /* MAIN CONTENT AREA */
 .app-layout > main {
     margin-left: 262px !important;
+    padding-top: 78px !important;
     flex: 1;
     min-width: 0;
     min-height: 100vh;
@@ -172,22 +173,25 @@ html.sipadu-sidebar-closed .app-layout > main {
 
 /* PREVENT INITIAL ANIMATION */
 html:not(.sidebar-ready) .app-layout > .sidebar,
-html:not(.sidebar-ready) .app-layout > main {
+html:not(.sidebar-ready) .app-layout > main,
+html:not(.sidebar-ready) .app-layout > main > .topbar {
     transition: none !important;
 }
 
-/* FLOATING GLASS TOPBAR, MATCHING THE SIDEBAR */
+/* FLOATING GLASS TOPBAR (FIXED AGAR TIDAK IKUT TERSCROLL) */
 .app-layout > main > .topbar {
-    position: sticky;
-    top: 14px;
-    z-index: 40;
+    position: fixed !important;
+    top: 14px !important;
+    left: 276px !important;
+    right: 14px !important;
+    z-index: 40 !important;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    width: calc(100% - 28px);
+    width: auto !important;
     min-height: 64px;
     height: 64px;
-    margin: 14px auto 0;
+    margin: 0 !important;
     padding: 10px 22px;
     border-radius: 16px !important;
     background: linear-gradient(
@@ -199,6 +203,12 @@ html:not(.sidebar-ready) .app-layout > main {
     box-shadow: 0 8px 28px rgba(22,54,38,.06) !important;
     backdrop-filter: blur(18px) saturate(150%) !important;
     -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+    transition: left .24s ease !important;
+}
+
+.app-layout.sidebar-closed > main > .topbar,
+html.sipadu-sidebar-closed .app-layout > main > .topbar {
+    left: 106px !important;
 }
 
 /* SIDEBAR TOGGLE */
@@ -954,8 +964,15 @@ html.page-ready .app-layout > main > .main-content {
     }
 
     .app-layout > main > .topbar {
-        width: calc(100% - 24px) !important;
+        left: 274px !important;
+        right: 12px !important;
+        width: auto !important;
         padding: 10px 16px !important;
+    }
+
+    .app-layout.sidebar-closed > main > .topbar,
+    html.sipadu-sidebar-closed .app-layout > main > .topbar {
+        left: 104px !important;
     }
 
     .topbar-date {
@@ -979,6 +996,7 @@ html.page-ready .app-layout > main > .main-content {
 
     .app-layout > main {
         margin-left: 0 !important;
+        padding-top: 70px !important;
         width: 100% !important;
         min-width: 0 !important;
     }
@@ -1019,13 +1037,17 @@ html.page-ready .app-layout > main > .main-content {
         pointer-events: auto !important;
     }
 
-    .app-layout > main .topbar {
-        width: calc(100% - 28px) !important;
+    .app-layout > main > .topbar,
+    .app-layout.sidebar-closed > main > .topbar,
+    html.sipadu-sidebar-closed .app-layout > main > .topbar {
+        top: 10px !important;
+        left: 14px !important;
+        right: 14px !important;
+        width: auto !important;
         min-height: 60px !important;
         height: 60px !important;
-        margin: 12px auto 0 !important;
+        margin: 0 !important;
         padding: 10px 16px !important;
-        top: 10px !important;
         border-radius: 16px !important;
     }
 
@@ -1080,15 +1102,24 @@ html.page-ready .app-layout > main > .main-content {
 }
 
 @media (max-width: 520px) {
+    .app-layout > main {
+        padding-top: 68px !important;
+    }
+
     .app-layout > main > .main-content {
         padding: 0 14px 20px !important;
         margin-top: 12px !important;
     }
 
-    .app-layout > main .topbar {
-        width: calc(100% - 20px) !important;
+    .app-layout > main > .topbar,
+    .app-layout.sidebar-closed > main > .topbar,
+    html.sipadu-sidebar-closed .app-layout > main > .topbar {
+        top: 10px !important;
+        left: 10px !important;
+        right: 10px !important;
+        width: auto !important;
         padding: 8px 12px !important;
-        margin-top: 10px !important;
+        margin: 0 !important;
         min-height: 58px !important;
         height: 58px !important;
         border-radius: 15px !important;
