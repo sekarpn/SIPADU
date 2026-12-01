@@ -284,6 +284,11 @@
     overflow: hidden;
 }
 
+
+.booking-page #resetBookingFilter, .booking-page .reports-inline-reset { border: 1px solid rgba(31, 122, 73, .24); background: rgba(255, 255, 255, .88); color: #1f7a49; }
+.booking-page #resetBookingFilter svg, .booking-page #resetBookingFilter span, .booking-page .reports-inline-reset svg, .booking-page .reports-inline-reset span { color: #1f7a49; }
+.booking-page #resetBookingFilter:hover, .booking-page .reports-inline-reset:hover { background: #fff; border-color: rgba(31, 122, 73, .32); color: #1f7a49; transform: translateY(-1px); }
+
 /* TOOLBAR SEARCHBAR & TANGGAL DI DALAM CARD */
 .booking-page .reports-filter-toolbar {
     padding: 16px 18px;
@@ -437,7 +442,6 @@
     font-weight: 700;
 }
 
-/* TABLE STYLING */
 .booking-page .bp-table-wrap {
     width: 100%;
     overflow-x: auto;
@@ -479,6 +483,7 @@
     transition: background .18s ease;
 }
 
+/* PROPORSI LEBAR SETIAP KOLOM */
 .booking-page th:nth-child(1),
 .booking-page td:nth-child(1) {
     width: 24%;
@@ -494,13 +499,42 @@
     width: 30%;
 }
 
+/* KOLOM STATUS RATA KIRI SEJAJAR DENGAN HEADER */
 .booking-page th:nth-child(4),
 .booking-page td:nth-child(4) {
     width: 12%;
-    text-align: center;
+    text-align: left;
     white-space: nowrap;
 }
 
+/* KOLOM AKSI RATA KANAN & SEJAJAR DENGAN HEADER */
+.booking-page th:last-child,
+.booking-page td:last-child {
+    width: 10%;
+    text-align: right;
+    white-space: nowrap;
+    padding-right: 20px;
+}
+
+.booking-page tbody tr:hover td {
+    background: rgba(255, 255, 255, .52);
+}
+
+.booking-page tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.booking-page .bp-primary {
+    font-weight: 700;
+    color: var(--bp-ink);
+    display: block;
+    max-width: 280px;
+    white-space: normal;
+    line-height: 1.45;
+    margin-top: 2px;
+}
+
+/* KOLOM AKSI MERAPAT KE KANAN TANPA SISA SPACE KOSONG */
 .booking-page th:last-child,
 .booking-page td:last-child {
     width: 1%;
@@ -803,9 +837,9 @@
     position: fixed;
     inset: 0;
     z-index: 99990;
-    background: rgba(15, 32, 23, .36);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
+    background: rgba(12, 28, 19, .36);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
     display: none;
     overscroll-behavior: contain;
     touch-action: none;
@@ -1181,48 +1215,93 @@
     font-weight: 700;
 }
 
-/* RIWAYAT KEPUTUSAN */
+/* RIWAYAT KEPUTUSAN - HORIZONTAL STEPPER */
 .bp-drawer-history {
     margin-top: 18px;
     padding-top: 14px;
     border-top: 1px solid rgba(22, 54, 38, .08);
 }
-
 .bp-drawer-history > strong {
     display: block;
-    margin-bottom: 8px;
+    margin-bottom: 16px;
     color: #163626;
     font-size: 12.5px;
 }
-
-.bp-history-item {
-    margin-top: 8px;
-    padding: 11px 13px;
-    border: 1px solid rgba(22, 54, 38, .09);
-    border-radius: 12px;
-    background: #fcfefd;
+.bp-history-steps {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    overflow-x: auto;
+    padding: 2px 2px 8px;
 }
-
-.bp-history-item span {
-    display: block;
-    color: #163626;
-    font-size: 11.5px;
+.bp-history-step {
+    position: relative;
+    flex: 1 0 116px;
+    min-width: 116px;
+    text-align: center;
+    padding: 0 7px;
+}
+.bp-history-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    height: 2px;
+    border-top: 2px dotted rgba(35, 124, 77, .45);
+    top: 12px;
+    left: calc(50% + 15px);
+    right: calc(-50% + 15px);
+}
+.bp-history-step-circle {
+    position: relative;
+    z-index: 1;
+    margin: 0 auto 8px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #dcfce7;
+    border: 1px solid rgba(35, 124, 77, .35);
+    color: #237c4d;
+    font-size: 10px;
     font-weight: 800;
 }
-
-.bp-history-item small {
+.bp-history-step.is-final .bp-history-step-circle {
+    background: #237c4d;
+    border-color: #237c4d;
+    color: #fff;
+}
+.bp-history-step.is-rejected .bp-history-step-circle {
+    background: #fee2e2;
+    border-color: #fecaca;
+    color: #b91c1c;
+}
+.bp-history-step-content { min-width: 0; }
+.bp-history-step-content span {
     display: block;
-    margin-top: 3px;
+    color: #163626;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.bp-history-step-content small {
+    display: block;
+    margin-top: 4px;
     color: #64786c;
+    font-size: 10px;
+    line-height: 1.35;
+}
+.bp-history-step-content p {
+    margin: 6px 0 0;
+    color: #4c6456;
     font-size: 10.5px;
+    line-height: 1.45;
+    text-align: left;
+}
+@media (max-width: 640px) {
+    .bp-history-step { flex-basis: 108px; min-width: 108px; }
 }
 
-.bp-history-item p {
-    margin: 5px 0 0;
-    color: #4c6456;
-    font-size: 11.5px;
-    line-height: 1.5;
-}
 
 /* FOOTER TOMBOL KEPUTUSAN DRAWER */
 .bp-drawer-actions {
@@ -1524,6 +1603,31 @@ body.bp-drawer-open::-webkit-scrollbar {
 .bp-inline-pdf-link { display: inline-flex; align-items: center; gap: 5px; }
 .bp-drawer-description, .bp-drawer-check, .bp-history-item { border-radius: 14px; }
 @media (max-width: 560px) { .sipadu-booking-panel-header { padding: 17px 18px 14px; } .sipadu-booking-panel-body { padding: 16px 16px 10px; } .bp-drawer-info-grid { grid-template-columns: 1fr; gap: 13px; } }
+/* Detail button mengikuti gaya soft-green Data Pengguna */
+.booking-page .bp-detail-open {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 34px; padding: 8px 13px; border: 1px solid rgba(22,163,74,.24);
+    border-radius: 9px; background: #dcfce7; color: #166534; font-size: 12px;
+    font-weight: 700; cursor: pointer; box-shadow: none !important; transition: background .18s ease, color .18s ease;
+}
+.booking-page .bp-detail-open:hover { background: #bbf7d0; color: #14532d; transform: none; box-shadow: none !important; }
+.booking-page .bp-detail-open svg { width: 15px; height: 15px; }
+.bp-request-detail-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin-top: 14px; }
+.bp-request-detail-row { min-width: 0; padding: 12px 14px; border: 1px solid rgba(22,54,38,.08); border-radius: 12px; background: rgba(255,255,255,.78); }
+.bp-request-detail-row:nth-child(7) { grid-column: 1 / -1; min-height: 0; height: auto; }
+.bp-request-detail-row small { display:block; margin-bottom:4px; color:#64786c; font-size:11px; font-weight:700; }
+.bp-request-detail-row strong, .bp-request-detail-row p { display:block; margin:0; color:#163626; font-size:13px; font-weight:700; line-height:1.55; overflow-wrap:anywhere; white-space:pre-wrap; }
+.bp-request-detail-row .bp-detail-secondary { margin-top:4px; color:#5c7265; font-size:12px; font-weight:500; }
+.bp-request-documents { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+.bp-request-document { display:flex; flex-direction:column; gap:6px; padding:12px 14px; border:1px solid rgba(22,54,38,.08); border-radius:12px; background:rgba(255,255,255,.78); }
+.bp-request-document small { color:#64786c; font-size:11px; font-weight:700; }
+.bp-request-document strong { color:#163626; font-size:13px; overflow-wrap:anywhere; }
+.bp-request-document button { display:inline-flex; align-items:center; gap:6px; width:max-content; border:0; background:transparent; color:#237c4d; padding:0; font-size:12px; font-weight:700; cursor:pointer; box-shadow:none !important; }
+.bp-request-document button svg { width:14px; height:14px; }
+.bp-history-item span { display:block; }
+.bp-history-item .bp-soft-arrow { display:none !important; }
+@media (max-width:600px) { .bp-request-documents, .bp-request-detail-list { grid-template-columns:1fr; } .bp-request-detail-row:nth-child(7) { grid-column:auto; min-height:0; height:auto; } }
+
 </style>
 
 <div class="booking-page">
@@ -1620,6 +1724,10 @@ body.bp-drawer-open::-webkit-scrollbar {
                     title="Pilih tanggal untuk langsung menampilkan data"
                 >
             </div>
+            <a class="bp-reset-btn reports-inline-reset" href="{{ route('admin.reports', request()->except('q', 'date', 'page')) }}" id="resetReportSearchDate" title="Reset pencarian dan tanggal">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Reset</span>
+            </a>
         </div>
 
         {{-- TAB STATUS (TANPA PENDING) --}}
@@ -1672,7 +1780,7 @@ body.bp-drawer-open::-webkit-scrollbar {
                 <thead>
                     <tr>
                         <th>Pengajuan</th>
-                        <th>Peminjam / Pengusul</th>
+                        <th>Peminjam</th>
                         <th>Auditorium & Jadwal</th>
                         <th>Status</th>
                         <th>Aksi</th>
@@ -1711,8 +1819,8 @@ body.bp-drawer-open::-webkit-scrollbar {
                         <td>
                             <span class="bp-primary">{{ $b->auditorium->name }}</span>
                             <span class="bp-sub">
-                                {{ $b->booking_date->translatedFormat('d M Y') }}
-                                · {{ substr($b->start_time, 0, 5) }}–{{ substr($b->end_time, 0, 5) }}
+                                {{ $b->booking_date->translatedFormat('d M Y') }},
+                                {{ $formatSessionRange($b) }}
                             </span>
                         </td>
 
@@ -1726,9 +1834,9 @@ body.bp-drawer-open::-webkit-scrollbar {
                         <td>
                             <button
                                 type="button"
-                                class="bp-btn bp-view bp-detail-open"
+                                class="up-btn detail bp-detail-open"
                                 data-open-drawer="{{ $b->id }}"
-                                data-booking-subtitle="{{ $bookingCode }} • {{ $b->auditorium->name }}"
+                                data-booking-subtitle="{{ $bookingCode }}"
                             >
                                 <i data-lucide="eye"></i>
                                 Detail
@@ -1842,86 +1950,58 @@ body.bp-drawer-open::-webkit-scrollbar {
             <template id="booking-drawer-{{ $item->id }}">
                 <div class="bp-drawer-content">
                     {{-- KARTU UTAMA PENGAJUAN --}}
-                    <div class="bp-drawer-summary">
+                    <div class="bp-drawer-summary {{ $item->status === 'Pending' ? 'is-pending' : '' }}">
                         <div class="bp-drawer-summary-top">
                             <span class="bp-code">
-                                {{ $itemCode }} • {{ strtoupper($item->status) }}
+                                {{ $itemCode }}
                             </span>
                             <span class="bp-status {{ $itemStatusClass }}">
                                 <span class="bp-status-dot"></span>
-                                {{ $item->status }}
+                                {{ $item->status === 'Pending' ? 'Pending' : $item->status }}
                             </span>
                         </div>
 
                         <h3>{{ $item->event_name }}</h3>
                         <p class="bp-drawer-date">
-                            {{ $item->booking_date->translatedFormat('d M Y') }} • {{ $itemSession }}
+                            {{ $item->booking_date->translatedFormat('d M Y') }} / {{ $itemSession }}
                         </p>
 
-                        <div class="bp-drawer-tags">
-                            <span>{{ $item->organization }}</span>
-                            <span>{{ $item->auditorium->name }}</span>
-                            @if($item->event_description)
-                                <span>Kegiatan</span>
-                            @endif
+
+                        <div class="bp-request-detail-list">
+                            <div class="bp-request-detail-row"><small>Nama Peminjam</small><strong>{{ $item->user->name ?? '—' }}</strong><span class="bp-detail-secondary">{{ $item->user->email ?? '—' }}</span></div>
+                            <div class="bp-request-detail-row"><small>Nomor Telepon</small><strong>{{ $item->user->phone ?? '—' }}</strong></div>
+                            <div class="bp-request-detail-row"><small>Organisasi / Instansi</small><strong>{{ $item->organization ?: '—' }}</strong></div>
+                            <div class="bp-request-detail-row"><small>Auditorium</small><strong>{{ $item->auditorium->name ?? '—' }}</strong></div>
+                            <div class="bp-request-detail-row"><small>Nama Kegiatan</small><strong>{{ $item->event_name ?: '—' }}</strong></div>
+                            <div class="bp-request-detail-row"><small>Tanggal Peminjaman</small><strong>{{ $item->booking_date ? $item->booking_date->translatedFormat('d F Y') : '—' }}</strong></div>
+                            <div class="bp-request-detail-row"><small>Deskripsi Kegiatan</small><p>{{ $item->event_description ?: 'Tidak ada deskripsi kegiatan.' }}</p></div>
+                            <div class="bp-request-detail-row"><small>Sesi Peminjaman</small><strong>{{ $itemSession }}</strong></div>
+                            <div class="bp-request-detail-row"><small>Nomor Surat</small><strong>{{ $item->surat_number ?: '—' }}</strong></div>
+                            <div class="bp-request-detail-row"><small>Tanggal Pengajuan</small><strong>{{ $item->created_at ? $item->created_at->translatedFormat('d F Y, H:i') : '—' }}</strong></div>
+                            <div class="bp-request-detail-row"><small>Tanggal Surat</small><strong>{{ $item->surat_date ? \Carbon\Carbon::parse($item->surat_date)->translatedFormat('d F Y') : '—' }}</strong></div>
                         </div>
 
-                        <div class="bp-drawer-info-grid">
-                            <div>
-                                <small>Pengusul</small>
-                                <strong>{{ $item->organization }}</strong>
-                                <span>{{ $item->user->name }}</span>
-                            </div>
-                            <div>
-                                <small>Peserta</small>
-                                <strong>
-                                    {{ !empty($item->participant_count) ? $item->participant_count . ' pax' : 'Sesuai surat' }}
-                                </strong>
-                            </div>
-                            <div>
-                                <small>Penanggung Jawab</small>
-                                <strong>{{ $item->pic_name }}</strong>
-                                <span>{{ $item->pic_phone }}</span>
-                            </div>
-                            <div>
-                                <small>Waktu Masuk</small>
-                                <strong>{{ $item->created_at->translatedFormat('d M Y, H:i') }}</strong>
-                            </div>
-                        </div>
-
-                        <div class="bp-drawer-check">
-                            <span class="bp-check-icon {{ $item->surat_path ? '' : 'is-missing' }}">
-                                <i data-lucide="{{ $item->surat_path ? 'check' : 'alert-circle' }}" class="bp-soft-status-icon"></i>
-                            </span>
-                            <div>
+                        <div class="bp-request-documents">
+                            <div class="bp-request-document">
+                                <small>Surat Permohonan</small>
                                 @if($item->surat_path)
-                                    <p>
-                                        <strong>Kelengkapan Perizinan:</strong> Surat Permohonan peminjaman auditorium telah dilampirkan dan siap diverifikasi.
-                                    </p>
-                                    <button
-                                        type="button"
-                                        class="bp-inline-pdf-link"
-                                        data-preview-pdf="{{ route('admin.booking.letter', $item) }}"
-                                    >
-                                        Lihat Surat Permohonan (PDF) <i data-lucide="arrow-up-right" class="bp-soft-arrow"></i>
-                                    </button>
+                                    <button type="button" data-preview-pdf="{{ route('admin.booking.letter', $item) }}"><i data-lucide="file-text"></i> Pratinjau surat</button>
                                 @else
-                                    <p>
-                                        <strong>Kelengkapan Perizinan:</strong> Dokumen surat permohonan belum diunggah oleh pemohon.
-                                    </p>
+                                    <span class="bp-document-empty">Belum dilampirkan</span>
+                                @endif
+                            </div>
+                            <div class="bp-request-document">
+                                <small>Proposal Kegiatan</small>
+                                @if($item->proposal_path)
+                                    <button type="button" data-preview-pdf="{{ route('admin.booking.proposal', $item) }}"><i data-lucide="file-text"></i> Pratinjau proposal</button>
+                                @else
+                                    <span class="bp-document-empty">Belum dilampirkan</span>
                                 @endif
                             </div>
                         </div>
 
-                        @if($item->event_description)
-                            <div class="bp-drawer-description">
-                                <small>Deskripsi Kegiatan</small>
-                                <p>{{ $item->event_description }}</p>
-                            </div>
-                        @endif
-
                         @if($item->admin_note)
-                            <div class="bp-drawer-description">
+                            <div class="bp-request-detail-row" style="margin-top:12px;">
                                 <small>Catatan Admin</small>
                                 <p>{{ $item->admin_note }}</p>
                             </div>
@@ -1971,19 +2051,40 @@ body.bp-drawer-open::-webkit-scrollbar {
                         </div>
                     @endif
 
-                    {{-- RIWAYAT KEPUTUSAN --}}
+                    {{-- RIWAYAT KEPUTUSAN - STEPS HORIZONTAL --}}
                     @if($item->histories->isNotEmpty())
                         <div class="bp-drawer-history">
                             <strong>Riwayat Keputusan</strong>
-                            @foreach($item->histories->sortByDesc('created_at') as $history)
-                                <div class="bp-history-item">
-                                    <span>{{ $history->from_status ?: 'Pengajuan' }} <i data-lucide="arrow-right" class="bp-soft-arrow"></i> {{ $history->to_status }}</span>
-                                    <small>{{ $history->created_at->format('d/m/Y H:i') }}</small>
-                                    @if($history->note)
-                                        <p>{{ $history->note }}</p>
-                                    @endif
+                            @php
+                                $orderedHistories = $item->histories->sortBy('created_at')->values();
+                                $lastHistory = $orderedHistories->last();
+                                $finalStatus = strtolower($lastHistory->to_status ?? '');
+                            @endphp
+                            <div class="bp-history-steps">
+                                <div class="bp-history-step">
+                                    <div class="bp-history-step-circle">1</div>
+                                    <div class="bp-history-step-content">
+                                        <span>Pending</span>
+                                        <small>{{ $item->created_at ? $item->created_at->format('d/m/Y') . ' · ' . $item->created_at->format('H:i') : '—' }}</small>
+                                    </div>
                                 </div>
-                            @endforeach
+                                @foreach($orderedHistories as $history)
+                                    @php
+                                        $stepStatus = strtolower($history->to_status ?? '');
+                                        $stepClass = in_array($stepStatus, ['ditolak', 'rejected']) ? 'is-rejected' : (in_array($stepStatus, ['disetujui', 'approved', 'dibatalkan', 'cancelled', 'canceled']) ? 'is-final' : '');
+                                    @endphp
+                                    <div class="bp-history-step {{ $stepClass }}">
+                                        <div class="bp-history-step-circle">{{ $loop->iteration + 1 }}</div>
+                                        <div class="bp-history-step-content">
+                                            <span>{{ $history->to_status }}</span>
+                                            <small>{{ $history->created_at->format('d/m/Y') }} · {{ $history->created_at->format('H:i') }}</small>
+                                            @if($history->note)
+                                                <p>{{ $history->note }}</p>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
                         </div>
                     @endif
                 </div>

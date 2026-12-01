@@ -12,7 +12,7 @@
 
         body {
             font-family: DejaVu Sans, sans-serif;
-            font-size: 8.5px;
+            font-size: 8px;
             color: #183829;
             line-height: 1.4;
         }
@@ -44,7 +44,7 @@
         th,
         td {
             border: 1px solid #cddbd1;
-            padding: 5px 6px;
+            padding: 4px 5px;
             vertical-align: top;
             word-wrap: break-word;
         }
@@ -105,12 +105,13 @@
         <thead>
             <tr>
                 <th class="num">No</th>
+                <th>Kode Pengajuan</th>
                 <th>Peminjam</th>
+                <th>Organisasi / Instansi</th>
                 <th>Auditorium</th>
-                <th>Kegiatan</th>
-                <th>Organisasi</th>
-                <th>Tanggal</th>
-                <th>Jam</th>
+                <th>Nama Kegiatan</th>
+                <th>Tanggal Kegiatan</th>
+                <th>Sesi</th>
                 <th class="status-col">Status</th>
             </tr>
         </thead>
@@ -119,32 +120,18 @@
             @forelse($bookings as $index => $booking)
                 <tr>
                     <td class="num">{{ $index + 1 }}</td>
-
-                    <td>
-                        <strong>{{ $booking->user->name ?? '-' }}</strong>
-                        <br>
-                        <span>{{ $booking->applicant_identifier ?? $booking->user->nim_nip ?? '-' }}</span>
-                    </td>
-
-                    <td>{{ $booking->auditorium->name ?? '-' }}</td>
-
-                    <td>{{ $booking->event_name ?? '-' }}</td>
-
+                    <td>{{ 'SPD-' . str_pad((string) $booking->id, 4, '0', STR_PAD_LEFT) }}</td>
+                    <td><strong>{{ $booking->user->name ?? '-' }}</strong><br><span style="font-size:7px;color:#52675b;">{{ $booking->applicant_identifier ?: ($booking->user->nim_nip ?? $booking->user->nim ?? $booking->user->nip ?? '-') }}</span></td>
                     <td>{{ $booking->organization ?? '-' }}</td>
-
-                    <td>
-                        {{ $booking->booking_date ? \Carbon\Carbon::parse($booking->booking_date)->format('d/m/Y') : '-' }}
-                    </td>
-
-                    <td>
-                        {{ substr((string) $booking->start_time, 0, 5) }}–{{ substr((string) $booking->end_time, 0, 5) }}
-                    </td>
-
+                    <td>{{ $booking->auditorium->name ?? '-' }}</td>
+                    <td>{{ $booking->event_name ?? '-' }}</td>
+                    <td>{{ $booking->booking_date ? \Carbon\Carbon::parse($booking->booking_date)->format('d/m/Y') : '-' }}</td>
+                    <td>{{ match (substr((string) $booking->start_time, 0, 5) . '-' . substr((string) $booking->end_time, 0, 5)) { '07:00-11:00' => 'Sesi Pagi (07-11)', '13:00-17:00' => 'Sesi Siang (13-17)', '07:00-17:00' => 'Full Day (07-17)', default => substr((string) $booking->start_time, 0, 5) . '-' . substr((string) $booking->end_time, 0, 5) } }}</td>
                     <td class="status-col">{{ $booking->status ?? '-' }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="8" class="empty-cell">
+                    <td colspan="9" class="empty-cell">
                         Tidak ada data riwayat peminjaman pada filter yang dipilih.
                     </td>
                 </tr>

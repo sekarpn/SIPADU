@@ -1966,7 +1966,7 @@ body.bp-drawer-open {
                         <div class="bp-request-detail-list">
                             <div class="bp-request-detail-row"><small>Nama Peminjam</small><strong>{{ $item->user->name ?? '—' }}</strong><span class="bp-detail-secondary">{{ $item->user->email ?? '—' }}</span></div>
                             <div class="bp-request-detail-row"><small>Nomor Telepon</small><strong>{{ $item->user->phone ?? '—' }}</strong></div>
-                            <div class="bp-request-detail-row"><small>Organisasi / Instansi</small><strong>{{ $item->organization ?: '—' }}</strong></div>
+                            <div class="bp-request-detail-row"><small>Organisasi / Unit Kerja</small><strong>{{ $item->organization ?: '—' }}</strong></div>
                             <div class="bp-request-detail-row"><small>Auditorium</small><strong>{{ $item->auditorium->name ?? '—' }}</strong></div>
                             <div class="bp-request-detail-row"><small>Nama Kegiatan</small><strong>{{ $item->event_name ?: '—' }}</strong></div>
                             <div class="bp-request-detail-row"><small>Tanggal Peminjaman</small><strong>{{ $item->booking_date ? $item->booking_date->translatedFormat('d F Y') : '—' }}</strong></div>

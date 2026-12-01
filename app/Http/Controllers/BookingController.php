@@ -491,22 +491,17 @@ class BookingController extends Controller
 
             fputcsv($file, [
                 'No',
-                'Nama Pemohon',
+                'Kode Pengajuan',
+                'Nama Peminjam',
                 'NIM / NIP',
-                'Role',
-                'Fakultas / Unit',
+                'Fakultas / Unit Kerja',
                 'Prodi / Jabatan',
                 'Organisasi / Instansi',
                 'Auditorium',
                 'Nama Kegiatan',
-                'Deskripsi Kegiatan',
-                'Penanggung Jawab (PIC)',
-                'No. HP PIC',
-                'Tanggal Peminjaman',
-                'Waktu Mulai',
-                'Waktu Selesai',
+                'Tanggal Kegiatan',
+                'Sesi',
                 'Status',
-                'Catatan Admin',
                 'Tanggal Pengajuan',
             ], ';');
 
@@ -529,24 +524,27 @@ class BookingController extends Controller
                     ? $item->created_at->format('d/m/Y H:i')
                     : '-';
 
+                $bookingCode = 'SPD-' . str_pad((string) $item->id, 4, '0', STR_PAD_LEFT);
+                $sessionLabel = match (substr((string) $item->start_time, 0, 5) . '-' . substr((string) $item->end_time, 0, 5)) {
+                    '07:00-11:00' => 'Sesi Pagi (07-11)',
+                    '13:00-17:00' => 'Sesi Siang (13-17)',
+                    '07:00-17:00' => 'Full Day (07-17)',
+                    default => (substr((string) $item->start_time, 0, 5) . '–' . substr((string) $item->end_time, 0, 5)),
+                };
+
                 fputcsv($file, [
                     $index + 1,
+                    $bookingCode,
                     $item->user->name ?? '-',
-                    $item->applicant_identifier ?? $item->user->nim_nip ?? '-',
-                    $roleLabel,
+                    $item->applicant_identifier ?: ($item->user->nim_nip ?? $item->user->nim ?? $item->user->nip ?? '-'),
                     $fakultasUnit,
                     $prodiJabatan,
                     $item->organization ?? '-',
                     $item->auditorium->name ?? '-',
                     $item->event_name ?? '-',
-                    $item->event_description ?? '-',
-                    $item->pic_name ?? '-',
-                    $item->pic_phone ?? '-',
                     $bookingDate,
-                    substr((string) $item->start_time, 0, 5),
-                    substr((string) $item->end_time, 0, 5),
+                    $sessionLabel,
                     $item->status ?? '-',
-                    $item->admin_note ?? '-',
                     $createdAt,
                 ], ';');
             }
