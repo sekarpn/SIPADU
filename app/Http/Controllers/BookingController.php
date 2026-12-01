@@ -117,8 +117,8 @@ class BookingController extends Controller
             'event_name' => 'required|string|max:255',
             'event_description' => 'nullable|string',
             'organization' => 'required|string|max:255',
-            'pic_name' => 'required|string|max:255',
-            'pic_phone' => 'required|string|max:30',
+            'surat_number' => 'required|string|max:100',
+            'surat_date' => 'required|date',
             'booking_date' => 'required|date',
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'required|date_format:H:i|after:start_time',
@@ -179,6 +179,10 @@ class BookingController extends Controller
         unset($data['surat'], $data['proposal']);
 
         $data['surat_path'] = $suratPath;
+        // Kolom PIC lama tetap dipenuhi string kosong karena masih NOT NULL di database.
+        $data['pic_name'] = '';
+        $data['pic_phone'] = '';
+        $data['surat_number'] = trim($data['surat_number']);
         $data['proposal_path'] = $proposalPath;
         $user = $r->user();
         $data['user_id'] = $user->id;

@@ -322,9 +322,9 @@
     .session-card {
         position: relative;
         min-width: 0;
-        border: 1.5px solid rgba(22, 54, 38, 0.14);
+        border: 1px solid transparent;
         border-radius: 12px;
-        background: rgba(255, 255, 255, 0.92);
+        background: transparent;
         padding: 15px 10px;
         cursor: pointer;
         text-align: center;
@@ -335,17 +335,17 @@
     }
 
     .session-card:hover {
-        border-color: var(--bp-green);
-        background: #f2fbf6;
-        transform: translateY(-1px);
+        border-color: transparent;
+        background: transparent;
+        transform: none;
     }
 
     .session-card.active,
     .session-card.active:hover {
-        border: 2px solid var(--bp-green);
-        background: #dcfce7;
-        color: #14532d;
-        box-shadow: 0 0 0 3px rgba(35, 124, 77, 0.14);
+        border-color: transparent;
+        background: transparent;
+        color: var(--bp-ink);
+        box-shadow: none;
     }
 
     .session-card strong {
@@ -370,15 +370,20 @@
     .session-card .session-check {
         display: none;
         position: absolute;
-        top: 7px;
-        right: 9px;
-        font-size: 12px;
-        font-weight: 800;
-        color: #15803d;
+        top: 9px;
+        right: 10px;
+        width: 9px;
+        height: 9px;
+        border: 1.5px solid rgba(35, 124, 77, 0.45);
+        border-radius: 50%;
+        background: #ffffff;
     }
 
     .session-card.active .session-check {
         display: block;
+        border-color: #237c4d;
+        background: #237c4d;
+        box-shadow: none;
     }
 
     /* UPLOAD SURAT, PROPOSAL & TEMPLATE */
@@ -433,7 +438,7 @@
 
     .btn-template:hover {
         background: var(--bp-green-dark);
-        transform: translateY(-1px);
+        transform: none;
     }
 
     .upload-field-block + .upload-field-block {
@@ -461,6 +466,22 @@
         margin-top: 6px;
     }
 
+
+    .required-star { color: #dc2626 !important; font-weight: 800; }
+    .letter-upload input[type="file"] { display:none; }
+    .document-upload-zone {
+        display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+        gap:8px; padding:22px 18px; border:1.5px dashed #3e9b6b; border-radius:16px;
+        background:#f2f8f4; color:#163626; cursor:pointer; box-sizing:border-box; transition:background .2s,border-color .2s;
+    }
+    .document-upload-zone:hover { background:#e7f3ec; border-color:#237c4d; }
+    .document-upload-zone .upload-symbol { width:40px;height:40px;border-radius:12px;background:#dcefe4;color:#237c4d;display:flex;align-items:center;justify-content:center; }
+    .document-upload-zone strong { font-size:13px; }
+    .document-upload-zone em { color:#237c4d;font-style:normal;text-decoration:underline; }
+    .document-upload-zone small { margin:0; }
+    .document-upload-zone .selected-file { font-size:12px;color:#237c4d;font-weight:700; }
+    .btn-template, .btn-wizard-prev, .btn-wizard-next, .btn-submit-booking, button { box-shadow:none !important; }
+    
     /* FOOTER NAVIGASI STEP & SUBMIT */
     .submit-note-banner {
         margin: 18px 0 0;
@@ -507,7 +528,7 @@
         background: #ffffff;
         border-color: var(--bp-green);
         color: var(--bp-green);
-        transform: translateY(-1px);
+        transform: none;
     }
 
     .btn-wizard-next,
@@ -524,14 +545,14 @@
         font-size: 13px;
         font-weight: 700;
         cursor: pointer;
-        box-shadow: 0 4px 14px rgba(35, 124, 77, 0.25);
-        transition: background 0.2s ease, transform 0.2s ease;
+        box-shadow: none !important;
+        transition: background 0.2s ease;
     }
 
     .btn-wizard-next:hover,
     .btn-submit-booking:hover {
         background: var(--bp-green-dark);
-        transform: translateY(-1px);
+        transform: none;
     }
 
     /* KOLOM KANAN: PREVIEW FOTO AUDITORIUM & RINGKASAN LIVE */
@@ -820,6 +841,7 @@
         {{-- KOLOM KIRI: FORM PENGAJUAN MULTI-STEP --}}
         <form class="booking-form booking-form-col"
               id="multiStepBookingForm"
+              data-initial-wizard-step="{{ $errors->hasAny(['auditorium_id', 'booking_date', 'start_time', 'end_time']) ? 1 : ($errors->hasAny(['event_name', 'organization', 'event_description']) ? 3 : ($errors->hasAny(['surat_number', 'surat_date', 'surat', 'proposal']) ? 4 : 1)) }}"
               method="POST"
               action="{{ route('borrower.booking.store') }}"
               enctype="multipart/form-data">
@@ -829,28 +851,28 @@
             <div class="wizard-stepper" id="wizardStepper" role="tablist" aria-label="Tahapan pengajuan peminjaman">
                 <button type="button" class="wizard-step-item is-active" data-step-target="1" aria-current="step">
                     <span class="wizard-step-circle">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8 13h2M14 13h2M8 16.5h2"/></svg>
                     </span>
                     <span class="wizard-step-label">Informasi Peminjaman</span>
                 </button>
 
                 <button type="button" class="wizard-step-item" data-step-target="2">
                     <span class="wizard-step-circle">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-3.2 2.8-5 6.5-5s5.9 1.8 6.5 5"/></svg>
                     </span>
                     <span class="wizard-step-label">Data Pemohon</span>
                 </button>
 
                 <button type="button" class="wizard-step-item" data-step-target="3">
                     <span class="wizard-step-circle">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>
                     </span>
                     <span class="wizard-step-label">Informasi Kegiatan</span>
                 </button>
 
                 <button type="button" class="wizard-step-item" data-step-target="4">
                     <span class="wizard-step-circle">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4.5M8 8.5l4-4 4 4"/><path d="M4.5 14.5v4a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-4"/></svg>
                     </span>
                     <span class="wizard-step-label">PJ &amp; Dokumen</span>
                 </button>
@@ -865,7 +887,7 @@
 
                 <div class="form-grid-2">
                     <div class="form-group">
-                        <label for="auditoriumSelect">Pilih Auditorium *</label>
+                        <label for="auditoriumSelect">Pilih Auditorium <span class="required-star">*</span></label>
                         <select name="auditorium_id" id="auditoriumSelect" required>
                             <option value="">-- Pilih auditorium --</option>
                             @foreach($auditoriums as $a)
@@ -895,7 +917,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="bookingDateInput">Tanggal Peminjaman *</label>
+                        <label for="bookingDateInput">Tanggal Peminjaman <span class="required-star">*</span></label>
                         <input
                             type="date"
                             name="booking_date"
@@ -915,13 +937,13 @@
                 </p>
 
                 <div class="form-group" style="margin-top:14px;">
-                    <label>Pilih Sesi Peminjaman *</label>
+                    <label>Pilih Sesi Peminjaman <span class="required-star">*</span></label>
                     <p class="session-help">Pilih salah satu sesi waktu yang tersedia (maksimal H-7 sebelum acara).</p>
 
                     <div class="session-grid">
                         @foreach (config('booking_sessions.sessions') as $session)
                             <button type="button" class="session-card" data-label="{{ $session['label'] }}" data-start="{{ $session['start'] }}" data-end="{{ $session['end'] }}">
-                                <span class="session-check">✓</span>
+                                <span class="session-check" aria-hidden="true"></span>
                                 <strong>{{ $session['label'] }}</strong>
                                 <span>{{ $session['start'] }} - {{ $session['end'] }}</span>
                             </button>
@@ -987,7 +1009,7 @@
 
                 <div class="form-grid-2">
                     <div class="form-group">
-                        <label for="eventNameInput">Nama Kegiatan *</label>
+                        <label for="eventNameInput">Nama Kegiatan <span class="required-star">*</span></label>
                         <input name="event_name" id="eventNameInput" value="{{ old('event_name') }}" placeholder="Contoh: Seminar Nasional Teknologi" required>
                         @error('event_name')
                             <p class="notice">{{ $message }}</p>
@@ -995,7 +1017,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="organizationInput">Organisasi / Unit *</label>
+                        <label for="organizationInput">Organisasi / Unit <span class="required-star">*</span></label>
                         <input name="organization" id="organizationInput" value="{{ old('organization') }}" placeholder="Himpunan, BEM, UKM, KSM, dll." required>
                         @error('organization')
                             <p class="notice">{{ $message }}</p>
@@ -1015,28 +1037,9 @@
             {{-- STEP 4: PENANGGUNG JAWAB & DOKUMEN --}}
             <div class="form-step-panel" data-step-panel="4">
                 <div class="step-panel-header">
-                    <h3>Penanggung Jawab &amp; Dokumen</h3>
+                    <h3>Upload Dokumen Surat &amp; Proposal</h3>
                     <span class="step-counter-pill">Langkah 4 dari 4</span>
                 </div>
-
-                <div class="form-grid-2" style="margin-bottom:16px;">
-                    <div class="form-group">
-                        <label for="picNameInput">Nama Penanggung Jawab *</label>
-                        <input name="pic_name" id="picNameInput" value="{{ old('pic_name', auth()->user()->name) }}" required>
-                        @error('pic_name')
-                            <p class="notice">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="form-group">
-                        <label for="picPhoneInput">Nomor WhatsApp / Telepon *</label>
-                        <input name="pic_phone" id="picPhoneInput" value="{{ old('pic_phone') }}" placeholder="08xxxxxxxxxx" required>
-                        @error('pic_phone')
-                            <p class="notice">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </div>
-
                 <div class="letter-upload">
                     <div class="template-box">
                         <div class="template-box-text">
@@ -1049,23 +1052,39 @@
                     </div>
 
                     <div class="upload-field-block">
-                        <label for="surat">Upload Surat Peminjaman (PDF) *</label>
+                        <div class="form-grid-2" style="margin-bottom:14px;">
+                            <div class="form-group">
+                                <label for="surat_number">Nomor Surat <span class="required-star">*</span></label>
+                                <input type="text" name="surat_number" id="surat_number" value="{{ old('surat_number') }}" placeholder="Nomor surat resmi" required>
+                                @error('surat_number') <p class="notice">{{ $message }}</p> @enderror
+                            </div>
+                            <div class="form-group">
+                                <label for="surat_date">Tanggal Surat <span class="required-star">*</span></label>
+                                <input type="date" name="surat_date" id="surat_date" value="{{ old('surat_date') }}" required>
+                                @error('surat_date') <p class="notice">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+                        <label for="surat">Upload Surat Peminjaman (PDF) <span class="required-star">*</span></label>
+                        <label class="document-upload-zone" for="surat">
+                            <span class="upload-symbol" aria-hidden="true"><i class="bi bi-cloud-arrow-up"></i></span>
+                            <strong>Unggah file di sini, atau <em>pilih file</em></strong>
+                            <small>PDF, maksimal 5 MB</small>
+                            <span class="selected-file" id="suratFileName">Belum ada file dipilih</span>
+                        </label>
                         <input type="file" name="surat" id="surat" accept=".pdf,application/pdf" required>
-                        <small>Format file PDF dengan ukuran maksimal 5 MB.</small>
-
-                        @error('surat')
-                            <p class="notice">{{ $message }}</p>
-                        @enderror
+                        @error('surat') <p class="notice">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="upload-field-block">
-                        <label for="proposal">Upload Proposal Kegiatan (PDF) *</label>
+                        <label for="proposal">Upload Proposal Kegiatan (PDF) <span class="required-star">*</span></label>
+                        <label class="document-upload-zone" for="proposal">
+                            <span class="upload-symbol" aria-hidden="true"><i class="bi bi-cloud-arrow-up"></i></span>
+                            <strong>Unggah file di sini, atau <em>pilih file</em></strong>
+                            <small>PDF, maksimal 5 MB</small>
+                            <span class="selected-file" id="proposalFileName">Belum ada file dipilih</span>
+                        </label>
                         <input type="file" name="proposal" id="proposal" accept=".pdf,application/pdf" required>
-                        <small>Lampirkan proposal kegiatan lengkap dalam format PDF (maksimal 5 MB).</small>
-
-                        @error('proposal')
-                            <p class="notice">{{ $message }}</p>
-                        @enderror
+                        @error('proposal') <p class="notice">{{ $message }}</p> @enderror
                     </div>
                 </div>
 
@@ -1077,11 +1096,11 @@
             {{-- FOOTER TOMBOL NAVIGASI STEP --}}
             <div class="wizard-nav-footer is-first-step" id="wizardNavFooter">
                 <button type="button" class="btn-wizard-prev" id="btnPrevStep" style="display:none;">
-                    ← Sebelumnya
+                    Sebelumnya
                 </button>
 
                 <button type="button" class="btn-wizard-next" id="btnNextStep">
-                    Selanjutnya →
+                    Selanjutnya
                 </button>
 
                 <button type="submit" class="btn-submit-booking" id="btnSubmitBooking" style="display:none;">
@@ -1279,7 +1298,7 @@
 
             .profile-required-button:hover {
                 background: #11643a;
-                transform: translateY(-1px);
+                transform: none;
             }
         </style>
 
@@ -1302,10 +1321,10 @@
     const bookingDateInput = document.getElementById('bookingDateInput');
     const eventNameInput = document.getElementById('eventNameInput');
     const organizationInput = document.getElementById('organizationInput');
-    const picNameInput = document.getElementById('picNameInput');
-    const picPhoneInput = document.getElementById('picPhoneInput');
     const suratInput = document.getElementById('surat');
     const proposalInput = document.getElementById('proposal');
+    const suratFileName = document.getElementById('suratFileName');
+    const proposalFileName = document.getElementById('proposalFileName');
 
     const summarySidebar = document.getElementById('summarySidebar');
     const summaryCard = document.getElementById('summaryCard');
@@ -1384,12 +1403,7 @@
         toggleSummaryItem('rowEventName', sumEventName, eventNameInput.value);
         toggleSummaryItem('rowOrganization', sumOrganization, organizationInput.value);
 
-        if (includePic) {
-            const picName = picNameInput.value.trim();
-            const picPhone = picPhoneInput.value.trim();
-            const picCombined = picName ? (picPhone ? `${picName} (${picPhone})` : picName) : '';
-            toggleSummaryItem('rowPic', sumPic, picCombined);
-        }
+        toggleSummaryItem('rowPic', sumPic, '');
     }
 
     function updateAuditoriumPreview() {
@@ -1463,15 +1477,17 @@
     bookingDateInput.addEventListener('input', validateBookingDateSelection);
     eventNameInput.addEventListener('input', () => updateSummaryInputs(true));
     organizationInput.addEventListener('input', () => updateSummaryInputs(true));
-    picNameInput.addEventListener('input', () => updateSummaryInputs(true));
-    picPhoneInput.addEventListener('input', () => updateSummaryInputs(true));
 
     suratInput.addEventListener('change', function () {
+        if (suratFileName) suratFileName.textContent = this.files?.[0]?.name || 'Belum ada file dipilih';
+
         const fileName = this.files && this.files[0] ? this.files[0].name : '';
         toggleSummaryItem('rowFile', sumFile, fileName);
     });
 
     proposalInput.addEventListener('change', function () {
+        if (proposalFileName) proposalFileName.textContent = this.files?.[0]?.name || 'Belum ada file dipilih';
+
         const fileName = this.files && this.files[0] ? this.files[0].name : '';
         toggleSummaryItem('rowProposal', sumProposal, fileName);
     });
@@ -1620,12 +1636,8 @@
         updateSummaryInputs(false);
     }
 
-    // Jika ada error validasi server-side dari Laravel, buka step yang bermasalah
-    const initialWizardStep = {{
-        $errors->hasAny(['auditorium_id', 'booking_date', 'start_time', 'end_time']) ? 1 :
-        ($errors->hasAny(['event_name', 'organization', 'event_description']) ? 3 :
-        ($errors->hasAny(['pic_name', 'pic_phone', 'surat', 'proposal']) ? 4 : 1))
-    }};
+    // Buka step yang memiliki error validasi dari server
+    const initialWizardStep = Number(bookingForm.dataset.initialWizardStep || 1);
     goToStep(initialWizardStep);
 
     bookingForm.addEventListener('submit', function (event) {

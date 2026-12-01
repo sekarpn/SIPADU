@@ -694,10 +694,10 @@
 }
 
 .bp-note-box.is-conflict {
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    border-left: 3.5px solid #dc2626;
-    color: #991b1b;
+    background: #fff5f5;
+    border: 1px solid #f3d3d5;
+    border-left: 3.5px solid #d98b91;
+    color: #87565b;
 }
 
 .bp-note-box.is-general {
