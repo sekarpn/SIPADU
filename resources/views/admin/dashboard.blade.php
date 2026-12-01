@@ -5,6 +5,8 @@
 @php
     $total = $stats['total'] ?? 0;
     $cancelled = $stats['cancelled'] ?? 0;
+    $totalUsers = $stats['users'] ?? $stats['total_users'] ?? $totalUsers ?? \App\Models\User::count();
+    $totalAuditoriums = $stats['auditoriums'] ?? $stats['total_auditoriums'] ?? $totalAuditoriums ?? \App\Models\Auditorium::count();
 
     $pendingPercent = $total > 0 ? (($stats['pending'] ?? 0) / $total) * 100 : 0;
     $approvedPercent = $total > 0 ? (($stats['approved'] ?? 0) / $total) * 100 : 0;
@@ -96,10 +98,10 @@
         height: 16px;
     }
 
-    /* STATISTIK (GLASSMORPHISM) */
+    /* STATISTIK (GLASSMORPHISM - 3 SCORECARD) */
     .stats {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 16px;
         margin-bottom: 20px;
     }
@@ -145,6 +147,11 @@
     .stat-icon.blue {
         background: rgba(33, 128, 77, 0.16);
         color: #1f7a49;
+    }
+
+    .stat-icon.sky {
+        background: rgba(2, 132, 199, 0.15);
+        color: #0284c7;
     }
 
     .stat-icon.amber {
@@ -819,12 +826,14 @@
     }
 
     @media (max-width: 900px) {
-        .stats {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
         .chart-content {
             gap: 35px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .stats {
+            grid-template-columns: 1fr;
         }
     }
 
@@ -936,7 +945,7 @@
         </a>
     </div>
 
-    {{-- STATISTIK --}}
+    {{-- STATISTIK (3 SCORECARD) --}}
     <div class="stats">
         <div class="stat-card">
             <div class="stat-top">
@@ -945,41 +954,30 @@
                     <i data-lucide="clipboard-list"></i>
                 </span>
             </div>
-            <strong>{{ $stats['total'] }}</strong>
+            <strong>{{ $total }}</strong>
             <p>Seluruh pengajuan masuk</p>
         </div>
 
         <div class="stat-card">
             <div class="stat-top">
-                <small>Pending</small>
+                <small>Pengguna</small>
+                <span class="stat-icon sky">
+                    <i data-lucide="users"></i>
+                </span>
+            </div>
+            <strong>{{ $totalUsers }}</strong>
+            <p>Total seluruh pengguna terdaftar</p>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <small>Auditorium</small>
                 <span class="stat-icon amber">
-                    <i data-lucide="clock"></i>
+                    <i data-lucide="building-2"></i>
                 </span>
             </div>
-            <strong>{{ $stats['pending'] }}</strong>
-            <p>Menunggu verifikasi Admin</p>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-top">
-                <small>Disetujui</small>
-                <span class="stat-icon green">
-                    <i data-lucide="check-circle-2"></i>
-                </span>
-            </div>
-            <strong>{{ $stats['approved'] }}</strong>
-            <p>Pengajuan telah disetujui</p>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-top">
-                <small>Ditolak</small>
-                <span class="stat-icon red">
-                    <i data-lucide="x-circle"></i>
-                </span>
-            </div>
-            <strong>{{ $stats['rejected'] }}</strong>
-            <p>Pengajuan ditolak Admin</p>
+            <strong>{{ $totalAuditoriums }}</strong>
+            <p>Total seluruh auditorium terdaftar</p>
         </div>
     </div>
 

@@ -439,6 +439,25 @@
     opacity: .55;
 }
 
+/* DROPDOWN TAMPILKAN DATA DI ATAS HEADER TABEL */
+.booking-page .bp-table-top-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 12px 18px;
+    background: rgba(255, 255, 255, .25);
+    border-bottom: 1px solid var(--bp-line);
+}
+
+.booking-page .bp-table-top-controls .bp-per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--bp-muted);
+}
+
 .booking-page table {
     width: 100%;
     border-collapse: collapse;
@@ -711,7 +730,7 @@
     color: var(--bp-green);
 }
 
-/* PAGINATION */
+/* PAGINATION & DROPDOWN TAMPILKAN X DATA */
 .booking-page .bp-pagination {
     padding: 14px 18px;
     border-top: 1px solid var(--bp-line);
@@ -721,6 +740,41 @@
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
+}
+
+.booking-page .bp-per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--bp-muted);
+}
+
+.booking-page .bp-per-page select {
+    height: 32px;
+    padding: 0 28px 0 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(22, 54, 38, .14);
+    background-color: #ffffff;
+    color: var(--bp-ink);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234c6456' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 13px 13px;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.booking-page .bp-per-page select:hover,
+.booking-page .bp-per-page select:focus {
+    border-color: var(--bp-green);
+    box-shadow: 0 0 0 3px rgba(31, 122, 73, .14);
 }
 
 .booking-page .bp-pagination-info {
@@ -1765,6 +1819,23 @@ body.bp-drawer-open::-webkit-scrollbar {
             </a>
         </div>
 
+        {{-- DROPDOWN TAMPILKAN X DATA DI ATAS HEADER TABEL --}}
+        <div class="bp-table-top-controls" id="bookingTableTopControls">
+            @if($bookings->total() > 0)
+                <div class="bp-per-page">
+                    <label for="bookingPerPageSelect">Tampilkan</label>
+                    <select id="bookingPerPageSelect" name="per_page" aria-label="Jumlah data per halaman">
+                        @foreach([5, 10, 15, 25, 50, 100] as $opt)
+                            <option value="{{ $opt }}" {{ (int) request('per_page', $bookings->perPage()) === $opt ? 'selected' : '' }}>
+                                {{ $opt }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <span>data</span>
+                </div>
+            @endif
+        </div>
+
         {{-- DAFTAR PENGAJUAN --}}
         <div class="bp-table-wrap" id="bookingTableWrap">
             <table>
@@ -1853,11 +1924,13 @@ body.bp-drawer-open::-webkit-scrollbar {
             </table>
         </div>
 
-        {{-- PAGINATION --}}
+        {{-- PAGINATION & DROPDOWN TAMPILKAN X DATA --}}
         @php
             $paginator = $bookings->withQueryString();
             $currentPage = $paginator->currentPage();
             $lastPage = $paginator->lastPage();
+            $currentPerPage = (int) request('per_page', $paginator->perPage() ?: 10);
+            $perPageOptions = [5, 10, 15, 25, 50, 100];
             $pageItems = [];
 
             if ($lastPage <= 5) {
@@ -1887,7 +1960,7 @@ body.bp-drawer-open::-webkit-scrollbar {
                 <div class="bp-pagination-info">
                     Menampilkan {{ $paginator->firstItem() }}–{{ $paginator->lastItem() }} dari {{ $paginator->total() }} data
                 </div>
-                
+
                 <nav class="bp-pagination-nav" aria-label="Navigasi Halaman">
                     @if($paginator->onFirstPage())
                         <span class="bp-page-btn is-disabled" aria-disabled="true" aria-label="Halaman sebelumnya">
@@ -2340,7 +2413,7 @@ body.bp-drawer-open::-webkit-scrollbar {
         document.getElementById('decisionModal').classList.remove('is-open');
     }
 
-    /* LIVE SEARCH, TANGGAL & RESET TANPA RELOAD HALAMAN */
+    /* LIVE SEARCH, TANGGAL, PER PAGE & RESET TANPA RELOAD HALAMAN */
     (function () {
         const form = document.getElementById('bookingFilterForm');
         const searchInput = document.getElementById('bookingSearchInput');
@@ -2376,12 +2449,15 @@ body.bp-drawer-open::-webkit-scrollbar {
             const statusValue = !ignoreStatus && statusInput && statusInput.value !== 'Pending'
                 ? statusInput.value
                 : '';
+            const perPageSelect = document.getElementById('bookingPerPageSelect');
+            const perPageValue = perPageSelect ? perPageSelect.value : '';
 
             if (searchValue) url.searchParams.set('q', searchValue);
             if (inlineDateValue) url.searchParams.set('date', inlineDateValue);
             if (startDateValue) url.searchParams.set('start_date', startDateValue);
             if (endDateValue) url.searchParams.set('end_date', endDateValue);
             if (statusValue) url.searchParams.set('status', statusValue);
+            if (perPageValue) url.searchParams.set('per_page', perPageValue);
 
             return url.toString();
         }
@@ -2441,6 +2517,13 @@ body.bp-drawer-open::-webkit-scrollbar {
                 tableWrap.classList.remove('is-loading');
             }
         }
+
+        document.addEventListener('change', function (event) {
+            if (event.target && event.target.id === 'bookingPerPageSelect') {
+                clearTimeout(debounceTimer);
+                fetchFilteredBookings(buildFilterUrl());
+            }
+        });
 
         searchInput.addEventListener('input', function () {
             toggleClearButton();

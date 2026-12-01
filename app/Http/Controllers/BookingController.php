@@ -59,10 +59,15 @@ class BookingController extends Controller
     {
         Booking::cancelExpiredPendingBookings();
 
+        $perPage = in_array((int) $r->input('per_page'), [5, 10, 15, 25, 50, 100], true)
+            ? (int) $r->input('per_page')
+            : 10;
+
         $bookings = Booking::with(['auditorium', 'histories'])
             ->where('user_id', $r->user()->id)
             ->latest()
-            ->paginate(10);
+            ->paginate($perPage)
+            ->withQueryString();
 
         $view = $r->user()->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings';
         return view($view, compact('bookings'));
@@ -281,7 +286,7 @@ class BookingController extends Controller
             $query->whereDate('booking_date', '<=', $request->end_date);
         }
 
-        $perPage = in_array((int) $request->input('per_page'), [10, 25, 50, 100], true)
+        $perPage = in_array((int) $request->input('per_page'), [5, 10, 15, 25, 50, 100], true)
             ? (int) $request->input('per_page')
             : 10;
 
@@ -360,7 +365,7 @@ class BookingController extends Controller
 
         $query->orderBy($sortBy, $sortDir);
 
-        $perPage = in_array((int) $request->input('per_page'), [10, 25, 50, 100], true)
+        $perPage = in_array((int) $request->input('per_page'), [5, 10, 15, 25, 50, 100], true)
             ? (int) $request->input('per_page')
             : 10;
 

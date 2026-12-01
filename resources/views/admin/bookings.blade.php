@@ -423,6 +423,71 @@
     opacity: .55;
 }
 
+/* DROPDOWN TAMPILKAN DATA DI ATAS HEADER TABEL */
+.booking-page .bp-table-top-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 12px 18px;
+    background: rgba(255, 255, 255, .25);
+    border-bottom: 1px solid var(--bp-line);
+}
+
+.booking-page .bp-table-top-controls .bp-per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--bp-muted);
+    white-space: nowrap;
+}
+
+.booking-page .bp-table-top-controls .bp-per-page label,
+.booking-page .bp-table-top-controls .bp-per-page span {
+    display: inline-block;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--bp-muted);
+    line-height: 1.4;
+}
+
+.booking-page .bp-table-top-controls .bp-per-page select {
+    display: inline-block !important;
+    width: auto !important;
+    min-width: 74px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 32px 0 13px !important;
+    margin: 0 !important;
+    border-radius: 10px !important;
+    border: 1px solid rgba(22, 54, 38, .15) !important;
+    background-color: #ffffff !important;
+    color: var(--bp-ink) !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    line-height: 34px !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+    cursor: pointer !important;
+    outline: none !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234c6456' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 10px center !important;
+    background-size: 14px 14px !important;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.booking-page .bp-table-top-controls .bp-per-page select:hover,
+.booking-page .bp-table-top-controls .bp-per-page select:focus {
+    border-color: var(--bp-green) !important;
+    box-shadow: 0 0 0 3px rgba(31, 122, 73, .14) !important;
+}
+
 .booking-page table {
     width: 100%;
     border-collapse: collapse;
@@ -805,32 +870,38 @@
 }
 
 /* ==========================================================================
-   DRAWER TINJAU PENGAJUAN & PRIORITAS + BACKDROP BLUR
+   DRAWER TINJAU PENGAJUAN & PRIORITAS + BACKDROP BLUR (ANTI-TEMBUS SIDEBAR)
    ========================================================================== */
 .sipadu-booking-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 99990;
-    background: rgba(12, 28, 19, 0.36);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
+    position: fixed !important;
+    inset: 0 !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    z-index: 2147483600 !important;
+    background: rgba(12, 28, 19, 0.42) !important;
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
     display: none;
 }
 
 .sipadu-booking-overlay.is-open {
-    display: block;
+    display: block !important;
 }
 
 .sipadu-booking-panel {
-    position: fixed;
-    top: 12px;
+    position: fixed !important;
+    top: 12px !important;
     right: -620px;
-    bottom: 12px;
-    z-index: 99995;
+    bottom: 12px !important;
+    z-index: 2147483610 !important;
     width: min(560px, calc(100vw - 24px));
-    background: #ffffff;
+    background: #ffffff !important;
     border-radius: 20px;
-    box-shadow: -14px 0 44px rgba(12, 32, 21, .2);
+    box-shadow: -14px 0 44px rgba(12, 32, 21, .24);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -842,7 +913,7 @@
 }
 
 .sipadu-booking-panel.is-open {
-    right: 12px;
+    right: 12px !important;
     visibility: visible;
     opacity: 1;
     pointer-events: auto;
@@ -857,6 +928,8 @@
     background: #ffffff;
     border-bottom: 1px solid rgba(22, 54, 38, .08);
     flex-shrink: 0;
+    position: relative;
+    z-index: 25;
 }
 
 .sipadu-booking-panel-header h2 {
@@ -913,11 +986,14 @@
     display: flex;
     flex-direction: column;
     background: #ffffff;
+    position: relative;
 }
 
 .bp-drawer-content {
-    flex: 1;
-    padding-bottom: 20px;
+    flex: 1 0 auto;
+    padding-bottom: 24px;
+    position: relative;
+    z-index: 1;
 }
 
 /* KARTU UTAMA PENGAJUAN */
@@ -1221,57 +1297,110 @@
     .bp-conflict-info { grid-template-columns: 1fr; }
 }
 
-/* RIWAYAT KEPUTUSAN */
+/* RIWAYAT KEPUTUSAN - HORIZONTAL STEPPER */
 .bp-drawer-history {
     margin-top: 18px;
     padding-top: 14px;
     border-top: 1px solid rgba(22, 54, 38, .08);
+    position: relative;
+    z-index: 1;
 }
-
 .bp-drawer-history > strong {
     display: block;
-    margin-bottom: 8px;
+    margin-bottom: 16px;
     color: #163626;
     font-size: 12.5px;
 }
-
-.bp-history-item {
-    margin-top: 8px;
-    padding: 11px 13px;
-    border: 1px solid rgba(22, 54, 38, .09);
-    border-radius: 12px;
-    background: #fcfefd;
+.bp-history-steps {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    overflow-x: auto;
+    padding: 2px 2px 8px;
 }
-
-.bp-history-item span {
-    display: block;
-    color: #163626;
-    font-size: 11.5px;
+.bp-history-step {
+    position: relative;
+    flex: 1 0 116px;
+    min-width: 116px;
+    text-align: center;
+    padding: 0 7px;
+}
+.bp-history-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    height: 2px;
+    border-top: 2px dotted rgba(35, 124, 77, .45);
+    top: 12px;
+    left: calc(50% + 15px);
+    right: calc(-50% + 15px);
+}
+.bp-history-step-circle {
+    position: relative;
+    z-index: 1;
+    margin: 0 auto 8px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #dcfce7;
+    border: 1px solid rgba(35, 124, 77, .35);
+    color: #237c4d;
+    font-size: 10px;
     font-weight: 800;
 }
-
-.bp-history-item small {
-    display: block;
-    margin-top: 3px;
-    color: #64786c;
-    font-size: 10.5px;
+.bp-history-step.is-waiting .bp-history-step-circle {
+    background: #fef3c7;
+    border-color: rgba(217, 119, 6, .35);
+    color: #92400e;
 }
-
-.bp-history-item p {
-    margin: 5px 0 0;
+.bp-history-step.is-final .bp-history-step-circle {
+    background: #237c4d;
+    border-color: #237c4d;
+    color: #fff;
+}
+.bp-history-step.is-rejected .bp-history-step-circle {
+    background: #fee2e2;
+    border-color: #fecaca;
+    color: #b91c1c;
+}
+.bp-history-step-content { min-width: 0; }
+.bp-history-step-content span {
+    display: block;
+    color: #163626;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.bp-history-step-content small {
+    display: block;
+    margin-top: 4px;
+    color: #64786c;
+    font-size: 10px;
+    line-height: 1.35;
+}
+.bp-history-step-content p {
+    margin: 6px 0 0;
     color: #4c6456;
-    font-size: 11.5px;
-    line-height: 1.5;
+    font-size: 10.5px;
+    line-height: 1.45;
+    text-align: left;
+}
+@media (max-width: 640px) {
+    .bp-history-step { flex-basis: 108px; min-width: 108px; }
 }
 
 /* FOOTER TOMBOL KEPUTUSAN DRAWER */
 .bp-drawer-actions {
     position: sticky;
     bottom: 0;
+    z-index: 25;
     margin: 0 -22px;
     padding: 14px 22px 18px;
     border-top: 1px solid rgba(22, 54, 38, .08);
-    background: #ffffff;
+    background: #ffffff !important;
+    box-shadow: 0 -6px 18px rgba(22, 54, 38, .04);
     flex-shrink: 0;
 }
 
@@ -1299,20 +1428,20 @@
 
 /* PENAMPIL PDF + BLUR */
 .sipadu-pdf-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 99997;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 2147483620 !important;
     display: none;
     align-items: center;
     justify-content: center;
     padding: 24px;
-    background: rgba(12, 28, 19, 0.36);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
+    background: rgba(12, 28, 19, 0.42) !important;
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
 }
 
 .sipadu-pdf-backdrop.is-open {
-    display: flex;
+    display: flex !important;
 }
 
 .sipadu-pdf-window {
@@ -1344,14 +1473,14 @@
     background: #eef1ef;
 }
 
-/* MODAL KEPUTUSAN + BLUR (DISAMAKAN DENGAN DETAIL OVERLAY) */
+/* MODAL KEPUTUSAN + BLUR */
 .sipadu-decision-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(12, 28, 19, 0.36);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    z-index: 100050;
+    position: fixed !important;
+    inset: 0 !important;
+    background: rgba(12, 28, 19, 0.42) !important;
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+    z-index: 2147483630 !important;
     display: none;
     align-items: center;
     justify-content: center;
@@ -1359,7 +1488,7 @@
 }
 
 .sipadu-decision-backdrop.is-open {
-    display: flex;
+    display: flex !important;
 }
 
 .sipadu-booking-modal {
@@ -1456,14 +1585,14 @@ body.bp-drawer-open {
 
 @media (max-width: 600px) {
     .sipadu-booking-panel {
-        top: 0;
-        bottom: 0;
+        top: 0 !important;
+        bottom: 0 !important;
         width: 100vw;
         border-radius: 0;
     }
 
     .sipadu-booking-panel.is-open {
-        right: 0;
+        right: 0 !important;
     }
 
     .sipadu-booking-panel-header {
@@ -1625,7 +1754,7 @@ body.bp-drawer-open {
 .bp-soft-arrow { width: 14px; height: 14px; vertical-align: -2px; opacity: .72; stroke-width: 1.6; }
 .bp-soft-status-icon { width: 15px; height: 15px; stroke-width: 1.7; }
 .bp-inline-pdf-link { display: inline-flex; align-items: center; gap: 5px; }
-.bp-drawer-description, .bp-drawer-check, .bp-history-item { border-radius: 14px; }
+.bp-drawer-description, .bp-drawer-check { border-radius: 14px; }
 @media (max-width: 560px) { .sipadu-booking-panel-header { padding: 17px 18px 14px; } .sipadu-booking-panel-body { padding: 16px 16px 10px; } .bp-drawer-info-grid { grid-template-columns: 1fr; gap: 13px; } }
 
 
@@ -1650,8 +1779,6 @@ body.bp-drawer-open {
 .bp-request-document strong { color:#163626; font-size:13px; overflow-wrap:anywhere; }
 .bp-request-document button { display:inline-flex; align-items:center; gap:6px; width:max-content; border:0; background:transparent; color:#237c4d; padding:0; font-size:12px; font-weight:700; cursor:pointer; box-shadow:none !important; }
 .bp-request-document button svg { width:14px; height:14px; }
-.bp-history-item span { display:block; }
-.bp-history-item .bp-soft-arrow { display:none !important; }
 @media (max-width:600px) { .bp-request-documents, .bp-request-detail-list { grid-template-columns:1fr; } .bp-request-detail-row:nth-child(7) { grid-column:auto; min-height:0; height:auto; } }
 </style>
 
@@ -1763,6 +1890,23 @@ body.bp-drawer-open {
                 <span>Reset</span>
             </a>
         </form>
+
+        {{-- DROPDOWN TAMPILKAN X DATA DI ATAS HEADER TABEL --}}
+        <div class="bp-table-top-controls" id="bookingTableTopControls">
+            @if($bookings->total() > 0)
+                <div class="bp-per-page">
+                    <label for="bookingPerPageSelect">Tampilkan</label>
+                    <select id="bookingPerPageSelect" name="per_page" aria-label="Jumlah data per halaman">
+                        @foreach([5, 10, 15, 25, 50, 100] as $opt)
+                            <option value="{{ $opt }}" {{ (int) request('per_page', $bookings->perPage()) === $opt ? 'selected' : '' }}>
+                                {{ $opt }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <span>data</span>
+                </div>
+            @endif
+        </div>
 
         {{-- DAFTAR PENGAJUAN --}}
         <div class="bp-table-wrap" id="bookingTableWrap">
@@ -2060,19 +2204,61 @@ body.bp-drawer-open {
                         </div>
                     @endif
 
-                    {{-- RIWAYAT KEPUTUSAN --}}
-                    @if($item->histories->isNotEmpty())
+                    {{-- RIWAYAT KEPUTUSAN - STEPS HORIZONTAL --}}
+                    @if($item->histories->isNotEmpty() || $item->status === 'Pending')
                         <div class="bp-drawer-history">
                             <strong>Riwayat Keputusan</strong>
-                            @foreach($item->histories->sortByDesc('created_at') as $history)
-                                <div class="bp-history-item">
-                                    <span>Status {{ $history->from_status ?: 'Pengajuan' }} menjadi {{ $history->to_status }}</span>
-                                    <small>{{ $history->created_at->format('d/m/Y H:i') }}</small>
-                                    @if($history->note)
-                                        <p>{{ $history->note }}</p>
-                                    @endif
+                            @php
+                                $orderedHistories = $item->histories->sortBy('created_at')->values();
+                                $firstHistory = $orderedHistories->first();
+                                $initialPendingHistory = ($firstHistory && in_array(strtolower(trim((string) $firstHistory->to_status)), ['pending', 'menunggu']))
+                                    ? $firstHistory
+                                    : null;
+                                $pendingTimestamp = $initialPendingHistory?->created_at ?? $item->created_at;
+                                $subsequentHistories = $initialPendingHistory
+                                    ? $orderedHistories->slice(1)->values()
+                                    : $orderedHistories;
+                                $isStillPending = $subsequentHistories->isEmpty()
+                                    && in_array(strtolower(trim((string) $item->status)), ['pending', 'menunggu']);
+                            @endphp
+                            <div class="bp-history-steps">
+                                <div class="bp-history-step">
+                                    <div class="bp-history-step-circle">1</div>
+                                    <div class="bp-history-step-content">
+                                        <span>Pending</span>
+                                        <small>{{ $pendingTimestamp ? $pendingTimestamp->format('d/m/Y') . ' · ' . $pendingTimestamp->format('H:i') : '—' }}</small>
+                                    </div>
                                 </div>
-                            @endforeach
+
+                                <div class="bp-history-step {{ $isStillPending ? 'is-waiting' : '' }}">
+                                    <div class="bp-history-step-circle">2</div>
+                                    <div class="bp-history-step-content">
+                                        <span>Menunggu verifikasi</span>
+                                        <small>{{ $pendingTimestamp ? $pendingTimestamp->format('d/m/Y') . ' · ' . $pendingTimestamp->format('H:i') : '—' }}</small>
+                                    </div>
+                                </div>
+
+                                @foreach($subsequentHistories as $history)
+                                    @php
+                                        $stepStatus = strtolower(trim((string) ($history->to_status ?? '')));
+                                        $stepClass = in_array($stepStatus, ['ditolak', 'rejected'])
+                                            ? 'is-rejected'
+                                            : (in_array($stepStatus, ['disetujui', 'approved', 'dibatalkan', 'cancelled', 'canceled']) ? 'is-final' : '');
+                                        $cleanNote = trim((string) ($history->note ?? ''));
+                                        $isDefaultSubmittedNote = strcasecmp($cleanNote, 'Pengajuan peminjaman dikirim oleh pemohon dan menunggu verifikasi admin') === 0;
+                                    @endphp
+                                    <div class="bp-history-step {{ $stepClass }}">
+                                        <div class="bp-history-step-circle">{{ $loop->iteration + 2 }}</div>
+                                        <div class="bp-history-step-content">
+                                            <span>{{ $history->to_status }}</span>
+                                            <small>{{ $history->created_at->format('d/m/Y') }} · {{ $history->created_at->format('H:i') }}</small>
+                                            @if($cleanNote !== '' && !$isDefaultSubmittedNote)
+                                                <p>{{ $cleanNote }}</p>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
                         </div>
                     @endif
                 </div>
@@ -2094,7 +2280,7 @@ body.bp-drawer-open {
                             @elseif($pendingConflicts > 0)
                                 Setujui & Tolak Otomatis ({{ $pendingConflicts }} Pengajuan Lain)
                             @else
-                                ✓ Setujui Pengajuan
+                                Setujui Pengajuan
                             @endif
                         </button>
 
@@ -2229,12 +2415,21 @@ body.bp-drawer-open {
 <script>
     function hoistFloatingLayers() {
         ['bookingOverlay', 'bookingPanel', 'pdfPreviewModal', 'decisionModal'].forEach(function (id) {
-            const el = document.getElementById(id);
-            if (el && el.parentElement !== document.body) {
-                document.body.appendChild(el);
+            const matches = document.querySelectorAll('#' + id);
+            if (!matches.length) return;
+            const activeEl = matches[matches.length - 1];
+            matches.forEach(function (el) {
+                if (el !== activeEl) {
+                    el.remove();
+                }
+            });
+            if (activeEl.parentElement !== document.body) {
+                document.body.appendChild(activeEl);
             }
         });
     }
+
+    hoistFloatingLayers();
 
     function hideDuplicateTopPagination() {
         document.querySelectorAll('div, nav, section, footer').forEach(function (el) {
@@ -2406,6 +2601,7 @@ body.bp-drawer-open {
         const clearBtn = document.getElementById('clearBookingSearch');
         const dateInput = document.getElementById('bookingDateInput');
         const resetBtn = document.getElementById('resetBookingFilter');
+        const topControlsWrap = document.getElementById('bookingTableTopControls');
         const tableWrap = document.getElementById('bookingTableWrap');
         const paginationWrap = document.getElementById('bookingPagination');
         const templatesWrap = document.getElementById('bpDrawerTemplates');
@@ -2427,11 +2623,14 @@ body.bp-drawer-open {
             const auditoriumValue = form.elements.auditorium ? form.elements.auditorium.value : '';
             const dateValue = dateInput ? dateInput.value : '';
             const statusValue = 'Pending';
+            const perPageSelect = document.getElementById('bookingPerPageSelect');
+            const perPageValue = perPageSelect ? perPageSelect.value : '';
 
             if (searchValue) url.searchParams.set('q', searchValue);
             if (auditoriumValue) url.searchParams.set('auditorium', auditoriumValue);
             if (dateValue) url.searchParams.set('date', dateValue);
             if (statusValue) url.searchParams.set('status', statusValue);
+            if (perPageValue) url.searchParams.set('per_page', perPageValue);
 
             return url.toString();
         }
@@ -2458,10 +2657,12 @@ body.bp-drawer-open {
                 const html = await response.text();
                 const doc = new DOMParser().parseFromString(html, 'text/html');
 
+                const nextTopControls = doc.getElementById('bookingTableTopControls');
                 const nextTable = doc.getElementById('bookingTableWrap');
                 const nextPagination = doc.getElementById('bookingPagination');
                 const nextTemplates = doc.getElementById('bpDrawerTemplates');
 
+                if (nextTopControls && topControlsWrap) topControlsWrap.innerHTML = nextTopControls.innerHTML;
                 if (nextTable) tableWrap.innerHTML = nextTable.innerHTML;
                 if (nextPagination && paginationWrap) paginationWrap.innerHTML = nextPagination.innerHTML;
                 if (nextTemplates && templatesWrap) templatesWrap.innerHTML = nextTemplates.innerHTML;
@@ -2486,6 +2687,13 @@ body.bp-drawer-open {
                 tableWrap.classList.remove('is-loading');
             }
         }
+
+        document.addEventListener('change', function (event) {
+            if (event.target && event.target.id === 'bookingPerPageSelect') {
+                clearTimeout(debounceTimer);
+                fetchFilteredBookings(buildFilterUrl());
+            }
+        });
 
         searchInput.addEventListener('input', function () {
             toggleClearButton();

@@ -204,6 +204,70 @@
     overflow: hidden;
 }
 
+/* DROPDOWN TAMPILKAN DATA DI ATAS HEADER TABEL */
+.user-page .up-table-top-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 12px 18px;
+    background: rgba(255, 255, 255, .25);
+    border-bottom: 1px solid var(--up-line);
+}
+
+.user-page .up-table-top-controls .up-per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--up-muted);
+    white-space: nowrap;
+}
+
+.user-page .up-table-top-controls .up-per-page label,
+.user-page .up-table-top-controls .up-per-page span {
+    display: inline-block;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--up-muted);
+    line-height: 1.4;
+}
+
+.user-page .up-table-top-controls .up-per-page select {
+    display: inline-block !important;
+    width: auto !important;
+    min-width: 74px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 32px 0 13px !important;
+    margin: 0 !important;
+    border-radius: 10px !important;
+    border: 1px solid rgba(22, 54, 38, .15) !important;
+    background-color: #ffffff !important;
+    color: var(--up-ink) !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    line-height: 34px !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+    cursor: pointer !important;
+    outline: none !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234c6456' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 10px center !important;
+    background-size: 14px 14px !important;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.user-page .up-table-top-controls .up-per-page select:hover,
+.user-page .up-table-top-controls .up-per-page select:focus {
+    border-color: var(--up-green) !important;
+    box-shadow: 0 0 0 3px rgba(31, 122, 73, .14) !important;
+}
 
 /* PAGINATION: DISELARASKAN DENGAN KELOLA PENGAJUAN */
 .user-page .up-pagination { padding:14px 18px; border-top:1px solid var(--up-line); background:rgba(255,255,255,.25); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
@@ -875,6 +939,23 @@ body.user-drawer-open {
             </button>
         </div>
 
+        {{-- DROPDOWN TAMPILKAN X DATA DI ATAS HEADER TABEL --}}
+        @if($userCollection->count() > 0)
+            <div class="up-table-top-controls" id="userTableTopControls">
+                <div class="up-per-page">
+                    <label for="userPerPageSelect">Tampilkan</label>
+                    <select id="userPerPageSelect" name="per_page" aria-label="Jumlah data per halaman">
+                        @foreach([5, 10, 15, 25, 50, 100] as $opt)
+                            <option value="{{ $opt }}" {{ (int) request('per_page', 10) === $opt ? 'selected' : '' }}>
+                                {{ $opt }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <span>data</span>
+                </div>
+            </div>
+        @endif
+
         {{-- TABEL DATA PENGGUNA --}}
         <div class="up-table-wrap">
             <table class="user-table" id="usersDataTable">
@@ -1360,6 +1441,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const resetFilterBtn = document.getElementById('resetUserFilter');
     const roleTabsContainer = document.getElementById('userRoleTabs');
     const roleTabs = document.querySelectorAll('[data-role-tab]');
+    const perPageSelect = document.getElementById('userPerPageSelect');
     const userRows = Array.from(document.querySelectorAll('.user-data-row'));
     const emptyFilterRow = document.getElementById('userFilterEmptyRow');
 
@@ -1376,7 +1458,7 @@ document.addEventListener('DOMContentLoaded', function () {
         searchInput.value = urlParams.get('q');
     }
 
-    function syncUrlParams(query, role) {
+    function syncUrlParams(query, role, perPage) {
         const nextUrl = new URL(window.location.href);
         if (query) {
             nextUrl.searchParams.set('q', query);
@@ -1390,10 +1472,16 @@ document.addEventListener('DOMContentLoaded', function () {
             nextUrl.searchParams.delete('role');
         }
 
+        if (perPage && perPage !== 10) {
+            nextUrl.searchParams.set('per_page', String(perPage));
+        } else {
+            nextUrl.searchParams.delete('per_page');
+        }
+
         window.history.replaceState({}, '', nextUrl.toString());
     }
 
-    const usersPerPage = 10;
+    let usersPerPage = parseInt(perPageSelect?.value || urlParams.get('per_page') || '10', 10) || 10;
     let userCurrentPage = 1;
     const paginationInfo = document.getElementById('userPaginationInfo');
     const paginationNav = document.getElementById('userPaginationNav');
@@ -1407,10 +1495,12 @@ document.addEventListener('DOMContentLoaded', function () {
         if (paginationInfo) paginationInfo.textContent = total ? `Menampilkan ${first}–${last} dari ${total} data` : 'Menampilkan 0 data';
         if (paginationNav) {
             paginationNav.innerHTML = '';
-            const addButton = (label, page, disabled, active=false) => {
+            const addButton = (label, page, disabled, active = false) => {
                 const btn = document.createElement('button');
-                btn.type = 'button'; btn.className = 'up-page-btn' + (active ? ' is-active' : '') + (disabled ? ' is-disabled' : '');
-                btn.textContent = label; btn.disabled = disabled;
+                btn.type = 'button';
+                btn.className = 'up-page-btn' + (active ? ' is-active' : '') + (disabled ? ' is-disabled' : '');
+                btn.textContent = label;
+                btn.disabled = disabled;
                 if (!disabled) btn.addEventListener('click', () => { userCurrentPage = page; applyUserFilter(); });
                 paginationNav.appendChild(btn);
             };
@@ -1436,7 +1526,11 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         const filterKey = query + '|' + activeRole;
-        if (window.__sipaduUserFilterKey !== filterKey) { userCurrentPage = 1; window.__sipaduUserFilterKey = filterKey; }
+        if (window.__sipaduUserFilterKey !== filterKey) {
+            userCurrentPage = 1;
+            window.__sipaduUserFilterKey = filterKey;
+        }
+
         let matchedAll = 0;
         let matchedMahasiswa = 0;
         let matchedPegawai = 0;
@@ -1470,14 +1564,21 @@ document.addEventListener('DOMContentLoaded', function () {
         if (emptyFilterRow) {
             emptyFilterRow.style.display = (userRows.length > 0 && visibleCount === 0) ? '' : 'none';
         }
+
         renderUserPagination(userRows.filter(row => {
             const rowRole = (row.dataset.role || '').toLowerCase();
             const rowText = (row.dataset.search || '').toLowerCase();
             return (query === '' || rowText.includes(query)) && (activeRole === '' || rowRole === activeRole);
         }));
 
-        syncUrlParams(query, activeRole);
+        syncUrlParams(query, activeRole, usersPerPage);
     }
+
+    perPageSelect?.addEventListener('change', function () {
+        usersPerPage = parseInt(this.value, 10) || 10;
+        userCurrentPage = 1;
+        applyUserFilter();
+    });
 
     searchInput?.addEventListener('input', applyUserFilter);
 
