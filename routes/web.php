@@ -80,6 +80,8 @@ Route::middleware(['auth', 'role:admin'])
         // DOWNLOAD SURAT PEMINJAMAN
         Route::get('/pengajuan/{booking}/surat', [BookingController::class, 'downloadLetter'])
             ->name('booking.letter');
+        Route::get('/pengajuan/{booking}/proposal', [BookingController::class, 'downloadProposal'])
+            ->name('booking.proposal');
 
         // KEPUTUSAN PENGAJUAN
         Route::patch('/pengajuan/{booking}/keputusan', [BookingController::class, 'decide'])
