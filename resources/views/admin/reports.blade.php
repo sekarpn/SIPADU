@@ -22,21 +22,7 @@
     };
 
     $formatSessionRange = function ($booking) {
-        $startRaw = substr($booking->start_time, 0, 5);
-        $endRaw = substr($booking->end_time, 0, 5);
-        $startDot = str_replace(':', '.', $startRaw);
-        $endDot = str_replace(':', '.', $endRaw);
-
-        $sessions = config('booking_sessions.sessions');
-        $sessionLabel = 'Sesi Acara';
-        foreach ($sessions as $session) {
-            if ($startRaw === $session['start'] && $endRaw === $session['end']) {
-                $sessionLabel = $session['label'];
-                break;
-            }
-        }
-
-        return "{$sessionLabel} ({$startDot}–{$endDot})";
+        return $booking->session_display;
     };
 
     $drawerItems = $bookings->getCollection()
@@ -956,6 +942,11 @@
     border-radius: 16px;
     background: #ffffff;
     box-shadow: 0 4px 16px rgba(31, 122, 73, .05);
+}
+
+.bp-drawer-summary.is-pending {
+    border: 1.5px solid #2b8a57;
+    box-shadow: 0 6px 20px rgba(31, 122, 73, .08);
 }
 
 .bp-drawer-summary-top {

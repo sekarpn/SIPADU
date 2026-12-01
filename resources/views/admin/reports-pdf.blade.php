@@ -126,7 +126,7 @@
                     <td>{{ $booking->auditorium->name ?? '-' }}</td>
                     <td>{{ $booking->event_name ?? '-' }}</td>
                     <td>{{ $booking->booking_date ? \Carbon\Carbon::parse($booking->booking_date)->format('d/m/Y') : '-' }}</td>
-                    <td>{{ match (substr((string) $booking->start_time, 0, 5) . '-' . substr((string) $booking->end_time, 0, 5)) { '07:00-11:00' => 'Sesi Pagi (07-11)', '13:00-17:00' => 'Sesi Siang (13-17)', '07:00-17:00' => 'Full Day (07-17)', default => substr((string) $booking->start_time, 0, 5) . '-' . substr((string) $booking->end_time, 0, 5) } }}</td>
+                    <td style="white-space: nowrap;">{{ $booking->session_display }}</td>
                     <td class="status-col">{{ $booking->status ?? '-' }}</td>
                 </tr>
             @empty

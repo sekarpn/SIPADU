@@ -59,6 +59,65 @@ class Booking extends Model
         return $this->hasMany(BookingHistory::class);
     }
 
+    public function getSessionDisplayAttribute(): string
+    {
+        if (blank($this->start_time) || blank($this->end_time)) {
+            return '-';
+        }
+
+        $startRaw = Carbon::parse((string) $this->start_time)->format('H:i');
+        $endRaw = Carbon::parse((string) $this->end_time)->format('H:i');
+        $startDot = str_replace(':', '.', $startRaw);
+        $endDot = str_replace(':', '.', $endRaw);
+
+        $sessions = config('booking_sessions.sessions', []);
+        $sessionLabel = null;
+
+        if (is_array($sessions)) {
+            foreach ($sessions as $key => $session) {
+                $cfgStart = filled($session['start'] ?? null)
+                    ? Carbon::parse((string) $session['start'])->format('H:i')
+                    : null;
+                $cfgEnd = filled($session['end'] ?? null)
+                    ? Carbon::parse((string) $session['end'])->format('H:i')
+                    : null;
+
+                if ($startRaw === $cfgStart && $endRaw === $cfgEnd) {
+                    $sessionLabel = $session['label'] ?? $session['name'] ?? match (strtolower((string) $key)) {
+                        'pagi', 'sesi_pagi' => 'Sesi Pagi',
+                        'siang', 'sesi_siang' => 'Sesi Siang',
+                        'fullday', 'full_day', 'full-day' => 'Fullday',
+                        default => null,
+                    };
+                    break;
+                }
+            }
+        }
+
+        if (!$sessionLabel) {
+            [$startHour, $startMin] = array_map('intval', explode(':', $startRaw));
+            [$endHour, $endMin] = array_map('intval', explode(':', $endRaw));
+            $startTotalMinutes = ($startHour * 60) + $startMin;
+            $endTotalMinutes = ($endHour * 60) + $endMin;
+
+            if ($startTotalMinutes < 720 && $endTotalMinutes > 780) {
+                $sessionLabel = $sessions['fullday']['label']
+                    ?? $sessions['full_day']['label']
+                    ?? 'Fullday';
+            } elseif ($startTotalMinutes < 720) {
+                $sessionLabel = $sessions['pagi']['label']
+                    ?? $sessions['sesi_pagi']['label']
+                    ?? 'Sesi Pagi';
+            } else {
+                $sessionLabel = $sessions['siang']['label']
+                    ?? $sessions['sesi_siang']['label']
+                    ?? 'Sesi Siang';
+            }
+        }
+
+        return "{$sessionLabel} ({$startDot}–{$endDot})";
+    }
+
     public static function cancelExpiredPendingBookings(): int
     {
         $today = Carbon::now('Asia/Jakarta')->startOfDay();

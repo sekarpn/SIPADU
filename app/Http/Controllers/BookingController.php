@@ -506,13 +506,6 @@ class BookingController extends Controller
             ], ';');
 
             foreach ($bookings as $index => $item) {
-                $roleLabel = match ($item->applicant_role ?? $item->user->role ?? '') {
-                    'mahasiswa' => 'Mahasiswa',
-                    'pegawai' => 'Dosen & Tendik',
-                    'admin' => 'Administrator',
-                    default => '-',
-                };
-
                 $fakultasUnit = $item->applicant_faculty ?: ($item->applicant_unit ?: '-');
                 $prodiJabatan = $item->applicant_program ?: ($item->applicant_position ?: '-');
 
@@ -525,12 +518,6 @@ class BookingController extends Controller
                     : '-';
 
                 $bookingCode = 'SPD-' . str_pad((string) $item->id, 4, '0', STR_PAD_LEFT);
-                $sessionLabel = match (substr((string) $item->start_time, 0, 5) . '-' . substr((string) $item->end_time, 0, 5)) {
-                    '07:00-11:00' => 'Sesi Pagi (07-11)',
-                    '13:00-17:00' => 'Sesi Siang (13-17)',
-                    '07:00-17:00' => 'Full Day (07-17)',
-                    default => (substr((string) $item->start_time, 0, 5) . '–' . substr((string) $item->end_time, 0, 5)),
-                };
 
                 fputcsv($file, [
                     $index + 1,
@@ -543,7 +530,7 @@ class BookingController extends Controller
                     $item->auditorium->name ?? '-',
                     $item->event_name ?? '-',
                     $bookingDate,
-                    $sessionLabel,
+                    $item->session_display,
                     $item->status ?? '-',
                     $createdAt,
                 ], ';');
