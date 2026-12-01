@@ -298,6 +298,7 @@
     font-size: 12.5px;
     font-weight: 600;
     min-width: 140px;
+    cursor: pointer;
     transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
 }
 
@@ -309,18 +310,47 @@
     outline: none;
 }
 
-.booking-page .bp-reset {
-    font-size: 12px;
+.booking-page .bp-reset-btn {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(31, 122, 73, .24);
+    background: rgba(255, 255, 255, .88);
+    color: #1f7a49;
+    font-size: 12.5px;
     font-weight: 700;
-    color: var(--bp-green);
-    padding: 10px 10px;
-    border-radius: 10px;
     text-decoration: none;
-    transition: background .2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
 }
 
-.booking-page .bp-reset:hover {
-    background: rgba(33, 128, 77, .12);
+.booking-page .bp-reset-btn svg,
+.booking-page .bp-reset-btn span {
+    color: #1f7a49;
+}
+
+.booking-page .bp-reset-btn svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+}
+
+.booking-page .bp-reset-btn:hover {
+    background: #f2f9f5;
+    border-color: rgba(31, 122, 73, .38);
+    color: #155934;
+    transform: translateY(-1px);
+}
+
+.booking-page .bp-reset-btn:hover svg,
+.booking-page .bp-reset-btn:hover span {
+    color: #155934;
 }
 
 /* STATUS FILTER TABS */
@@ -1485,7 +1515,8 @@ body.bp-drawer-open {
         padding: 12px;
     }
 
-    .booking-page .bp-filter {
+    .booking-page .bp-filter,
+    .booking-page .bp-reset-btn {
         flex: 1 1 100%;
         width: 100%;
     }
@@ -1568,8 +1599,6 @@ body.bp-drawer-open {
     font-size: 11px;
 }
 .booking-page .bp-toolbar .bp-btn { box-shadow: none !important; filter: none !important; }
-.booking-page .bp-filter-actions { display: flex; gap: 8px; align-items: center; }
-.booking-page .bp-filter-actions .bp-btn { box-shadow: none !important; }
 .booking-page .bp-table-heading { display:flex; align-items:center; justify-content:flex-start; gap:10px; padding:16px 18px 8px; }
 .booking-page .bp-table-heading h2 { margin:0; font-size:15px; font-weight:800; color:var(--bp-ink); }
 .booking-page .bp-table-heading .bp-status { margin:0; }
@@ -1611,8 +1640,7 @@ body.bp-drawer-open {
 .booking-page .bp-detail-open svg { width: 15px; height: 15px; }
 .bp-request-detail-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin-top: 14px; }
 .bp-request-detail-row { min-width: 0; padding: 12px 14px; border: 1px solid rgba(22,54,38,.08); border-radius: 12px; background: rgba(255,255,255,.78); }
-.bp-request-detail-row:nth-child(5) { grid-column: 1 / -1; }
-.bp-request-detail-row:nth-child(10) { grid-column: 1 / -1; }
+.bp-request-detail-row:nth-child(7) { grid-column: 1 / -1; min-height: 0; height: auto; }
 .bp-request-detail-row small { display:block; margin-bottom:4px; color:#64786c; font-size:11px; font-weight:700; }
 .bp-request-detail-row strong, .bp-request-detail-row p { display:block; margin:0; color:#163626; font-size:13px; font-weight:700; line-height:1.55; overflow-wrap:anywhere; white-space:pre-wrap; }
 .bp-request-detail-row .bp-detail-secondary { margin-top:4px; color:#5c7265; font-size:12px; font-weight:500; }
@@ -1624,7 +1652,7 @@ body.bp-drawer-open {
 .bp-request-document button svg { width:14px; height:14px; }
 .bp-history-item span { display:block; }
 .bp-history-item .bp-soft-arrow { display:none !important; }
-@media (max-width:600px) { .bp-request-documents, .bp-request-detail-list { grid-template-columns:1fr; } .bp-request-detail-row:nth-child(5), .bp-request-detail-row:nth-child(10) { grid-column:auto; } }
+@media (max-width:600px) { .bp-request-documents, .bp-request-detail-list { grid-template-columns:1fr; } .bp-request-detail-row:nth-child(7) { grid-column:auto; min-height:0; height:auto; } }
 </style>
 
 <div class="booking-page">
@@ -1720,23 +1748,20 @@ body.bp-drawer-open {
 
             <input type="hidden" name="status" value="Pending">
 
-
-
             <input
                 class="bp-filter"
                 type="date"
                 name="date"
+                id="bookingDateInput"
                 value="{{ request('date') }}"
                 aria-label="Filter tanggal"
+                title="Pilih tanggal untuk langsung menampilkan data"
             >
 
-            <div class="bp-filter-actions">
-                <button class="bp-btn bp-approve" type="submit">
-                    <i data-lucide="filter"></i>
-                    Terapkan Filter
-                </button>
-                <a class="bp-reset" href="{{ route('admin.bookings') }}" id="resetBookingFilter">Reset</a>
-            </div>
+            <a class="bp-reset-btn" href="{{ route('admin.bookings') }}" id="resetBookingFilter" title="Reset filter tanggal dan pencarian">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Reset</span>
+            </a>
         </form>
 
         {{-- DAFTAR PENGAJUAN --}}
@@ -1745,7 +1770,7 @@ body.bp-drawer-open {
                 <thead>
                     <tr>
                         <th>Pengajuan</th>
-                        <th>Peminjam / Pengusul</th>
+                        <th>Peminjam</th>
                         <th>Auditorium & Jadwal</th>
                         <th>Status</th>
                         <th>Aksi</th>
@@ -1784,8 +1809,8 @@ body.bp-drawer-open {
                         <td>
                             <span class="bp-primary">{{ $b->auditorium->name }}</span>
                             <span class="bp-sub">
-                                {{ $b->booking_date->translatedFormat('d M Y') }}
-                                · {{ substr($b->start_time, 0, 5) }}–{{ substr($b->end_time, 0, 5) }}
+                                {{ $b->booking_date->translatedFormat('d M Y') }},
+                                {{ $formatSessionRange($b) }}
                             </span>
                         </td>
 
@@ -1940,15 +1965,16 @@ body.bp-drawer-open {
 
                         <div class="bp-request-detail-list">
                             <div class="bp-request-detail-row"><small>Nama Peminjam</small><strong>{{ $item->user->name ?? '—' }}</strong><span class="bp-detail-secondary">{{ $item->user->email ?? '—' }}</span></div>
+                            <div class="bp-request-detail-row"><small>Nomor Telepon</small><strong>{{ $item->user->phone ?? '—' }}</strong></div>
                             <div class="bp-request-detail-row"><small>Organisasi / Instansi</small><strong>{{ $item->organization ?: '—' }}</strong></div>
                             <div class="bp-request-detail-row"><small>Auditorium</small><strong>{{ $item->auditorium->name ?? '—' }}</strong></div>
                             <div class="bp-request-detail-row"><small>Nama Kegiatan</small><strong>{{ $item->event_name ?: '—' }}</strong></div>
-                            <div class="bp-request-detail-row"><small>Deskripsi Kegiatan</small><p>{{ $item->event_description ?: 'Tidak ada deskripsi kegiatan.' }}</p></div>
                             <div class="bp-request-detail-row"><small>Tanggal Peminjaman</small><strong>{{ $item->booking_date ? $item->booking_date->translatedFormat('d F Y') : '—' }}</strong></div>
+                            <div class="bp-request-detail-row"><small>Deskripsi Kegiatan</small><p>{{ $item->event_description ?: 'Tidak ada deskripsi kegiatan.' }}</p></div>
                             <div class="bp-request-detail-row"><small>Sesi Peminjaman</small><strong>{{ $itemSession }}</strong></div>
                             <div class="bp-request-detail-row"><small>Nomor Surat</small><strong>{{ $item->surat_number ?: '—' }}</strong></div>
-                            <div class="bp-request-detail-row"><small>Tanggal Surat</small><strong>{{ $item->surat_date ? \Carbon\Carbon::parse($item->surat_date)->translatedFormat('d F Y') : '—' }}</strong></div>
                             <div class="bp-request-detail-row"><small>Tanggal Pengajuan</small><strong>{{ $item->created_at ? $item->created_at->translatedFormat('d F Y, H:i') : '—' }}</strong></div>
+                            <div class="bp-request-detail-row"><small>Tanggal Surat</small><strong>{{ $item->surat_date ? \Carbon\Carbon::parse($item->surat_date)->translatedFormat('d F Y') : '—' }}</strong></div>
                         </div>
 
                         <div class="bp-request-documents">
@@ -2373,11 +2399,13 @@ body.bp-drawer-open {
         document.getElementById('decisionModal').classList.remove('is-open');
     }
 
-    /* LIVE SEARCH & FILTER TANPA RELOAD HALAMAN */
+    /* LIVE SEARCH, TANGGAL & RESET TANPA RELOAD HALAMAN */
     (function () {
         const form = document.getElementById('bookingFilterForm');
         const searchInput = document.getElementById('bookingSearchInput');
         const clearBtn = document.getElementById('clearBookingSearch');
+        const dateInput = document.getElementById('bookingDateInput');
+        const resetBtn = document.getElementById('resetBookingFilter');
         const tableWrap = document.getElementById('bookingTableWrap');
         const paginationWrap = document.getElementById('bookingPagination');
         const templatesWrap = document.getElementById('bpDrawerTemplates');
@@ -2388,25 +2416,16 @@ body.bp-drawer-open {
         let debounceTimer = null;
         let activeController = null;
 
-        let appliedFilters = {
-            auditorium: form.elements.auditorium ? form.elements.auditorium.value : '',
-            date: form.elements.date ? form.elements.date.value : ''
-        };
-
         function toggleClearButton() {
             if (!clearBtn) return;
             clearBtn.classList.toggle('show', searchInput.value.trim().length > 0);
         }
 
-        function buildFilterUrl(applyPendingFilters = false) {
+        function buildFilterUrl() {
             const url = new URL(form.action, window.location.origin);
             const searchValue = searchInput.value.trim();
-            const auditoriumValue = applyPendingFilters
-                ? (form.elements.auditorium ? form.elements.auditorium.value : '')
-                : appliedFilters.auditorium;
-            const dateValue = applyPendingFilters
-                ? (form.elements.date ? form.elements.date.value : '')
-                : appliedFilters.date;
+            const auditoriumValue = form.elements.auditorium ? form.elements.auditorium.value : '';
+            const dateValue = dateInput ? dateInput.value : '';
             const statusValue = 'Pending';
 
             if (searchValue) url.searchParams.set('q', searchValue);
@@ -2485,18 +2504,36 @@ body.bp-drawer-open {
             });
         }
 
+        if (dateInput) {
+            dateInput.addEventListener('click', function () {
+                if (typeof this.showPicker === 'function') {
+                    try {
+                        this.showPicker();
+                    } catch (e) {}
+                }
+            });
+
+            dateInput.addEventListener('change', function () {
+                clearTimeout(debounceTimer);
+                fetchFilteredBookings(buildFilterUrl());
+            });
+        }
+
+        if (resetBtn) {
+            resetBtn.addEventListener('click', function (event) {
+                event.preventDefault();
+                clearTimeout(debounceTimer);
+                if (dateInput) dateInput.value = '';
+                searchInput.value = '';
+                toggleClearButton();
+                fetchFilteredBookings(buildFilterUrl());
+            });
+        }
+
         form.addEventListener('submit', function (event) {
             event.preventDefault();
             clearTimeout(debounceTimer);
-
-            appliedFilters.auditorium = form.elements.auditorium
-                ? form.elements.auditorium.value
-                : '';
-            appliedFilters.date = form.elements.date
-                ? form.elements.date.value
-                : '';
-
-            fetchFilteredBookings(buildFilterUrl(true));
+            fetchFilteredBookings(buildFilterUrl());
         });
 
         toggleClearButton();
