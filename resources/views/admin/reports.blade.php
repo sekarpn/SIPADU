@@ -1884,6 +1884,10 @@ body.bp-drawer-open::-webkit-scrollbar {
 
         <div class="bp-pagination" id="bookingPagination">
             @if($paginator->total() > 0)
+                <div class="bp-pagination-info">
+                    Menampilkan {{ $paginator->firstItem() }}–{{ $paginator->lastItem() }} dari {{ $paginator->total() }} data
+                </div>
+                
                 <nav class="bp-pagination-nav" aria-label="Navigasi Halaman">
                     @if($paginator->onFirstPage())
                         <span class="bp-page-btn is-disabled" aria-disabled="true" aria-label="Halaman sebelumnya">
