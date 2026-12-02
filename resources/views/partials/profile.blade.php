@@ -1129,15 +1129,14 @@
         justify-content: space-between;
         gap: 16px;
         padding: 15px 0;
-        border-bottom: 1px solid var(--st-line);
     }
 
     .notification-setting-row:first-of-type {
         padding-top: 4px;
     }
 
-    .notification-setting-row:last-of-type {
-        border-bottom: 0;
+    .notification-setting-row + .notification-setting-row {
+        border-top: 1px solid var(--st-line);
     }
 
     .notification-setting-copy {
@@ -1336,10 +1335,6 @@
                                 {{-- KONTROL EDIT FOTO HANYA MUNCUL SAAT KARTU INI DI-EDIT --}}
                                 <div class="settings-photo-editor" id="profilePhotoEditor" {{ $initIdentityEdit ? '' : 'hidden' }}>
                                     <div class="settings-photo-actions">
-                                        <button type="button" class="btn-photo-mini" id="viewProfilePhotoBtn" data-open-photo-modal {{ $photoUrl ? '' : 'hidden' }}>
-                                            <i data-lucide="eye"></i>
-                                            <span>Lihat Foto</span>
-                                        </button>
                                         <button type="button" class="btn-photo-mini" data-pick-photo>
                                             <i data-lucide="image-plus"></i>
                                             <span id="pickPhotoBtnLabel">{{ $photoUrl ? 'Ubah Foto' : 'Unggah Foto' }}</span>

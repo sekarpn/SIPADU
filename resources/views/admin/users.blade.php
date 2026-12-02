@@ -38,6 +38,11 @@
     font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
+.user-page button,
+.sipadu-user-panel button {
+    box-shadow: none !important;
+}
+
 /* PAGE HEADER */
 .user-page .up-heading {
     display: flex;
@@ -103,13 +108,14 @@
     border-color: #237c4d !important;
     padding: 10px 18px;
     font-size: 12.5px;
-    box-shadow: 0 4px 12px rgba(35, 124, 77, .22) !important;
+    box-shadow: none !important;
 }
 
 .user-page .up-btn.primary:hover,
 .sipadu-user-panel .up-btn.primary:hover {
     background: #1b663f !important;
     color: #fff !important;
+    box-shadow: none !important;
 }
 
 /* TOMBOL DETAIL (HIJAU MINT SOFT) */
@@ -273,7 +279,7 @@
 .user-page .up-pagination { padding:14px 18px; border-top:1px solid var(--up-line); background:rgba(255,255,255,.25); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
 .user-page .up-pagination-info { font-size:12.5px; font-weight:500; color:var(--up-muted); }
 .user-page .up-pagination-nav { display:inline-flex; align-items:center; gap:6px; margin-left:auto; }
-.user-page .up-page-btn { min-width:32px; height:32px; padding:0 9px; border-radius:9px; border:1px solid rgba(22,54,38,.10); background:#fff; color:var(--up-ink); font-size:12px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+.user-page .up-page-btn { min-width:32px; height:32px; padding:0 9px; border-radius:9px; border:1px solid rgba(22,54,38,.10); background:#fff; color:var(--up-ink); font-size:12px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:none !important; }
 .user-page .up-page-btn.is-active { background:#1f7a49; color:#fff; border-color:#1f7a49; }
 .user-page .up-page-btn.is-disabled { opacity:.4; cursor:default; }
 .user-page .up-page-btn:hover:not(.is-active):not(.is-disabled) { background:#f1f7f3; }
@@ -347,6 +353,7 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    box-shadow: none !important;
     transition: background .18s ease, color .18s ease;
 }
 
@@ -383,6 +390,7 @@
     white-space: nowrap;
     flex-shrink: 0;
     box-sizing: border-box;
+    box-shadow: none !important;
     transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
 }
 
@@ -402,6 +410,7 @@
     border-color: rgba(31, 122, 73, .38);
     color: #155934;
     transform: translateY(-1px);
+    box-shadow: none !important;
 }
 
 .user-page .up-reset-btn:hover svg,
@@ -687,6 +696,7 @@
     background: #fff;
     color: #52665a;
     cursor: pointer;
+    box-shadow: none !important;
     transition: background .18s ease, color .18s ease;
 }
 
@@ -776,6 +786,7 @@
     background: transparent;
     color: #718078;
     cursor: pointer;
+    box-shadow: none !important;
 }
 
 .user-password-toggle:hover {

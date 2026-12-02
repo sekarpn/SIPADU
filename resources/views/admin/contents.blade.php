@@ -25,7 +25,9 @@
     .sipadu-content-panel button,
     .sipadu-content-panel input,
     .sipadu-content-panel select,
-    .sipadu-content-panel textarea {
+    .sipadu-content-panel textarea,
+    .sipadu-delete-modal,
+    .sipadu-delete-modal button {
         font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
     }
 
@@ -52,7 +54,7 @@
         margin: 0;
     }
 
-    /* TOMBOL CLEAN & SELARAS DENGAN KELOLA PEMINJAMAN */
+    /* TOMBOL CLEAN TANPA BAYANGAN & TANPA CEKLIS */
     .content-btn {
         display: inline-flex;
         align-items: center;
@@ -69,7 +71,7 @@
         flex-shrink: 0;
         cursor: pointer;
         box-shadow: none !important;
-        transition: background .2s ease, transform .15s ease, border-color .2s ease, box-shadow .2s ease;
+        transition: background .2s ease, transform .15s ease, border-color .2s ease, color .2s ease;
     }
 
     .content-btn:hover {
@@ -83,7 +85,6 @@
         padding: 10px 18px;
         font-size: 12.5px;
         border-radius: 12px;
-        box-shadow: 0 4px 12px rgba(31, 122, 73, .22) !important;
     }
 
     .content-btn-primary:hover {
@@ -91,17 +92,20 @@
         border-color: #176139 !important;
     }
 
+    /* TOMBOL BATAL WARNA ABU SOLID AGAR JELAS TERLIHAT */
     .content-btn-secondary {
-        background: #ffffff !important;
-        color: #294735 !important;
-        border-color: rgba(22, 54, 38, .15) !important;
+        background: #e2e8f0 !important;
+        color: #1e293b !important;
+        border-color: #cbd5e1 !important;
         padding: 10px 16px;
         font-size: 12.5px;
         border-radius: 12px;
     }
 
     .content-btn-secondary:hover {
-        background: #f4f8f5 !important;
+        background: #cbd5e1 !important;
+        border-color: #94a3b8 !important;
+        color: #0f172a !important;
     }
 
     .content-btn-edit {
@@ -124,6 +128,20 @@
         background: #fecaca !important;
     }
 
+    .content-btn-danger-solid {
+        background: #dc2626 !important;
+        color: #ffffff !important;
+        border-color: #dc2626 !important;
+        padding: 10px 18px;
+        font-size: 12.5px;
+        border-radius: 12px;
+    }
+
+    .content-btn-danger-solid:hover {
+        background: #b91c1c !important;
+        border-color: #b91c1c !important;
+    }
+
     /* GRID DAFTAR KONTEN (2 KOLOM PENUH & SEIMBANG) */
     .content-cards {
         display: grid !important;
@@ -134,13 +152,13 @@
     }
 
     .content-info-card {
-        background: linear-gradient(145deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .44));
+        background: linear-gradient(145deg, rgba(255, 255, 255, .74), rgba(255, 255, 255, .46));
         backdrop-filter: blur(18px) saturate(150%);
         -webkit-backdrop-filter: blur(18px) saturate(150%);
-        border: 1px solid rgba(255, 255, 255, .60);
+        border: 1px solid rgba(255, 255, 255, .64);
         border-radius: 18px;
-        padding: 20px 22px;
-        min-height: 225px;
+        padding: 22px 24px;
+        min-height: 245px;
         box-shadow: 0 8px 28px rgba(22, 54, 38, .06);
         display: flex !important;
         flex-direction: column !important;
@@ -159,48 +177,67 @@
         box-shadow: 0 6px 20px rgba(31, 122, 73, .12) !important;
     }
 
+    .content-card-top-body {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+    }
+
     .content-card-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        margin-bottom: 10px;
+        margin-bottom: 12px;
+        background: transparent !important;
+        box-shadow: none !important;
     }
 
+    /* BULATAN / PILL HIJAU CLEAN TANPA KOTAK PUTIH & TANPA DOT */
     .content-key-badge {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 4px 11px;
+        padding: 5px 12px;
         border-radius: 999px;
         font-size: 11px;
         font-weight: 800;
         text-transform: uppercase;
         letter-spacing: .04em;
-        background: #dcfce7;
-        border: 1px solid rgba(22, 163, 74, .22);
-        color: #166534;
+        background: #dcfce7 !important;
+        border: 1px solid rgba(22, 163, 74, .24) !important;
+        color: #166534 !important;
+        box-shadow: none !important;
+        outline: none !important;
     }
 
-    .content-key-badge::before {
-        content: "";
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: currentColor;
+    .content-key-badge::before,
+    .content-key-badge::after {
+        display: none !important;
+        content: none !important;
+    }
+
+    /* TEKS PENGHITUNG ITEM TANPA KOTAK PUTIH */
+    .content-count-text {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--cp-subtle);
+        background: transparent !important;
+        border: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
     }
 
     .content-info-card h3 {
-        margin: 0 0 8px;
-        font-size: 16.5px;
+        margin: 0 0 12px;
+        font-size: 17px;
         line-height: 1.35;
         font-weight: 800;
         color: var(--cp-ink);
     }
 
-    .content-info-card p {
+    .content-info-card p.content-plain-text {
         margin: 0 0 16px;
-        font-size: 12.8px;
+        font-size: 13px;
         line-height: 1.65;
         color: var(--cp-muted);
         display: -webkit-box;
@@ -208,6 +245,250 @@
         -webkit-box-orient: vertical;
         overflow: hidden;
         word-break: break-word;
+    }
+
+    /* ==========================================================================
+       TAMPILAN ISI KONTEN MODE VIEW (RAPI & TERSTRUKTUR DI KARTU LUAR)
+       ========================================================================== */
+    .content-view-steps {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        margin: 0 0 16px;
+        max-height: 245px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 0 5px 0 0;
+        background: transparent !important;
+        background-color: transparent !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        scrollbar-width: thin;
+        scrollbar-color: #8ab99b rgba(31, 122, 73, .08);
+    }
+
+    .content-view-steps::-webkit-scrollbar,
+    .content-view-faq-list::-webkit-scrollbar,
+    .content-view-contact-grid::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .content-view-steps::-webkit-scrollbar-track,
+    .content-view-faq-list::-webkit-scrollbar-track,
+    .content-view-contact-grid::-webkit-scrollbar-track {
+        background: rgba(31, 122, 73, .08);
+        border-radius: 999px;
+    }
+
+    .content-view-steps::-webkit-scrollbar-thumb,
+    .content-view-faq-list::-webkit-scrollbar-thumb,
+    .content-view-contact-grid::-webkit-scrollbar-thumb {
+        background: #8ab99b;
+        border-radius: 999px;
+    }
+
+    .content-view-steps::-webkit-scrollbar-thumb:hover,
+    .content-view-faq-list::-webkit-scrollbar-thumb:hover,
+    .content-view-contact-grid::-webkit-scrollbar-thumb:hover {
+        background: #1f7a49;
+    }
+
+    .content-view-step-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        padding: 12px 14px;
+        border-radius: 18px !important;
+        background: rgba(255, 255, 255, .48) !important;
+        border: 1px solid rgba(255, 255, 255, .72) !important;
+        box-shadow: 0 3px 12px rgba(22, 54, 38, .035) !important;
+    }
+
+    .content-view-step-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #1f7a49;
+        color: #ffffff;
+        font-size: 11.5px;
+        font-weight: 800;
+        flex-shrink: 0;
+        margin-top: 1px;
+    }
+
+    .content-view-step-content {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .content-view-step-title {
+        display: block;
+        font-size: 12.8px;
+        font-weight: 700;
+        color: var(--cp-ink);
+        line-height: 1.35;
+        margin-bottom: 2px;
+    }
+
+    .content-view-step-desc {
+        display: block;
+        overflow: visible;
+        font-size: 12.2px;
+        line-height: 1.5;
+        color: var(--cp-muted);
+        word-break: break-word;
+    }
+
+    /* FAQ MODE VIEW */
+    .content-view-faq-list {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        margin: 0 0 16px;
+        max-height: 245px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding-right: 5px;
+        scrollbar-width: thin;
+        scrollbar-color: #8ab99b rgba(31, 122, 73, .08);
+    }
+
+    .content-view-faq-item {
+        padding: 10px 13px;
+        border-radius: 12px;
+        background: transparent !important;
+        border: 0 !important;
+        border-bottom: 1px solid rgba(22, 54, 38, .08) !important;
+        border-radius: 0;
+    }
+
+    .content-view-faq-q {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 12.8px;
+        font-weight: 700;
+        color: var(--cp-ink);
+        line-height: 1.4;
+        margin-bottom: 4px;
+    }
+
+    .content-view-faq-q-tag {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1px 7px;
+        border-radius: 6px;
+        background: #dcfce7;
+        color: #166534;
+        font-size: 10.5px;
+        font-weight: 800;
+        flex-shrink: 0;
+        margin-top: 1px;
+    }
+
+    .content-view-faq-a {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 12.2px;
+        line-height: 1.5;
+        color: var(--cp-muted);
+        padding-left: 0;
+        word-break: break-word;
+    }
+
+    .content-view-faq-a-tag {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1px 7px;
+        border-radius: 6px;
+        background: #e0efff;
+        color: #1d4f91;
+        font-size: 10.5px;
+        font-weight: 800;
+        flex-shrink: 0;
+        margin-top: 1px;
+    }
+
+    .content-view-faq-a-text {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .content-view-more {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #1f7a49;
+        padding-left: 4px;
+    }
+
+    /* CONTACT PERSON MODE VIEW (RAPI TANPA KOTAK PUTIH) */
+    .content-view-contact-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px 14px;
+        margin: 0 0 16px;
+        max-height: 245px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding-right: 5px;
+        scrollbar-width: thin;
+        scrollbar-color: #8ab99b rgba(31, 122, 73, .08);
+    }
+
+    .content-view-contact-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+        padding: 6px 4px;
+    }
+
+    .content-view-contact-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #dcfce7;
+        color: #166534;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .content-view-contact-icon svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    .content-view-contact-meta {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .content-view-contact-meta small {
+        display: block;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: var(--cp-subtle);
+        line-height: 1.2;
+    }
+
+    .content-view-contact-meta span {
+        display: block;
+        font-size: 12.3px;
+        font-weight: 700;
+        color: var(--cp-ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        margin-top: 1px;
     }
 
     /* FOOTER KARTU CLEAN & SEJAJAR */
@@ -218,10 +499,6 @@
         gap: 8px;
         padding-top: 14px;
         border-top: 1px solid rgba(22, 54, 38, .08);
-    }
-
-    .content-actions form {
-        margin: 0;
     }
 
     .content-empty {
@@ -235,37 +512,43 @@
     }
 
     /* ==========================================================================
-       POPUP / DRAWER SAMPING KONTEN INFORMASI (IDENTIK KELOLA PEMINJAMAN)
+       POPUP / DRAWER SAMPING KONTEN INFORMASI (TINGKAT BLUR DIKEMBALIKAN)
        ========================================================================== */
     .sipadu-content-overlay {
         position: fixed;
         inset: 0;
         z-index: 99990;
-        background: rgba(15, 32, 23, .36);
-        backdrop-filter: blur(5px);
-        -webkit-backdrop-filter: blur(5px);
-        display: none;
+        background: rgba(15, 32, 23, .42);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity .24s ease, visibility .24s ease;
     }
 
     .sipadu-content-overlay.is-open {
-        display: block;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
     }
 
     .sipadu-content-panel {
         position: fixed;
         top: 12px;
-        right: -540px;
+        right: -580px;
         bottom: 12px;
         z-index: 99995;
-        width: min(490px, calc(100vw - 24px));
+        width: min(540px, calc(100vw - 24px));
         background: #ffffff;
         border-radius: 18px;
-        box-shadow: -14px 0 44px rgba(12, 32, 21, .2);
+        box-shadow: -14px 0 44px rgba(12, 32, 21, .22);
         display: flex;
         flex-direction: column;
         overflow: hidden;
         transition: right .26s cubic-bezier(.22, .61, .36, 1);
         color: #163626;
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
     }
 
     .sipadu-content-panel.is-open {
@@ -313,6 +596,7 @@
         color: #52665a;
         line-height: 0;
         cursor: pointer;
+        box-shadow: none !important;
         transition: background .2s ease, color .2s ease;
     }
 
@@ -334,13 +618,12 @@
         background: #ffffff;
     }
 
-    /* KARTU FORM DI DALAM POPUP (BERBORDER HIJAU TIPIS SEPERTI KELOLA PEMINJAMAN) */
+    /* KARTU FORM DI DALAM POPUP */
     .content-drawer-card {
         padding: 18px;
         border: 1.5px solid #2b8a57;
         border-radius: 16px;
         background: #ffffff;
-        box-shadow: 0 4px 16px rgba(31, 122, 73, .05);
     }
 
     .content-drawer-card-top {
@@ -409,9 +692,254 @@
     }
 
     .content-drawer-card textarea {
-        min-height: 185px !important;
+        min-height: 76px !important;
         resize: vertical;
-        line-height: 1.65;
+        line-height: 1.55;
+    }
+
+    /* FIELD DINAMIS & DRAG-AND-DROP REORDER DI MODE CRUD */
+    .dynamic-section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 16px 0 6px;
+    }
+
+    .dynamic-section-header label {
+        margin: 0 !important;
+    }
+
+    .drag-hint-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #1f7a49;
+        background: #eef8f2;
+        padding: 3px 9px;
+        border-radius: 999px;
+    }
+
+    .dynamic-section-sub {
+        font-size: 11px;
+        color: #64786c;
+        margin: 0 0 10px;
+        line-height: 1.45;
+    }
+
+    .repeater-list {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+    }
+
+    .repeater-item,
+    .contact-field-box,
+    .contact-other-row {
+        transition: border-color .2s ease, background .2s ease, opacity .18s ease, transform .18s ease;
+    }
+
+    .repeater-item {
+        padding: 13px;
+        border-radius: 13px;
+        background: #f7fbf8;
+        border: 1px solid #dbe7df;
+    }
+
+    .repeater-item:focus-within {
+        border-color: #2b8a57;
+        background: #ffffff;
+    }
+
+    .repeater-item.is-dragging,
+    .contact-field-box.is-dragging,
+    .contact-other-row.is-dragging {
+        opacity: .52;
+        border: 1.5px dashed #1f7a49 !important;
+        background: #eaf6ef !important;
+    }
+
+    .repeater-item-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 9px;
+    }
+
+    .repeater-head-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .drag-handle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        color: #64786c;
+        background: rgba(22, 54, 38, .06);
+        cursor: grab;
+        flex-shrink: 0;
+        user-select: none;
+        -webkit-user-select: none;
+        transition: background .15s ease, color .15s ease;
+    }
+
+    .drag-handle:hover {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .drag-handle:active {
+        cursor: grabbing;
+    }
+
+    .drag-handle svg {
+        width: 14px;
+        height: 14px;
+        pointer-events: none;
+    }
+
+    .repeater-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 10px;
+        border-radius: 8px;
+        background: #dcfce7;
+        color: #166534;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: .02em;
+    }
+
+    .repeater-remove-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 4px 9px;
+        border-radius: 8px;
+        border: 1px solid rgba(220, 38, 38, .22);
+        background: #fee2e2;
+        color: #b91c1c;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: none !important;
+        transition: background .15s ease;
+    }
+
+    .repeater-remove-btn:hover {
+        background: #fecaca;
+    }
+
+    .repeater-field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .repeater-mini-label {
+        display: block;
+        margin: 0 0 4px !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        color: #4c6456 !important;
+    }
+
+    .btn-add-field {
+        width: 100%;
+        margin-top: 10px;
+        padding: 10px 14px;
+        border-radius: 11px;
+        border: 1.5px dashed #2b8a57;
+        background: #f2f9f5;
+        color: #1f7a49;
+        font-size: 12px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+        box-shadow: none !important;
+        transition: background .18s ease, border-color .18s ease;
+    }
+
+    .btn-add-field:hover {
+        background: #e4f4eb;
+        border-color: #176139;
+    }
+
+    /* FIELD CONTACT PERSON DENGAN IKON & DRAG HANDLE */
+    .contact-fields-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .contact-field-box {
+        padding: 11px 12px;
+        border-radius: 12px;
+        background: #f7fbf8;
+        border: 1px solid #dbe7df;
+    }
+
+    .contact-field-box:focus-within {
+        border-color: #2b8a57;
+        background: #ffffff;
+    }
+
+    .contact-field-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+
+    .contact-field-label {
+        display: flex !important;
+        align-items: center;
+        gap: 7px;
+        margin: 0 !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        color: #163626 !important;
+    }
+
+    .contact-icon-wrap {
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #dcfce7;
+        color: #166534;
+        flex-shrink: 0;
+    }
+
+    .contact-icon-wrap svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    .contact-other-row {
+        display: grid;
+        grid-template-columns: auto 1fr 1.25fr auto;
+        gap: 7px;
+        align-items: center;
+        padding: 10px;
+        border-radius: 11px;
+        background: #f7fbf8;
+        border: 1px solid #dbe7df;
     }
 
     .content-drawer-hint {
@@ -429,7 +957,7 @@
         color: #163626;
     }
 
-    /* FOOTER POPUP (TOMBOL BERTINGKAT SEPERTI KELOLA PEMINJAMAN) */
+    /* FOOTER POPUP */
     .sipadu-content-panel-footer {
         padding: 14px 22px 18px;
         border-top: 1px solid rgba(22, 54, 38, .08);
@@ -450,6 +978,97 @@
         font-size: 12.5px;
     }
 
+    /* ==========================================================================
+       POPUP KONFIRMASI HAPUS DI TENGAH LAYAR
+       ========================================================================== */
+    .sipadu-delete-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 99998;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(15, 32, 23, .46);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity .22s ease, visibility .22s ease;
+    }
+
+    .sipadu-delete-modal.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    .sipadu-delete-dialog {
+        width: 100%;
+        max-width: 410px;
+        background: #ffffff;
+        border-radius: 20px;
+        padding: 24px 24px 20px;
+        border: 1px solid rgba(22, 54, 38, .10);
+        box-shadow: 0 24px 54px rgba(15, 23, 42, .22);
+        text-align: center;
+        transform: translateY(10px) scale(.96);
+        transition: transform .22s cubic-bezier(.16, 1, .3, 1);
+    }
+
+    .sipadu-delete-modal.is-open .sipadu-delete-dialog {
+        transform: translateY(0) scale(1);
+    }
+
+    .sipadu-delete-icon {
+        width: 52px;
+        height: 52px;
+        margin: 0 auto 14px;
+        border-radius: 16px;
+        background: #fee2e2;
+        color: #dc2626;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .sipadu-delete-icon svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .sipadu-delete-dialog h3 {
+        margin: 0 0 8px;
+        font-size: 17.5px;
+        font-weight: 800;
+        color: #163626;
+        letter-spacing: -.02em;
+    }
+
+    .sipadu-delete-dialog p {
+        margin: 0 0 20px;
+        font-size: 13px;
+        line-height: 1.55;
+        color: #4c6456;
+        word-break: break-word;
+    }
+
+    .sipadu-delete-dialog p strong {
+        color: #163626;
+    }
+
+    .sipadu-delete-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .sipadu-delete-actions .content-btn {
+        width: 100%;
+        min-height: 41px;
+    }
+
     body.content-drawer-open {
         overflow: hidden;
     }
@@ -461,6 +1080,10 @@
     }
 
     @media (max-width: 600px) {
+        .content-view-contact-grid {
+            grid-template-columns: 1fr;
+        }
+
         .sipadu-content-panel {
             top: 0;
             bottom: 0;
@@ -483,6 +1106,10 @@
         .sipadu-content-panel-footer {
             padding: 14px 18px;
         }
+
+        .contact-other-row {
+            grid-template-columns: auto 1fr;
+        }
     }
 </style>
 
@@ -502,13 +1129,139 @@
     <div class="content-cards">
         @if($contents->count() > 0)
             @foreach($contents as $c)
+                @php
+                    $keyLower = strtolower((string) $c->key);
+                    $keyLabel = match($keyLower) {
+                        'alur'    => 'ALUR PENGAJUAN',
+                        'sop'     => 'SOP',
+                        'faq'     => 'FAQ',
+                        'contact' => 'CONTACT PERSON',
+                        default   => strtoupper($keyLower),
+                    };
+                    $parsedBody = json_decode((string) $c->body, true);
+                    $isStructured = is_array($parsedBody) && isset($parsedBody['type']);
+                    $items = $isStructured && isset($parsedBody['items']) && is_array($parsedBody['items'])
+                        ? $parsedBody['items']
+                        : [];
+                @endphp
+
                 <article class="content-info-card" id="contentCard-{{ $c->id }}">
-                    <div>
+                    <div class="content-card-top-body">
                         <div class="content-card-head">
-                            <span class="content-key-badge">{{ strtoupper($c->key) }}</span>
+                            <span class="content-key-badge">{{ $keyLabel }}</span>
+
+                            @if($isStructured && in_array($parsedBody['type'], ['alur', 'sop', 'faq'], true) && count($items) > 0)
+                                <span class="content-count-text">
+                                    {{ count($items) }}
+                                    {{ $parsedBody['type'] === 'alur' ? 'Langkah' : ($parsedBody['type'] === 'sop' ? 'Ketentuan' : 'Pertanyaan') }}
+                                </span>
+                            @endif
                         </div>
+
                         <h3>{{ $c->title }}</h3>
-                        <p>{{ \Illuminate\Support\Str::limit($c->body, 220) }}</p>
+
+                        @if($isStructured && $parsedBody['type'] === 'alur' && count($items) > 0)
+                            <div class="content-view-steps">
+                                @foreach($items as $idx => $step)
+                                    <div class="content-view-step-item">
+                                        <span class="content-view-step-num">{{ $idx + 1 }}</span>
+                                        <div class="content-view-step-content">
+                                            @if(!empty($step['title']))
+                                                <span class="content-view-step-title">{{ $step['title'] }}</span>
+                                            @endif
+                                            <span class="content-view-step-desc">{{ $step['description'] ?? '' }}</span>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                        @elseif($isStructured && $parsedBody['type'] === 'sop' && count($items) > 0)
+                            <div class="content-view-steps">
+                                @foreach($items as $idx => $rule)
+                                    <div class="content-view-step-item">
+                                        <span class="content-view-step-num">{{ $idx + 1 }}</span>
+                                        <div class="content-view-step-content">
+                                            @if(!empty($rule['title']))
+                                                <span class="content-view-step-title">{{ $rule['title'] }}</span>
+                                            @endif
+                                            <span class="content-view-step-desc">{{ $rule['description'] ?? '' }}</span>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                        @elseif($isStructured && $parsedBody['type'] === 'faq' && count($items) > 0)
+                            <div class="content-view-faq-list">
+                                @foreach($items as $idx => $faq)
+                                    <div class="content-view-faq-item">
+                                        <div class="content-view-faq-q">
+                                            <span class="content-view-faq-q-tag">Q{{ $idx + 1 }}</span>
+                                            <span>{{ $faq['question'] ?? '' }}</span>
+                                        </div>
+                                        @if(!empty($faq['answer']))
+                                            <div class="content-view-faq-a">
+                                                <span class="content-view-faq-a-tag">A{{ $idx + 1 }}</span>
+                                                <span class="content-view-faq-a-text">{{ $faq['answer'] }}</span>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+
+                        @elseif($isStructured && $parsedBody['type'] === 'contact')
+                            @php
+                                $defaultOrder = ['whatsapp', 'email', 'website', 'phone', 'instagram', 'address', 'hours'];
+                                $savedOrder = isset($parsedBody['order']) && is_array($parsedBody['order']) ? $parsedBody['order'] : [];
+                                $orderedKeys = array_values(array_unique(array_merge($savedOrder, $defaultOrder)));
+                            @endphp
+                            <div class="content-view-contact-grid">
+                                @foreach($orderedKeys as $cKey)
+                                    @if(!empty($parsedBody[$cKey]))
+                                        <div class="content-view-contact-item">
+                                            <span class="content-view-contact-icon">
+                                                @if($cKey === 'whatsapp')
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                                                @elseif($cKey === 'email')
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                                @elseif($cKey === 'website')
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                                                @elseif($cKey === 'phone')
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                                @elseif($cKey === 'instagram')
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                                                @elseif($cKey === 'address')
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                                @else
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                                @endif
+                                            </span>
+                                            <div class="content-view-contact-meta">
+                                                <small>{{ match($cKey) { 'whatsapp' => 'WhatsApp', 'email' => 'Email', 'website' => 'Website', 'phone' => 'Telepon', 'instagram' => 'Instagram', 'address' => 'Lokasi', 'hours' => 'Jam Layanan', default => ucfirst($cKey) } }}</small>
+                                                <span>{{ $parsedBody[$cKey] }}</span>
+                                            </div>
+                                        </div>
+                                    @endif
+                                @endforeach
+
+                                @if(!empty($parsedBody['others']) && is_array($parsedBody['others']))
+                                    @foreach($parsedBody['others'] as $otherContact)
+                                        @if(!empty($otherContact['value']))
+                                            <div class="content-view-contact-item">
+                                                <span class="content-view-contact-icon">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                                                </span>
+                                                <div class="content-view-contact-meta">
+                                                    <small>{{ !empty($otherContact['label']) ? $otherContact['label'] : 'Kontak Lainnya' }}</small>
+                                                    <span>{{ $otherContact['value'] }}</span>
+                                                </div>
+                                            </div>
+                                        @endif
+                                    @endforeach
+                                @endif
+                            </div>
+                        @else
+                            <p class="content-plain-text">{{ \Illuminate\Support\Str::limit($c->body, 220) }}</p>
+                        @endif
                     </div>
 
                     <div class="content-actions">
@@ -518,16 +1271,23 @@
                             data-card-id="contentCard-{{ $c->id }}"
                             data-key="{{ $c->key }}"
                             data-title="{{ $c->title }}"
-                            data-body-encoded="{{ base64_encode($c->body) }}"
+                            data-body-encoded="{{ base64_encode((string) $c->body) }}"
                             onclick="fillContentForm(this)"
                         >
                             Edit
                         </button>
 
-                        <form method="POST" action="{{ route('admin.contents.delete', $c) }}" onsubmit="return confirm('Hapus konten ini?')">
+                        <form method="POST" action="{{ route('admin.contents.delete', $c) }}" id="deleteContentForm-{{ $c->id }}" style="margin:0;">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="content-btn content-btn-delete" data-confirm="Hapus konten ini?">
+                            <button
+                                type="button"
+                                class="content-btn content-btn-delete"
+                                data-form-id="deleteContentForm-{{ $c->id }}"
+                                data-title="{{ $c->title }}"
+                                data-key-label="{{ $keyLabel }}"
+                                onclick="openDeleteContentModal(this)"
+                            >
                                 Hapus
                             </button>
                         </form>
@@ -550,6 +1310,7 @@
     class="sipadu-content-panel {{ $errors->any() ? 'is-open' : '' }}"
     id="contentFormPanel"
     data-has-errors="{{ $errors->any() ? '1' : '0' }}"
+    data-old-body="{{ base64_encode((string) old('body', '')) }}"
     role="dialog"
     aria-modal="true"
     aria-labelledby="contentFormHeading"
@@ -568,16 +1329,18 @@
 
     <form id="contentForm" method="POST" action="{{ route('admin.contents.save') }}" style="display:flex; flex-direction:column; flex:1; min-height:0;">
         @csrf
+        <input type="hidden" id="contentBody" name="body" value="{{ old('body') }}">
+
         <div class="sipadu-content-panel-body">
             <div class="content-drawer-card">
                 <div class="content-drawer-card-top">
-                    <span class="content-drawer-code" id="contentDrawerModeLabel">FORMULIR KONTEN • BARU</span>
+                    <span class="content-drawer-code" id="contentDrawerModeLabel">FORMULIR KONTEN - BARU</span>
                     <span class="content-key-badge" id="contentDrawerKeyBadge">ALUR</span>
                 </div>
 
                 <label for="contentKey">Jenis Konten <span class="req">*</span></label>
-                <select id="contentKey" name="key" required onchange="syncContentKeyBadge()">
-                    <option value="alur" @selected(old('key') === 'alur')>Alur Pengajuan</option>
+                <select id="contentKey" name="key" required onchange="handleContentTypeChange()">
+                    <option value="alur" @selected(old('key', 'alur') === 'alur')>Alur Pengajuan</option>
                     <option value="sop" @selected(old('key') === 'sop')>SOP</option>
                     <option value="faq" @selected(old('key') === 'faq')>FAQ</option>
                     <option value="contact" @selected(old('key') === 'contact')>Contact Person</option>
@@ -586,8 +1349,168 @@
                 <label for="contentTitle">Judul <span class="req">*</span></label>
                 <input id="contentTitle" name="title" value="{{ old('title') }}" required placeholder="Masukkan judul konten informasi">
 
-                <label for="contentBody">Isi Konten <span class="req">*</span></label>
-                <textarea id="contentBody" name="body" rows="8" required placeholder="Tuliskan detail informasi konten...">{{ old('body') }}</textarea>
+                {{-- 1. FIELD DINAMIS ALUR PENGAJUAN (STEP 1, 2, 3...) --}}
+                <div id="builder-alur" class="content-type-builder">
+                    <div class="dynamic-section-header">
+                        <label>Tahapan Alur Pengajuan <span class="req">*</span></label>
+                        <span class="drag-hint-pill">Tarik untuk ubah urutan</span>
+                    </div>
+                    <p class="dynamic-section-sub">Setiap kotak mewakili 1 tahap (Step 1, Step 2, dst.). Tarik ikon pegangan di kiri atas kotak untuk menukar urutan.</p>
+                    <div id="alurItemsContainer" class="repeater-list js-sortable-list" data-sort-type="alur"></div>
+                    <button type="button" class="btn-add-field" onclick="addAlurField()">
+                        + Tambah Langkah Alur
+                    </button>
+                </div>
+
+                {{-- 2. FIELD DINAMIS SOP (KETENTUAN / TATA TERTIB 1, 2, 3...) --}}
+                <div id="builder-sop" class="content-type-builder" style="display:none;">
+                    <div class="dynamic-section-header">
+                        <label>Poin Ketentuan SOP <span class="req">*</span></label>
+                        <span class="drag-hint-pill">Tarik untuk ubah urutan</span>
+                    </div>
+                    <p class="dynamic-section-sub">Pisahkan setiap peraturan SOP ke dalam poin terpisah. Tarik kotak untuk menukar urutan ketentuan.</p>
+                    <div id="sopItemsContainer" class="repeater-list js-sortable-list" data-sort-type="sop"></div>
+                    <button type="button" class="btn-add-field" onclick="addSopField()">
+                        + Tambah Poin SOP
+                    </button>
+                </div>
+
+                {{-- 3. FIELD DINAMIS FAQ (PERTANYAAN & JAWABAN) --}}
+                <div id="builder-faq" class="content-type-builder" style="display:none;">
+                    <div class="dynamic-section-header">
+                        <label>Daftar Pertanyaan & Jawaban (FAQ) <span class="req">*</span></label>
+                        <span class="drag-hint-pill">Tarik untuk ubah urutan</span>
+                    </div>
+                    <p class="dynamic-section-sub">Isi kolom pertanyaan dan jawaban untuk setiap FAQ. Tarik kotak untuk menukar urutan pertanyaan.</p>
+                    <div id="faqItemsContainer" class="repeater-list js-sortable-list" data-sort-type="faq"></div>
+                    <button type="button" class="btn-add-field" onclick="addFaqField()">
+                        + Tambah FAQ
+                    </button>
+                </div>
+
+                {{-- 4. FIELD CONTACT PERSON (BISA DITARIK UNTUK TUKAR URUTAN) --}}
+                <div id="builder-contact" class="content-type-builder" style="display:none;">
+                    <div class="dynamic-section-header">
+                        <label>Saluran Kontak & Informasi Layanan <span class="req">*</span></label>
+                        <span class="drag-hint-pill">Tarik untuk ubah urutan</span>
+                    </div>
+                    <p class="dynamic-section-sub">Isi saluran kontak yang tersedia (minimal satu kolom terisi). Anda juga dapat menarik kotak kontak untuk mengubah urutan tampilannya.</p>
+
+                    <div id="contactChannelsContainer" class="contact-fields-stack js-sortable-list" data-sort-type="contact">
+                        <div class="contact-field-box js-sortable-item" data-contact-key="whatsapp">
+                            <div class="contact-field-top">
+                                <label class="contact-field-label" for="contactWhatsapp">
+                                    <span class="contact-icon-wrap">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                                    </span>
+                                    WhatsApp
+                                </label>
+                                <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                                </span>
+                            </div>
+                            <input type="text" id="contactWhatsapp" placeholder="Contoh: 081234567890">
+                        </div>
+
+                        <div class="contact-field-box js-sortable-item" data-contact-key="email">
+                            <div class="contact-field-top">
+                                <label class="contact-field-label" for="contactEmail">
+                                    <span class="contact-icon-wrap">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                    </span>
+                                    Email
+                                </label>
+                                <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                                </span>
+                            </div>
+                            <input type="email" id="contactEmail" placeholder="Contoh: auditorium@upnvj.ac.id">
+                        </div>
+
+                        <div class="contact-field-box js-sortable-item" data-contact-key="website">
+                            <div class="contact-field-top">
+                                <label class="contact-field-label" for="contactWebsite">
+                                    <span class="contact-icon-wrap">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                                    </span>
+                                    Website
+                                </label>
+                                <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                                </span>
+                            </div>
+                            <input type="text" id="contactWebsite" placeholder="Contoh: https://upnvj.ac.id">
+                        </div>
+
+                        <div class="contact-field-box js-sortable-item" data-contact-key="phone">
+                            <div class="contact-field-top">
+                                <label class="contact-field-label" for="contactPhone">
+                                    <span class="contact-icon-wrap">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                    </span>
+                                    Telepon Kantor
+                                </label>
+                                <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                                </span>
+                            </div>
+                            <input type="text" id="contactPhone" placeholder="Contoh: (021) 7656971">
+                        </div>
+
+                        <div class="contact-field-box js-sortable-item" data-contact-key="instagram">
+                            <div class="contact-field-top">
+                                <label class="contact-field-label" for="contactInstagram">
+                                    <span class="contact-icon-wrap">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                                    </span>
+                                    Instagram
+                                </label>
+                                <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                                </span>
+                            </div>
+                            <input type="text" id="contactInstagram" placeholder="Contoh: @upnvj_official">
+                        </div>
+
+                        <div class="contact-field-box js-sortable-item" data-contact-key="address">
+                            <div class="contact-field-top">
+                                <label class="contact-field-label" for="contactAddress">
+                                    <span class="contact-icon-wrap">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    </span>
+                                    Lokasi / Sekretariat
+                                </label>
+                                <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                                </span>
+                            </div>
+                            <input type="text" id="contactAddress" placeholder="Contoh: Gedung Rektorat Lt. 1, UPN Veteran Jakarta">
+                        </div>
+
+                        <div class="contact-field-box js-sortable-item" data-contact-key="hours">
+                            <div class="contact-field-top">
+                                <label class="contact-field-label" for="contactHours">
+                                    <span class="contact-icon-wrap">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    </span>
+                                    Jam Layanan
+                                </label>
+                                <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                                </span>
+                            </div>
+                            <input type="text" id="contactHours" placeholder="Contoh: Senin - Jumat, 08.00 - 16.00 WIB">
+                        </div>
+                    </div>
+
+                    <div class="dynamic-section-header" style="margin-top:16px;">
+                        <label>Kontak / Tautan Tambahan (Opsional)</label>
+                    </div>
+                    <div id="contactOthersContainer" class="repeater-list js-sortable-list" data-sort-type="contact-others"></div>
+                    <button type="button" class="btn-add-field" onclick="addOtherContactField()">
+                        + Tambah Kontak Lainnya
+                    </button>
+                </div>
 
                 <div class="content-drawer-hint">
                     <strong>Informasi Publikasi:</strong> Perubahan konten akan langsung diperbarui dan tampil pada landing page serta portal peminjam SIPADU.
@@ -598,7 +1521,7 @@
         <div class="sipadu-content-panel-footer">
             <div class="content-footer-stack">
                 <button class="content-btn content-btn-primary" type="submit" id="contentSubmitBtn">
-                    ✓ Simpan Konten
+                    Simpan Konten
                 </button>
                 <button class="content-btn content-btn-secondary" type="button" onclick="closeContentForm()">
                     Batal
@@ -608,7 +1531,49 @@
     </form>
 </aside>
 
+{{-- POPUP KONFIRMASI HAPUS KONTEN DI TENGAH LAYAR --}}
+<div id="deleteContentModal" class="sipadu-delete-modal" role="dialog" aria-modal="true" aria-labelledby="deleteContentModalTitle" aria-hidden="true">
+    <div class="sipadu-delete-dialog">
+        <div class="sipadu-delete-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18"/>
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                <line x1="10" x2="10" y1="11" y2="17"/>
+                <line x1="14" x2="14" y1="11" y2="17"/>
+            </svg>
+        </div>
+        <h3 id="deleteContentModalTitle">Hapus Konten Informasi?</h3>
+        <p id="deleteContentModalText">Apakah Anda yakin ingin menghapus konten ini? Tindakan ini tidak dapat dibatalkan.</p>
+        <div class="sipadu-delete-actions">
+            <button type="button" class="content-btn content-btn-secondary" onclick="closeDeleteContentModal()">
+                Batal
+            </button>
+            <button type="button" class="content-btn content-btn-danger-solid" id="confirmDeleteContentBtn">
+                Ya, Hapus
+            </button>
+        </div>
+    </div>
+</div>
+
 <script>
+const TITLE_PLACEHOLDERS = {
+    alur: 'Contoh: Alur Peminjaman Auditorium UPNVJ',
+    sop: 'Contoh: Standar Operasional Prosedur (SOP) Peminjaman',
+    faq: 'Contoh: Pertanyaan yang Sering Diajukan (FAQ)',
+    contact: 'Contoh: Hubungi Admin Layanan Auditorium'
+};
+
+const DRAG_HANDLE_SVG = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/>
+        <circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>
+    </svg>
+`;
+
+const DEFAULT_CONTACT_KEYS = ['whatsapp', 'email', 'website', 'phone', 'instagram', 'address', 'hours'];
+let pendingDeleteFormId = null;
+
 function clearSelectedContentCards() {
     document.querySelectorAll('.content-info-card').forEach(card => {
         card.classList.remove('is-active');
@@ -618,55 +1583,547 @@ function clearSelectedContentCards() {
 function syncContentKeyBadge() {
     const keySelect = document.getElementById('contentKey');
     const badge = document.getElementById('contentDrawerKeyBadge');
-    if (keySelect && badge) {
-        badge.textContent = (keySelect.value || 'ALUR').toUpperCase();
+    const val = (keySelect?.value || 'alur').toLowerCase();
+    const labelMap = {
+        alur: 'ALUR',
+        sop: 'SOP',
+        faq: 'FAQ',
+        contact: 'CONTACT'
+    };
+    if (badge) {
+        badge.textContent = labelMap[val] || val.toUpperCase();
     }
 }
 
-function showContentPanel() {
-    document.getElementById('contentOverlay')?.classList.add('is-open');
-    document.getElementById('contentFormPanel')?.classList.add('is-open');
+function handleContentTypeChange() {
+    const keyVal = (document.getElementById('contentKey')?.value || 'alur').toLowerCase();
+    syncContentKeyBadge();
 
+    document.querySelectorAll('.content-type-builder').forEach(section => {
+        section.style.display = 'none';
+    });
+
+    const activeBuilder = document.getElementById('builder-' + keyVal);
+    if (activeBuilder) {
+        activeBuilder.style.display = 'block';
+    }
+
+    const titleInput = document.getElementById('contentTitle');
+    if (titleInput) {
+        titleInput.placeholder = TITLE_PLACEHOLDERS[keyVal] || 'Masukkan judul konten informasi';
+    }
+
+    if (keyVal === 'alur' && document.querySelectorAll('#alurItemsContainer .repeater-item').length === 0) {
+        addAlurField();
+    } else if (keyVal === 'sop' && document.querySelectorAll('#sopItemsContainer .repeater-item').length === 0) {
+        addSopField();
+    } else if (keyVal === 'faq' && document.querySelectorAll('#faqItemsContainer .repeater-item').length === 0) {
+        addFaqField();
+    }
+}
+
+function renumberRepeater(containerId, labelPrefix) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const items = container.querySelectorAll('.repeater-item');
+    items.forEach((item, index) => {
+        const badge = item.querySelector('.repeater-badge');
+        if (badge) {
+            badge.textContent = labelPrefix + ' ' + (index + 1);
+        }
+        const removeBtn = item.querySelector('.repeater-remove-btn');
+        if (removeBtn) {
+            removeBtn.style.display = items.length > 1 ? 'inline-flex' : 'none';
+        }
+    });
+}
+
+function addAlurField(data = {}) {
+    const container = document.getElementById('alurItemsContainer');
+    if (!container) return;
+
+    const item = document.createElement('div');
+    item.className = 'repeater-item js-sortable-item';
+    item.innerHTML = `
+        <div class="repeater-item-head">
+            <div class="repeater-head-left">
+                <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">${DRAG_HANDLE_SVG}</span>
+                <span class="repeater-badge">Alur 1</span>
+            </div>
+            <button type="button" class="repeater-remove-btn" onclick="removeRepeaterItem(this, 'alurItemsContainer', 'Alur')">Hapus</button>
+        </div>
+        <div class="repeater-field-group">
+            <div>
+                <label class="repeater-mini-label">Judul Langkah (Opsional)</label>
+                <input type="text" class="js-alur-title" placeholder="Contoh: Login & Pilih Jadwal Auditorium">
+            </div>
+            <div>
+                <label class="repeater-mini-label">Keterangan Langkah <span class="req">*</span></label>
+                <textarea class="js-alur-desc" rows="2" placeholder="Tuliskan penjelasan langkah pengajuan..."></textarea>
+            </div>
+        </div>
+    `;
+    item.querySelector('.js-alur-title').value = data.title || '';
+    item.querySelector('.js-alur-desc').value = data.description || '';
+    container.appendChild(item);
+    renumberRepeater('alurItemsContainer', 'Alur');
+}
+
+function addSopField(data = {}) {
+    const container = document.getElementById('sopItemsContainer');
+    if (!container) return;
+
+    const item = document.createElement('div');
+    item.className = 'repeater-item js-sortable-item';
+    item.innerHTML = `
+        <div class="repeater-item-head">
+            <div class="repeater-head-left">
+                <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">${DRAG_HANDLE_SVG}</span>
+                <span class="repeater-badge">Poin SOP 1</span>
+            </div>
+            <button type="button" class="repeater-remove-btn" onclick="removeRepeaterItem(this, 'sopItemsContainer', 'Poin SOP')">Hapus</button>
+        </div>
+        <div class="repeater-field-group">
+            <div>
+                <label class="repeater-mini-label">Judul Ketentuan (Opsional)</label>
+                <input type="text" class="js-sop-title" placeholder="Contoh: Ketentuan Waktu & Perizinan">
+            </div>
+            <div>
+                <label class="repeater-mini-label">Isi Ketentuan SOP <span class="req">*</span></label>
+                <textarea class="js-sop-desc" rows="2" placeholder="Tuliskan isi peraturan atau standar operasional..."></textarea>
+            </div>
+        </div>
+    `;
+    item.querySelector('.js-sop-title').value = data.title || '';
+    item.querySelector('.js-sop-desc').value = data.description || '';
+    container.appendChild(item);
+    renumberRepeater('sopItemsContainer', 'Poin SOP');
+}
+
+function addFaqField(data = {}) {
+    const container = document.getElementById('faqItemsContainer');
+    if (!container) return;
+
+    const item = document.createElement('div');
+    item.className = 'repeater-item js-sortable-item';
+    item.innerHTML = `
+        <div class="repeater-item-head">
+            <div class="repeater-head-left">
+                <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">${DRAG_HANDLE_SVG}</span>
+                <span class="repeater-badge">FAQ 1</span>
+            </div>
+            <button type="button" class="repeater-remove-btn" onclick="removeRepeaterItem(this, 'faqItemsContainer', 'FAQ')">Hapus</button>
+        </div>
+        <div class="repeater-field-group">
+            <div>
+                <label class="repeater-mini-label">Pertanyaan <span class="req">*</span></label>
+                <input type="text" class="js-faq-question" placeholder="Contoh: Kapan maksimal pengajuan peminjaman auditorium?">
+            </div>
+            <div>
+                <label class="repeater-mini-label">Jawaban <span class="req">*</span></label>
+                <textarea class="js-faq-answer" rows="3" placeholder="Tuliskan jawaban dari pertanyaan di atas..."></textarea>
+            </div>
+        </div>
+    `;
+    item.querySelector('.js-faq-question').value = data.question || '';
+    item.querySelector('.js-faq-answer').value = data.answer || '';
+    container.appendChild(item);
+    renumberRepeater('faqItemsContainer', 'FAQ');
+}
+
+function addOtherContactField(data = {}) {
+    const container = document.getElementById('contactOthersContainer');
+    if (!container) return;
+
+    const row = document.createElement('div');
+    row.className = 'contact-other-row js-sortable-item';
+    row.innerHTML = `
+        <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">${DRAG_HANDLE_SVG}</span>
+        <input type="text" class="js-other-label" placeholder="Label (mis: Telegram)">
+        <input type="text" class="js-other-value" placeholder="Nomor / Username / Link">
+        <button type="button" class="repeater-remove-btn" onclick="this.parentElement.remove()">Hapus</button>
+    `;
+    row.querySelector('.js-other-label').value = data.label || '';
+    row.querySelector('.js-other-value').value = data.value || '';
+    container.appendChild(row);
+}
+
+function removeRepeaterItem(btn, containerId, labelPrefix) {
+    const item = btn.closest('.repeater-item');
+    if (item) {
+        item.remove();
+        renumberRepeater(containerId, labelPrefix);
+    }
+}
+
+function reorderContactChannelBoxes(orderKeys) {
+    const container = document.getElementById('contactChannelsContainer');
+    if (!container) return;
+    const keys = Array.isArray(orderKeys) && orderKeys.length > 0 ? orderKeys : DEFAULT_CONTACT_KEYS;
+    const fullOrder = [...new Set([...keys, ...DEFAULT_CONTACT_KEYS])];
+
+    fullOrder.forEach(key => {
+        const box = container.querySelector(`[data-contact-key="${key}"]`);
+        if (box) {
+            container.appendChild(box);
+        }
+    });
+}
+
+function resetAllBuilders() {
+    document.getElementById('alurItemsContainer').innerHTML = '';
+    document.getElementById('sopItemsContainer').innerHTML = '';
+    document.getElementById('faqItemsContainer').innerHTML = '';
+    document.getElementById('contactOthersContainer').innerHTML = '';
+
+    reorderContactChannelBoxes(DEFAULT_CONTACT_KEYS);
+    document.getElementById('contactWhatsapp').value = '';
+    document.getElementById('contactEmail').value = '';
+    document.getElementById('contactWebsite').value = '';
+    document.getElementById('contactPhone').value = '';
+    document.getElementById('contactInstagram').value = '';
+    document.getElementById('contactAddress').value = '';
+    document.getElementById('contactHours').value = '';
+}
+
+function populateBuildersFromBody(keyVal, rawBody) {
+    resetAllBuilders();
+    let parsed = null;
+    if (rawBody && rawBody.trim().startsWith('{')) {
+        try {
+            parsed = JSON.parse(rawBody);
+        } catch (e) {
+            parsed = null;
+        }
+    }
+
+    if (keyVal === 'alur') {
+        if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+            parsed.items.forEach(item => addAlurField(item));
+        } else if (rawBody && rawBody.trim() !== '') {
+            const lines = rawBody.split(/\r?\n/).map(l => l.replace(/^\d+[\.\)]\s*/, '').trim()).filter(Boolean);
+            (lines.length ? lines : [rawBody.trim()]).forEach(line => addAlurField({ description: line }));
+        } else {
+            addAlurField();
+        }
+    } else if (keyVal === 'sop') {
+        if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+            parsed.items.forEach(item => addSopField(item));
+        } else if (rawBody && rawBody.trim() !== '') {
+            const lines = rawBody.split(/\r?\n/).map(l => l.replace(/^(\d+[\.\)]|-)\s*/, '').trim()).filter(Boolean);
+            (lines.length ? lines : [rawBody.trim()]).forEach(line => addSopField({ description: line }));
+        } else {
+            addSopField();
+        }
+    } else if (keyVal === 'faq') {
+        if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+            parsed.items.forEach(item => addFaqField(item));
+        } else if (rawBody && rawBody.trim() !== '') {
+            addFaqField({ question: '', answer: rawBody.trim() });
+        } else {
+            addFaqField();
+        }
+    } else if (keyVal === 'contact') {
+        if (parsed && parsed.type === 'contact') {
+            if (Array.isArray(parsed.order)) {
+                reorderContactChannelBoxes(parsed.order);
+            }
+            document.getElementById('contactWhatsapp').value = parsed.whatsapp || '';
+            document.getElementById('contactEmail').value = parsed.email || '';
+            document.getElementById('contactWebsite').value = parsed.website || '';
+            document.getElementById('contactPhone').value = parsed.phone || '';
+            document.getElementById('contactInstagram').value = parsed.instagram || '';
+            document.getElementById('contactAddress').value = parsed.address || '';
+            document.getElementById('contactHours').value = parsed.hours || '';
+            if (Array.isArray(parsed.others)) {
+                parsed.others.forEach(o => addOtherContactField(o));
+            }
+        } else if (rawBody && rawBody.trim() !== '') {
+            addOtherContactField({ label: 'Info Kontak', value: rawBody.trim() });
+        }
+    }
+}
+
+function serializeActiveBuilder() {
+    const keyVal = (document.getElementById('contentKey')?.value || 'alur').toLowerCase();
+    const hiddenBody = document.getElementById('contentBody');
+
+    if (keyVal === 'alur') {
+        const items = [];
+        const rows = document.querySelectorAll('#alurItemsContainer .repeater-item');
+        for (const row of rows) {
+            const title = row.querySelector('.js-alur-title')?.value.trim() || '';
+            const description = row.querySelector('.js-alur-desc')?.value.trim() || '';
+            if (!description) {
+                alert('Mohon isi keterangan pada setiap langkah alur pengajuan.');
+                row.querySelector('.js-alur-desc')?.focus();
+                return false;
+            }
+            items.push({ title, description });
+        }
+        if (items.length === 0) {
+            alert('Minimal harus ada 1 langkah alur pengajuan.');
+            return false;
+        }
+        hiddenBody.value = JSON.stringify({ type: 'alur', items });
+        return true;
+    }
+
+    if (keyVal === 'sop') {
+        const items = [];
+        const rows = document.querySelectorAll('#sopItemsContainer .repeater-item');
+        for (const row of rows) {
+            const title = row.querySelector('.js-sop-title')?.value.trim() || '';
+            const description = row.querySelector('.js-sop-desc')?.value.trim() || '';
+            if (!description) {
+                alert('Mohon isi ketentuan pada setiap poin SOP.');
+                row.querySelector('.js-sop-desc')?.focus();
+                return false;
+            }
+            items.push({ title, description });
+        }
+        if (items.length === 0) {
+            alert('Minimal harus ada 1 poin ketentuan SOP.');
+            return false;
+        }
+        hiddenBody.value = JSON.stringify({ type: 'sop', items });
+        return true;
+    }
+
+    if (keyVal === 'faq') {
+        const items = [];
+        const rows = document.querySelectorAll('#faqItemsContainer .repeater-item');
+        for (const row of rows) {
+            const question = row.querySelector('.js-faq-question')?.value.trim() || '';
+            const answer = row.querySelector('.js-faq-answer')?.value.trim() || '';
+            if (!question || !answer) {
+                alert('Mohon lengkapi kolom pertanyaan dan jawaban pada setiap item FAQ.');
+                (!question ? row.querySelector('.js-faq-question') : row.querySelector('.js-faq-answer'))?.focus();
+                return false;
+            }
+            items.push({ question, answer });
+        }
+        if (items.length === 0) {
+            alert('Minimal harus ada 1 pertanyaan dan jawaban FAQ.');
+            return false;
+        }
+        hiddenBody.value = JSON.stringify({ type: 'faq', items });
+        return true;
+    }
+
+    if (keyVal === 'contact') {
+        const whatsapp = document.getElementById('contactWhatsapp')?.value.trim() || '';
+        const email = document.getElementById('contactEmail')?.value.trim() || '';
+        const website = document.getElementById('contactWebsite')?.value.trim() || '';
+        const phone = document.getElementById('contactPhone')?.value.trim() || '';
+        const instagram = document.getElementById('contactInstagram')?.value.trim() || '';
+        const address = document.getElementById('contactAddress')?.value.trim() || '';
+        const hours = document.getElementById('contactHours')?.value.trim() || '';
+
+        const order = Array.from(document.querySelectorAll('#contactChannelsContainer [data-contact-key]'))
+            .map(el => el.dataset.contactKey)
+            .filter(Boolean);
+
+        const others = [];
+        document.querySelectorAll('#contactOthersContainer .contact-other-row').forEach(row => {
+            const label = row.querySelector('.js-other-label')?.value.trim() || '';
+            const value = row.querySelector('.js-other-value')?.value.trim() || '';
+            if (label || value) {
+                others.push({ label, value });
+            }
+        });
+
+        const hasAnyContact = Boolean(whatsapp || email || website || phone || instagram || address || hours || others.length > 0);
+        if (!hasAnyContact) {
+            alert('Mohon isi minimal satu informasi kontak (WhatsApp, Email, Website, dll).');
+            document.getElementById('contactWhatsapp')?.focus();
+            return false;
+        }
+
+        hiddenBody.value = JSON.stringify({
+            type: 'contact',
+            order,
+            whatsapp,
+            email,
+            website,
+            phone,
+            instagram,
+            address,
+            hours,
+            others
+        });
+        return true;
+    }
+
+    return true;
+}
+
+/* ==========================================================================
+   DRAG & DROP REORDERING UNTUK SEMUA ITEM DI DALAM MODE CRUD
+   ========================================================================== */
+function initSortableContainers() {
+    let activeDragItem = null;
+    let activeContainer = null;
+
+    document.addEventListener('pointerdown', function (e) {
+        const handle = e.target.closest('.js-drag-handle');
+        if (!handle) return;
+
+        const item = handle.closest('.js-sortable-item');
+        const container = item ? item.closest('.js-sortable-list') : null;
+        if (!item || !container) return;
+
+        e.preventDefault();
+        activeDragItem = item;
+        activeContainer = container;
+        activeDragItem.classList.add('is-dragging');
+        document.body.style.cursor = 'grabbing';
+    });
+
+    document.addEventListener('pointermove', function (e) {
+        if (!activeDragItem || !activeContainer) return;
+
+        const siblings = Array.from(activeContainer.querySelectorAll(':scope > .js-sortable-item'))
+            .filter(el => el !== activeDragItem);
+
+        let inserted = false;
+        for (const sibling of siblings) {
+            const rect = sibling.getBoundingClientRect();
+            const midpoint = rect.top + rect.height / 2;
+            if (e.clientY < midpoint) {
+                activeContainer.insertBefore(activeDragItem, sibling);
+                inserted = true;
+                break;
+            }
+        }
+
+        if (!inserted && siblings.length > 0) {
+            activeContainer.appendChild(activeDragItem);
+        }
+    });
+
+    function finishDrag() {
+        if (!activeDragItem || !activeContainer) return;
+
+        activeDragItem.classList.remove('is-dragging');
+        document.body.style.cursor = '';
+
+        const sortType = activeContainer.dataset.sortType;
+        if (sortType === 'alur') {
+            renumberRepeater('alurItemsContainer', 'Alur');
+        } else if (sortType === 'sop') {
+            renumberRepeater('sopItemsContainer', 'Poin SOP');
+        } else if (sortType === 'faq') {
+            renumberRepeater('faqItemsContainer', 'FAQ');
+        }
+
+        activeDragItem = null;
+        activeContainer = null;
+    }
+
+    document.addEventListener('pointerup', finishDrag);
+    document.addEventListener('pointercancel', finishDrag);
+}
+
+/* ==========================================================================
+   PANEL DRAWER CRUD & MODAL KONFIRMASI HAPUS DI TENGAH LAYAR
+   ========================================================================== */
+function syncBodyScrollState() {
+    const isDrawerOpen = document.getElementById('contentFormPanel')?.classList.contains('is-open');
+    const isDeleteOpen = document.getElementById('deleteContentModal')?.classList.contains('is-open');
+    const shouldLock = Boolean(isDrawerOpen || isDeleteOpen);
     const pageBody = document.body;
-    if (!pageBody.classList.contains('content-drawer-open')) {
+
+    if (shouldLock && !pageBody.classList.contains('content-drawer-open')) {
         pageBody.dataset.cpOriginalPaddingRight = pageBody.style.paddingRight;
         const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
         const currentPaddingRight = parseFloat(window.getComputedStyle(pageBody).paddingRight) || 0;
         pageBody.style.paddingRight = (currentPaddingRight + scrollbarWidth) + 'px';
         pageBody.classList.add('content-drawer-open');
-    }
-}
-
-function closeContentForm() {
-    document.getElementById('contentOverlay')?.classList.remove('is-open');
-    document.getElementById('contentFormPanel')?.classList.remove('is-open');
-    clearSelectedContentCards();
-
-    const pageBody = document.body;
-    if (pageBody.classList.contains('content-drawer-open')) {
+    } else if (!shouldLock && pageBody.classList.contains('content-drawer-open')) {
         pageBody.classList.remove('content-drawer-open');
         pageBody.style.paddingRight = pageBody.dataset.cpOriginalPaddingRight || '';
         delete pageBody.dataset.cpOriginalPaddingRight;
     }
 }
 
+function showContentPanel() {
+    document.getElementById('contentOverlay')?.classList.add('is-open');
+    document.getElementById('contentFormPanel')?.classList.add('is-open');
+    syncBodyScrollState();
+}
+
+function closeContentForm() {
+    document.getElementById('contentOverlay')?.classList.remove('is-open');
+    document.getElementById('contentFormPanel')?.classList.remove('is-open');
+    clearSelectedContentCards();
+    syncBodyScrollState();
+}
+
+function openDeleteContentModal(btn) {
+    const modal = document.getElementById('deleteContentModal');
+    const textEl = document.getElementById('deleteContentModalText');
+    if (!modal) return;
+
+    pendingDeleteFormId = btn.dataset.formId || null;
+    const title = btn.dataset.title || 'konten ini';
+    const keyLabel = btn.dataset.keyLabel || '';
+
+    if (textEl) {
+        textEl.innerHTML = `Apakah Anda yakin ingin menghapus konten <strong>${escapeHtml(title)}</strong>${keyLabel ? ` (${escapeHtml(keyLabel)})` : ''}? Tindakan ini tidak dapat dibatalkan.`;
+    }
+
+    modal.setAttribute('aria-hidden', 'false');
+    modal.classList.add('is-open');
+    syncBodyScrollState();
+}
+
+function closeDeleteContentModal() {
+    const modal = document.getElementById('deleteContentModal');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    pendingDeleteFormId = null;
+    syncBodyScrollState();
+}
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
 function openAddContentForm() {
     clearSelectedContentCards();
     document.getElementById('contentFormHeading').textContent = 'Tambah Konten Baru';
     document.getElementById('contentFormSubtitle').textContent = 'Tambahkan panduan alur, SOP, FAQ, atau kontak baru.';
-    document.getElementById('contentDrawerModeLabel').textContent = 'FORMULIR KONTEN • BARU';
+    document.getElementById('contentDrawerModeLabel').textContent = 'FORMULIR KONTEN - BARU';
 
     const submitBtn = document.getElementById('contentSubmitBtn');
-    submitBtn.textContent = '✓ Simpan Konten';
+    submitBtn.textContent = 'Simpan Konten';
     submitBtn.className = 'content-btn content-btn-primary';
 
     document.getElementById('contentKey').value = 'alur';
     document.getElementById('contentTitle').value = '';
     document.getElementById('contentBody').value = '';
-    syncContentKeyBadge();
+
+    populateBuildersFromBody('alur', '');
+    handleContentTypeChange();
 
     showContentPanel();
     setTimeout(() => document.getElementById('contentTitle')?.focus(), 200);
+}
+
+function decodeBase64Utf8(encoded) {
+    if (!encoded) return '';
+    try {
+        const binary = atob(encoded);
+        const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+        return new TextDecoder('utf-8').decode(bytes);
+    } catch (error) {
+        console.error('Konten gagal dibaca:', error);
+        return '';
+    }
 }
 
 function fillContentForm(btn) {
@@ -674,41 +2131,79 @@ function fillContentForm(btn) {
     const card = document.getElementById(btn.dataset.cardId);
     if (card) card.classList.add('is-active');
 
-    const keyVal = btn.dataset.key || 'alur';
+    const keyVal = (btn.dataset.key || 'alur').toLowerCase();
     document.getElementById('contentFormHeading').textContent = 'Edit Konten Informasi';
-    document.getElementById('contentFormSubtitle').textContent = keyVal.toUpperCase() + ' • ' + (btn.dataset.title || 'Konten');
-    document.getElementById('contentDrawerModeLabel').textContent = 'TINJAU & EDIT • ' + keyVal.toUpperCase();
+    document.getElementById('contentFormSubtitle').textContent = keyVal.toUpperCase() + ' - ' + (btn.dataset.title || 'Konten');
+    document.getElementById('contentDrawerModeLabel').textContent = 'TINJAU & EDIT - ' + keyVal.toUpperCase();
 
     const submitBtn = document.getElementById('contentSubmitBtn');
-    submitBtn.textContent = '✓ Simpan Perubahan';
+    submitBtn.textContent = 'Simpan Perubahan';
     submitBtn.className = 'content-btn content-btn-primary';
 
     document.getElementById('contentKey').value = keyVal;
     document.getElementById('contentTitle').value = btn.dataset.title || '';
-    const encodedBody = btn.dataset.bodyEncoded || '';
-    try {
-        const binary = atob(encodedBody);
-        const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
-        document.getElementById('contentBody').value = new TextDecoder('utf-8').decode(bytes);
-    } catch (error) {
-        document.getElementById('contentBody').value = '';
-        console.error('Konten gagal dibaca:', error);
-    }
-    syncContentKeyBadge();
+
+    const decodedBody = decodeBase64Utf8(btn.dataset.bodyEncoded || '');
+    document.getElementById('contentBody').value = decodedBody;
+
+    populateBuildersFromBody(keyVal, decodedBody);
+    handleContentTypeChange();
 
     showContentPanel();
     setTimeout(() => document.getElementById('contentTitle')?.focus(), 200);
 }
 
+document.getElementById('contentForm')?.addEventListener('submit', function (event) {
+    if (!serializeActiveBuilder()) {
+        event.preventDefault();
+    }
+});
+
+document.getElementById('confirmDeleteContentBtn')?.addEventListener('click', function () {
+    if (pendingDeleteFormId) {
+        const targetForm = document.getElementById(pendingDeleteFormId);
+        if (targetForm) {
+            targetForm.submit();
+        }
+    }
+});
+
+document.getElementById('deleteContentModal')?.addEventListener('click', function (e) {
+    if (e.target === this) {
+        closeDeleteContentModal();
+    }
+});
+
 document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && document.getElementById('contentFormPanel')?.classList.contains('is-open')) {
-        closeContentForm();
+    if (event.key === 'Escape') {
+        if (document.getElementById('deleteContentModal')?.classList.contains('is-open')) {
+            closeDeleteContentModal();
+            return;
+        }
+        if (document.getElementById('contentFormPanel')?.classList.contains('is-open')) {
+            closeContentForm();
+        }
     }
 });
 
 document.addEventListener('DOMContentLoaded', function () {
-    syncContentKeyBadge();
+    /* HOIST OVERLAY, DRAWER, DAN MODAL KE BODY AGAR BLUR MENUTUPI SELURUH LAYAR */
+    ['contentOverlay', 'contentFormPanel', 'deleteContentModal'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el && el.parentElement !== document.body) {
+            document.body.appendChild(el);
+        }
+    });
+
+    initSortableContainers();
+
     const contentPanel = document.getElementById('contentFormPanel');
+    const initialKey = (document.getElementById('contentKey')?.value || 'alur').toLowerCase();
+    const oldBodyDecoded = decodeBase64Utf8(contentPanel?.dataset.oldBody || '');
+
+    populateBuildersFromBody(initialKey, oldBodyDecoded);
+    handleContentTypeChange();
+
     if (contentPanel?.dataset.hasErrors === '1') {
         showContentPanel();
     }
