@@ -365,18 +365,48 @@
     color: var(--up-green);
 }
 
-.user-page .up-reset {
-    font-size: 12px;
+/* TOMBOL RESET (SELARAS DENGAN HALAMAN KELOLA PEMINJAMAN & LAPORAN) */
+.user-page .up-reset-btn {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(31, 122, 73, .24);
+    background: rgba(255, 255, 255, .88);
+    color: #1f7a49;
+    font-size: 12.5px;
     font-weight: 700;
-    color: var(--up-green);
-    padding: 10px 12px;
-    border-radius: 10px;
     text-decoration: none;
-    transition: background .2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
 }
 
-.user-page .up-reset:hover {
-    background: rgba(33, 128, 77, .12);
+.user-page .up-reset-btn svg,
+.user-page .up-reset-btn span {
+    color: #1f7a49;
+}
+
+.user-page .up-reset-btn svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+}
+
+.user-page .up-reset-btn:hover {
+    background: #f2f9f5;
+    border-color: rgba(31, 122, 73, .38);
+    color: #155934;
+    transform: translateY(-1px);
+}
+
+.user-page .up-reset-btn:hover svg,
+.user-page .up-reset-btn:hover span {
+    color: #155934;
 }
 
 /* ROLE FILTER TABS */
@@ -870,6 +900,11 @@ body.user-drawer-open {
     .sipadu-user-panel-body { padding: 18px; }
     .user-form-grid { grid-template-columns: 1fr; }
     .user-field.full { grid-column: auto; }
+
+    .user-page .up-reset-btn {
+        flex: 1 1 100%;
+        width: 100%;
+    }
 }
 </style>
 
@@ -918,8 +953,9 @@ body.user-drawer-open {
                 </button>
             </div>
 
-            <a class="up-reset" href="{{ route('admin.users') }}" id="resetUserFilter">
-                Reset
+            <a class="up-reset-btn" href="{{ route('admin.users') }}" id="resetUserFilter" title="Reset filter dan pencarian">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Reset</span>
             </a>
         </form>
 
@@ -1594,10 +1630,11 @@ document.addEventListener('DOMContentLoaded', function () {
         searchInput.focus();
     });
 
-    resetFilterBtn?.addEventListener('click', function (e) {
-        e.preventDefault();
+    resetFilterBtn?.addEventListener('click', function (event) {
+        event.preventDefault();
         if (searchInput) searchInput.value = '';
         activeRole = '';
+        userCurrentPage = 1;
         applyUserFilter();
     });
 
