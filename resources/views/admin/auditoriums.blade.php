@@ -103,6 +103,21 @@
         background: #fecaca !important;
     }
 
+    .aud-btn-danger-solid {
+        background: #dc2626 !important;
+        color: #ffffff !important;
+        border-color: #dc2626 !important;
+        padding: 10px 18px;
+        font-size: 12.5px;
+        border-radius: 11px;
+    }
+
+    .aud-btn-danger-solid:hover {
+        background: #b91c1c !important;
+        border-color: #b91c1c !important;
+        color: #ffffff !important;
+    }
+
     /* DAFTAR AUDITORIUM TETAP FULL WIDTH (2 KARTU PER BARIS) */
     .aud-list-col {
         width: 100% !important;
@@ -390,7 +405,7 @@
     .aud-drawer-backdrop {
         position: fixed;
         inset: 0;
-        z-index: 9990;
+        z-index: 99990;
         background: rgba(12, 28, 19, 0.36);
         backdrop-filter: blur(2px);
         -webkit-backdrop-filter: blur(2px);
@@ -408,20 +423,12 @@
         pointer-events: auto;
     }
 
-    /* KUNCI SCROLL HALAMAN LUAR SAAT PANEL AUDITORIUM TERBUKA; SCROLL FORM TETAP AKTIF */
-    html.aud-panel-open,
-    body.aud-panel-open {
-        overflow: hidden !important;
-        height: 100% !important;
-        overscroll-behavior: none;
-    }
-
     .aud-form-drawer {
         position: fixed;
         top: 18px;
         right: 18px;
         bottom: 18px;
-        z-index: 9995;
+        z-index: 99995;
         width: min(490px, calc(100vw - 36px));
         max-height: calc(100dvh - 36px);
         background: #ffffff;
@@ -829,7 +836,6 @@
         line-height: 1.5;
     }
 
-    /* Mode ringkas otomatis ketika sudah ada foto terpilih agar mudah menambah foto lagi */
     .aud-upload-zone.is-compact {
         flex-direction: row;
         justify-content: flex-start;
@@ -997,7 +1003,7 @@
         grid-column: 1 / -1;
     }
 
-    /* SWITCH & MODAL KONFIRMASI STATUS (BLUR SAMA SEPERTI DRAWER TAMBAH AUDITORIUM) */
+    /* SWITCH & MODAL KONFIRMASI STATUS */
     .auditorium-status-control { display: inline-flex; align-items: center; gap: 9px; color: #294735; font-size: 12.5px; font-weight: 700; }
     .auditorium-switch { position: relative; display: inline-block; width: 42px; height: 24px; cursor: pointer; }
     .auditorium-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
@@ -1010,7 +1016,7 @@
     .aud-status-modal {
         position: fixed;
         inset: 0;
-        z-index: 10000;
+        z-index: 99999;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1114,6 +1120,122 @@
     .aud-status-confirm { background: #237c4d; color: #fff; border: 1px solid #237c4d; padding: 9px 16px; border-radius: 10px; }
     .aud-status-confirm.is-deactivate { background: #dc2626; border-color: #dc2626; }
 
+    /* ==========================================================================
+       POP-UP KONFIRMASI HAPUS AUDITORIUM DI TENGAH + BLUR (SELARAS DATA PENGGUNA)
+       ========================================================================== */
+    .aud-delete-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(12, 28, 19, 0.36);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+        touch-action: none;
+        overscroll-behavior: none;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+
+    .aud-delete-backdrop.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    .aud-delete-modal {
+        width: min(440px, 100%);
+        background: #ffffff;
+        border-radius: 18px;
+        padding: 26px 24px 22px;
+        box-shadow: 0 20px 54px rgba(22, 54, 38, .18);
+        border: 1px solid #e2ebe5;
+        text-align: center;
+        color: #163626;
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+        box-sizing: border-box;
+        transform: translateY(8px) scale(0.97);
+        opacity: 0;
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    }
+
+    .aud-delete-backdrop.is-open .aud-delete-modal {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+
+    .aud-delete-icon {
+        width: 52px;
+        height: 52px;
+        margin: 0 auto 14px;
+        border-radius: 16px;
+        background: #fee2e2;
+        color: #dc2626;
+        display: grid;
+        place-items: center;
+    }
+
+    .aud-delete-icon svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .aud-delete-modal h3 {
+        margin: 0 0 8px;
+        font-size: 17px;
+        font-weight: 800;
+        color: #163626;
+        letter-spacing: -.02em;
+    }
+
+    .aud-delete-modal p {
+        margin: 0;
+        font-size: 13px;
+        color: #4c6456;
+        line-height: 1.55;
+    }
+
+    .aud-delete-target {
+        margin: 14px 0 0;
+        padding: 11px 14px;
+        border-radius: 12px;
+        background: #fdf6f6;
+        border: 1px solid rgba(220, 38, 38, .15);
+        text-align: left;
+    }
+
+    .aud-delete-target strong {
+        display: block;
+        font-size: 13px;
+        font-weight: 700;
+        color: #163626;
+    }
+
+    .aud-delete-target span {
+        display: block;
+        margin-top: 2px;
+        font-size: 12px;
+        color: #64786c;
+    }
+
+    .aud-delete-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .aud-delete-actions .aud-btn {
+        width: 100%;
+        min-height: 40px;
+        border-radius: 11px;
+    }
+
     /* RESPONSIF TABLET */
     @media (max-width: 900px) {
         .auditorium-grid {
@@ -1163,6 +1285,7 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
+
     /* PENYERAGAMAN ADD/EDIT DENGAN KOMPONEN DETAIL AUDITORIUM (ISI TETAP) */
     .aud-form-drawer {
         border-radius: 18px;
@@ -1211,7 +1334,6 @@
         font-size: 12.5px;
         font-weight: 700;
     }
-
 </style>
 
 @php
@@ -1253,7 +1375,6 @@
                         );
                         $facilitiesText = implode(', ', $facilitiesList);
 
-                        // Ambil seluruh foto auditorium (images array + fallback image_path lama)
                         $rawImages = $a->images;
                         if (is_string($rawImages)) {
                             $decodedImages = json_decode($rawImages, true);
@@ -1412,15 +1533,15 @@
                                         Edit
                                     </button>
 
-                                    <form method="POST"
-                                          action="{{ route('admin.auditoriums.delete', $a->id) }}"
-                                          onsubmit="return confirm('Yakin ingin menghapus auditorium ini?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="aud-btn aud-btn-delete">
-                                            Hapus
-                                        </button>
-                                    </form>
+                                    <button
+                                        type="button"
+                                        class="aud-btn aud-btn-delete js-open-delete-auditorium"
+                                        data-delete-url="{{ route('admin.auditoriums.delete', $a->id) }}"
+                                        data-auditorium-name="{{ $a->name }}"
+                                        data-auditorium-location="{{ $lokasiKampusDisplay ?: 'Belum diisi' }}{{ $a->lokasi_gedung ? ' · ' . $a->lokasi_gedung : '' }}"
+                                    >
+                                        Hapus
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -1534,7 +1655,7 @@
                 <p id="audNoPhotoText" style="font-size:12px;color:#64786c;margin:4px 0;display:none;">Belum ada foto.</p>
             </div>
 
-            {{-- AREA UNGGAH FOTO (BORDER PUTUS-PUTUS, BISA TAMBAH BERKALI-KALI TANPA SAVE DULU) --}}
+            {{-- AREA UNGGAH FOTO --}}
             <div class="aud-photo-label-row">
                 <label for="audImageInput" id="audImageLabel">Foto Auditorium <span class="aud-req-star">*</span></label>
                 <span class="aud-staged-pill" id="audStagedCountBadge" style="display:none;">0 foto terpilih</span>
@@ -1587,6 +1708,37 @@
     </form>
 </aside>
 
+{{-- POP-UP KONFIRMASI HAPUS AUDITORIUM DI TENGAH --}}
+<div class="aud-delete-backdrop" id="audDeleteModal" role="dialog" aria-modal="true" aria-labelledby="audDeleteModalTitle">
+    <div class="aud-delete-modal">
+        <div class="aud-delete-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18"/>
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                <line x1="10" x2="10" y1="11" y2="17"/>
+                <line x1="14" x2="14" y1="11" y2="17"/>
+            </svg>
+        </div>
+        <h3 id="audDeleteModalTitle">Hapus Auditorium?</h3>
+        <p>Tindakan ini bersifat permanen dan data auditorium tidak dapat dipulihkan setelah dihapus.</p>
+
+        <div class="aud-delete-target">
+            <strong id="audDeleteTargetName">-</strong>
+            <span id="audDeleteTargetLocation">-</span>
+        </div>
+
+        <form method="POST" id="audDeleteForm" action="">
+            @csrf
+            @method('DELETE')
+            <div class="aud-delete-actions">
+                <button type="button" class="aud-btn aud-btn-secondary" id="audCancelDeleteBtn">Batal</button>
+                <button type="submit" class="aud-btn aud-btn-danger-solid">Ya, Hapus</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="aud-status-modal" id="auditoriumStatusModal" aria-hidden="true">
     <div class="aud-status-dialog" role="dialog" aria-modal="true" aria-labelledby="audStatusTitle">
         <h3 id="audStatusTitle">Konfirmasi Perubahan Status</h3>
@@ -1613,8 +1765,66 @@
 <script>
 const audSaveRoute = "{{ route('admin.auditoriums.save') }}";
 const AUD_SLIDE_INTERVAL = 4000;
-const AUD_MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB per foto
-let audStagedFiles = []; // Menyimpan seluruh foto baru yang ditambahkan secara bertahap
+const AUD_MAX_FILE_BYTES = 2 * 1024 * 1024;
+let audStagedFiles = [];
+
+/* KUNCI SCROLL BACKGROUND TANPA MENGUBAH LEBAR/POSISI LAYOUT (ANTI-GESER) */
+let isAudScrollLocked = false;
+let audLockedWinX = 0;
+let audLockedWinY = 0;
+let audLockedParents = [];
+
+function getAudScrollableAncestors(el) {
+    const parents = [];
+    let current = el ? el.parentElement : null;
+    while (current && current !== document.body && current !== document.documentElement) {
+        const style = window.getComputedStyle(current);
+        if (/(auto|scroll)/.test(style.overflowY) && current.scrollHeight > current.clientHeight) {
+            parents.push({ el: current, top: current.scrollTop, left: current.scrollLeft });
+        }
+        current = current.parentElement;
+    }
+    return parents;
+}
+
+function handleLockedAudScroll() {
+    if (!isAudScrollLocked) return;
+    if (window.scrollX !== audLockedWinX || window.scrollY !== audLockedWinY) {
+        window.scrollTo(audLockedWinX, audLockedWinY);
+    }
+    audLockedParents.forEach(function (item) {
+        if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
+        if (item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
+    });
+}
+
+function lockAuditoriumPageScroll() {
+    if (isAudScrollLocked) return;
+    isAudScrollLocked = true;
+    audLockedWinX = window.scrollX;
+    audLockedWinY = window.scrollY;
+    audLockedParents = getAudScrollableAncestors(document.querySelector('.auditorium-page'));
+
+    window.addEventListener('scroll', handleLockedAudScroll, { passive: true });
+    audLockedParents.forEach(function (item) {
+        item.el.addEventListener('scroll', handleLockedAudScroll, { passive: true });
+    });
+}
+
+function unlockAuditoriumPageScroll() {
+    const drawerOpen = document.getElementById('audFormPanel')?.classList.contains('is-open');
+    const statusModalOpen = document.getElementById('auditoriumStatusModal')?.classList.contains('is-open');
+    const deleteModalOpen = document.getElementById('audDeleteModal')?.classList.contains('is-open');
+    if (drawerOpen || statusModalOpen || deleteModalOpen) return;
+
+    if (!isAudScrollLocked) return;
+    isAudScrollLocked = false;
+    window.removeEventListener('scroll', handleLockedAudScroll);
+    audLockedParents.forEach(function (item) {
+        item.el.removeEventListener('scroll', handleLockedAudScroll);
+    });
+    audLockedParents = [];
+}
 
 function normalizeCampusLocation(val) {
     const raw = (val || '').trim();
@@ -1624,7 +1834,7 @@ function normalizeCampusLocation(val) {
     return raw;
 }
 
-/* CUSTOM GLASSMORPHISM DROPDOWN (SAMA DENGAN HALAMAN PROFILE) */
+/* CUSTOM GLASSMORPHISM DROPDOWN */
 function closeAllGlassSelects(exceptSelect) {
     document.querySelectorAll('[data-glass-select].is-open').forEach(function (sel) {
         if (exceptSelect && sel === exceptSelect) return;
@@ -1748,23 +1958,31 @@ function clearSelectedAudCards() {
     });
 }
 
-function lockAuditoriumPageScroll() {
-    document.documentElement.classList.add('aud-panel-open');
-    document.body.classList.add('aud-panel-open');
+function closeDeleteAuditoriumModal() {
+    const deleteModal = document.getElementById('audDeleteModal');
+    if (!deleteModal) return;
+    deleteModal.classList.remove('is-open');
+    unlockAuditoriumPageScroll();
 }
 
+function openDeleteAuditoriumModal(deleteUrl, audName, audLocation) {
+    const deleteModal = document.getElementById('audDeleteModal');
+    const deleteForm = document.getElementById('audDeleteForm');
+    const targetName = document.getElementById('audDeleteTargetName');
+    const targetLocation = document.getElementById('audDeleteTargetLocation');
+    if (!deleteModal || !deleteForm) return;
 
-function unlockAuditoriumPageScroll() {
-    // Jangan membuka scroll halaman jika modal status masih aktif.
-    const statusModal = document.getElementById('auditoriumStatusModal');
-    if (statusModal && statusModal.classList.contains('is-open')) return;
-    document.documentElement.classList.remove('aud-panel-open');
-    document.body.classList.remove('aud-panel-open');
+    closeAuditoriumPanel();
+    deleteForm.action = deleteUrl || '';
+    if (targetName) targetName.textContent = audName || 'Auditorium';
+    if (targetLocation) targetLocation.textContent = audLocation || '-';
+    lockAuditoriumPageScroll();
+    deleteModal.classList.add('is-open');
 }
-
 
 function showAudPanel() {
     closeAllGlassSelects();
+    closeDeleteAuditoriumModal();
     lockAuditoriumPageScroll();
     document.getElementById('audDrawerBackdrop').classList.add('is-open');
     document.getElementById('audFormPanel').classList.add('is-open');
@@ -1772,11 +1990,10 @@ function showAudPanel() {
     if (body) body.scrollTop = 0;
 }
 
-
 function closeAuditoriumPanel() {
     closeAllGlassSelects();
-    document.getElementById('audDrawerBackdrop').classList.remove('is-open');
-    document.getElementById('audFormPanel').classList.remove('is-open');
+    document.getElementById('audDrawerBackdrop')?.classList.remove('is-open');
+    document.getElementById('audFormPanel')?.classList.remove('is-open');
     clearSelectedAudCards();
     unlockAuditoriumPageScroll();
 }
@@ -1806,7 +2023,7 @@ function renderAudStagedPreviews() {
         dropzone.classList.remove('is-compact');
         title.innerHTML = 'Seret &amp; lepas foto di sini, atau <span>pilih file</span>';
         sub.style.display = '';
-        sub.textContent = 'Unggah banyak foto, maksimal 2 MB per foto (JPG, JPEG, PNG, WEBP)';
+        sub.textContent = 'Unggah banyak foto sekaligus, maksimal 2 MB per foto (JPG, JPEG, PNG, WEBP)';
         return;
     }
 
@@ -2126,9 +2343,12 @@ document.addEventListener('DOMContentLoaded', function () {
         closeAllGlassSelects();
     });
 
-    // Pindahkan backdrop & drawer ke root <body> agar posisi fixed tidak terpengaruh transform/filter layout induk
+    // Pindahkan backdrop, drawer & modal hapus ke root <body>
     const backdrop = document.getElementById('audDrawerBackdrop');
     const drawer = document.getElementById('audFormPanel');
+    const deleteModal = document.getElementById('audDeleteModal');
+    const cancelDeleteBtn = document.getElementById('audCancelDeleteBtn');
+
     if (backdrop && drawer) {
         document.body.appendChild(backdrop);
         document.body.appendChild(drawer);
@@ -2141,7 +2361,6 @@ document.addEventListener('DOMContentLoaded', function () {
             e.preventDefault();
         }, { passive: false });
 
-        // Cegah scroll chaining dari dalam drawer ke halaman belakang saat batas atas/bawah tercapai
         drawer.addEventListener('wheel', function (e) {
             const glassMenu = e.target.closest('.glass-select-menu');
             if (glassMenu) return;
@@ -2158,6 +2377,40 @@ document.addEventListener('DOMContentLoaded', function () {
                 e.preventDefault();
             }
         }, { passive: false });
+    }
+
+    if (deleteModal) {
+        document.body.appendChild(deleteModal);
+
+        deleteModal.addEventListener('wheel', function (e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        deleteModal.addEventListener('touchmove', function (e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        deleteModal.addEventListener('click', function (e) {
+            if (e.target === deleteModal) {
+                closeDeleteAuditoriumModal();
+            }
+        });
+    }
+
+    cancelDeleteBtn?.addEventListener('click', closeDeleteAuditoriumModal);
+
+    document.querySelectorAll('.js-open-delete-auditorium').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            openDeleteAuditoriumModal(
+                btn.dataset.deleteUrl,
+                btn.dataset.auditoriumName,
+                btn.dataset.auditoriumLocation
+            );
+        });
+    });
+
+    if (drawer?.classList.contains('is-open')) {
+        lockAuditoriumPageScroll();
     }
 
     // Inisialisasi Drag & Drop pada area unggah foto auditorium
@@ -2235,9 +2488,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const cancelButton = document.getElementById('audStatusCancel');
     const form = document.getElementById('auditoriumStatusForm');
     let pendingSwitch = null;
-    let statusStep = 'confirm'; // 'confirm' | 'reason'
+    let statusStep = 'confirm';
 
-    // Pindahkan modal ke root <body> agar backdrop blur menutupi seluruh layar (termasuk topbar) tanpa menggeser layout
     if (modal) {
         document.body.appendChild(modal);
 
@@ -2313,7 +2565,9 @@ document.addEventListener('DOMContentLoaded', function () {
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') {
             closeAllGlassSelects();
-            if (modal.classList.contains('is-open')) {
+            if (deleteModal?.classList.contains('is-open')) {
+                closeDeleteAuditoriumModal();
+            } else if (modal.classList.contains('is-open')) {
                 closeModal(true);
             } else if (document.getElementById('audFormPanel').classList.contains('is-open')) {
                 closeAuditoriumPanel();
@@ -2326,7 +2580,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const willActivate = pendingSwitch.checked;
         const auditoriumName = pendingSwitch.dataset.auditoriumName || 'auditorium ini';
 
-        // Langkah 1 -> Langkah 2 khusus saat menonaktifkan: tampilkan input keterangan wajib
         if (!willActivate && statusStep === 'confirm') {
             statusStep = 'reason';
             titleEl.textContent = 'Keterangan Penonaktifan';
@@ -2342,7 +2595,6 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        // Validasi & submit keterangan penonaktifan
         if (!willActivate && statusStep === 'reason') {
             const reasonVal = (reasonInput.value || '').trim();
             if (!reasonVal) {

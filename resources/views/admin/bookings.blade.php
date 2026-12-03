@@ -207,7 +207,6 @@
     overflow: hidden;
 }
 
-
 .booking-page .bp-toolbar {
     padding: 16px 18px;
     display: flex;
@@ -870,7 +869,7 @@
 }
 
 /* ==========================================================================
-   DRAWER TINJAU PENGAJUAN & PRIORITAS + BACKDROP BLUR (ANTI-TEMBUS SIDEBAR)
+   DRAWER TINJAU PENGAJUAN & PRIORITAS + BACKDROP BLUR (SELARAS DATA AUDITORIUM)
    ========================================================================== */
 .sipadu-booking-overlay {
     position: fixed !important;
@@ -882,9 +881,9 @@
     width: 100vw !important;
     height: 100vh !important;
     z-index: 2147483600 !important;
-    background: rgba(12, 28, 19, 0.42) !important;
-    backdrop-filter: blur(4px) !important;
-    -webkit-backdrop-filter: blur(4px) !important;
+    background: rgba(12, 28, 19, 0.36) !important;
+    backdrop-filter: blur(2px) !important;
+    -webkit-backdrop-filter: blur(2px) !important;
     display: none;
 }
 
@@ -1426,7 +1425,7 @@
     font-weight: 700;
 }
 
-/* PENAMPIL PDF + BLUR */
+/* PENAMPIL PDF + BLUR (SELARAS DATA AUDITORIUM) */
 .sipadu-pdf-backdrop {
     position: fixed !important;
     inset: 0 !important;
@@ -1435,9 +1434,9 @@
     align-items: center;
     justify-content: center;
     padding: 24px;
-    background: rgba(12, 28, 19, 0.42) !important;
-    backdrop-filter: blur(4px) !important;
-    -webkit-backdrop-filter: blur(4px) !important;
+    background: rgba(12, 28, 19, 0.36) !important;
+    backdrop-filter: blur(2px) !important;
+    -webkit-backdrop-filter: blur(2px) !important;
 }
 
 .sipadu-pdf-backdrop.is-open {
@@ -1473,13 +1472,13 @@
     background: #eef1ef;
 }
 
-/* MODAL KEPUTUSAN + BLUR */
+/* MODAL KEPUTUSAN + BLUR (SELARAS DATA AUDITORIUM) */
 .sipadu-decision-backdrop {
     position: fixed !important;
     inset: 0 !important;
-    background: rgba(12, 28, 19, 0.42) !important;
-    backdrop-filter: blur(4px) !important;
-    -webkit-backdrop-filter: blur(4px) !important;
+    background: rgba(12, 28, 19, 0.36) !important;
+    backdrop-filter: blur(2px) !important;
+    -webkit-backdrop-filter: blur(2px) !important;
     z-index: 2147483630 !important;
     display: none;
     align-items: center;
@@ -1743,7 +1742,6 @@ body.bp-drawer-open {
     .booking-page .bp-stats-scorecard .bp-stat strong { font-size: 22px; }
 }
 
-
 /* Softer and roomier detail panel */
 .sipadu-booking-panel { width: min(560px, calc(100vw - 24px)); border-radius: 20px; }
 .bp-drawer-summary { padding: 20px; border-radius: 18px; box-shadow: 0 3px 14px rgba(31,122,73,.035); }
@@ -1756,7 +1754,6 @@ body.bp-drawer-open {
 .bp-inline-pdf-link { display: inline-flex; align-items: center; gap: 5px; }
 .bp-drawer-description, .bp-drawer-check { border-radius: 14px; }
 @media (max-width: 560px) { .sipadu-booking-panel-header { padding: 17px 18px 14px; } .sipadu-booking-panel-body { padding: 16px 16px 10px; } .bp-drawer-info-grid { grid-template-columns: 1fr; gap: 13px; } }
-
 
 /* Detail button mengikuti gaya soft-green Data Pengguna */
 .booking-page .bp-detail-open {
@@ -2106,14 +2103,13 @@ body.bp-drawer-open {
                             {{ $item->booking_date->translatedFormat('d M Y') }} / {{ $itemSession }}
                         </p>
 
-
                         <div class="bp-request-detail-list">
                             <div class="bp-request-detail-row"><small>Nama Peminjam</small><strong>{{ $item->user->name ?? '—' }}</strong><span class="bp-detail-secondary">{{ $item->user->email ?? '—' }}</span></div>
                             <div class="bp-request-detail-row"><small>Nomor Telepon</small><strong>{{ $item->user->phone ?? '—' }}</strong></div>
-                            <div class="bp-request-detail-row"><small>Organisasi / Unit Kerja</small><strong>{{ $item->organization ?: '—' }}</strong></div>
+                            <div class="bp-request-detail-row"><small>Organisasi</small><strong>{{ $item->organization ?: '—' }}</strong></div>
                             <div class="bp-request-detail-row"><small>Auditorium</small><strong>{{ $item->auditorium->name ?? '—' }}</strong></div>
                             <div class="bp-request-detail-row"><small>Nama Kegiatan</small><strong>{{ $item->event_name ?: '—' }}</strong></div>
-                            <div class="bp-request-detail-row"><small>Tanggal Peminjaman</small><strong>{{ $item->booking_date ? $item->booking_date->translatedFormat('d F Y') : '—' }}</strong></div>
+                            <div class="bp-request-detail-row"><small>Tanggal Kegiatan</small><strong>{{ $item->booking_date ? $item->booking_date->translatedFormat('d F Y') : '—' }}</strong></div>
                             <div class="bp-request-detail-row"><small>Deskripsi Kegiatan</small><p>{{ $item->event_description ?: 'Tidak ada deskripsi kegiatan.' }}</p></div>
                             <div class="bp-request-detail-row"><small>Sesi Peminjaman</small><strong>{{ $itemSession }}</strong></div>
                             <div class="bp-request-detail-row"><small>Nomor Surat</small><strong>{{ $item->surat_number ?: '—' }}</strong></div>
@@ -2164,7 +2160,6 @@ body.bp-drawer-open {
                                         $conflictCode = $formatBookingCode($conflict);
                                         $conflictSession = $formatSessionRange($conflict);
                                         $conflictDate = $conflict->booking_date ? $conflict->booking_date->translatedFormat('d F Y') : '—';
-                                        $conflictTime = substr((string) $conflict->start_time, 0, 5) . '–' . substr((string) $conflict->end_time, 0, 5);
                                     @endphp
                                     <div class="bp-conflict-card">
                                         <div class="bp-conflict-card-top">
@@ -2465,7 +2460,6 @@ body.bp-drawer-open {
         overlay.classList.add('is-open');
         panel.classList.add('is-open');
 
-        // Kunci scroll tanpa menggeser layout saat scrollbar halaman menghilang.
         const pageBody = document.body;
         if (!pageBody.classList.contains('bp-drawer-open')) {
             pageBody.dataset.bpOriginalPaddingRight = pageBody.style.paddingRight;

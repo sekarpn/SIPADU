@@ -106,8 +106,8 @@
             <tr>
                 <th class="num">No</th>
                 <th>Kode Pengajuan</th>
-                <th>Peminjam</th>
-                <th>Organisasi / Instansi</th>
+                <th>Peminjam / NIM</th>
+                <th>Organisasi</th>
                 <th>Auditorium</th>
                 <th>Nama Kegiatan</th>
                 <th>Tanggal Kegiatan</th>

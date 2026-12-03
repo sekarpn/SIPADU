@@ -716,25 +716,48 @@
         color: #1f7a49;
     }
 
-    .upcoming-org {
-        margin: 3px 0 0;
+    .upcoming-sub {
+        margin: 4px 0 0;
         font-size: 11.5px;
-        font-weight: 600;
-        color: #1f7a49;
+        color: #5c7265;
         display: flex;
         align-items: center;
-        gap: 5px;
+        flex-wrap: wrap;
+        gap: 7px;
         min-width: 0;
     }
 
-    .upcoming-org svg {
+    .upcoming-sub-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .upcoming-sub-item svg {
         width: 13px;
         height: 13px;
         color: #237c4d;
         flex-shrink: 0;
     }
 
-    .upcoming-org span {
+    .upcoming-sub .event-name {
+        font-weight: 600;
+        color: #465d50;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .upcoming-sub .sub-dot {
+        color: #9cb0a4;
+        flex-shrink: 0;
+    }
+
+    .upcoming-sub .org-name {
+        font-weight: 600;
+        color: #1f7a49;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -1151,11 +1174,6 @@
                     <h2>Peminjaman Mendatang</h2>
                     <span class="dash-feed-count" id="adminUpcomingCount">({{ $upcomingBookings->count() }})</span>
                 </div>
-
-                <a href="{{ route('admin.bookings', ['status' => 'Disetujui']) }}" class="dash-feed-more">
-                    Lihat semua
-                    <i data-lucide="arrow-right"></i>
-                </a>
             </div>
 
             @if($upcomingBookings->isNotEmpty())
@@ -1187,7 +1205,9 @@
                                 : 'Waktu menyesuaikan';
 
                             $venueName = optional($u->auditorium)->name ?? $u->event_name ?? 'Auditorium';
-                            $organizerName = trim((string) ($u->organization ?? $u->organizer ?? optional($u->user)->name ?? '-'));
+                            $eventName = trim((string) ($u->event_name ?? ''));
+                            $hasDistinctUpcomingEvent = !empty(optional($u->auditorium)->name) && $eventName !== '';
+                            $organizerName = trim((string) ($u->organization ?? $u->organizer ?? optional($u->user)->name ?? ''));
                         @endphp
 
                         <a href="{{ route('admin.bookings', ['booking_id' => $u->id, 'open' => $u->id]) }}"
@@ -1202,10 +1222,25 @@
                                 <div class="upcoming-card-top">
                                     <div class="upcoming-heading">
                                         <h3 class="upcoming-title" title="{{ $venueName }}">{{ $venueName }}</h3>
-                                        <p class="upcoming-org" title="{{ $organizerName }}">
-                                            <i data-lucide="user"></i>
-                                            <span>{{ $organizerName }}</span>
-                                        </p>
+                                        @if($hasDistinctUpcomingEvent || $organizerName !== '')
+                                            <p class="upcoming-sub">
+                                                @if($hasDistinctUpcomingEvent)
+                                                    <span class="upcoming-sub-item" title="{{ $eventName }}">
+                                                        <i data-lucide="bookmark"></i>
+                                                        <span class="event-name">{{ $eventName }}</span>
+                                                    </span>
+                                                @endif
+                                                @if($hasDistinctUpcomingEvent && $organizerName !== '')
+                                                    <span class="sub-dot">•</span>
+                                                @endif
+                                                @if($organizerName !== '')
+                                                    <span class="upcoming-sub-item" title="{{ $organizerName }}">
+                                                        <i data-lucide="user"></i>
+                                                        <span class="org-name">{{ $organizerName }}</span>
+                                                    </span>
+                                                @endif
+                                            </p>
+                                        @endif
                                     </div>
 
                                     <span class="upcoming-status-pill {{ $isToday ? 'is-ongoing' : 'is-upcoming' }}">

@@ -7,12 +7,14 @@
         --cp-ink: #163626;
         --cp-muted: #4c6456;
         --cp-subtle: #64786c;
-        --cp-green: #1f7a49;
+        --cp-green: #237c4d;
+        --cp-green-dark: #1f7a49;
         width: 100% !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
-        padding: 10px 10px 35px;
+        padding: 10px 0 35px;
         color: var(--cp-ink);
+        isolation: isolate;
         font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
     }
 
@@ -31,38 +33,41 @@
         font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
     }
 
+    /* ==========================================================================
+       HEADER HALAMAN
+       ========================================================================== */
     .content-heading {
         display: flex !important;
         justify-content: space-between !important;
         align-items: center !important;
-        gap: 15px;
-        margin-bottom: 22px;
+        gap: 20px;
+        margin-bottom: 20px;
         flex-wrap: wrap;
     }
 
     .content-heading h1 {
-        font-size: 25px;
+        font-size: 26px;
         font-weight: 800;
-        letter-spacing: -.03em;
-        color: var(--cp-ink);
+        letter-spacing: -0.03em;
+        color: #163626;
         margin: 0 0 5px;
     }
 
     .content-heading p {
         font-size: 13px;
-        color: var(--cp-muted);
+        color: #4c6456;
         margin: 0;
     }
 
-    /* TOMBOL CLEAN TANPA BAYANGAN & TANPA CEKLIS */
+    /* TOMBOL */
     .content-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 7px;
-        padding: 8px 15px;
+        padding: 7px 14px;
         border: 1px solid transparent;
-        border-radius: 11px;
+        border-radius: 10px;
         font-family: inherit;
         font-size: 12px;
         font-weight: 700;
@@ -71,7 +76,7 @@
         flex-shrink: 0;
         cursor: pointer;
         box-shadow: none !important;
-        transition: background .2s ease, transform .15s ease, border-color .2s ease, color .2s ease;
+        transition: background .18s ease, transform .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
     }
 
     .content-btn:hover {
@@ -79,39 +84,45 @@
     }
 
     .content-btn-primary {
-        background: #1f7a49 !important;
+        background: #237c4d !important;
         color: #ffffff !important;
-        border-color: #1f7a49 !important;
-        padding: 10px 18px;
+        border-color: #237c4d !important;
+        padding: 11px 18px;
         font-size: 12.5px;
-        border-radius: 12px;
+        border-radius: 11px;
+        box-shadow: 0 4px 14px rgba(35, 124, 77, 0.25) !important;
     }
 
     .content-btn-primary:hover {
-        background: #176139 !important;
-        border-color: #176139 !important;
+        background: #1a633c !important;
+        border-color: #1a633c !important;
+        transform: translateY(-2px);
     }
 
-    /* TOMBOL BATAL WARNA ABU SOLID AGAR JELAS TERLIHAT */
+    .content-btn-primary svg {
+        width: 16px;
+        height: 16px;
+    }
+
     .content-btn-secondary {
-        background: #e2e8f0 !important;
-        color: #1e293b !important;
-        border-color: #cbd5e1 !important;
+        background: #f4f7f5 !important;
+        color: #163626 !important;
+        border-color: #d6e2db !important;
         padding: 10px 16px;
         font-size: 12.5px;
-        border-radius: 12px;
+        border-radius: 11px;
     }
 
     .content-btn-secondary:hover {
-        background: #cbd5e1 !important;
-        border-color: #94a3b8 !important;
-        color: #0f172a !important;
+        background: #e8efe9 !important;
+        border-color: #c5d6cc !important;
+        color: #163626 !important;
     }
 
     .content-btn-edit {
         background: #fef3c7 !important;
-        color: #92400e !important;
-        border-color: rgba(217, 119, 6, .24) !important;
+        color: #854d0e !important;
+        border-color: rgba(217, 119, 6, 0.24) !important;
     }
 
     .content-btn-edit:hover {
@@ -121,7 +132,7 @@
     .content-btn-delete {
         background: #fee2e2 !important;
         color: #b91c1c !important;
-        border-color: rgba(220, 38, 38, .22) !important;
+        border-color: rgba(220, 38, 38, 0.22) !important;
     }
 
     .content-btn-delete:hover {
@@ -134,7 +145,7 @@
         border-color: #dc2626 !important;
         padding: 10px 18px;
         font-size: 12.5px;
-        border-radius: 12px;
+        border-radius: 11px;
     }
 
     .content-btn-danger-solid:hover {
@@ -142,179 +153,314 @@
         border-color: #b91c1c !important;
     }
 
-    /* GRID DAFTAR KONTEN (2 KOLOM PENUH & SEIMBANG) */
+    /* ==========================================================================
+       KONTAINER UTAMA (GLASSMORPHISM - TERISOLASI DARI COMPOSITING GLITCH)
+       ========================================================================== */
+    .dash-feed-panel {
+        position: relative;
+        isolation: isolate;
+        transform: translateZ(0);
+        -webkit-backface-visibility: hidden;
+        backface-visibility: hidden;
+        background: rgba(255, 255, 255, 0.68) !important;
+        backdrop-filter: blur(14px) saturate(145%) !important;
+        -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.78) !important;
+        border-radius: 18px !important;
+        box-shadow: 0 10px 32px rgba(22, 54, 38, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+        padding: 18px 20px 20px;
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .dash-feed-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .dash-feed-head-left {
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+        min-width: 0;
+    }
+
+    .dash-feed-head h2 {
+        margin: 0;
+        font-size: 15.5px;
+        font-weight: 800;
+        color: #163626;
+        letter-spacing: -0.02em;
+    }
+
+    .dash-feed-count {
+        font-size: 12px;
+        font-weight: 700;
+        color: #64786c;
+    }
+
+    .dash-feed-more {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: #1f7a49;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: color .15s ease;
+    }
+
+    .dash-feed-more:hover {
+        color: #145332;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .dash-feed-more svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    /* ==========================================================================
+       GRID & KARTU KONTEN DALAM (SOLID SURFACE ANTI BLEED-THROUGH)
+       ========================================================================== */
     .content-cards {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 20px !important;
+        gap: 14px !important;
         align-items: stretch !important;
         width: 100% !important;
     }
 
-    .content-info-card {
-        background: linear-gradient(145deg, rgba(255, 255, 255, .74), rgba(255, 255, 255, .46));
-        backdrop-filter: blur(18px) saturate(150%);
-        -webkit-backdrop-filter: blur(18px) saturate(150%);
-        border: 1px solid rgba(255, 255, 255, .64);
-        border-radius: 18px;
-        padding: 22px 24px;
-        min-height: 245px;
-        box-shadow: 0 8px 28px rgba(22, 54, 38, .06);
+    .proto-card {
+        position: relative;
+        isolation: isolate;
+        transform: translateZ(0);
+        -webkit-backface-visibility: hidden;
+        backface-visibility: hidden;
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;
+        padding: 16px 18px;
+        border-radius: 14px;
+        background: #ffffff !important;
+        border: 1px solid #e2ebe5;
+        box-shadow: 0 2px 8px rgba(22, 54, 38, 0.03);
+        color: #163626;
         box-sizing: border-box !important;
-        transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+        transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
     }
 
-    .content-info-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 12px 30px rgba(22, 54, 38, .09);
+    .proto-card:hover {
+        background: #ffffff !important;
+        border-color: rgba(35, 124, 77, 0.34);
+        transform: translate3d(0, -2px, 0);
+        box-shadow: 0 8px 20px rgba(22, 54, 38, 0.07);
     }
 
-    .content-info-card.is-active {
-        border: 1.5px solid #2b8a57 !important;
-        box-shadow: 0 6px 20px rgba(31, 122, 73, .12) !important;
+    .proto-card.is-active {
+        background: #ffffff !important;
+        border-color: #237c4d !important;
+        box-shadow: inset 0 0 0 1px #237c4d, 0 0 0 3px rgba(35, 124, 77, .14) !important;
     }
 
-    .content-card-top-body {
+    .proto-card-main {
         display: flex;
         flex-direction: column;
         flex: 1;
+        min-width: 0;
+        background: #ffffff;
     }
 
-    .content-card-head {
+    .proto-card-top {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 12px;
+        background: #ffffff;
+    }
+
+    .proto-card-heading {
+        min-width: 0;
+        flex: 1;
+        background: #ffffff;
+    }
+
+    .proto-card-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 800;
+        color: #163626;
+        line-height: 1.35;
+        letter-spacing: -0.015em;
+        transition: color .15s ease;
+    }
+
+    .proto-card:hover .proto-card-title {
+        color: #1f7a49;
+    }
+
+    .proto-card-sub {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: #5c7265;
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        margin-bottom: 12px;
-        background: transparent !important;
-        box-shadow: none !important;
+        flex-wrap: wrap;
+        gap: 8px;
+        min-width: 0;
     }
 
-    /* BULATAN / PILL HIJAU CLEAN TANPA KOTAK PUTIH & TANPA DOT */
-    .content-key-badge {
+    .proto-sub-item {
         display: inline-flex;
         align-items: center;
-        padding: 5px 12px;
+        gap: 5px;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .proto-sub-item svg {
+        width: 13px;
+        height: 13px;
+        color: #237c4d;
+        flex-shrink: 0;
+    }
+
+    .proto-card-sub .cat-name {
+        font-weight: 600;
+        color: #465d50;
+    }
+
+    .proto-card-sub .sub-dot {
+        color: #9cb0a4;
+        flex-shrink: 0;
+    }
+
+    .proto-card-sub .count-highlight {
+        font-weight: 600;
+        color: #1f7a49;
+    }
+
+    /* PILL BADGE KANAN ATAS */
+    .proto-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 12px;
         border-radius: 999px;
         font-size: 11px;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: .04em;
-        background: #dcfce7 !important;
-        border: 1px solid rgba(22, 163, 74, .24) !important;
-        color: #166534 !important;
-        box-shadow: none !important;
-        outline: none !important;
-    }
-
-    .content-key-badge::before,
-    .content-key-badge::after {
-        display: none !important;
-        content: none !important;
-    }
-
-    /* TEKS PENGHITUNG ITEM TANPA KOTAK PUTIH */
-    .content-count-text {
-        font-size: 11.5px;
         font-weight: 700;
-        color: var(--cp-subtle);
-        background: transparent !important;
-        border: 0 !important;
-        padding: 0 !important;
-        box-shadow: none !important;
+        white-space: nowrap;
+        flex-shrink: 0;
+        line-height: 1.2;
+        letter-spacing: 0.02em;
     }
 
-    .content-info-card h3 {
-        margin: 0 0 12px;
-        font-size: 17px;
-        line-height: 1.35;
-        font-weight: 800;
-        color: var(--cp-ink);
+    .proto-badge.badge-alur {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid rgba(22, 163, 74, 0.22);
     }
 
-    .content-info-card p.content-plain-text {
-        margin: 0 0 16px;
-        font-size: 13px;
-        line-height: 1.65;
-        color: var(--cp-muted);
-        display: -webkit-box;
-        -webkit-line-clamp: 4;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        word-break: break-word;
+    .proto-badge.badge-sop {
+        background: #e0f2fe;
+        color: #075985;
+        border: 1px solid rgba(2, 132, 199, 0.22);
+    }
+
+    .proto-badge.badge-faq {
+        background: #fef3c7;
+        color: #854d0e;
+        border: 1px solid rgba(217, 119, 6, 0.22);
+    }
+
+    .proto-badge.badge-contact {
+        background: #ede9fe;
+        color: #5b21b6;
+        border: 1px solid rgba(124, 58, 237, 0.22);
+    }
+
+    .proto-badge.badge-default {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid rgba(22, 163, 74, 0.22);
     }
 
     /* ==========================================================================
-       TAMPILAN ISI KONTEN MODE VIEW (RAPI & TERSTRUKTUR DI KARTU LUAR)
+       ISI UTAMA KONTEN DI DALAM KARTU PUTIH
        ========================================================================== */
+    .content-plain-text {
+        margin: 0 0 14px;
+        padding: 11px 13px;
+        border-radius: 11px;
+        background: #f7fbf8;
+        border: 1px solid rgba(22, 54, 38, 0.07);
+        font-size: 12.8px;
+        line-height: 1.6;
+        color: #3d5446;
+        word-break: break-word;
+    }
+
     .content-view-steps {
         display: flex;
         flex-direction: column;
-        gap: 9px;
-        margin: 0 0 16px;
+        gap: 8px;
+        margin: 0 0 14px;
         max-height: 245px;
         overflow-y: auto;
         overflow-x: hidden;
-        padding: 0 5px 0 0;
-        background: transparent !important;
-        background-color: transparent !important;
-        border: 0 !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
+        overscroll-behavior: contain;
+        background: #ffffff;
+        padding: 0 4px 0 0;
         scrollbar-width: thin;
-        scrollbar-color: #8ab99b rgba(31, 122, 73, .08);
+        scrollbar-color: rgba(22, 54, 38, 0.18) transparent;
     }
 
     .content-view-steps::-webkit-scrollbar,
     .content-view-faq-list::-webkit-scrollbar,
     .content-view-contact-grid::-webkit-scrollbar {
-        width: 6px;
-    }
-
-    .content-view-steps::-webkit-scrollbar-track,
-    .content-view-faq-list::-webkit-scrollbar-track,
-    .content-view-contact-grid::-webkit-scrollbar-track {
-        background: rgba(31, 122, 73, .08);
-        border-radius: 999px;
+        width: 5px;
     }
 
     .content-view-steps::-webkit-scrollbar-thumb,
     .content-view-faq-list::-webkit-scrollbar-thumb,
     .content-view-contact-grid::-webkit-scrollbar-thumb {
-        background: #8ab99b;
+        background: rgba(22, 54, 38, 0.18);
         border-radius: 999px;
-    }
-
-    .content-view-steps::-webkit-scrollbar-thumb:hover,
-    .content-view-faq-list::-webkit-scrollbar-thumb:hover,
-    .content-view-contact-grid::-webkit-scrollbar-thumb:hover {
-        background: #1f7a49;
     }
 
     .content-view-step-item {
         display: flex;
         align-items: flex-start;
-        gap: 11px;
-        padding: 12px 14px;
-        border-radius: 18px !important;
-        background: rgba(255, 255, 255, .48) !important;
-        border: 1px solid rgba(255, 255, 255, .72) !important;
-        box-shadow: 0 3px 12px rgba(22, 54, 38, .035) !important;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 11px;
+        background: #f7fbf8;
+        border: 1px solid rgba(22, 54, 38, 0.07);
     }
 
     .content-view-step-num {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 24px;
-        height: 24px;
+        width: 22px;
+        height: 22px;
         border-radius: 50%;
-        background: #1f7a49;
+        background: #237c4d;
         color: #ffffff;
-        font-size: 11.5px;
+        font-size: 11px;
         font-weight: 800;
         flex-shrink: 0;
         margin-top: 1px;
@@ -327,19 +473,18 @@
 
     .content-view-step-title {
         display: block;
-        font-size: 12.8px;
+        font-size: 12.6px;
         font-weight: 700;
-        color: var(--cp-ink);
+        color: #163626;
         line-height: 1.35;
         margin-bottom: 2px;
     }
 
     .content-view-step-desc {
         display: block;
-        overflow: visible;
-        font-size: 12.2px;
+        font-size: 12px;
         line-height: 1.5;
-        color: var(--cp-muted);
+        color: #4c6456;
         word-break: break-word;
     }
 
@@ -347,34 +492,34 @@
     .content-view-faq-list {
         display: flex;
         flex-direction: column;
-        gap: 9px;
-        margin: 0 0 16px;
+        gap: 8px;
+        margin: 0 0 14px;
         max-height: 245px;
         overflow-y: auto;
         overflow-x: hidden;
-        padding-right: 5px;
+        overscroll-behavior: contain;
+        background: #ffffff;
+        padding-right: 4px;
         scrollbar-width: thin;
-        scrollbar-color: #8ab99b rgba(31, 122, 73, .08);
+        scrollbar-color: rgba(22, 54, 38, 0.18) transparent;
     }
 
     .content-view-faq-item {
-        padding: 10px 13px;
-        border-radius: 12px;
-        background: transparent !important;
-        border: 0 !important;
-        border-bottom: 1px solid rgba(22, 54, 38, .08) !important;
-        border-radius: 0;
+        padding: 10px 12px;
+        border-radius: 11px;
+        background: #f7fbf8;
+        border: 1px solid rgba(22, 54, 38, 0.07);
     }
 
     .content-view-faq-q {
         display: flex;
         align-items: flex-start;
         gap: 8px;
-        font-size: 12.8px;
+        font-size: 12.6px;
         font-weight: 700;
-        color: var(--cp-ink);
+        color: #163626;
         line-height: 1.4;
-        margin-bottom: 4px;
+        margin-bottom: 5px;
     }
 
     .content-view-faq-q-tag {
@@ -395,10 +540,9 @@
         display: flex;
         align-items: flex-start;
         gap: 8px;
-        font-size: 12.2px;
+        font-size: 12px;
         line-height: 1.5;
-        color: var(--cp-muted);
-        padding-left: 0;
+        color: #4c6456;
         word-break: break-word;
     }
 
@@ -408,8 +552,8 @@
         justify-content: center;
         padding: 1px 7px;
         border-radius: 6px;
-        background: #e0efff;
-        color: #1d4f91;
+        background: #e0f2fe;
+        color: #075985;
         font-size: 10.5px;
         font-weight: 800;
         flex-shrink: 0;
@@ -421,25 +565,20 @@
         flex: 1;
     }
 
-    .content-view-more {
-        font-size: 11.5px;
-        font-weight: 700;
-        color: #1f7a49;
-        padding-left: 4px;
-    }
-
-    /* CONTACT PERSON MODE VIEW (RAPI TANPA KOTAK PUTIH) */
+    /* CONTACT PERSON MODE VIEW */
     .content-view-contact-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 9px 14px;
-        margin: 0 0 16px;
+        gap: 8px;
+        margin: 0 0 14px;
         max-height: 245px;
         overflow-y: auto;
         overflow-x: hidden;
-        padding-right: 5px;
+        overscroll-behavior: contain;
+        background: #ffffff;
+        padding-right: 4px;
         scrollbar-width: thin;
-        scrollbar-color: #8ab99b rgba(31, 122, 73, .08);
+        scrollbar-color: rgba(22, 54, 38, 0.18) transparent;
     }
 
     .content-view-contact-item {
@@ -447,7 +586,10 @@
         align-items: center;
         gap: 9px;
         min-width: 0;
-        padding: 6px 4px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: #f7fbf8;
+        border: 1px solid rgba(22, 54, 38, 0.07);
     }
 
     .content-view-contact-icon {
@@ -476,55 +618,107 @@
         display: block;
         font-size: 10.5px;
         font-weight: 700;
-        color: var(--cp-subtle);
+        color: #64786c;
         line-height: 1.2;
     }
 
     .content-view-contact-meta span {
         display: block;
-        font-size: 12.3px;
+        font-size: 12px;
         font-weight: 700;
-        color: var(--cp-ink);
+        color: #163626;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        margin-top: 1px;
-    }
-
-    /* FOOTER KARTU CLEAN & SEJAJAR */
-    .content-actions {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: flex-end !important;
-        gap: 8px;
-        padding-top: 14px;
-        border-top: 1px solid rgba(22, 54, 38, .08);
-    }
-
-    .content-empty {
-        background: linear-gradient(145deg, rgba(255, 255, 255, .64), rgba(255, 255, 255, .36));
-        border: 1px dashed rgba(22, 54, 38, .22);
-        border-radius: 16px;
-        padding: 36px;
-        text-align: center;
-        color: var(--cp-muted);
-        grid-column: 1 / -1;
+        margin-top: 2px;
     }
 
     /* ==========================================================================
-       POPUP / DRAWER SAMPING KONTEN INFORMASI (TINGKAT BLUR DIKEMBALIKAN)
+       BAR BAWAH KARTU
+       ========================================================================== */
+    .proto-schedule-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(22, 54, 38, 0.06);
+        background: #ffffff;
+    }
+
+    .proto-meta-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #3d5446;
+        min-width: 0;
+    }
+
+    .proto-meta-item svg {
+        width: 14px;
+        height: 14px;
+        color: #6b8274;
+        flex-shrink: 0;
+    }
+
+    .proto-meta-item span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .content-actions {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 7px;
+        flex-shrink: 0;
+    }
+
+    /* EMPTY STATE */
+    .dash-empty-state {
+        text-align: center;
+        color: #5e7366;
+        padding: 36px 16px;
+        font-size: 12.5px;
+        background: #ffffff;
+        border: 1px dashed #cbd8cf;
+        border-radius: 13px;
+        grid-column: 1 / -1;
+    }
+
+    .dash-empty-state h3 {
+        margin: 0 0 5px;
+        font-size: 15px;
+        font-weight: 800;
+        color: #163626;
+    }
+
+    .dash-empty-state p {
+        margin: 0;
+        font-size: 12.5px;
+        color: #5e7366;
+    }
+
+    /* ==========================================================================
+       POPUP / DRAWER SAMPING KONTEN INFORMASI
        ========================================================================== */
     .sipadu-content-overlay {
         position: fixed;
         inset: 0;
-        z-index: 99990;
-        background: rgba(15, 32, 23, .42);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
+        z-index: 9990;
+        background: rgba(12, 28, 19, 0.36);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+        touch-action: none;
+        overscroll-behavior: none;
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
-        transition: opacity .24s ease, visibility .24s ease;
+        transition: opacity 0.32s ease, visibility 0.32s ease;
     }
 
     .sipadu-content-overlay.is-open {
@@ -535,50 +729,68 @@
 
     .sipadu-content-panel {
         position: fixed;
-        top: 12px;
-        right: -580px;
-        bottom: 12px;
-        z-index: 99995;
-        width: min(540px, calc(100vw - 24px));
+        top: 18px;
+        right: 18px;
+        bottom: 18px;
+        z-index: 9995;
+        width: min(520px, calc(100vw - 36px));
+        max-height: calc(100dvh - 36px);
         background: #ffffff;
+        border: 1px solid #e2ebe5;
         border-radius: 18px;
-        box-shadow: -14px 0 44px rgba(12, 32, 21, .22);
+        box-shadow: -12px 10px 42px rgba(22, 54, 38, .12);
+        box-sizing: border-box;
         display: flex;
         flex-direction: column;
         overflow: hidden;
-        transition: right .26s cubic-bezier(.22, .61, .36, 1);
+        overscroll-behavior: contain;
         color: #163626;
-        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+        transform: translate3d(calc(100% + 28px), 0, 0);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+            transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.28s ease,
+            visibility 0s linear 0.38s;
     }
 
     .sipadu-content-panel.is-open {
-        right: 12px;
+        transform: translate3d(0, 0, 0);
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition:
+            transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.28s ease,
+            visibility 0s linear 0s;
     }
 
     .sipadu-content-panel-header {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
-        gap: 14px;
-        padding: 20px 22px 15px;
+        gap: 16px;
+        padding: 20px 22px 14px;
         background: #ffffff;
-        border-bottom: 1px solid rgba(22, 54, 38, .08);
+        border-bottom: 1px solid #ebf0ed;
         flex-shrink: 0;
+        touch-action: none;
     }
 
     .sipadu-content-panel-header h2 {
         margin: 0;
         color: #163626;
-        font-size: 17px;
+        font-size: 16.5px;
         font-weight: 800;
         letter-spacing: -.02em;
-        line-height: 1.25;
+        line-height: 1.35;
     }
 
     .sipadu-content-panel-header p {
-        margin: 4px 0 0;
-        color: #6b7f73;
-        font-size: 11.5px;
+        margin: 3px 0 0;
+        color: #718078;
+        font-size: 12px;
         font-weight: 500;
     }
 
@@ -590,14 +802,14 @@
         height: 32px;
         padding: 0;
         flex-shrink: 0;
-        border: 1px solid rgba(22, 54, 38, .12);
-        border-radius: 999px;
-        background: #ffffff;
-        color: #52665a;
+        border: 1px solid #dce5df;
+        border-radius: 10px;
+        background: #f6f9f7;
+        color: #163626;
         line-height: 0;
         cursor: pointer;
         box-shadow: none !important;
-        transition: background .2s ease, color .2s ease;
+        transition: background .18s ease, color .18s ease;
     }
 
     .sipadu-content-panel-close svg {
@@ -607,21 +819,25 @@
     }
 
     .sipadu-content-panel-close:hover {
-        background: #f1f6f2;
+        background: #e9f0ec;
         color: #163626;
     }
 
     .sipadu-content-panel-body {
         flex: 1;
+        min-height: 0;
         overflow-y: auto;
-        padding: 18px 22px 22px;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding: 16px 22px 20px;
         background: #ffffff;
     }
 
     /* KARTU FORM DI DALAM POPUP */
     .content-drawer-card {
         padding: 18px;
-        border: 1.5px solid #2b8a57;
+        border: 1.5px solid #237c4d;
         border-radius: 16px;
         background: #ffffff;
     }
@@ -647,9 +863,9 @@
     .content-drawer-card label {
         display: block;
         margin: 13px 0 6px;
-        font-size: 12px;
+        font-size: 12.8px;
         font-weight: 700;
-        color: #163626;
+        color: #294735;
     }
 
     .content-drawer-card label .req {
@@ -662,11 +878,12 @@
     .content-drawer-card textarea {
         width: 100% !important;
         padding: 10px 13px;
-        border: 1px solid #d5e0d9;
-        border-radius: 11px;
+        border: 1px solid #d5e1da;
+        border-radius: 12px;
         background: #ffffff;
         font-family: inherit;
-        font-size: 12.5px;
+        font-size: 13px;
+        line-height: 1.55;
         color: #163626;
         box-sizing: border-box !important;
         outline: none;
@@ -687,8 +904,8 @@
     .content-drawer-card select:focus,
     .content-drawer-card input:focus,
     .content-drawer-card textarea:focus {
-        border-color: #1f7a49;
-        box-shadow: 0 0 0 3px rgba(31, 122, 73, .12);
+        border-color: #237c4d;
+        box-shadow: 0 0 0 3px rgba(35, 124, 77, .12);
     }
 
     .content-drawer-card textarea {
@@ -749,7 +966,7 @@
     }
 
     .repeater-item:focus-within {
-        border-color: #2b8a57;
+        border-color: #237c4d;
         background: #ffffff;
     }
 
@@ -757,7 +974,7 @@
     .contact-field-box.is-dragging,
     .contact-other-row.is-dragging {
         opacity: .52;
-        border: 1.5px dashed #1f7a49 !important;
+        border: 1.5px dashed #237c4d !important;
         background: #eaf6ef !important;
     }
 
@@ -858,7 +1075,7 @@
         margin-top: 10px;
         padding: 10px 14px;
         border-radius: 11px;
-        border: 1.5px dashed #2b8a57;
+        border: 1.5px dashed #237c4d;
         background: #f2f9f5;
         color: #1f7a49;
         font-size: 12px;
@@ -874,7 +1091,7 @@
 
     .btn-add-field:hover {
         background: #e4f4eb;
-        border-color: #176139;
+        border-color: #1a633c;
     }
 
     /* FIELD CONTACT PERSON DENGAN IKON & DRAG HANDLE */
@@ -892,7 +1109,7 @@
     }
 
     .contact-field-box:focus-within {
-        border-color: #2b8a57;
+        border-color: #237c4d;
         background: #ffffff;
     }
 
@@ -947,7 +1164,7 @@
         padding: 12px 13px;
         border-radius: 12px;
         background: #f2f9f5;
-        border: 1px solid rgba(31, 122, 73, .14);
+        border: 1px solid rgba(35, 124, 77, .14);
         font-size: 11.5px;
         line-height: 1.5;
         color: #294735;
@@ -960,9 +1177,10 @@
     /* FOOTER POPUP */
     .sipadu-content-panel-footer {
         padding: 14px 22px 18px;
-        border-top: 1px solid rgba(22, 54, 38, .08);
+        border-top: 1px solid #ebf0ed;
         background: #ffffff;
         flex-shrink: 0;
+        touch-action: none;
     }
 
     .content-footer-stack {
@@ -973,8 +1191,8 @@
 
     .content-footer-stack .content-btn {
         width: 100%;
-        min-height: 42px;
-        border-radius: 12px;
+        min-height: 40px;
+        border-radius: 11px;
         font-size: 12.5px;
     }
 
@@ -984,18 +1202,20 @@
     .sipadu-delete-modal {
         position: fixed;
         inset: 0;
-        z-index: 99998;
+        z-index: 10000;
         display: flex;
         align-items: center;
         justify-content: center;
         padding: 20px;
-        background: rgba(15, 32, 23, .46);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
+        background: rgba(12, 28, 19, 0.36);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+        touch-action: none;
+        overscroll-behavior: none;
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
-        transition: opacity .22s ease, visibility .22s ease;
+        transition: opacity 0.28s ease, visibility 0.28s ease;
     }
 
     .sipadu-delete-modal.is-open {
@@ -1005,20 +1225,22 @@
     }
 
     .sipadu-delete-dialog {
-        width: 100%;
-        max-width: 410px;
+        width: min(410px, 100%);
         background: #ffffff;
-        border-radius: 20px;
+        border-radius: 18px;
         padding: 24px 24px 20px;
-        border: 1px solid rgba(22, 54, 38, .10);
-        box-shadow: 0 24px 54px rgba(15, 23, 42, .22);
+        border: 1px solid #e2ebe5;
+        box-shadow: 0 20px 54px rgba(22, 54, 38, .18);
         text-align: center;
-        transform: translateY(10px) scale(.96);
-        transition: transform .22s cubic-bezier(.16, 1, .3, 1);
+        box-sizing: border-box;
+        transform: translateY(8px) scale(0.97);
+        opacity: 0;
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
     }
 
     .sipadu-delete-modal.is-open .sipadu-delete-dialog {
         transform: translateY(0) scale(1);
+        opacity: 1;
     }
 
     .sipadu-delete-icon {
@@ -1040,7 +1262,7 @@
 
     .sipadu-delete-dialog h3 {
         margin: 0 0 8px;
-        font-size: 17.5px;
+        font-size: 17px;
         font-weight: 800;
         color: #163626;
         letter-spacing: -.02em;
@@ -1066,54 +1288,108 @@
 
     .sipadu-delete-actions .content-btn {
         width: 100%;
-        min-height: 41px;
+        min-height: 40px;
     }
 
-    body.content-drawer-open {
-        overflow: hidden;
-    }
-
-    @media (max-width: 900px) {
+    /* ==========================================================================
+       RESPONSIVE
+       ========================================================================== */
+    @media (max-width: 1120px) {
         .content-cards {
             grid-template-columns: 1fr !important;
         }
     }
 
+    @media (max-width: 900px) {
+        .sipadu-content-panel {
+            top: 12px;
+            right: 12px;
+            bottom: 12px;
+            width: min(440px, calc(100vw - 24px));
+            max-height: calc(100dvh - 24px);
+            border-radius: 18px;
+        }
+    }
+
     @media (max-width: 600px) {
+        .content-heading {
+            align-items: flex-start !important;
+        }
+
+        .content-heading h1 {
+            font-size: 22px;
+        }
+
+        .content-heading .content-btn-primary {
+            width: 100%;
+        }
+
+        .dash-feed-panel {
+            padding: 15px 16px 16px !important;
+        }
+
+        .proto-card {
+            padding: 14px 15px;
+        }
+
+        .proto-card-top {
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .proto-schedule-bar {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 9px;
+        }
+
+        .content-actions {
+            width: 100%;
+            justify-content: flex-end !important;
+        }
+
         .content-view-contact-grid {
             grid-template-columns: 1fr;
         }
 
         .sipadu-content-panel {
-            top: 0;
-            bottom: 0;
-            width: 100vw;
-            border-radius: 0;
-        }
-
-        .sipadu-content-panel.is-open {
-            right: 0;
+            top: 10px;
+            right: 10px;
+            left: 10px;
+            bottom: 10px;
+            width: auto;
+            max-width: calc(100vw - 20px);
+            max-height: calc(100dvh - 20px);
+            border-radius: 18px;
         }
 
         .sipadu-content-panel-header {
-            padding: 16px 18px;
+            padding: 16px 18px 12px;
         }
 
         .sipadu-content-panel-body {
-            padding: 16px 18px;
+            padding: 12px 18px 18px;
         }
 
         .sipadu-content-panel-footer {
-            padding: 14px 18px;
+            padding: 12px 18px 14px;
         }
 
         .contact-other-row {
             grid-template-columns: auto 1fr;
         }
     }
+
+    @media (prefers-reduced-motion: reduce) {
+        .proto-card,
+        .content-btn {
+            transition: none;
+        }
+    }
 </style>
 
 <div class="content-page">
+    {{-- HEADER UTAMA HALAMAN --}}
     <div class="content-heading">
         <div>
             <h1>Konten Informasi</h1>
@@ -1121,185 +1397,243 @@
         </div>
 
         <button type="button" class="content-btn content-btn-primary" onclick="openAddContentForm()">
-            + Tambah Konten
+            <i data-lucide="plus"></i>
+            Tambah Konten
         </button>
     </div>
 
-    {{-- DAFTAR KONTEN (2 KOLOM) --}}
-    <div class="content-cards">
-        @if($contents->count() > 0)
-            @foreach($contents as $c)
-                @php
-                    $keyLower = strtolower((string) $c->key);
-                    $keyLabel = match($keyLower) {
-                        'alur'    => 'ALUR PENGAJUAN',
-                        'sop'     => 'SOP',
-                        'faq'     => 'FAQ',
-                        'contact' => 'CONTACT PERSON',
-                        default   => strtoupper($keyLower),
-                    };
-                    $parsedBody = json_decode((string) $c->body, true);
-                    $isStructured = is_array($parsedBody) && isset($parsedBody['type']);
-                    $items = $isStructured && isset($parsedBody['items']) && is_array($parsedBody['items'])
-                        ? $parsedBody['items']
-                        : [];
-                @endphp
+    {{-- KONTAINER UTAMA --}}
+    <div class="dash-feed-panel">
+        <div class="dash-feed-head">
+            <div class="dash-feed-head-left">
+                <h2>Daftar Konten Informasi</h2>
+                <span class="dash-feed-count">({{ $contents->count() }})</span>
+            </div>
+        </div>
 
-                <article class="content-info-card" id="contentCard-{{ $c->id }}">
-                    <div class="content-card-top-body">
-                        <div class="content-card-head">
-                            <span class="content-key-badge">{{ $keyLabel }}</span>
+        <div class="content-cards">
+            @if($contents->count() > 0)
+                @foreach($contents as $c)
+                    @php
+                        $keyLower = strtolower((string) $c->key);
+                        $keyLabel = match($keyLower) {
+                            'alur'    => 'ALUR PENGAJUAN',
+                            'sop'     => 'SOP',
+                            'faq'     => 'FAQ',
+                            'contact' => 'CONTACT PERSON',
+                            default   => strtoupper($keyLower),
+                        };
+                        $badgeClass = match($keyLower) {
+                            'alur'    => 'badge-alur',
+                            'sop'     => 'badge-sop',
+                            'faq'     => 'badge-faq',
+                            'contact' => 'badge-contact',
+                            default   => 'badge-default',
+                        };
 
-                            @if($isStructured && in_array($parsedBody['type'], ['alur', 'sop', 'faq'], true) && count($items) > 0)
-                                <span class="content-count-text">
-                                    {{ count($items) }}
-                                    {{ $parsedBody['type'] === 'alur' ? 'Langkah' : ($parsedBody['type'] === 'sop' ? 'Ketentuan' : 'Pertanyaan') }}
-                                </span>
-                            @endif
-                        </div>
+                        $parsedBody = json_decode((string) $c->body, true);
+                        $isStructured = is_array($parsedBody) && isset($parsedBody['type']);
+                        $items = $isStructured && isset($parsedBody['items']) && is_array($parsedBody['items'])
+                            ? $parsedBody['items']
+                            : [];
 
-                        <h3>{{ $c->title }}</h3>
+                        $contactCount = 0;
+                        if ($isStructured && $parsedBody['type'] === 'contact') {
+                            $defaultOrder = ['whatsapp', 'email', 'website', 'phone', 'instagram', 'address', 'hours'];
+                            foreach ($defaultOrder as $ck) {
+                                if (!empty($parsedBody[$ck])) {
+                                    $contactCount++;
+                                }
+                            }
+                            if (!empty($parsedBody['others']) && is_array($parsedBody['others'])) {
+                                foreach ($parsedBody['others'] as $oc) {
+                                    if (!empty($oc['value'])) {
+                                        $contactCount++;
+                                    }
+                                }
+                            }
+                        }
 
-                        @if($isStructured && $parsedBody['type'] === 'alur' && count($items) > 0)
-                            <div class="content-view-steps">
-                                @foreach($items as $idx => $step)
-                                    <div class="content-view-step-item">
-                                        <span class="content-view-step-num">{{ $idx + 1 }}</span>
-                                        <div class="content-view-step-content">
-                                            @if(!empty($step['title']))
-                                                <span class="content-view-step-title">{{ $step['title'] }}</span>
-                                            @endif
-                                            <span class="content-view-step-desc">{{ $step['description'] ?? '' }}</span>
-                                        </div>
-                                    </div>
-                                @endforeach
+                        $itemCountSummary = match(true) {
+                            $isStructured && $parsedBody['type'] === 'alur'    => count($items) . ' Langkah',
+                            $isStructured && $parsedBody['type'] === 'sop'     => count($items) . ' Ketentuan',
+                            $isStructured && $parsedBody['type'] === 'faq'     => count($items) . ' Pertanyaan',
+                            $isStructured && $parsedBody['type'] === 'contact' => $contactCount . ' Kontak Aktif',
+                            default                                            => 'Teks Informasi',
+                        };
+
+                        $updatedText = !empty($c->updated_at)
+                            ? 'Diperbarui ' . \Carbon\Carbon::parse($c->updated_at, 'Asia/Jakarta')->locale('id')->translatedFormat('d F Y')
+                            : 'Tampil di Landing & Peminjam';
+                    @endphp
+
+                    <article class="proto-card" id="contentCard-{{ $c->id }}">
+                        <div class="proto-card-main">
+                            {{-- BAGIAN ATAS KARTU: JUDUL, SUB-INFO BERIKON & PILL BADGE KANAN --}}
+                            <div class="proto-card-top">
+                                <div class="proto-card-heading">
+                                    <h3 class="proto-card-title">{{ $c->title }}</h3>
+                                    <p class="proto-card-sub">
+                                        <span class="proto-sub-item">
+                                            <i data-lucide="layers"></i>
+                                            <span class="count-highlight">{{ $itemCountSummary }}</span>
+                                        </span>
+                                    </p>
+                                </div>
+
+                                <span class="proto-badge {{ $badgeClass }}">{{ $keyLabel }}</span>
                             </div>
 
-                        @elseif($isStructured && $parsedBody['type'] === 'sop' && count($items) > 0)
-                            <div class="content-view-steps">
-                                @foreach($items as $idx => $rule)
-                                    <div class="content-view-step-item">
-                                        <span class="content-view-step-num">{{ $idx + 1 }}</span>
-                                        <div class="content-view-step-content">
-                                            @if(!empty($rule['title']))
-                                                <span class="content-view-step-title">{{ $rule['title'] }}</span>
-                                            @endif
-                                            <span class="content-view-step-desc">{{ $rule['description'] ?? '' }}</span>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-
-                        @elseif($isStructured && $parsedBody['type'] === 'faq' && count($items) > 0)
-                            <div class="content-view-faq-list">
-                                @foreach($items as $idx => $faq)
-                                    <div class="content-view-faq-item">
-                                        <div class="content-view-faq-q">
-                                            <span class="content-view-faq-q-tag">Q{{ $idx + 1 }}</span>
-                                            <span>{{ $faq['question'] ?? '' }}</span>
-                                        </div>
-                                        @if(!empty($faq['answer']))
-                                            <div class="content-view-faq-a">
-                                                <span class="content-view-faq-a-tag">A{{ $idx + 1 }}</span>
-                                                <span class="content-view-faq-a-text">{{ $faq['answer'] }}</span>
-                                            </div>
-                                        @endif
-                                    </div>
-                                @endforeach
-                            </div>
-
-                        @elseif($isStructured && $parsedBody['type'] === 'contact')
-                            @php
-                                $defaultOrder = ['whatsapp', 'email', 'website', 'phone', 'instagram', 'address', 'hours'];
-                                $savedOrder = isset($parsedBody['order']) && is_array($parsedBody['order']) ? $parsedBody['order'] : [];
-                                $orderedKeys = array_values(array_unique(array_merge($savedOrder, $defaultOrder)));
-                            @endphp
-                            <div class="content-view-contact-grid">
-                                @foreach($orderedKeys as $cKey)
-                                    @if(!empty($parsedBody[$cKey]))
-                                        <div class="content-view-contact-item">
-                                            <span class="content-view-contact-icon">
-                                                @if($cKey === 'whatsapp')
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                                                @elseif($cKey === 'email')
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                                                @elseif($cKey === 'website')
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
-                                                @elseif($cKey === 'phone')
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                                                @elseif($cKey === 'instagram')
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
-                                                @elseif($cKey === 'address')
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                                                @else
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            {{-- ISI UTAMA KONTEN --}}
+                            @if($isStructured && $parsedBody['type'] === 'alur' && count($items) > 0)
+                                <div class="content-view-steps">
+                                    @foreach($items as $idx => $step)
+                                        <div class="content-view-step-item">
+                                            <span class="content-view-step-num">{{ $idx + 1 }}</span>
+                                            <div class="content-view-step-content">
+                                                @if(!empty($step['title']))
+                                                    <span class="content-view-step-title">{{ $step['title'] }}</span>
                                                 @endif
-                                            </span>
-                                            <div class="content-view-contact-meta">
-                                                <small>{{ match($cKey) { 'whatsapp' => 'WhatsApp', 'email' => 'Email', 'website' => 'Website', 'phone' => 'Telepon', 'instagram' => 'Instagram', 'address' => 'Lokasi', 'hours' => 'Jam Layanan', default => ucfirst($cKey) } }}</small>
-                                                <span>{{ $parsedBody[$cKey] }}</span>
+                                                <span class="content-view-step-desc">{{ $step['description'] ?? '' }}</span>
                                             </div>
                                         </div>
-                                    @endif
-                                @endforeach
+                                    @endforeach
+                                </div>
 
-                                @if(!empty($parsedBody['others']) && is_array($parsedBody['others']))
-                                    @foreach($parsedBody['others'] as $otherContact)
-                                        @if(!empty($otherContact['value']))
+                            @elseif($isStructured && $parsedBody['type'] === 'sop' && count($items) > 0)
+                                <div class="content-view-steps">
+                                    @foreach($items as $idx => $rule)
+                                        <div class="content-view-step-item">
+                                            <span class="content-view-step-num">{{ $idx + 1 }}</span>
+                                            <div class="content-view-step-content">
+                                                @if(!empty($rule['title']))
+                                                    <span class="content-view-step-title">{{ $rule['title'] }}</span>
+                                                @endif
+                                                <span class="content-view-step-desc">{{ $rule['description'] ?? '' }}</span>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+
+                            @elseif($isStructured && $parsedBody['type'] === 'faq' && count($items) > 0)
+                                <div class="content-view-faq-list">
+                                    @foreach($items as $idx => $faq)
+                                        <div class="content-view-faq-item">
+                                            <div class="content-view-faq-q">
+                                                <span class="content-view-faq-q-tag">Q{{ $idx + 1 }}</span>
+                                                <span>{{ $faq['question'] ?? '' }}</span>
+                                            </div>
+                                            @if(!empty($faq['answer']))
+                                                <div class="content-view-faq-a">
+                                                    <span class="content-view-faq-a-tag">A{{ $idx + 1 }}</span>
+                                                    <span class="content-view-faq-a-text">{{ $faq['answer'] }}</span>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+
+                            @elseif($isStructured && $parsedBody['type'] === 'contact')
+                                @php
+                                    $defaultOrder = ['whatsapp', 'email', 'website', 'phone', 'instagram', 'address', 'hours'];
+                                    $savedOrder = isset($parsedBody['order']) && is_array($parsedBody['order']) ? $parsedBody['order'] : [];
+                                    $orderedKeys = array_values(array_unique(array_merge($savedOrder, $defaultOrder)));
+                                @endphp
+                                <div class="content-view-contact-grid">
+                                    @foreach($orderedKeys as $cKey)
+                                        @if(!empty($parsedBody[$cKey]))
                                             <div class="content-view-contact-item">
                                                 <span class="content-view-contact-icon">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                                                    @if($cKey === 'whatsapp')
+                                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.26-5.04-4.46-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.59-.37.79-.37.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.02.96.3.15.49.22.56.34.07.12.07.71-.17 1.39z"/></svg>
+                                                    @elseif($cKey === 'email')
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                                    @elseif($cKey === 'website')
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                                                    @elseif($cKey === 'phone')
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                                    @elseif($cKey === 'instagram')
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                                                    @elseif($cKey === 'address')
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                                    @else
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                                    @endif
                                                 </span>
                                                 <div class="content-view-contact-meta">
-                                                    <small>{{ !empty($otherContact['label']) ? $otherContact['label'] : 'Kontak Lainnya' }}</small>
-                                                    <span>{{ $otherContact['value'] }}</span>
+                                                    <small>{{ match($cKey) { 'whatsapp' => 'WhatsApp', 'email' => 'Email', 'website' => 'Website', 'phone' => 'Telepon', 'instagram' => 'Instagram', 'address' => 'Lokasi', 'hours' => 'Jam Layanan', default => ucfirst($cKey) } }}</small>
+                                                    <span>{{ $parsedBody[$cKey] }}</span>
                                                 </div>
                                             </div>
                                         @endif
                                     @endforeach
-                                @endif
+
+                                    @if(!empty($parsedBody['others']) && is_array($parsedBody['others']))
+                                        @foreach($parsedBody['others'] as $otherContact)
+                                            @if(!empty($otherContact['value']))
+                                                <div class="content-view-contact-item">
+                                                    <span class="content-view-contact-icon">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                                                    </span>
+                                                    <div class="content-view-contact-meta">
+                                                        <small>{{ !empty($otherContact['label']) ? $otherContact['label'] : 'Kontak Lainnya' }}</small>
+                                                        <span>{{ $otherContact['value'] }}</span>
+                                                    </div>
+                                                </div>
+                                            @endif
+                                        @endforeach
+                                    @endif
+                                </div>
+                            @else
+                                <p class="content-plain-text">{{ \Illuminate\Support\Str::limit($c->body, 220) }}</p>
+                            @endif
+                        </div>
+
+                        {{-- BAR BAWAH KARTU --}}
+                        <div class="proto-schedule-bar">
+                            <div class="proto-meta-item">
+                                <i data-lucide="calendar"></i>
+                                <span>{{ $updatedText }}</span>
                             </div>
-                        @else
-                            <p class="content-plain-text">{{ \Illuminate\Support\Str::limit($c->body, 220) }}</p>
-                        @endif
-                    </div>
 
-                    <div class="content-actions">
-                        <button
-                            type="button"
-                            class="content-btn content-btn-edit"
-                            data-card-id="contentCard-{{ $c->id }}"
-                            data-key="{{ $c->key }}"
-                            data-title="{{ $c->title }}"
-                            data-body-encoded="{{ base64_encode((string) $c->body) }}"
-                            onclick="fillContentForm(this)"
-                        >
-                            Edit
-                        </button>
+                            <div class="content-actions">
+                                <button
+                                    type="button"
+                                    class="content-btn content-btn-edit"
+                                    data-card-id="contentCard-{{ $c->id }}"
+                                    data-key="{{ $c->key }}"
+                                    data-title="{{ $c->title }}"
+                                    data-body-encoded="{{ base64_encode((string) $c->body) }}"
+                                    onclick="fillContentForm(this)"
+                                >
+                                    Edit
+                                </button>
 
-                        <form method="POST" action="{{ route('admin.contents.delete', $c) }}" id="deleteContentForm-{{ $c->id }}" style="margin:0;">
-                            @csrf
-                            @method('DELETE')
-                            <button
-                                type="button"
-                                class="content-btn content-btn-delete"
-                                data-form-id="deleteContentForm-{{ $c->id }}"
-                                data-title="{{ $c->title }}"
-                                data-key-label="{{ $keyLabel }}"
-                                onclick="openDeleteContentModal(this)"
-                            >
-                                Hapus
-                            </button>
-                        </form>
-                    </div>
-                </article>
-            @endforeach
-        @else
-            <div class="content-empty">
-                <h3 style="margin:0 0 6px;color:#163626;">Belum Ada Konten Informasi</h3>
-                <p style="margin:0;font-size:13px;">Silakan klik tombol Tambah Konten untuk menambahkan data.</p>
-            </div>
-        @endif
+                                <form method="POST" action="{{ route('admin.contents.delete', $c) }}" id="deleteContentForm-{{ $c->id }}" style="margin:0;">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button
+                                        type="button"
+                                        class="content-btn content-btn-delete"
+                                        data-form-id="deleteContentForm-{{ $c->id }}"
+                                        data-title="{{ $c->title }}"
+                                        data-key-label="{{ $keyLabel }}"
+                                        onclick="openDeleteContentModal(this)"
+                                    >
+                                        Hapus
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                @endforeach
+            @else
+                <div class="dash-empty-state">
+                    <h3>Belum Ada Konten Informasi</h3>
+                    <p>Silakan klik tombol Tambah Konten untuk menambahkan data.</p>
+                </div>
+            @endif
+        </div>
     </div>
 </div>
 
@@ -1321,7 +1655,7 @@
             <p id="contentFormSubtitle">Atur informasi yang ditampilkan pada halaman utama dan peminjam.</p>
         </div>
         <button type="button" class="sipadu-content-panel-close" onclick="closeContentForm()" aria-label="Tutup">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
             </svg>
         </button>
@@ -1335,7 +1669,7 @@
             <div class="content-drawer-card">
                 <div class="content-drawer-card-top">
                     <span class="content-drawer-code" id="contentDrawerModeLabel">FORMULIR KONTEN - BARU</span>
-                    <span class="content-key-badge" id="contentDrawerKeyBadge">ALUR</span>
+                    <span class="proto-badge badge-alur" id="contentDrawerKeyBadge">ALUR</span>
                 </div>
 
                 <label for="contentKey">Jenis Konten <span class="req">*</span></label>
@@ -1349,7 +1683,7 @@
                 <label for="contentTitle">Judul <span class="req">*</span></label>
                 <input id="contentTitle" name="title" value="{{ old('title') }}" required placeholder="Masukkan judul konten informasi">
 
-                {{-- 1. FIELD DINAMIS ALUR PENGAJUAN (STEP 1, 2, 3...) --}}
+                {{-- 1. FIELD DINAMIS ALUR PENGAJUAN --}}
                 <div id="builder-alur" class="content-type-builder">
                     <div class="dynamic-section-header">
                         <label>Tahapan Alur Pengajuan <span class="req">*</span></label>
@@ -1362,7 +1696,7 @@
                     </button>
                 </div>
 
-                {{-- 2. FIELD DINAMIS SOP (KETENTUAN / TATA TERTIB 1, 2, 3...) --}}
+                {{-- 2. FIELD DINAMIS SOP --}}
                 <div id="builder-sop" class="content-type-builder" style="display:none;">
                     <div class="dynamic-section-header">
                         <label>Poin Ketentuan SOP <span class="req">*</span></label>
@@ -1375,7 +1709,7 @@
                     </button>
                 </div>
 
-                {{-- 3. FIELD DINAMIS FAQ (PERTANYAAN & JAWABAN) --}}
+                {{-- 3. FIELD DINAMIS FAQ --}}
                 <div id="builder-faq" class="content-type-builder" style="display:none;">
                     <div class="dynamic-section-header">
                         <label>Daftar Pertanyaan & Jawaban (FAQ) <span class="req">*</span></label>
@@ -1388,7 +1722,7 @@
                     </button>
                 </div>
 
-                {{-- 4. FIELD CONTACT PERSON (BISA DITARIK UNTUK TUKAR URUTAN) --}}
+                {{-- 4. FIELD CONTACT PERSON --}}
                 <div id="builder-contact" class="content-type-builder" style="display:none;">
                     <div class="dynamic-section-header">
                         <label>Saluran Kontak & Informasi Layanan <span class="req">*</span></label>
@@ -1401,7 +1735,7 @@
                             <div class="contact-field-top">
                                 <label class="contact-field-label" for="contactWhatsapp">
                                     <span class="contact-icon-wrap">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.26-5.04-4.46-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.59-.37.79-.37.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.02.96.3.15.49.22.56.34.07.12.07.71-.17 1.39z"/></svg>
                                     </span>
                                     WhatsApp
                                 </label>
@@ -1575,7 +1909,7 @@ const DEFAULT_CONTACT_KEYS = ['whatsapp', 'email', 'website', 'phone', 'instagra
 let pendingDeleteFormId = null;
 
 function clearSelectedContentCards() {
-    document.querySelectorAll('.content-info-card').forEach(card => {
+    document.querySelectorAll('.proto-card').forEach(card => {
         card.classList.remove('is-active');
     });
 }
@@ -1590,8 +1924,15 @@ function syncContentKeyBadge() {
         faq: 'FAQ',
         contact: 'CONTACT'
     };
+    const classMap = {
+        alur: 'badge-alur',
+        sop: 'badge-sop',
+        faq: 'badge-faq',
+        contact: 'badge-contact'
+    };
     if (badge) {
         badge.textContent = labelMap[val] || val.toUpperCase();
+        badge.className = 'proto-badge ' + (classMap[val] || 'badge-default');
     }
 }
 
@@ -2026,38 +2367,91 @@ function initSortableContainers() {
 }
 
 /* ==========================================================================
-   PANEL DRAWER CRUD & MODAL KONFIRMASI HAPUS DI TENGAH LAYAR
+   KUNCI SCROLL BACKGROUND TANPA MENGUBAH UKURAN/POSISI LAYOUT (ANTI-GESER)
    ========================================================================== */
-function syncBodyScrollState() {
+let isBackgroundScrollLocked = false;
+let lockedWindowX = 0;
+let lockedWindowY = 0;
+let lockedScrollParents = [];
+
+function getScrollableAncestors(el) {
+    const parents = [];
+    let current = el ? el.parentElement : null;
+    while (current && current !== document.body && current !== document.documentElement) {
+        const style = window.getComputedStyle(current);
+        const overflowY = style.overflowY;
+        if ((overflowY === 'auto' || overflowY === 'scroll') && current.scrollHeight > current.clientHeight) {
+            parents.push({ el: current, top: current.scrollTop, left: current.scrollLeft });
+        }
+        current = current.parentElement;
+    }
+    return parents;
+}
+
+function handleLockedWindowScroll() {
+    if (!isBackgroundScrollLocked) return;
+    if (window.scrollX !== lockedWindowX || window.scrollY !== lockedWindowY) {
+        window.scrollTo(lockedWindowX, lockedWindowY);
+    }
+    lockedScrollParents.forEach(item => {
+        if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
+        if (item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
+    });
+}
+
+function handleLockedKeydown(e) {
+    if (!isBackgroundScrollLocked) return;
+    const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+    if (!scrollKeys.includes(e.key)) return;
+
+    const drawer = document.getElementById('contentFormPanel');
+    if (drawer && drawer.contains(e.target)) return;
+
+    e.preventDefault();
+}
+
+function lockContentPageScroll() {
+    if (isBackgroundScrollLocked) return;
+    isBackgroundScrollLocked = true;
+    lockedWindowX = window.scrollX;
+    lockedWindowY = window.scrollY;
+    lockedScrollParents = getScrollableAncestors(document.querySelector('.content-page'));
+
+    window.addEventListener('scroll', handleLockedWindowScroll, { passive: true });
+    lockedScrollParents.forEach(item => {
+        item.el.addEventListener('scroll', handleLockedWindowScroll, { passive: true });
+    });
+    document.addEventListener('keydown', handleLockedKeydown, { passive: false });
+}
+
+function unlockContentPageScroll() {
     const isDrawerOpen = document.getElementById('contentFormPanel')?.classList.contains('is-open');
     const isDeleteOpen = document.getElementById('deleteContentModal')?.classList.contains('is-open');
-    const shouldLock = Boolean(isDrawerOpen || isDeleteOpen);
-    const pageBody = document.body;
+    if (isDrawerOpen || isDeleteOpen) return;
 
-    if (shouldLock && !pageBody.classList.contains('content-drawer-open')) {
-        pageBody.dataset.cpOriginalPaddingRight = pageBody.style.paddingRight;
-        const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
-        const currentPaddingRight = parseFloat(window.getComputedStyle(pageBody).paddingRight) || 0;
-        pageBody.style.paddingRight = (currentPaddingRight + scrollbarWidth) + 'px';
-        pageBody.classList.add('content-drawer-open');
-    } else if (!shouldLock && pageBody.classList.contains('content-drawer-open')) {
-        pageBody.classList.remove('content-drawer-open');
-        pageBody.style.paddingRight = pageBody.dataset.cpOriginalPaddingRight || '';
-        delete pageBody.dataset.cpOriginalPaddingRight;
-    }
+    if (!isBackgroundScrollLocked) return;
+    isBackgroundScrollLocked = false;
+    window.removeEventListener('scroll', handleLockedWindowScroll);
+    lockedScrollParents.forEach(item => {
+        item.el.removeEventListener('scroll', handleLockedWindowScroll);
+    });
+    lockedScrollParents = [];
+    document.removeEventListener('keydown', handleLockedKeydown);
 }
 
 function showContentPanel() {
+    lockContentPageScroll();
     document.getElementById('contentOverlay')?.classList.add('is-open');
     document.getElementById('contentFormPanel')?.classList.add('is-open');
-    syncBodyScrollState();
+    const body = document.querySelector('#contentFormPanel .sipadu-content-panel-body');
+    if (body) body.scrollTop = 0;
 }
 
 function closeContentForm() {
     document.getElementById('contentOverlay')?.classList.remove('is-open');
     document.getElementById('contentFormPanel')?.classList.remove('is-open');
     clearSelectedContentCards();
-    syncBodyScrollState();
+    unlockContentPageScroll();
 }
 
 function openDeleteContentModal(btn) {
@@ -2073,9 +2467,9 @@ function openDeleteContentModal(btn) {
         textEl.innerHTML = `Apakah Anda yakin ingin menghapus konten <strong>${escapeHtml(title)}</strong>${keyLabel ? ` (${escapeHtml(keyLabel)})` : ''}? Tindakan ini tidak dapat dibatalkan.`;
     }
 
+    lockContentPageScroll();
     modal.setAttribute('aria-hidden', 'false');
     modal.classList.add('is-open');
-    syncBodyScrollState();
 }
 
 function closeDeleteContentModal() {
@@ -2084,7 +2478,7 @@ function closeDeleteContentModal() {
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
     pendingDeleteFormId = null;
-    syncBodyScrollState();
+    unlockContentPageScroll();
 }
 
 function escapeHtml(str) {
@@ -2111,7 +2505,9 @@ function openAddContentForm() {
     handleContentTypeChange();
 
     showContentPanel();
-    setTimeout(() => document.getElementById('contentTitle')?.focus(), 200);
+    if (window.innerWidth > 900) {
+        setTimeout(() => document.getElementById('contentTitle')?.focus({ preventScroll: true }), 400);
+    }
 }
 
 function decodeBase64Utf8(encoded) {
@@ -2150,7 +2546,9 @@ function fillContentForm(btn) {
     handleContentTypeChange();
 
     showContentPanel();
-    setTimeout(() => document.getElementById('contentTitle')?.focus(), 200);
+    if (window.innerWidth > 900) {
+        setTimeout(() => document.getElementById('contentTitle')?.focus({ preventScroll: true }), 400);
+    }
 }
 
 document.getElementById('contentForm')?.addEventListener('submit', function (event) {
@@ -2187,24 +2585,64 @@ document.addEventListener('keydown', function (event) {
 });
 
 document.addEventListener('DOMContentLoaded', function () {
-    /* HOIST OVERLAY, DRAWER, DAN MODAL KE BODY AGAR BLUR MENUTUPI SELURUH LAYAR */
-    ['contentOverlay', 'contentFormPanel', 'deleteContentModal'].forEach(function (id) {
-        const el = document.getElementById(id);
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+
+    /* HOIST OVERLAY, DRAWER, DAN MODAL KE BODY */
+    const overlay = document.getElementById('contentOverlay');
+    const drawer = document.getElementById('contentFormPanel');
+    const deleteModal = document.getElementById('deleteContentModal');
+
+    [overlay, drawer, deleteModal].forEach(function (el) {
         if (el && el.parentElement !== document.body) {
             document.body.appendChild(el);
         }
     });
 
+    if (overlay && drawer) {
+        overlay.addEventListener('touchmove', function (e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        overlay.addEventListener('wheel', function (e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        drawer.addEventListener('wheel', function (e) {
+            const panelBody = drawer.querySelector('.sipadu-content-panel-body');
+            if (!panelBody || !panelBody.contains(e.target)) {
+                e.preventDefault();
+                return;
+            }
+
+            const atTop = panelBody.scrollTop <= 0 && e.deltaY < 0;
+            const atBottom = Math.ceil(panelBody.scrollTop + panelBody.clientHeight) >= panelBody.scrollHeight && e.deltaY > 0;
+            if (atTop || atBottom) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+    }
+
+    if (deleteModal) {
+        deleteModal.addEventListener('wheel', function (e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        deleteModal.addEventListener('touchmove', function (e) {
+            e.preventDefault();
+        }, { passive: false });
+    }
+
     initSortableContainers();
 
-    const contentPanel = document.getElementById('contentFormPanel');
     const initialKey = (document.getElementById('contentKey')?.value || 'alur').toLowerCase();
-    const oldBodyDecoded = decodeBase64Utf8(contentPanel?.dataset.oldBody || '');
+    const oldBodyDecoded = decodeBase64Utf8(drawer?.dataset.oldBody || '');
 
     populateBuildersFromBody(initialKey, oldBodyDecoded);
     handleContentTypeChange();
 
-    if (contentPanel?.dataset.hasErrors === '1') {
+    if (drawer?.dataset.hasErrors === '1') {
         showContentPanel();
     }
 });

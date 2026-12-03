@@ -34,12 +34,19 @@
 .user-page button,
 .user-page input,
 .user-page select,
-.user-page textarea {
+.user-page textarea,
+.sipadu-user-panel,
+.sipadu-user-panel button,
+.sipadu-user-panel input,
+.sipadu-user-panel select,
+.sipadu-user-delete-modal,
+.sipadu-user-delete-modal button {
     font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
 .user-page button,
-.sipadu-user-panel button {
+.sipadu-user-panel button,
+.sipadu-user-delete-modal button {
     box-shadow: none !important;
 }
 
@@ -70,7 +77,8 @@
 
 /* TOMBOL CRUD (SELARAS WARNA PASTEL DATA AUDITORIUM) */
 .user-page .up-btn,
-.sipadu-user-panel .up-btn {
+.sipadu-user-panel .up-btn,
+.sipadu-user-delete-modal .up-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -90,13 +98,15 @@
 }
 
 .user-page .up-btn svg,
-.sipadu-user-panel .up-btn svg {
+.sipadu-user-panel .up-btn svg,
+.sipadu-user-delete-modal .up-btn svg {
     width: 15px;
     height: 15px;
 }
 
 .user-page .up-btn:hover,
-.sipadu-user-panel .up-btn:hover {
+.sipadu-user-panel .up-btn:hover,
+.sipadu-user-delete-modal .up-btn:hover {
     transform: translateY(-1px);
     box-shadow: none !important;
 }
@@ -165,16 +175,33 @@
     transform: none;
 }
 
+/* TOMBOL KONFIRMASI HAPUS DI MODAL TENGAH (MERAH SOLID) */
+.sipadu-user-delete-modal .up-btn.danger-solid {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border-color: #dc2626 !important;
+    padding: 10px 18px;
+    font-size: 12.5px;
+}
+
+.sipadu-user-delete-modal .up-btn.danger-solid:hover {
+    background: #b91c1c !important;
+    border-color: #b91c1c !important;
+    color: #ffffff !important;
+}
+
 .user-page .up-btn.secondary,
-.sipadu-user-panel .up-btn.secondary {
-    background: #ffffff !important;
+.sipadu-user-panel .up-btn.secondary,
+.sipadu-user-delete-modal .up-btn.secondary {
+    background: #f3f6f4 !important;
     color: #294735 !important;
-    border-color: rgba(22, 54, 38, .15) !important;
+    border-color: rgba(22, 54, 38, .14) !important;
 }
 
 .user-page .up-btn.secondary:hover,
-.sipadu-user-panel .up-btn.secondary:hover {
-    background: #f4f8f5 !important;
+.sipadu-user-panel .up-btn.secondary:hover,
+.sipadu-user-delete-modal .up-btn.secondary:hover {
+    background: #e7eeea !important;
     color: #163626 !important;
 }
 
@@ -279,7 +306,7 @@
 .user-page .up-pagination { padding:14px 18px; border-top:1px solid var(--up-line); background:rgba(255,255,255,.25); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
 .user-page .up-pagination-info { font-size:12.5px; font-weight:500; color:var(--up-muted); }
 .user-page .up-pagination-nav { display:inline-flex; align-items:center; gap:6px; margin-left:auto; }
-.user-page .up-page-btn { min-width:32px; height:32px; padding:0 9px; border-radius:9px; border:1px solid rgba(22,54,38,.10); background:#fff; color:var(--up-ink); font-size:12px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:none !important; }
+.user-page .up-page-btn { min-width:32px; height:32px; padding:0 9px; border-radius:9px; border:1px solid rgba(22,54,38,.10); background:#fff; color:var(--up-ink); font-size:12px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:none !important; transition: background .18s ease, color .18s ease, border-color .18s ease; }
 .user-page .up-page-btn.is-active { background:#1f7a49; color:#fff; border-color:#1f7a49; }
 .user-page .up-page-btn.is-disabled { opacity:.4; cursor:default; }
 .user-page .up-page-btn:hover:not(.is-active):not(.is-disabled) { background:#f1f7f3; }
@@ -418,8 +445,9 @@
     color: #155934;
 }
 
-/* ROLE FILTER TABS */
+/* ROLE FILTER TABS + SLIDING INDICATOR SMOOTH */
 .user-page .up-tabs {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -427,6 +455,26 @@
     padding: 0 18px;
     border-bottom: 1px solid rgba(22, 54, 38, .12);
     background: rgba(255, 255, 255, .18);
+    scrollbar-width: none;
+}
+
+.user-page .up-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.user-page .up-tab-indicator {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2.5px;
+    border-radius: 999px;
+    background: #237c4d;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+        transform .28s cubic-bezier(.22, 1, .36, 1),
+        width .28s cubic-bezier(.22, 1, .36, 1),
+        opacity .18s ease;
 }
 
 .user-page .up-tab {
@@ -448,7 +496,7 @@
     white-space: nowrap;
     text-decoration: none;
     cursor: pointer;
-    transition: color .2s ease, border-color .2s ease;
+    transition: color .22s ease, opacity .2s ease;
 }
 
 .user-page .up-tab:hover:not(.active) {
@@ -461,6 +509,11 @@
     background: transparent !important;
     color: #163626 !important;
     font-weight: 700;
+    border-bottom-color: transparent !important;
+}
+
+/* Fallback underline sebelum JS indikator aktif */
+.user-page .up-tabs:not(.has-indicator) .up-tab.active {
     border-bottom: 2.5px solid #237c4d !important;
 }
 
@@ -468,6 +521,7 @@
     font-size: 12px;
     font-weight: 600;
     color: #64786c;
+    transition: color .22s ease;
 }
 
 .user-page .up-tab span::before {
@@ -483,7 +537,23 @@
     font-weight: 700;
 }
 
-/* GLASS TABLE STYLING (TANPA SPACE KOSONG DI KANAN) */
+/* ANIMASI HALUS SAAT BARIS TABEL BERGANTI */
+@keyframes upTableSmoothIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.user-page tbody.is-switching {
+    animation: upTableSmoothIn .24s cubic-bezier(.22, 1, .36, 1);
+}
+
+/* GLASS TABLE STYLING */
 .user-page .up-table-wrap {
     width: 100%;
     overflow-x: auto;
@@ -559,17 +629,13 @@
     gap: 7px;
 }
 
-.user-actions form {
-    margin: 0;
-}
-
 .user-actions .up-btn {
     padding: 7px 13px;
     font-size: 11.5px;
     border-radius: 10px;
 }
 
-/* ROLE PILLS (SELARAS BADGE PASTEL DATA AUDITORIUM) */
+/* ROLE PILLS */
 .role-pill {
     display: inline-flex;
     align-items: center;
@@ -621,41 +687,64 @@
 }
 
 /* ==========================================================================
-   POPUP / DRAWER SAMPING + BACKDROP BLUR (SELARAS DATA AUDITORIUM)
+   BACKDROP BLUR & DRAWER CRUD + MODAL HAPUS (SAMA PERSIS DENGAN ADD AUDITORIUM)
    ========================================================================== */
 .sipadu-user-overlay {
     position: fixed;
     inset: 0;
     z-index: 99990;
-    background: rgba(15, 32, 23, .38);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    display: none;
+    background: rgba(12, 28, 19, 0.36);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    touch-action: none;
+    overscroll-behavior: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.32s ease, visibility 0.32s ease;
 }
 
 .sipadu-user-overlay.is-open {
-    display: block;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
 }
 
 .sipadu-user-panel {
     position: fixed;
-    top: 14px;
-    right: -540px;
-    bottom: 14px;
+    top: 18px;
+    right: 18px;
+    bottom: 18px;
     z-index: 99995;
-    width: min(490px, calc(100vw - 28px));
+    width: min(490px, calc(100vw - 36px));
+    max-height: calc(100dvh - 36px);
     background: #ffffff;
-    border-radius: 20px;
-    box-shadow: -12px 0 48px rgba(12, 32, 21, .22);
+    border: 1px solid #e2ebe5;
+    border-radius: 18px;
+    box-shadow: -12px 10px 42px rgba(22, 54, 38, .12);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    transition: right .26s ease;
-    font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    overscroll-behavior: contain;
+    transform: translate3d(calc(100% + 28px), 0, 0);
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.28s ease,
+        visibility 0s linear 0.38s;
 }
 
 .sipadu-user-panel.is-open {
-    right: 14px;
+    transform: translate3d(0, 0, 0);
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transition:
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.28s ease,
+        visibility 0s linear 0s;
 }
 
 .sipadu-user-panel-header {
@@ -663,16 +752,17 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 20px 24px 16px;
+    padding: 20px 22px 14px;
     background: #fff;
-    border-bottom: 1px solid rgba(22, 54, 38, .08);
+    border-bottom: 1px solid #ebf0ed;
     flex-shrink: 0;
 }
 
 .sipadu-user-panel-header h2 {
     margin: 0;
     color: #163626;
-    font-size: 18px;
+    font-size: 16.5px;
+    line-height: 1.35;
     font-weight: 800;
     letter-spacing: -.02em;
 }
@@ -687,44 +777,52 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     padding: 0;
     flex-shrink: 0;
-    border: 1px solid rgba(22, 54, 38, .12);
+    border: 1px solid #dce5df;
     border-radius: 10px;
-    background: #fff;
-    color: #52665a;
+    background: #f6f9f7;
+    color: #163626;
     cursor: pointer;
     box-shadow: none !important;
     transition: background .18s ease, color .18s ease;
 }
 
 .sipadu-user-panel-close:hover {
-    background: #f1f6f2;
+    background: #e9f0ec;
     color: #163626;
 }
 
 .sipadu-user-panel-close svg {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     display: block;
 }
 
 .sipadu-user-panel-body {
     flex: 1;
     overflow-y: auto;
-    padding: 20px 24px 22px;
+    overscroll-behavior: contain;
+    padding: 16px 22px 20px;
 }
 
 .sipadu-user-panel-footer {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
-    padding: 15px 24px;
-    border-top: 1px solid rgba(22, 54, 38, .08);
+    padding: 14px 22px 18px;
+    border-top: 1px solid #ebf0ed;
     background: #fff;
     flex-shrink: 0;
+}
+
+.sipadu-user-panel-footer .up-btn {
+    min-height: 40px;
+    border-radius: 11px;
+    font-size: 12.5px;
+    font-weight: 700;
 }
 
 .user-form-grid {
@@ -735,10 +833,10 @@
 
 .user-field label {
     display: block;
-    font-size: 12.5px;
+    font-size: 12.8px;
     font-weight: 700;
-    color: #163626;
-    margin-bottom: 7px;
+    color: #294735;
+    margin-bottom: 6px;
 }
 
 .user-field label .req {
@@ -750,9 +848,9 @@
 .user-field select {
     width: 100%;
     box-sizing: border-box;
-    border: 1px solid #d8e1db;
-    border-radius: 11px;
-    padding: 11px 13px;
+    border: 1px solid #d5e1da;
+    border-radius: 12px;
+    padding: 10px 13px;
     font-family: inherit;
     font-size: 13px;
     color: #163626;
@@ -884,8 +982,130 @@
     color: #163626;
 }
 
-body.user-drawer-open {
-    overflow: hidden;
+/* ==========================================================================
+   POP-UP KONFIRMASI HAPUS PENGGUNA DI TENGAH + BLUR (SAMA DENGAN AUDITORIUM)
+   ========================================================================== */
+.sipadu-user-delete-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(12, 28, 19, 0.36);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    touch-action: none;
+    overscroll-behavior: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+
+.sipadu-user-delete-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.sipadu-user-delete-modal {
+    width: min(440px, 100%);
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 26px 24px 22px;
+    box-shadow: 0 20px 54px rgba(22, 54, 38, .18);
+    border: 1px solid #e2ebe5;
+    text-align: center;
+    color: #163626;
+    transform: translateY(8px) scale(0.97);
+    opacity: 0;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+}
+
+.sipadu-user-delete-backdrop.is-open .sipadu-user-delete-modal {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+}
+
+.sipadu-user-delete-icon {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 14px;
+    border-radius: 16px;
+    background: #fee2e2;
+    color: #dc2626;
+    display: grid;
+    place-items: center;
+}
+
+.sipadu-user-delete-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.sipadu-user-delete-modal h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+    font-weight: 800;
+    color: #163626;
+    letter-spacing: -.02em;
+}
+
+.sipadu-user-delete-modal p {
+    margin: 0;
+    font-size: 13px;
+    color: #4c6456;
+    line-height: 1.55;
+}
+
+.sipadu-user-delete-target {
+    margin: 14px 0 0;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: #fdf6f6;
+    border: 1px solid rgba(220, 38, 38, .15);
+    text-align: left;
+}
+
+.sipadu-user-delete-target strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: #163626;
+}
+
+.sipadu-user-delete-target span {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: #64786c;
+    word-break: break-all;
+}
+
+.sipadu-user-delete-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.sipadu-user-delete-actions .up-btn {
+    width: 100%;
+    min-height: 40px;
+    border-radius: 11px;
+}
+
+@media (max-width: 900px) {
+    .sipadu-user-panel {
+        top: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: min(440px, calc(100vw - 24px));
+        max-height: calc(100dvh - 24px);
+        border-radius: 18px;
+    }
 }
 
 @media (max-width: 768px) {
@@ -901,14 +1121,18 @@ body.user-drawer-open {
     .user-page .up-tabs { padding: 0 12px; }
     .user-page .up-tab { padding: 12px 14px; font-size: 12.5px; }
     .sipadu-user-panel {
-        top: 0;
-        bottom: 0;
-        width: 100vw;
-        border-radius: 0;
+        top: 10px;
+        right: 10px;
+        bottom: 10px;
+        left: 10px;
+        width: auto;
+        max-width: calc(100vw - 20px);
+        max-height: calc(100dvh - 20px);
+        border-radius: 18px;
     }
-    .sipadu-user-panel.is-open { right: 0; }
-    .sipadu-user-panel-header { padding: 16px 18px; }
-    .sipadu-user-panel-body { padding: 18px; }
+    .sipadu-user-panel-header { padding: 16px 18px 12px; }
+    .sipadu-user-panel-body { padding: 12px 18px 18px; }
+    .sipadu-user-panel-footer { padding: 12px 18px 14px; }
     .user-form-grid { grid-template-columns: 1fr; }
     .user-field.full { grid-column: auto; }
 
@@ -970,7 +1194,7 @@ body.user-drawer-open {
             </a>
         </form>
 
-        {{-- TAB PEMBAGIAN ROLE --}}
+        {{-- TAB PEMBAGIAN ROLE DENGAN SLIDING INDICATOR SMOOTH --}}
         <div class="up-tabs" id="userRoleTabs" data-active-role="{{ $activeRole }}">
             <button type="button" class="up-tab {{ $activeRole === '' ? 'active' : '' }}" data-role-tab="">
                 Semua <span id="roleCountAll">{{ $countAll }}</span>
@@ -984,6 +1208,8 @@ body.user-drawer-open {
             <button type="button" class="up-tab {{ $activeRole === 'admin' ? 'active' : '' }}" data-role-tab="admin">
                 Admin <span id="roleCountAdmin">{{ $countAdmin }}</span>
             </button>
+
+            <span class="up-tab-indicator" id="userTabIndicator" aria-hidden="true"></span>
         </div>
 
         {{-- DROPDOWN TAMPILKAN X DATA DI ATAS HEADER TABEL --}}
@@ -1086,13 +1312,16 @@ body.user-drawer-open {
                                             Edit
                                         </button>
 
-                                        <form method="POST" action="{{ route('admin.users.delete', $u) }}" onsubmit="return confirm('Yakin ingin menghapus pengguna ini?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="up-btn danger" type="submit" {{ $isSelf ? 'disabled' : '' }}>
-                                                Hapus
-                                            </button>
-                                        </form>
+                                        <button
+                                            type="button"
+                                            class="up-btn danger js-open-delete-user"
+                                            data-delete-url="{{ route('admin.users.delete', $u) }}"
+                                            data-user-name="{{ $u->name }}"
+                                            data-user-email="{{ $u->email }}"
+                                            {{ $isSelf ? 'disabled' : '' }}
+                                        >
+                                            Hapus
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -1137,7 +1366,7 @@ body.user-drawer-open {
     </section>
 </div>
 
-{{-- OVERLAY BERSAMA DENGAN EFEK BLUR BACKGROUND --}}
+{{-- OVERLAY BERSAMA DENGAN EFEK BLUR BACKGROUND (SAMA SEPERTI ADD AUDITORIUM) --}}
 <div class="sipadu-user-overlay" id="userDrawerOverlay"></div>
 
 {{-- 1. POPUP TAMBAH PENGGUNA --}}
@@ -1327,8 +1556,104 @@ body.user-drawer-open {
     </form>
 </aside>
 
+{{-- 4. POP-UP KONFIRMASI HAPUS PENGGUNA DI TENGAH --}}
+<div class="sipadu-user-delete-backdrop" id="deleteUserModal" role="dialog" aria-modal="true" aria-labelledby="deleteUserModalTitle">
+    <div class="sipadu-user-delete-modal">
+        <div class="sipadu-user-delete-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18"/>
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                <line x1="10" x2="10" y1="11" y2="17"/>
+                <line x1="14" x2="14" y1="11" y2="17"/>
+            </svg>
+        </div>
+        <h3 id="deleteUserModalTitle">Hapus Pengguna?</h3>
+        <p>Tindakan ini bersifat permanen dan akun pengguna tidak dapat dipulihkan setelah dihapus.</p>
+
+        <div class="sipadu-user-delete-target">
+            <strong id="deleteUserTargetName">-</strong>
+            <span id="deleteUserTargetEmail">-</span>
+        </div>
+
+        <form method="POST" id="deleteUserForm" action="">
+            @csrf
+            @method('DELETE')
+            <div class="sipadu-user-delete-actions">
+                <button type="button" class="up-btn secondary" id="cancelDeleteUserBtn">Batal</button>
+                <button type="submit" class="up-btn danger-solid">Ya, Hapus</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    /* HOIST OVERLAY, DRAWER CRUD & MODAL HAPUS KE BODY AGAR BLUR MENUTUPI SELURUH LAYAR */
+    ['userDrawerOverlay', 'addUserPanel', 'detailUserPanel', 'editUserPanel', 'deleteUserModal'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el && el.parentElement !== document.body) {
+            document.body.appendChild(el);
+        }
+    });
+
+    /* KUNCI SCROLL BACKGROUND TANPA MENGUBAH LEBAR/POSISI LAYOUT (ANTI-GESER) */
+    let isUserScrollLocked = false;
+    let lockedWinX = 0;
+    let lockedWinY = 0;
+    let lockedParents = [];
+
+    function getUserScrollableAncestors(el) {
+        const parents = [];
+        let current = el ? el.parentElement : null;
+        while (current && current !== document.body && current !== document.documentElement) {
+            const style = window.getComputedStyle(current);
+            if (/(auto|scroll)/.test(style.overflowY) && current.scrollHeight > current.clientHeight) {
+                parents.push({ el: current, top: current.scrollTop, left: current.scrollLeft });
+            }
+            current = current.parentElement;
+        }
+        return parents;
+    }
+
+    function handleLockedUserScroll() {
+        if (!isUserScrollLocked) return;
+        if (window.scrollX !== lockedWinX || window.scrollY !== lockedWinY) {
+            window.scrollTo(lockedWinX, lockedWinY);
+        }
+        lockedParents.forEach(function (item) {
+            if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
+            if (item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
+        });
+    }
+
+    function lockUserPageScroll() {
+        if (isUserScrollLocked) return;
+        isUserScrollLocked = true;
+        lockedWinX = window.scrollX;
+        lockedWinY = window.scrollY;
+        lockedParents = getUserScrollableAncestors(document.querySelector('.user-page'));
+
+        window.addEventListener('scroll', handleLockedUserScroll, { passive: true });
+        lockedParents.forEach(function (item) {
+            item.el.addEventListener('scroll', handleLockedUserScroll, { passive: true });
+        });
+    }
+
+    function unlockUserPageScroll() {
+        const anyDrawerOpen = document.getElementById('userDrawerOverlay')?.classList.contains('is-open');
+        const deleteOpen = document.getElementById('deleteUserModal')?.classList.contains('is-open');
+        if (anyDrawerOpen || deleteOpen) return;
+
+        if (!isUserScrollLocked) return;
+        isUserScrollLocked = false;
+        window.removeEventListener('scroll', handleLockedUserScroll);
+        lockedParents.forEach(function (item) {
+            item.el.removeEventListener('scroll', handleLockedUserScroll);
+        });
+        lockedParents = [];
+    }
+
     /* MANAJEMEN POPUP / DRAWER SAMPING (TAMBAH, DETAIL, EDIT) */
     const overlay = document.getElementById('userDrawerOverlay');
     const addPanel = document.getElementById('addUserPanel');
@@ -1336,21 +1661,27 @@ document.addEventListener('DOMContentLoaded', function () {
     const editPanel = document.getElementById('editUserPanel');
     const allPanels = [addPanel, detailPanel, editPanel].filter(Boolean);
 
+    if (overlay) {
+        overlay.addEventListener('wheel', function (e) { e.preventDefault(); }, { passive: false });
+        overlay.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+    }
+
     function closeAllUserDrawers() {
         overlay?.classList.remove('is-open');
         allPanels.forEach(function (p) {
             p.classList.remove('is-open');
         });
-        document.body.classList.remove('user-drawer-open');
+        unlockUserPageScroll();
     }
 
     function openSpecificDrawer(targetPanel, focusSelector) {
         if (!overlay || !targetPanel) return;
+        closeDeleteUserModal();
         allPanels.forEach(function (p) {
             p.classList.toggle('is-open', p === targetPanel);
         });
+        lockUserPageScroll();
         overlay.classList.add('is-open');
-        document.body.classList.add('user-drawer-open');
 
         if (focusSelector) {
             setTimeout(function () {
@@ -1442,15 +1773,67 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Tutup popup
+    // 4. Pop-up Konfirmasi Hapus Pengguna di Tengah
+    const deleteModal = document.getElementById('deleteUserModal');
+    const deleteForm = document.getElementById('deleteUserForm');
+    const deleteTargetName = document.getElementById('deleteUserTargetName');
+    const deleteTargetEmail = document.getElementById('deleteUserTargetEmail');
+    const cancelDeleteBtn = document.getElementById('cancelDeleteUserBtn');
+
+    if (deleteModal) {
+        deleteModal.addEventListener('wheel', function (e) { e.preventDefault(); }, { passive: false });
+        deleteModal.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+    }
+
+    function openDeleteUserModal(deleteUrl, userName, userEmail) {
+        if (!deleteModal || !deleteForm) return;
+        closeAllUserDrawers();
+        deleteForm.action = deleteUrl || '';
+        if (deleteTargetName) deleteTargetName.textContent = userName || 'Pengguna';
+        if (deleteTargetEmail) deleteTargetEmail.textContent = userEmail || '-';
+        lockUserPageScroll();
+        deleteModal.classList.add('is-open');
+    }
+
+    function closeDeleteUserModal() {
+        if (!deleteModal) return;
+        deleteModal.classList.remove('is-open');
+        unlockUserPageScroll();
+    }
+
+    document.querySelectorAll('.js-open-delete-user').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (btn.disabled) return;
+            openDeleteUserModal(
+                btn.dataset.deleteUrl,
+                btn.dataset.userName,
+                btn.dataset.userEmail
+            );
+        });
+    });
+
+    cancelDeleteBtn?.addEventListener('click', closeDeleteUserModal);
+    deleteModal?.addEventListener('click', function (e) {
+        if (e.target === deleteModal) {
+            closeDeleteUserModal();
+        }
+    });
+
+    // Tutup popup drawer
     document.querySelectorAll('.js-close-user-drawer').forEach(function (btn) {
         btn.addEventListener('click', closeAllUserDrawers);
     });
     overlay?.addEventListener('click', closeAllUserDrawers);
 
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && overlay?.classList.contains('is-open')) {
-            closeAllUserDrawers();
+        if (e.key === 'Escape') {
+            if (deleteModal?.classList.contains('is-open')) {
+                closeDeleteUserModal();
+                return;
+            }
+            if (overlay?.classList.contains('is-open')) {
+                closeAllUserDrawers();
+            }
         }
     });
 
@@ -1481,12 +1864,13 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    /* SEARCH & TAB FILTER TIAP ROLE */
+    /* SEARCH & TAB FILTER TIAP ROLE DENGAN SLIDING INDICATOR SMOOTH */
     const filterForm = document.getElementById('userFilterForm');
     const searchInput = document.getElementById('userSearchInput');
     const clearSearchBtn = document.getElementById('clearUserSearch');
     const resetFilterBtn = document.getElementById('resetUserFilter');
     const roleTabsContainer = document.getElementById('userRoleTabs');
+    const tabIndicator = document.getElementById('userTabIndicator');
     const roleTabs = document.querySelectorAll('[data-role-tab]');
     const perPageSelect = document.getElementById('userPerPageSelect');
     const userRows = Array.from(document.querySelectorAll('.user-data-row'));
@@ -1503,6 +1887,52 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (urlParams.get('q') && searchInput && !searchInput.value) {
         searchInput.value = urlParams.get('q');
+    }
+
+    function animateUserTableBody() {
+        const tbody = document.getElementById('usersTableBody');
+        if (!tbody) return;
+        tbody.classList.remove('is-switching');
+        void tbody.offsetWidth;
+        tbody.classList.add('is-switching');
+    }
+
+    function moveUserTabIndicator(activeBtn, immediate = false) {
+        if (!roleTabsContainer || !tabIndicator || !activeBtn) return;
+        roleTabsContainer.classList.add('has-indicator');
+
+        if (immediate) {
+            tabIndicator.style.transition = 'none';
+        }
+
+        const left = activeBtn.offsetLeft;
+        const width = activeBtn.offsetWidth;
+        tabIndicator.style.width = width + 'px';
+        tabIndicator.style.transform = 'translateX(' + left + 'px)';
+        tabIndicator.style.opacity = '1';
+
+        if (immediate) {
+            void tabIndicator.offsetWidth;
+            tabIndicator.style.transition = '';
+        }
+    }
+
+    function syncActiveRoleTabUI(roleVal, immediate = false) {
+        if (!roleTabsContainer) return;
+        roleTabsContainer.dataset.activeRole = roleVal;
+        let activeBtn = null;
+
+        roleTabs.forEach(function (tab) {
+            const tabRole = (tab.dataset.roleTab || '').toLowerCase();
+            const isMatch = tabRole === roleVal;
+            tab.classList.toggle('active', isMatch);
+            if (isMatch) activeBtn = tab;
+        });
+
+        if (activeBtn) {
+            moveUserTabIndicator(activeBtn, immediate);
+            activeBtn.scrollIntoView({ behavior: immediate ? 'auto' : 'smooth', block: 'nearest', inline: 'nearest' });
+        }
     }
 
     function syncUrlParams(query, role, perPage) {
@@ -1548,7 +1978,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 btn.className = 'up-page-btn' + (active ? ' is-active' : '') + (disabled ? ' is-disabled' : '');
                 btn.textContent = label;
                 btn.disabled = disabled;
-                if (!disabled) btn.addEventListener('click', () => { userCurrentPage = page; applyUserFilter(); });
+                if (!disabled) {
+                    btn.addEventListener('click', () => {
+                        userCurrentPage = page;
+                        applyUserFilter({ animate: true });
+                    });
+                }
                 paginationNav.appendChild(btn);
             };
             addButton('‹', userCurrentPage - 1, userCurrentPage <= 1);
@@ -1560,17 +1995,14 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    function applyUserFilter() {
+    function applyUserFilter(options = {}) {
         const query = (searchInput?.value || '').trim().toLowerCase();
 
         if (clearSearchBtn) {
             clearSearchBtn.classList.toggle('show', query.length > 0);
         }
 
-        roleTabs.forEach(function (tab) {
-            const tabRole = (tab.dataset.roleTab || '').toLowerCase();
-            tab.classList.toggle('active', tabRole === activeRole);
-        });
+        syncActiveRoleTabUI(activeRole, Boolean(options.immediateTab));
 
         const filterKey = query + '|' + activeRole;
         if (window.__sipaduUserFilterKey !== filterKey) {
@@ -1618,16 +2050,22 @@ document.addEventListener('DOMContentLoaded', function () {
             return (query === '' || rowText.includes(query)) && (activeRole === '' || rowRole === activeRole);
         }));
 
+        if (options.animate) {
+            animateUserTableBody();
+        }
+
         syncUrlParams(query, activeRole, usersPerPage);
     }
 
     perPageSelect?.addEventListener('change', function () {
         usersPerPage = parseInt(this.value, 10) || 10;
         userCurrentPage = 1;
-        applyUserFilter();
+        applyUserFilter({ animate: true });
     });
 
-    searchInput?.addEventListener('input', applyUserFilter);
+    searchInput?.addEventListener('input', function () {
+        applyUserFilter();
+    });
 
     filterForm?.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -1637,7 +2075,7 @@ document.addEventListener('DOMContentLoaded', function () {
     clearSearchBtn?.addEventListener('click', function () {
         if (!searchInput) return;
         searchInput.value = '';
-        applyUserFilter();
+        applyUserFilter({ animate: true });
         searchInput.focus();
     });
 
@@ -1646,17 +2084,26 @@ document.addEventListener('DOMContentLoaded', function () {
         if (searchInput) searchInput.value = '';
         activeRole = '';
         userCurrentPage = 1;
-        applyUserFilter();
+        applyUserFilter({ animate: true });
     });
 
     roleTabs.forEach(function (tab) {
         tab.addEventListener('click', function () {
-            activeRole = (tab.dataset.roleTab || '').toLowerCase();
-            applyUserFilter();
+            const nextRole = (tab.dataset.roleTab || '').toLowerCase();
+            if (nextRole === activeRole) return;
+            activeRole = nextRole;
+            applyUserFilter({ animate: true });
         });
     });
 
-    applyUserFilter();
+    window.addEventListener('resize', function () {
+        const currentTab = roleTabsContainer?.querySelector('.up-tab.active');
+        if (currentTab) moveUserTabIndicator(currentTab, true);
+    });
+
+    requestAnimationFrame(function () {
+        applyUserFilter({ immediateTab: true });
+    });
 
     if (window.lucide) {
         lucide.createIcons();
