@@ -1295,12 +1295,14 @@
                                     default     => ucfirst($u->role),
                                 };
                                 $joinedDate = optional($u->created_at)->format('d M Y') ?: '-';
+                                $joinedDateTranslated = optional($u->created_at)->translatedFormat('d M Y') ?: '-';
                                 $searchIndex = strtolower(trim(
                                     ($u->name ?? '') . ' ' .
                                     ($u->email ?? '') . ' ' .
                                     ($u->phone ?? '') . ' ' .
                                     ($u->nim_nip ?? '') . ' ' .
-                                    ($u->role ?? '')
+                                    $joinedDate . ' ' .
+                                    $joinedDateTranslated
                                 ));
                                 $isSelf = (string) $u->getAuthIdentifier() === (string) auth()->id();
                                 $initials = collect(explode(' ', trim($u->name)))

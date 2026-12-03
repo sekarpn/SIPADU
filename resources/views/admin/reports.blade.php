@@ -34,6 +34,10 @@
 @endphp
 
 <style>
+html {
+    scrollbar-gutter: stable;
+}
+
 .booking-page {
     --bp-ink: #163626;
     --bp-muted: #4c6456;
@@ -908,15 +912,15 @@
     position: fixed;
     inset: 0;
     z-index: 99990;
-    background: rgba(12, 28, 19, .38);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
+    background: rgba(12, 28, 19, .36);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
     touch-action: none;
     overscroll-behavior: none;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity .26s ease, visibility .26s ease;
+    transition: opacity .32s ease, visibility .32s ease;
 }
 
 .sipadu-booking-overlay.is-open {
@@ -939,6 +943,7 @@
     flex-direction: column;
     overflow: hidden;
     overscroll-behavior: contain;
+    outline: none;
     transform: translate3d(calc(100% + 28px), 0, 0);
     visibility: hidden;
     opacity: 0;
@@ -1273,9 +1278,11 @@
     align-items: center;
     justify-content: center;
     padding: 24px;
-    background: rgba(10, 25, 16, .52);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    background: rgba(12, 28, 19, .36);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    touch-action: none;
+    overscroll-behavior: none;
 }
 
 .sipadu-pdf-backdrop.is-open {
@@ -1315,14 +1322,16 @@
 .sipadu-decision-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(16, 34, 25, .48);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
+    background: rgba(12, 28, 19, .36);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
     z-index: 99999;
     display: none;
     align-items: center;
     justify-content: center;
     padding: 18px;
+    touch-action: none;
+    overscroll-behavior: none;
 }
 
 .sipadu-decision-backdrop.is-open {
@@ -1333,6 +1342,7 @@
     width: min(520px, 100%);
     max-height: 90vh;
     overflow-y: auto;
+    overscroll-behavior: contain;
     background: #fff;
     border-radius: 18px;
     padding: 24px;
@@ -2143,7 +2153,7 @@
 
 {{-- PANEL DETAIL DARI SISI KANAN --}}
 <div class="sipadu-booking-overlay" id="bookingOverlay"></div>
-<aside class="sipadu-booking-panel" id="bookingPanel" role="dialog" aria-modal="true" aria-labelledby="bookingDrawerTitle">
+<aside class="sipadu-booking-panel" id="bookingPanel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="bookingDrawerTitle">
     <header class="sipadu-booking-panel-header">
         <div>
             <h2 id="bookingDrawerTitle">Tinjau Pengajuan & Prioritas</h2>
@@ -2253,7 +2263,7 @@
     }
 
     /* ==========================================================================
-       KUNCI SCROLL BACKGROUND TANPA MENGUBAH UKURAN/POSISI LAYOUT (ANTI-GESER)
+       KUNCI SCROLL BACKGROUND ZERO-SHIFT & ZERO-JITTER (ANTI-GESER & ANTI-GERAK)
        ========================================================================== */
     let isBookingScrollLocked = false;
     let lockedWindowX = 0;
@@ -2273,10 +2283,36 @@
         return parents;
     }
 
+    function getAllowedScrollContainer(target) {
+        if (!(target instanceof Element)) return null;
+        return target.closest('.sipadu-booking-panel-body, .sipadu-booking-modal');
+    }
+
+    function handleLockedBookingWheel(e) {
+        if (!isBookingScrollLocked) return;
+        const allowed = getAllowedScrollContainer(e.target);
+        if (!allowed) {
+            e.preventDefault();
+            return;
+        }
+        const atTop = allowed.scrollTop <= 0 && e.deltaY < 0;
+        const atBottom = Math.ceil(allowed.scrollTop + allowed.clientHeight) >= allowed.scrollHeight && e.deltaY > 0;
+        if (atTop || atBottom) {
+            e.preventDefault();
+        }
+    }
+
+    function handleLockedBookingTouchMove(e) {
+        if (!isBookingScrollLocked) return;
+        if (!getAllowedScrollContainer(e.target)) {
+            e.preventDefault();
+        }
+    }
+
     function handleLockedBookingScroll() {
         if (!isBookingScrollLocked) return;
         if (window.scrollX !== lockedWindowX || window.scrollY !== lockedWindowY) {
-            window.scrollTo(lockedWindowX, lockedWindowY);
+            window.scrollTo({ left: lockedWindowX, top: lockedWindowY, behavior: 'instant' });
         }
         lockedScrollParents.forEach(function (item) {
             if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
@@ -2289,11 +2325,7 @@
         const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
         if (!scrollKeys.includes(e.key)) return;
 
-        const panel = document.getElementById('bookingPanel');
-        const decisionModal = document.getElementById('decisionModal');
-        if ((panel && panel.contains(e.target)) || (decisionModal && decisionModal.contains(e.target))) {
-            return;
-        }
+        if (getAllowedScrollContainer(e.target)) return;
         e.preventDefault();
     }
 
@@ -2304,6 +2336,8 @@
         lockedWindowY = window.scrollY;
         lockedScrollParents = getScrollableAncestors(document.querySelector('.booking-page'));
 
+        document.addEventListener('wheel', handleLockedBookingWheel, { passive: false, capture: true });
+        document.addEventListener('touchmove', handleLockedBookingTouchMove, { passive: false, capture: true });
         window.addEventListener('scroll', handleLockedBookingScroll, { passive: true });
         lockedScrollParents.forEach(function (item) {
             item.el.addEventListener('scroll', handleLockedBookingScroll, { passive: true });
@@ -2319,6 +2353,8 @@
 
         if (!isBookingScrollLocked) return;
         isBookingScrollLocked = false;
+        document.removeEventListener('wheel', handleLockedBookingWheel, { capture: true });
+        document.removeEventListener('touchmove', handleLockedBookingTouchMove, { capture: true });
         window.removeEventListener('scroll', handleLockedBookingScroll);
         lockedScrollParents.forEach(function (item) {
             item.el.removeEventListener('scroll', handleLockedBookingScroll);
@@ -2336,6 +2372,10 @@
 
         if (!template || !overlay || !panel || !body) return;
 
+        if (button && typeof button.blur === 'function') {
+            button.blur();
+        }
+
         body.innerHTML = template.innerHTML;
         body.scrollTop = 0;
         subtitle.textContent = (button && button.dataset.bookingSubtitle)
@@ -2349,6 +2389,7 @@
         lockPageScroll();
         overlay.classList.add('is-open');
         panel.classList.add('is-open');
+        panel.focus({ preventScroll: true });
     }
 
     function closeBookingDrawer() {
@@ -2363,6 +2404,10 @@
     function openPdfPreview(url) {
         const modal = document.getElementById('pdfPreviewModal');
         const frame = document.getElementById('pdfPreviewFrame');
+
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
 
         lockPageScroll();
         frame.src = url;
@@ -2381,6 +2426,10 @@
     function openDecisionModal(id, status, approvedConflicts, pendingConflicts) {
         const modal = document.getElementById('decisionModal');
         const form = document.getElementById('decisionForm');
+
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
 
         const isApprove = status === 'Disetujui';
         const isRevision = status === 'Perlu Revisi';
@@ -2946,41 +2995,10 @@
             }
         });
 
-        const overlay = document.getElementById('bookingOverlay');
-        const panel = document.getElementById('bookingPanel');
-
-        if (overlay) {
-            overlay.addEventListener('wheel', function (e) { e.preventDefault(); }, { passive: false });
-            overlay.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
-        }
-
-        if (panel) {
-            panel.addEventListener('wheel', function (e) {
-                const body = panel.querySelector('.sipadu-booking-panel-body');
-                if (!body || !body.contains(e.target)) {
-                    e.preventDefault();
-                    return;
-                }
-                const atTop = body.scrollTop <= 0 && e.deltaY < 0;
-                const atBottom = Math.ceil(body.scrollTop + body.clientHeight) >= body.scrollHeight && e.deltaY > 0;
-                if (atTop || atBottom) {
-                    e.preventDefault();
-                }
-            }, { passive: false });
-        }
-
         if (window.lucide) {
             window.lucide.createIcons();
         }
     });
-
-    document.addEventListener('touchmove', function (event) {
-        const panel = document.getElementById('bookingPanel');
-        if (!panel || !panel.classList.contains('is-open')) return;
-        if (!event.target.closest('.sipadu-booking-panel-body')) {
-            event.preventDefault();
-        }
-    }, { passive: false });
 
     document.addEventListener('click', function (event) {
         const detailButton = event.target.closest('[data-open-drawer]');

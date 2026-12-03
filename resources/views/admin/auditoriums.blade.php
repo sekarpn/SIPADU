@@ -3,6 +3,10 @@
 @section('panel')
 
 <style>
+    html {
+        scrollbar-gutter: stable;
+    }
+
     .auditorium-page {
         width: 100% !important;
         max-width: 100% !important;
@@ -426,7 +430,7 @@
         white-space: nowrap;
     }
 
-    /* BACKDROP & SLIDE-OVER DRAWER DARI KANAN KE KIRI (UJUNG TETAP ROUNDED) */
+    /* BACKDROP & SLIDE-OVER DRAWER DARI KANAN KE KIRI (TANPA GESER LAYOUT) */
     .aud-drawer-backdrop {
         position: fixed;
         inset: 0;
@@ -458,13 +462,14 @@
         max-height: calc(100dvh - 36px);
         background: #ffffff;
         border: 1px solid #e2ebe5;
-        border-radius: 20px;
-        box-shadow: -12px 10px 42px rgba(22, 54, 38, 0.16);
+        border-radius: 18px;
+        box-shadow: -12px 10px 42px rgba(22, 54, 38, .12);
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
         overflow: hidden;
         overscroll-behavior: contain;
+        outline: none;
         transform: translate3d(calc(100% + 28px), 0, 0);
         opacity: 0;
         visibility: hidden;
@@ -495,6 +500,7 @@
         margin: 0;
         background: #ffffff;
         box-sizing: border-box;
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
     }
 
     .aud-form-header {
@@ -502,7 +508,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        padding: 20px 24px 14px;
+        padding: 20px 22px 14px;
         border-bottom: 1px solid #ebf0ed;
         background: #ffffff;
         flex-shrink: 0;
@@ -511,8 +517,11 @@
 
     .aud-form-header h3 {
         margin: 0;
+        font-family: inherit;
         font-size: 16.5px;
+        line-height: 1.35;
         font-weight: 800;
+        letter-spacing: -.02em;
         color: #163626;
     }
 
@@ -537,7 +546,7 @@
     }
 
     .aud-form-body {
-        padding: 14px 24px 20px;
+        padding: 16px 22px 20px;
         overflow-y: auto;
         overflow-x: hidden;
         overscroll-behavior: contain;
@@ -562,8 +571,9 @@
 
     .auditorium-form label {
         display: block;
-        margin: 12px 0 6px;
-        font-size: 12.5px;
+        margin: 13px 0 6px;
+        font-size: 12.8px;
+        line-height: 1.5;
         font-weight: 700;
         color: #294735;
     }
@@ -578,10 +588,11 @@
         width: 100% !important;
         padding: 10px 13px;
         border: 1px solid #d5e1da;
-        border-radius: 10px;
+        border-radius: 12px !important;
         background: #ffffff;
-        font-family: inherit;
-        font-size: 13px;
+        font-family: inherit !important;
+        font-size: 13px !important;
+        line-height: 1.55;
         color: #163626;
         box-sizing: border-box !important;
         outline: none;
@@ -605,7 +616,7 @@
         min-height: 64px;
     }
 
-    /* CUSTOM GLASSMORPHISM DROPDOWN (DISAMAKAN DENGAN HALAMAN PROFILE) */
+    /* CUSTOM GLASSMORPHISM DROPDOWN */
     .glass-select {
         position: relative;
         width: 100%;
@@ -616,12 +627,12 @@
         height: 44px;
         box-sizing: border-box;
         padding: 0 38px 0 13px;
-        border-radius: 8px;
+        border-radius: 12px !important;
         border: 1px solid #dce5e0;
         background: #ffffff;
         color: #172b20;
-        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-        font-size: 13px;
+        font-family: inherit !important;
+        font-size: 13px !important;
         font-weight: 400;
         text-align: left;
         display: flex;
@@ -681,6 +692,7 @@
         z-index: 80;
         max-height: 236px;
         overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 6px;
         border-radius: 12px;
         background: linear-gradient(155deg, rgba(255, 255, 255, .90) 0%, rgba(244, 249, 246, .84) 100%);
@@ -1011,11 +1023,19 @@
         align-items: center;
         justify-content: flex-end;
         gap: 10px;
-        padding: 14px 24px 18px;
+        padding: 14px 22px 18px;
         border-top: 1px solid #ebf0ed;
         background: #ffffff;
         flex-shrink: 0;
         touch-action: none;
+    }
+
+    .aud-form-footer .aud-btn {
+        min-height: 40px;
+        border-radius: 11px;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
     }
 
     .auditorium-empty {
@@ -1114,6 +1134,7 @@
         color: #163626;
         line-height: 1.55;
         resize: vertical;
+        overscroll-behavior: contain;
         box-sizing: border-box;
         outline: none;
         transition: border-color .2s ease, box-shadow .2s ease;
@@ -1145,9 +1166,7 @@
     .aud-status-confirm { background: #237c4d; color: #fff; border: 1px solid #237c4d; padding: 9px 16px; border-radius: 10px; }
     .aud-status-confirm.is-deactivate { background: #dc2626; border-color: #dc2626; }
 
-    /* ==========================================================================
-       POP-UP KONFIRMASI HAPUS AUDITORIUM DI TENGAH + BLUR (SELARAS DATA PENGGUNA)
-       ========================================================================== */
+    /* POP-UP KONFIRMASI HAPUS AUDITORIUM DI TENGAH + BLUR */
     .aud-delete-backdrop {
         position: fixed;
         inset: 0;
@@ -1310,55 +1329,6 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
-
-    /* PENYERAGAMAN ADD/EDIT DENGAN KOMPONEN DETAIL AUDITORIUM (ISI TETAP) */
-    .aud-form-drawer {
-        border-radius: 18px;
-        border: 1px solid #e2ebe5;
-        box-shadow: -12px 10px 42px rgba(22, 54, 38, .12);
-    }
-    .aud-form-header h3 {
-        font-family: inherit;
-        font-size: 16.5px;
-        line-height: 1.35;
-        font-weight: 800;
-        letter-spacing: -.02em;
-    }
-    .aud-form-body, .aud-form-header, .aud-form-footer, .auditorium-form {
-        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
-    }
-    .auditorium-form label {
-        font-size: 12.8px;
-        line-height: 1.5;
-        font-weight: 700;
-        margin-top: 13px;
-        margin-bottom: 6px;
-    }
-    .auditorium-form input:not([type="checkbox"]):not([type="file"]),
-    .auditorium-form textarea,
-    .glass-select-trigger {
-        border-radius: 12px !important;
-        font-size: 13px !important;
-        line-height: 1.55;
-        font-family: inherit !important;
-    }
-    .aud-form-header {
-        padding: 20px 22px 14px;
-    }
-    .aud-form-body {
-        padding: 16px 22px 20px;
-    }
-    .aud-form-footer {
-        padding: 14px 22px 18px;
-        gap: 10px;
-    }
-    .aud-form-footer .aud-btn {
-        min-height: 40px;
-        border-radius: 11px;
-        font-family: inherit;
-        font-size: 12.5px;
-        font-weight: 700;
-    }
 </style>
 
 @php
@@ -1376,7 +1346,7 @@
             <p>Kelola informasi dan data auditorium yang dapat dipinjam.</p>
         </div>
 
-        <button type="button" class="aud-btn aud-btn-primary" onclick="openAddAuditoriumPanel()">
+        <button type="button" class="aud-btn aud-btn-primary" onclick="openAddAuditoriumPanel(this)">
             <i data-lucide="plus" style="width:15px;height:15px;"></i>
             Tambah Auditorium
         </button>
@@ -1597,7 +1567,7 @@
 {{-- BACKDROP & SLIDE-OVER DRAWER FORM TAMBAH / EDIT AUDITORIUM (KANAN KE KIRI, ROUNDED) --}}
 <div class="aud-drawer-backdrop {{ $errors->any() ? 'is-open' : '' }}" id="audDrawerBackdrop" onclick="closeAuditoriumPanel()"></div>
 
-<aside class="aud-form-drawer {{ $errors->any() ? 'is-open' : '' }}" id="audFormPanel" aria-label="Form Auditorium">
+<aside class="aud-form-drawer {{ $errors->any() ? 'is-open' : '' }}" id="audFormPanel" tabindex="-1" aria-label="Form Auditorium">
     <form class="auditorium-form"
           id="auditoriumForm"
           method="POST"
@@ -1801,7 +1771,7 @@ const AUD_SLIDE_INTERVAL = 4000;
 const AUD_MAX_FILE_BYTES = 2 * 1024 * 1024;
 let audStagedFiles = [];
 
-/* KUNCI SCROLL BACKGROUND TANPA MENGUBAH LEBAR/POSISI LAYOUT (ANTI-GESER) */
+/* KUNCI SCROLL BACKGROUND ZERO-SHIFT & ZERO-JITTER (ANTI-GESER & ANTI-GERAK) */
 let isAudScrollLocked = false;
 let audLockedWinX = 0;
 let audLockedWinY = 0;
@@ -1813,22 +1783,60 @@ function getAudScrollableAncestors(el) {
     while (current && current !== document.body && current !== document.documentElement) {
         const style = window.getComputedStyle(current);
         if (/(auto|scroll)/.test(style.overflowY) && current.scrollHeight > current.clientHeight) {
-            parents.push({ el: current, top: current.scrollTop, left: current.scrollLeft });
+            parents.push({
+                el: current,
+                top: current.scrollTop,
+                left: current.scrollLeft
+            });
         }
         current = current.parentElement;
     }
     return parents;
 }
 
+function getAllowedAudScrollContainer(target) {
+    if (!(target instanceof Element)) return null;
+    return target.closest('.glass-select-menu, .aud-form-body, #audStatusReasonInput');
+}
+
+function handleLockedAudWheel(e) {
+    if (!isAudScrollLocked) return;
+    const allowed = getAllowedAudScrollContainer(e.target);
+    if (!allowed) {
+        e.preventDefault();
+        return;
+    }
+    const atTop = allowed.scrollTop <= 0 && e.deltaY < 0;
+    const atBottom = Math.ceil(allowed.scrollTop + allowed.clientHeight) >= allowed.scrollHeight && e.deltaY > 0;
+    if (atTop || atBottom) {
+        e.preventDefault();
+    }
+}
+
+function handleLockedAudTouchMove(e) {
+    if (!isAudScrollLocked) return;
+    if (!getAllowedAudScrollContainer(e.target)) {
+        e.preventDefault();
+    }
+}
+
 function handleLockedAudScroll() {
     if (!isAudScrollLocked) return;
     if (window.scrollX !== audLockedWinX || window.scrollY !== audLockedWinY) {
-        window.scrollTo(audLockedWinX, audLockedWinY);
+        window.scrollTo({ left: audLockedWinX, top: audLockedWinY, behavior: 'instant' });
     }
     audLockedParents.forEach(function (item) {
         if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
         if (item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
     });
+}
+
+function handleLockedAudKeydown(e) {
+    if (!isAudScrollLocked) return;
+    const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+    if (!scrollKeys.includes(e.key)) return;
+    if (getAllowedAudScrollContainer(e.target)) return;
+    e.preventDefault();
 }
 
 function lockAuditoriumPageScroll() {
@@ -1838,10 +1846,13 @@ function lockAuditoriumPageScroll() {
     audLockedWinY = window.scrollY;
     audLockedParents = getAudScrollableAncestors(document.querySelector('.auditorium-page'));
 
+    document.addEventListener('wheel', handleLockedAudWheel, { passive: false, capture: true });
+    document.addEventListener('touchmove', handleLockedAudTouchMove, { passive: false, capture: true });
     window.addEventListener('scroll', handleLockedAudScroll, { passive: true });
     audLockedParents.forEach(function (item) {
         item.el.addEventListener('scroll', handleLockedAudScroll, { passive: true });
     });
+    document.addEventListener('keydown', handleLockedAudKeydown, { passive: false });
 }
 
 function unlockAuditoriumPageScroll() {
@@ -1852,11 +1863,15 @@ function unlockAuditoriumPageScroll() {
 
     if (!isAudScrollLocked) return;
     isAudScrollLocked = false;
+
+    document.removeEventListener('wheel', handleLockedAudWheel, { capture: true });
+    document.removeEventListener('touchmove', handleLockedAudTouchMove, { capture: true });
     window.removeEventListener('scroll', handleLockedAudScroll);
     audLockedParents.forEach(function (item) {
         item.el.removeEventListener('scroll', handleLockedAudScroll);
     });
     audLockedParents = [];
+    document.removeEventListener('keydown', handleLockedAudKeydown);
 }
 
 function normalizeCampusLocation(val) {
@@ -1998,12 +2013,16 @@ function closeDeleteAuditoriumModal() {
     unlockAuditoriumPageScroll();
 }
 
-function openDeleteAuditoriumModal(deleteUrl, audName, audLocation) {
+function openDeleteAuditoriumModal(deleteUrl, audName, audLocation, triggerBtn) {
     const deleteModal = document.getElementById('audDeleteModal');
     const deleteForm = document.getElementById('audDeleteForm');
     const targetName = document.getElementById('audDeleteTargetName');
     const targetLocation = document.getElementById('audDeleteTargetLocation');
     if (!deleteModal || !deleteForm) return;
+
+    if (triggerBtn && typeof triggerBtn.blur === 'function') {
+        triggerBtn.blur();
+    }
 
     closeAuditoriumPanel();
     deleteForm.action = deleteUrl || '';
@@ -2017,10 +2036,12 @@ function showAudPanel() {
     closeAllGlassSelects();
     closeDeleteAuditoriumModal();
     lockAuditoriumPageScroll();
+    const drawer = document.getElementById('audFormPanel');
     document.getElementById('audDrawerBackdrop').classList.add('is-open');
-    document.getElementById('audFormPanel').classList.add('is-open');
-    const body = document.querySelector('#audFormPanel .aud-form-body');
+    drawer.classList.add('is-open');
+    const body = drawer?.querySelector('.aud-form-body');
     if (body) body.scrollTop = 0;
+    drawer?.focus({ preventScroll: true });
 }
 
 function closeAuditoriumPanel() {
@@ -2193,7 +2214,10 @@ function toggleRemoveExistingPhoto(btn, path) {
     }
 }
 
-function openAddAuditoriumPanel() {
+function openAddAuditoriumPanel(triggerBtn) {
+    if (triggerBtn && typeof triggerBtn.blur === 'function') {
+        triggerBtn.blur();
+    }
     clearSelectedAudCards();
     resetPhotoInputsAndPreviews();
 
@@ -2231,6 +2255,9 @@ function openAddAuditoriumPanel() {
 }
 
 function openEditAuditoriumPanel(btn) {
+    if (btn && typeof btn.blur === 'function') {
+        btn.blur();
+    }
     clearSelectedAudCards();
     resetPhotoInputsAndPreviews();
 
@@ -2385,43 +2412,10 @@ document.addEventListener('DOMContentLoaded', function () {
     if (backdrop && drawer) {
         document.body.appendChild(backdrop);
         document.body.appendChild(drawer);
-
-        backdrop.addEventListener('touchmove', function (e) {
-            e.preventDefault();
-        }, { passive: false });
-
-        backdrop.addEventListener('wheel', function (e) {
-            e.preventDefault();
-        }, { passive: false });
-
-        drawer.addEventListener('wheel', function (e) {
-            const glassMenu = e.target.closest('.glass-select-menu');
-            if (glassMenu) return;
-
-            const formBody = drawer.querySelector('.aud-form-body');
-            if (!formBody || !formBody.contains(e.target)) {
-                e.preventDefault();
-                return;
-            }
-
-            const atTop = formBody.scrollTop <= 0 && e.deltaY < 0;
-            const atBottom = Math.ceil(formBody.scrollTop + formBody.clientHeight) >= formBody.scrollHeight && e.deltaY > 0;
-            if (atTop || atBottom) {
-                e.preventDefault();
-            }
-        }, { passive: false });
     }
 
     if (deleteModal) {
         document.body.appendChild(deleteModal);
-
-        deleteModal.addEventListener('wheel', function (e) {
-            e.preventDefault();
-        }, { passive: false });
-
-        deleteModal.addEventListener('touchmove', function (e) {
-            e.preventDefault();
-        }, { passive: false });
 
         deleteModal.addEventListener('click', function (e) {
             if (e.target === deleteModal) {
@@ -2437,7 +2431,8 @@ document.addEventListener('DOMContentLoaded', function () {
             openDeleteAuditoriumModal(
                 btn.dataset.deleteUrl,
                 btn.dataset.auditoriumName,
-                btn.dataset.auditoriumLocation
+                btn.dataset.auditoriumLocation,
+                btn
             );
         });
     });
@@ -2525,18 +2520,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (modal) {
         document.body.appendChild(modal);
-
-        modal.addEventListener('wheel', function (e) {
-            if (e.target !== reasonInput) {
-                e.preventDefault();
-            }
-        }, { passive: false });
-
-        modal.addEventListener('touchmove', function (e) {
-            if (e.target !== reasonInput) {
-                e.preventDefault();
-            }
-        }, { passive: false });
     }
 
     if (reasonInput) {
@@ -2563,6 +2546,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.querySelectorAll('[data-auditorium-toggle]').forEach(function (toggle) {
         toggle.addEventListener('change', function () {
+            if (typeof toggle.blur === 'function') {
+                toggle.blur();
+            }
             pendingSwitch = toggle;
             resetStatusModalState();
 

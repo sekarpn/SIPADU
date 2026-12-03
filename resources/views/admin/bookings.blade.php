@@ -33,9 +33,12 @@
         ->concat($extraDrawerBookings ?? collect())
         ->unique('id');
 
+    $todayStartUtc = \Carbon\Carbon::now('Asia/Jakarta')->startOfDay()->timezone(config('app.timezone'));
+    $todayEndUtc = \Carbon\Carbon::now('Asia/Jakarta')->endOfDay()->timezone(config('app.timezone'));
+
     $scorecardTotal = $stats['total'] ?? ($bookings->total() ?? 0);
     $scorecardPending = $stats['pending'] ?? 0;
-    $scorecardToday = $stats['today'] ?? 0;
+    $scorecardToday = $stats['today'] ?? \App\Models\Booking::whereBetween('created_at', [$todayStartUtc, $todayEndUtc])->count();
 
     $paginator = $bookings->withQueryString();
     $currentPage = $paginator->currentPage();
@@ -65,7 +68,9 @@
 @endphp
 
 <style>
-.booking-page {
+.booking-page,
+.sipadu-booking-panel,
+.sipadu-decision-backdrop {
     --bp-ink: #163626;
     --bp-muted: #4c6456;
     --bp-subtle: #64786c;
@@ -75,6 +80,9 @@
     --bp-glass-bg: linear-gradient(145deg, rgba(255, 255, 255, .68) 0%, rgba(255, 255, 255, .42) 100%);
     --bp-glass-border: 1px solid rgba(255, 255, 255, .55);
     --bp-glass-shadow: 0 8px 28px rgba(22, 54, 38, .06);
+}
+
+.booking-page {
     color: var(--bp-ink);
     width: 100%;
     box-sizing: border-box;
@@ -510,7 +518,7 @@
 .sipadu-booking-panel .bp-code {
     font-size: 11px;
     font-weight: 800;
-    color: var(--bp-green);
+    color: var(--bp-green, #1f7a49);
     letter-spacing: .02em;
 }
 
@@ -601,6 +609,8 @@
     flex-shrink: 0;
     cursor: pointer;
     text-decoration: none;
+    opacity: 1;
+    visibility: visible;
     transition: transform .18s ease, background .18s ease;
 }
 
@@ -621,32 +631,41 @@
 }
 
 .bp-approve {
-    background: var(--bp-green);
-    color: #fff;
+    background: #1f7a49 !important;
+    border-color: #1f7a49 !important;
+    color: #ffffff !important;
+    opacity: 1 !important;
+    visibility: visible !important;
 }
 
-.bp-approve:hover {
-    background: #176139;
+.bp-approve:hover:not(:disabled) {
+    background: #176139 !important;
+    border-color: #176139 !important;
+    color: #ffffff !important;
 }
 
 .bp-reject {
-    background: #fee2e2;
-    border-color: rgba(220, 38, 38, .22);
-    color: #b91c1c;
+    background: #fee2e2 !important;
+    border-color: rgba(220, 38, 38, .22) !important;
+    color: #b91c1c !important;
+    opacity: 1 !important;
+    visibility: visible !important;
 }
 
 .bp-reject:hover {
-    background: #fecaca;
+    background: #fecaca !important;
 }
 
 .bp-revision {
-    background: #fef3c7;
-    border-color: rgba(217, 119, 6, .24);
-    color: #92400e;
+    background: #fef3c7 !important;
+    border-color: rgba(217, 119, 6, .24) !important;
+    color: #92400e !important;
+    opacity: 1 !important;
+    visibility: visible !important;
 }
 
 .bp-revision:hover {
-    background: #fde68a;
+    background: #fde68a !important;
 }
 
 .booking-page .bp-detail-open {
@@ -1427,17 +1446,17 @@
 }
 
 .sipadu-booking-modal .bp-confirm {
-    background: #1f7a49;
-    color: #fff;
+    background: #1f7a49 !important;
+    color: #ffffff !important;
 }
 
-.sipadu-booking-modal .bp-confirm:hover {
-    background: #176139;
+.sipadu-booking-modal .bp-confirm:hover:not(:disabled) {
+    background: #176139 !important;
 }
 
 .sipadu-booking-modal .bp-cancel {
-    background: #eef2ef;
-    color: #3c5446;
+    background: #eef2ef !important;
+    color: #3c5446 !important;
 }
 
 body.bp-drawer-open {
@@ -1657,8 +1676,6 @@ body.bp-drawer-open {
                         </svg>
                     </button>
                 </div>
-
-                <input type="hidden" name="status" value="Pending">
 
                 <input
                     class="bp-filter"
@@ -2334,7 +2351,6 @@ body.bp-drawer-open {
             if (searchValue) url.searchParams.set('q', searchValue);
             if (auditoriumValue) url.searchParams.set('auditorium', auditoriumValue);
             if (dateValue) url.searchParams.set('date', dateValue);
-            url.searchParams.set('status', 'Pending');
             if (perPageValue) url.searchParams.set('per_page', perPageValue);
 
             return url.toString();

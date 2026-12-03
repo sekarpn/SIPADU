@@ -2,18 +2,71 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Auditorium;
 use App\Models\Booking;
 use App\Models\BookingHistory;
-use App\Models\Auditorium;
+use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Auth;
-use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BookingController extends Controller
 {
-    private function applyReportFilters($query, Request $request)
+    private function applyUniversalSearch(Builder $query, string $rawTerm): Builder
+    {
+        $term = trim($rawTerm);
+        if ($term === '') {
+            return $query;
+        }
+
+        $numericId = null;
+        if (preg_match('/^(?:#?spd[-\s]*)?0*(\d+)$/i', $term, $matches)) {
+            $numericId = (int) $matches[1];
+        }
+
+        return $query->where(function (Builder $q) use ($term, $numericId) {
+            if ($numericId !== null) {
+                $q->orWhere('id', $numericId);
+            }
+
+            $q->orWhereRaw("CONCAT('SPD-', LPAD(id, 4, '0')) LIKE ?", ["%{$term}%"])
+                ->orWhereRaw("CONCAT('SPD-', id) LIKE ?", ["%{$term}%"])
+                ->orWhere('event_name', 'like', "%{$term}%")
+                ->orWhere('event_description', 'like', "%{$term}%")
+                ->orWhere('organization', 'like', "%{$term}%")
+                ->orWhere('surat_number', 'like', "%{$term}%")
+                ->orWhere('status', 'like', "%{$term}%")
+                ->orWhere('applicant_identifier', 'like', "%{$term}%")
+                ->orWhere('applicant_faculty', 'like', "%{$term}%")
+                ->orWhere('applicant_program', 'like', "%{$term}%")
+                ->orWhere('applicant_unit', 'like', "%{$term}%")
+                ->orWhere('applicant_position', 'like', "%{$term}%")
+                ->orWhere('admin_note', 'like', "%{$term}%")
+                ->orWhereDate('booking_date', 'like', "%{$term}%")
+                ->orWhereHas('user', function (Builder $user) use ($term) {
+                    $user->where('name', 'like', "%{$term}%")
+                        ->orWhere('email', 'like', "%{$term}%")
+                        ->orWhere('nim_nip', 'like', "%{$term}%")
+                        ->orWhere('phone', 'like', "%{$term}%");
+                })
+                ->orWhereHas('auditorium', function (Builder $aud) use ($term) {
+                    $aud->where('name', 'like', "%{$term}%")
+                        ->orWhere('lokasi_kampus', 'like', "%{$term}%")
+                        ->orWhere('lokasi_gedung', 'like', "%{$term}%")
+                        ->orWhere('location', 'like', "%{$term}%");
+                });
+        });
+    }
+
+    private function applyReportFilters(Builder $query, Request $request): Builder
     {
         $query->where('status', '!=', 'Pending');
 
@@ -22,14 +75,7 @@ class BookingController extends Controller
         }
 
         if ($request->filled('q')) {
-            $term = trim($request->q);
-
-            $query->where(function ($q) use ($term) {
-                $q->where('event_name', 'like', "%{$term}%")
-                    ->orWhere('organization', 'like', "%{$term}%")
-                    ->orWhereHas('user', fn ($user) => $user->where('name', 'like', "%{$term}%"))
-                    ->orWhereHas('auditorium', fn ($aud) => $aud->where('name', 'like', "%{$term}%"));
-            });
+            $this->applyUniversalSearch($query, (string) $request->q);
         }
 
         if ($request->filled('status') && $request->status !== 'Pending') {
@@ -63,22 +109,26 @@ class BookingController extends Controller
             ? (int) $r->input('per_page')
             : 10;
 
-        $bookings = Booking::with(['auditorium', 'histories'])
+        $query = Booking::with(['auditorium', 'histories'])
             ->where('user_id', $r->user()->id)
-            ->latest()
-            ->paginate($perPage)
-            ->withQueryString();
+            ->latest();
 
+        if ($r->filled('q')) {
+            $this->applyUniversalSearch($query, (string) $r->q);
+        }
+
+        $bookings = $query->paginate($perPage)->withQueryString();
         $view = $r->user()->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings';
+
         return view($view, compact('bookings'));
     }
 
-    private function profileIsComplete($user): bool
+    private function profileIsComplete(User $user): bool
     {
         return $user->hasCompleteProfile();
     }
 
-    private function redirectToIncompleteProfile($user)
+    private function redirectToIncompleteProfile(User $user): RedirectResponse
     {
         $route = $user->role === 'pegawai' ? 'pegawai.profile' : 'borrower.profile';
 
@@ -89,6 +139,7 @@ class BookingController extends Controller
 
     public function create(Request $r)
     {
+        /** @var User $user */
         $user = $r->user();
         $profileComplete = $this->profileIsComplete($user);
         $auditoriums = Auditorium::where('is_active', true)->orderBy('name')->get();
@@ -108,13 +159,17 @@ class BookingController extends Controller
         }
 
         $view = $user->role === 'pegawai' ? 'pegawai.booking-form' : 'borrower.booking-form';
+
         return view($view, compact('auditoriums', 'selected', 'profileComplete'));
     }
 
     public function store(Request $r)
     {
-        if (!$this->profileIsComplete($r->user())) {
-            return $this->redirectToIncompleteProfile($r->user());
+        /** @var User $user */
+        $user = $r->user();
+
+        if (!$this->profileIsComplete($user)) {
+            return $this->redirectToIncompleteProfile($user);
         }
 
         $data = $r->validate([
@@ -132,8 +187,8 @@ class BookingController extends Controller
         ]);
 
         // Tolak tanggal acara yang kurang dari 7 hari kalender penuh dari tanggal pengajuan (WIB).
-        $requestedBookingDate = \Carbon\Carbon::parse($data['booking_date'], 'Asia/Jakarta')->startOfDay();
-        $minimumDate = \Carbon\Carbon::now('Asia/Jakarta')->startOfDay()->addDays(7);
+        $requestedBookingDate = Carbon::parse($data['booking_date'], 'Asia/Jakarta')->startOfDay();
+        $minimumDate = Carbon::now('Asia/Jakarta')->startOfDay()->addDays(7);
         if ($requestedBookingDate->lt($minimumDate)) {
             return back()->withInput()->withErrors([
                 'booking_date' => 'Tanggal acara wajib minimal 7 hari dari tanggal pengajuan (H-7). Silakan pilih tanggal ' . $minimumDate->toDateString() . ' atau setelahnya.',
@@ -141,7 +196,7 @@ class BookingController extends Controller
         }
 
         // Validasi waktu harus cocok dengan salah satu sesi pada konfigurasi pusat.
-        $sessionMatches = collect(config('booking_sessions.sessions'))->contains(function ($session) use ($data) {
+        $sessionMatches = collect(config('booking_sessions.sessions'))->contains(function (array $session) use ($data) {
             return $session['start'] === $data['start_time'] && $session['end'] === $data['end_time'];
         });
 
@@ -172,7 +227,7 @@ class BookingController extends Controller
 
         if ($conflict) {
             return back()->withInput()->withErrors([
-                'start_time' => 'Jadwal bertabrakan dengan peminjaman yang sudah disetujui. Silakan pilih sesi lain.'
+                'start_time' => 'Jadwal bertabrakan dengan peminjaman yang sudah disetujui. Silakan pilih sesi lain.',
             ]);
         }
 
@@ -180,16 +235,13 @@ class BookingController extends Controller
         $suratPath = $r->file('surat')->store('surat-peminjaman', 'local');
         $proposalPath = $r->file('proposal')->store('proposal-kegiatan', 'local');
 
-        // Siapkan data pengajuan
         unset($data['surat'], $data['proposal']);
 
         $data['surat_path'] = $suratPath;
-        // Kolom PIC lama tetap dipenuhi string kosong karena masih NOT NULL di database.
         $data['pic_name'] = '';
         $data['pic_phone'] = '';
         $data['surat_number'] = trim($data['surat_number']);
         $data['proposal_path'] = $proposalPath;
-        $user = $r->user();
         $data['user_id'] = $user->id;
         $data['applicant_role'] = $user->role;
         $data['applicant_identifier'] = $user->nim_nip;
@@ -199,7 +251,7 @@ class BookingController extends Controller
         $data['applicant_position'] = $user->position;
         $data['status'] = 'Pending';
 
-        DB::transaction(function () use ($data, $user) {
+        DB::transaction(function () use ($data) {
             $booking = Booking::create($data);
 
             BookingHistory::create([
@@ -211,7 +263,8 @@ class BookingController extends Controller
             ]);
         });
 
-        return redirect()->route($user->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings')
+        return redirect()
+            ->route($user->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings')
             ->with('success', 'Pengajuan berhasil dikirim dan menunggu verifikasi admin.');
     }
 
@@ -254,20 +307,16 @@ class BookingController extends Controller
     {
         Booking::cancelExpiredPendingBookings();
 
-        $query = Booking::with(['user', 'auditorium', 'histories'])->where('status', 'Pending')->latest();
+        $query = Booking::with(['user', 'auditorium', 'histories'])
+            ->where('status', 'Pending')
+            ->latest();
 
         if ($request->filled('booking_id')) {
             $query->where('id', $request->booking_id);
         }
 
         if ($request->filled('q')) {
-            $term = trim($request->q);
-
-            $query->where(function ($q) use ($term) {
-                $q->where('event_name', 'like', "%{$term}%")
-                    ->orWhere('organization', 'like', "%{$term}%")
-                    ->orWhereHas('user', fn ($user) => $user->where('name', 'like', "%{$term}%"));
-            });
+            $this->applyUniversalSearch($query, (string) $request->q);
         }
 
         if ($request->filled('auditorium')) {
@@ -291,7 +340,6 @@ class BookingController extends Controller
             : 10;
 
         $bookings = $query->paginate($perPage)->withQueryString();
-
         $pageItems = $bookings->getCollection();
         $extraDrawerBookings = collect();
 
@@ -384,7 +432,6 @@ class BookingController extends Controller
         return view('admin.reports', compact('bookings', 'stats', 'auditoriums', 'extraDrawerBookings'));
     }
 
-    // Download laporan riwayat peminjaman dalam format PDF (tanpa Pending), mengikuti filter yang aktif.
     public function adminReportsPdf(Request $request)
     {
         abort_unless(Auth::check() && Auth::user()->role === 'admin', 403);
@@ -407,9 +454,9 @@ class BookingController extends Controller
         $startDate = $request->input('start_date');
         $endDate = $request->input('end_date');
         $periodeLabel = ($startDate || $endDate)
-            ? (($startDate ? \Carbon\Carbon::parse($startDate)->format('d/m/Y') : 'Awal')
+            ? (($startDate ? Carbon::parse($startDate)->format('d/m/Y') : 'Awal')
                 . ' – '
-                . ($endDate ? \Carbon\Carbon::parse($endDate)->format('d/m/Y') : 'Akhir'))
+                . ($endDate ? Carbon::parse($endDate)->format('d/m/Y') : 'Akhir'))
             : 'Semua Tanggal';
         $generatedAt = now()->timezone('Asia/Jakarta');
 
@@ -419,23 +466,18 @@ class BookingController extends Controller
         return $pdf->download('Laporan-Riwayat-Peminjaman-' . now()->format('Ymd-His') . '.pdf');
     }
 
-    // Export khusus halaman Kelola Pengajuan (hanya Pending).
-    public function adminPendingExport(Request $request)
+    public function adminPendingExport(Request $request): StreamedResponse
     {
-        $query = Booking::with(['user', 'auditorium'])->where('status', 'Pending')->latest();
+        $query = Booking::with(['user', 'auditorium'])
+            ->where('status', 'Pending')
+            ->latest();
 
         if ($request->filled('booking_id')) {
             $query->where('id', $request->booking_id);
         }
 
         if ($request->filled('q')) {
-            $term = trim($request->q);
-
-            $query->where(function ($q) use ($term) {
-                $q->where('event_name', 'like', "%{$term}%")
-                    ->orWhere('organization', 'like', "%{$term}%")
-                    ->orWhereHas('user', fn ($user) => $user->where('name', 'like', "%{$term}%"));
-            });
+            $this->applyUniversalSearch($query, (string) $request->q);
         }
 
         if ($request->filled('auditorium')) {
@@ -454,11 +496,13 @@ class BookingController extends Controller
             $query->whereDate('booking_date', '<=', $request->end_date);
         }
 
-        return $this->streamBookingsCsv($query->get(), 'Pengajuan-Pending-Auditorium-' . now()->format('Y-m-d_H-i') . '.csv');
+        return $this->streamBookingsCsv(
+            $query->get(),
+            'Pengajuan-Pending-Auditorium-' . now()->format('Y-m-d_H-i') . '.csv'
+        );
     }
 
-    // Export data riwayat peminjaman ke CSV/Excel oleh admin (tanpa Pending)
-    public function adminExport(Request $request)
+    public function adminExport(Request $request): StreamedResponse
     {
         abort_unless(Auth::check() && Auth::user()->role === 'admin', 403);
 
@@ -482,7 +526,7 @@ class BookingController extends Controller
         return $this->streamBookingsCsv($bookings, $filename);
     }
 
-    private function streamBookingsCsv($bookings, string $filename)
+    private function streamBookingsCsv(Collection $bookings, string $filename): StreamedResponse
     {
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -491,7 +535,6 @@ class BookingController extends Controller
 
         $callback = function () use ($bookings) {
             $file = fopen('php://output', 'w');
-            // UTF-8 BOM agar kolom otomatis rapi saat dibuka langsung di Excel
             fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
             fputcsv($file, [
@@ -513,15 +556,12 @@ class BookingController extends Controller
             foreach ($bookings as $index => $item) {
                 $fakultasUnit = $item->applicant_faculty ?: ($item->applicant_unit ?: '-');
                 $prodiJabatan = $item->applicant_program ?: ($item->applicant_position ?: '-');
-
                 $bookingDate = $item->booking_date
-                    ? \Carbon\Carbon::parse($item->booking_date)->format('d/m/Y')
+                    ? Carbon::parse($item->booking_date)->format('d/m/Y')
                     : '-';
-
                 $createdAt = $item->created_at
                     ? $item->created_at->format('d/m/Y H:i')
                     : '-';
-
                 $bookingCode = 'SPD-' . str_pad((string) $item->id, 4, '0', STR_PAD_LEFT);
 
                 fputcsv($file, [
@@ -547,24 +587,19 @@ class BookingController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    // Download surat peminjaman oleh admin
     public function downloadLetter(Booking $booking)
     {
-        abort_unless(
-            Auth::check() && Auth::user()->role === 'admin',
-            403
-        );
+        abort_unless(Auth::check() && Auth::user()->role === 'admin', 403);
 
         abort_unless(
-            $booking->surat_path &&
-            Storage::disk('local')->exists($booking->surat_path),
+            $booking->surat_path && Storage::disk('local')->exists($booking->surat_path),
             404,
             'File surat peminjaman tidak ditemukan.'
         );
 
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
         $disk = Storage::disk('local');
 
-        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
         return $disk->response(
             $booking->surat_path,
             'Surat-Peminjaman-' . $booking->id . '.pdf',
@@ -577,24 +612,19 @@ class BookingController extends Controller
         );
     }
 
-    // Download proposal kegiatan oleh admin
     public function downloadProposal(Booking $booking)
     {
-        abort_unless(
-            Auth::check() && Auth::user()->role === 'admin',
-            403
-        );
+        abort_unless(Auth::check() && Auth::user()->role === 'admin', 403);
 
         abort_unless(
-            $booking->proposal_path &&
-            Storage::disk('local')->exists($booking->proposal_path),
+            $booking->proposal_path && Storage::disk('local')->exists($booking->proposal_path),
             404,
             'File proposal kegiatan tidak ditemukan.'
         );
 
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
         $disk = Storage::disk('local');
 
-        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
         return $disk->response(
             $booking->proposal_path,
             'Proposal-Kegiatan-' . $booking->id . '.pdf',
@@ -616,8 +646,8 @@ class BookingController extends Controller
         ]);
 
         if ($data['status'] === 'Perlu Revisi' && blank($data['admin_note'] ?? null)) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'admin_note' => 'Catatan revisi wajib diisi agar peminjam mengetahui bagian yang harus diperbaiki.'
+            throw ValidationException::withMessages([
+                'admin_note' => 'Catatan revisi wajib diisi agar peminjam mengetahui bagian yang harus diperbaiki.',
             ]);
         }
 
@@ -650,8 +680,8 @@ class BookingController extends Controller
                     ->exists();
 
                 if ($approvedConflict) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
-                        'conflict' => 'Jadwal tidak dapat disetujui karena slot auditorium sudah dikunci oleh peminjaman lain.'
+                    throw ValidationException::withMessages([
+                        'conflict' => 'Jadwal tidak dapat disetujui karena slot auditorium sudah dikunci oleh peminjaman lain.',
                     ]);
                 }
 
@@ -660,19 +690,15 @@ class BookingController extends Controller
                     ->lockForUpdate()
                     ->get();
 
-                if (
-                    $pendingConflicts->isNotEmpty() &&
-                    blank($data['conflict_rejection_reason'] ?? null)
-                ) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
-                        'conflict_rejection_reason' => 'Alasan penolakan otomatis wajib diisi karena terdapat pengajuan lain yang bentrok.'
+                if ($pendingConflicts->isNotEmpty() && blank($data['conflict_rejection_reason'] ?? null)) {
+                    throw ValidationException::withMessages([
+                        'conflict_rejection_reason' => 'Alasan penolakan otomatis wajib diisi karena terdapat pengajuan lain yang bentrok.',
                     ]);
                 }
 
                 foreach ($pendingConflicts as $conflict) {
                     $oldStatus = $conflict->status;
                     $autoNote = '[Ditolak otomatis karena bentrok] ' . $data['conflict_rejection_reason'];
-
                     $combinedNote = filled($conflict->admin_note)
                         ? trim($conflict->admin_note) . "\n\n" . $autoNote
                         : $autoNote;
@@ -722,7 +748,6 @@ class BookingController extends Controller
         return back()->with('success', 'Keputusan pengajuan berhasil disimpan.');
     }
 
-    // Download template surat peminjaman dalam format PDF
     public function downloadTemplateSurat(Request $request)
     {
         $user = $request->user();

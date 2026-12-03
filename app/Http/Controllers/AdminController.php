@@ -6,11 +6,44 @@ use App\Models\Auditorium;
 use App\Models\SiteContent;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
+    private function pushNotificationBroadcast(
+        string $type,
+        string $icon,
+        string $title,
+        string $message,
+        array $roles = ['mahasiswa', 'pegawai', 'admin'],
+        ?int $targetUserId = null,
+        string $routeKey = 'dashboard'
+    ): void {
+        $items = Cache::get('sipadu_admin_broadcasts', []);
+        if (!is_array($items)) {
+            $items = [];
+        }
+
+        array_unshift($items, [
+            'id' => 'bc-' . Str::uuid(),
+            'type' => $type,
+            'icon' => $icon,
+            'title' => $title,
+            'message' => $message,
+            'roles' => $roles,
+            'user_id' => $targetUserId,
+            'actor_id' => Auth::id(),
+            'route_key' => $routeKey,
+            'created_at' => now()->toIso8601String(),
+        ]);
+
+        Cache::put('sipadu_admin_broadcasts', array_slice($items, 0, 60), now()->addDays(14));
+    }
+
     public function contents()
     {
         $contents = SiteContent::orderBy('sort_order')->get();
@@ -31,12 +64,39 @@ class AdminController extends Controller
             $data
         );
 
+        $sectionLabel = match ($data['key']) {
+            'alur' => 'Alur Peminjaman',
+            'sop' => 'SOP Peminjaman',
+            'faq' => 'FAQ Peminjaman',
+            'contact' => 'Kontak Narahubung',
+            default => $data['title'],
+        };
+
+        $this->pushNotificationBroadcast(
+            type: 'konten',
+            icon: 'megaphone',
+            title: 'Pembaruan ' . $sectionLabel,
+            message: 'Admin telah memperbarui "' . $data['title'] . '". Silakan cek informasi terbaru sebelum mengajukan peminjaman.',
+            roles: ['mahasiswa', 'pegawai', 'admin'],
+            routeKey: 'guides'
+        );
+
         return back()->with('success', 'Konten informasi berhasil disimpan.');
     }
 
     public function deleteContent(SiteContent $content)
     {
+        $deletedTitle = $content->title;
         $content->delete();
+
+        $this->pushNotificationBroadcast(
+            type: 'konten',
+            icon: 'megaphone',
+            title: 'Perubahan Informasi Panduan',
+            message: 'Bagian informasi "' . $deletedTitle . '" telah diperbarui/dihapus oleh Admin.',
+            roles: ['mahasiswa', 'pegawai', 'admin'],
+            routeKey: 'guides'
+        );
 
         return back()->with('success', 'Konten dihapus.');
     }
@@ -148,9 +208,22 @@ class AdminController extends Controller
 
         unset($data['remove_images']);
 
-        Auditorium::updateOrCreate(
+        $isNewAuditorium = is_null($auditorium);
+
+        $savedAuditorium = Auditorium::updateOrCreate(
             ['id' => $auditorium?->id],
             $data
+        );
+
+        $this->pushNotificationBroadcast(
+            type: 'auditorium',
+            icon: 'building-2',
+            title: $isNewAuditorium ? 'Auditorium Baru Tersedia' : 'Pembaruan Data Auditorium',
+            message: ($isNewAuditorium
+                ? "Auditorium baru \"{$savedAuditorium->name}\" ({$savedAuditorium->lokasi_kampus}) kini dapat dipinjam."
+                : "Informasi kapasitas, jam operasional, atau fasilitas \"{$savedAuditorium->name}\" telah diperbarui oleh Admin."),
+            roles: ['mahasiswa', 'pegawai', 'admin'],
+            routeKey: 'dashboard'
         );
 
         return back()->with('success', 'Data auditorium berhasil disimpan.');
@@ -183,6 +256,15 @@ class AdminController extends Controller
                 'deactivation_reason' => $validated['deactivation_reason'],
             ]);
 
+            $this->pushNotificationBroadcast(
+                type: 'auditorium',
+                icon: 'building-2',
+                title: 'Auditorium Dinonaktifkan Sementara',
+                message: "{$auditorium->name} dinonaktifkan sementara oleh Admin. Alasan: {$validated['deactivation_reason']}",
+                roles: ['mahasiswa', 'pegawai', 'admin'],
+                routeKey: 'dashboard'
+            );
+
             return back()->with('success', "Auditorium {$auditorium->name} dinonaktifkan.");
         }
 
@@ -191,11 +273,22 @@ class AdminController extends Controller
             'deactivation_reason' => null,
         ]);
 
+        $this->pushNotificationBroadcast(
+            type: 'auditorium',
+            icon: 'building-2',
+            title: 'Auditorium Aktif Kembali',
+            message: "{$auditorium->name} telah diaktifkan kembali oleh Admin dan siap menerima pengajuan peminjaman.",
+            roles: ['mahasiswa', 'pegawai', 'admin'],
+            routeKey: 'dashboard'
+        );
+
         return back()->with('success', "Auditorium {$auditorium->name} diaktifkan kembali.");
     }
 
     public function deleteAuditorium(Auditorium $auditorium)
     {
+        $auditoriumName = $auditorium->name;
+
         $rawImages = $auditorium->images;
         if (is_string($rawImages)) {
             $decoded = json_decode($rawImages, true);
@@ -216,6 +309,15 @@ class AdminController extends Controller
         }
 
         $auditorium->delete();
+
+        $this->pushNotificationBroadcast(
+            type: 'auditorium',
+            icon: 'building-2',
+            title: 'Perubahan Daftar Auditorium',
+            message: "Data ruangan \"{$auditoriumName}\" telah dihapus dari daftar peminjaman oleh Admin.",
+            roles: ['mahasiswa', 'pegawai', 'admin'],
+            routeKey: 'dashboard'
+        );
 
         return back()->with('success', 'Auditorium dihapus.');
     }
@@ -246,7 +348,17 @@ class AdminController extends Controller
             'password' => 'required|string|min:8|confirmed',
         ]);
 
-        User::create($data);
+        $createdUser = User::create($data);
+
+        $this->pushNotificationBroadcast(
+            type: 'pengguna',
+            icon: 'user-cog',
+            title: 'Akun SIPADU Aktif',
+            message: "Selamat datang {$createdUser->name}, akun Anda telah didaftarkan oleh Admin.",
+            roles: ['mahasiswa', 'pegawai', 'admin'],
+            targetUserId: (int) $createdUser->id,
+            routeKey: 'profile'
+        );
 
         return redirect()->route('admin.users')->with('success', 'Pengguna berhasil ditambahkan.');
     }
@@ -278,14 +390,35 @@ class AdminController extends Controller
             unset($data['password']);
         }
 
+        $oldRole = $user->role;
         $user->update($data);
+
+        $roleLabel = match ($user->role) {
+            'admin' => 'Administrator',
+            'pegawai' => 'Dosen & Tendik',
+            default => 'Mahasiswa',
+        };
+
+        $detailMsg = $oldRole !== $user->role
+            ? "Hak akses akun Anda diperbarui menjadi {$roleLabel} oleh Admin."
+            : 'Data profil akun Anda telah diperbarui oleh Admin.';
+
+        $this->pushNotificationBroadcast(
+            type: 'pengguna',
+            icon: 'user-cog',
+            title: 'Pembaruan Data Akun',
+            message: $detailMsg,
+            roles: ['mahasiswa', 'pegawai', 'admin'],
+            targetUserId: (int) $user->id,
+            routeKey: 'profile'
+        );
 
         return redirect()->route('admin.users')->with('success', 'Data pengguna berhasil diperbarui.');
     }
 
     public function deleteUser(User $user)
     {
-        if ((string) $user->getAuthIdentifier() === (string) \Illuminate\Support\Facades\Auth::id()) {
+        if ((string) $user->getAuthIdentifier() === (string) Auth::id()) {
             return back()->with('error', 'Akun admin yang sedang digunakan tidak dapat dihapus.');
         }
 

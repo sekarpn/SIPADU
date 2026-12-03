@@ -3,6 +3,10 @@
 @section('panel')
 
 <style>
+    html {
+        scrollbar-gutter: stable;
+    }
+
     .content-page {
         --cp-ink: #163626;
         --cp-muted: #4c6456;
@@ -705,7 +709,7 @@
     }
 
     /* ==========================================================================
-       POPUP / DRAWER SAMPING KONTEN INFORMASI
+       POPUP / DRAWER SAMPING KONTEN INFORMASI (TANPA GESER LAYOUT)
        ========================================================================== */
     .sipadu-content-overlay {
         position: fixed;
@@ -745,6 +749,7 @@
         flex-direction: column;
         overflow: hidden;
         overscroll-behavior: contain;
+        outline: none;
         color: #163626;
         transform: translate3d(calc(100% + 28px), 0, 0);
         opacity: 0;
@@ -1401,7 +1406,7 @@
             <p>Kelola alur pengajuan, SOP, FAQ, dan contact person pada landing page dan area peminjam.</p>
         </div>
 
-        <button type="button" class="content-btn content-btn-primary" onclick="openAddContentForm()">
+        <button type="button" class="content-btn content-btn-primary" onclick="openAddContentForm(this)">
             <i data-lucide="plus"></i>
             Tambah Konten
         </button>
@@ -1639,6 +1644,7 @@
 <aside
     class="sipadu-content-panel {{ $errors->any() ? 'is-open' : '' }}"
     id="contentFormPanel"
+    tabindex="-1"
     data-has-errors="{{ $errors->any() ? '1' : '0' }}"
     data-old-body="{{ base64_encode((string) old('body', '')) }}"
     role="dialog"
@@ -2363,7 +2369,7 @@ function initSortableContainers() {
 }
 
 /* ==========================================================================
-   KUNCI SCROLL BACKGROUND TANPA MENGUBAH UKURAN/POSISI LAYOUT (ANTI-GESER)
+   KUNCI SCROLL BACKGROUND ZERO-SHIFT & ZERO-JITTER (ANTI-GESER & ANTI-GERAK)
    ========================================================================== */
 let isBackgroundScrollLocked = false;
 let lockedWindowX = 0;
@@ -2375,19 +2381,48 @@ function getScrollableAncestors(el) {
     let current = el ? el.parentElement : null;
     while (current && current !== document.body && current !== document.documentElement) {
         const style = window.getComputedStyle(current);
-        const overflowY = style.overflowY;
-        if ((overflowY === 'auto' || overflowY === 'scroll') && current.scrollHeight > current.clientHeight) {
-            parents.push({ el: current, top: current.scrollTop, left: current.scrollLeft });
+        if (/(auto|scroll)/.test(style.overflowY) && current.scrollHeight > current.clientHeight) {
+            parents.push({
+                el: current,
+                top: current.scrollTop,
+                left: current.scrollLeft
+            });
         }
         current = current.parentElement;
     }
     return parents;
 }
 
+function getAllowedContentScrollContainer(target) {
+    if (!(target instanceof Element)) return null;
+    return target.closest('.sipadu-content-panel-body');
+}
+
+function handleLockedContentWheel(e) {
+    if (!isBackgroundScrollLocked) return;
+    const allowed = getAllowedContentScrollContainer(e.target);
+    if (!allowed) {
+        e.preventDefault();
+        return;
+    }
+    const atTop = allowed.scrollTop <= 0 && e.deltaY < 0;
+    const atBottom = Math.ceil(allowed.scrollTop + allowed.clientHeight) >= allowed.scrollHeight && e.deltaY > 0;
+    if (atTop || atBottom) {
+        e.preventDefault();
+    }
+}
+
+function handleLockedContentTouchMove(e) {
+    if (!isBackgroundScrollLocked) return;
+    if (!getAllowedContentScrollContainer(e.target)) {
+        e.preventDefault();
+    }
+}
+
 function handleLockedWindowScroll() {
     if (!isBackgroundScrollLocked) return;
     if (window.scrollX !== lockedWindowX || window.scrollY !== lockedWindowY) {
-        window.scrollTo(lockedWindowX, lockedWindowY);
+        window.scrollTo({ left: lockedWindowX, top: lockedWindowY, behavior: 'instant' });
     }
     lockedScrollParents.forEach(item => {
         if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
@@ -2399,10 +2434,7 @@ function handleLockedKeydown(e) {
     if (!isBackgroundScrollLocked) return;
     const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
     if (!scrollKeys.includes(e.key)) return;
-
-    const drawer = document.getElementById('contentFormPanel');
-    if (drawer && drawer.contains(e.target)) return;
-
+    if (getAllowedContentScrollContainer(e.target)) return;
     e.preventDefault();
 }
 
@@ -2413,6 +2445,8 @@ function lockContentPageScroll() {
     lockedWindowY = window.scrollY;
     lockedScrollParents = getScrollableAncestors(document.querySelector('.content-page'));
 
+    document.addEventListener('wheel', handleLockedContentWheel, { passive: false, capture: true });
+    document.addEventListener('touchmove', handleLockedContentTouchMove, { passive: false, capture: true });
     window.addEventListener('scroll', handleLockedWindowScroll, { passive: true });
     lockedScrollParents.forEach(item => {
         item.el.addEventListener('scroll', handleLockedWindowScroll, { passive: true });
@@ -2427,6 +2461,9 @@ function unlockContentPageScroll() {
 
     if (!isBackgroundScrollLocked) return;
     isBackgroundScrollLocked = false;
+
+    document.removeEventListener('wheel', handleLockedContentWheel, { capture: true });
+    document.removeEventListener('touchmove', handleLockedContentTouchMove, { capture: true });
     window.removeEventListener('scroll', handleLockedWindowScroll);
     lockedScrollParents.forEach(item => {
         item.el.removeEventListener('scroll', handleLockedWindowScroll);
@@ -2437,10 +2474,12 @@ function unlockContentPageScroll() {
 
 function showContentPanel() {
     lockContentPageScroll();
+    const drawer = document.getElementById('contentFormPanel');
     document.getElementById('contentOverlay')?.classList.add('is-open');
-    document.getElementById('contentFormPanel')?.classList.add('is-open');
-    const body = document.querySelector('#contentFormPanel .sipadu-content-panel-body');
+    drawer?.classList.add('is-open');
+    const body = drawer?.querySelector('.sipadu-content-panel-body');
     if (body) body.scrollTop = 0;
+    drawer?.focus({ preventScroll: true });
 }
 
 function closeContentForm() {
@@ -2451,6 +2490,9 @@ function closeContentForm() {
 }
 
 function openDeleteContentModal(btn) {
+    if (btn && typeof btn.blur === 'function') {
+        btn.blur();
+    }
     const modal = document.getElementById('deleteContentModal');
     const textEl = document.getElementById('deleteContentModalText');
     if (!modal) return;
@@ -2483,7 +2525,10 @@ function escapeHtml(str) {
     return div.innerHTML;
 }
 
-function openAddContentForm() {
+function openAddContentForm(triggerBtn) {
+    if (triggerBtn && typeof triggerBtn.blur === 'function') {
+        triggerBtn.blur();
+    }
     clearSelectedContentCards();
     document.getElementById('contentFormHeading').textContent = 'Tambah Konten Baru';
     document.getElementById('contentFormSubtitle').textContent = 'Tambahkan panduan alur, SOP, FAQ, atau kontak baru.';
@@ -2519,6 +2564,9 @@ function decodeBase64Utf8(encoded) {
 }
 
 function fillContentForm(btn) {
+    if (btn && typeof btn.blur === 'function') {
+        btn.blur();
+    }
     clearSelectedContentCards();
     const card = document.getElementById(btn.dataset.cardId);
     if (card) card.classList.add('is-active');
@@ -2595,40 +2643,6 @@ document.addEventListener('DOMContentLoaded', function () {
             document.body.appendChild(el);
         }
     });
-
-    if (overlay && drawer) {
-        overlay.addEventListener('touchmove', function (e) {
-            e.preventDefault();
-        }, { passive: false });
-
-        overlay.addEventListener('wheel', function (e) {
-            e.preventDefault();
-        }, { passive: false });
-
-        drawer.addEventListener('wheel', function (e) {
-            const panelBody = drawer.querySelector('.sipadu-content-panel-body');
-            if (!panelBody || !panelBody.contains(e.target)) {
-                e.preventDefault();
-                return;
-            }
-
-            const atTop = panelBody.scrollTop <= 0 && e.deltaY < 0;
-            const atBottom = Math.ceil(panelBody.scrollTop + panelBody.clientHeight) >= panelBody.scrollHeight && e.deltaY > 0;
-            if (atTop || atBottom) {
-                e.preventDefault();
-            }
-        }, { passive: false });
-    }
-
-    if (deleteModal) {
-        deleteModal.addEventListener('wheel', function (e) {
-            e.preventDefault();
-        }, { passive: false });
-
-        deleteModal.addEventListener('touchmove', function (e) {
-            e.preventDefault();
-        }, { passive: false });
-    }
 
     initSortableContainers();
 

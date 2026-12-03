@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\{
     AuthController,
@@ -25,6 +27,33 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
+
+// NOTIFIKASI TOPBAR (SEMUA ROLE TERAUTENTIKASI)
+Route::middleware('auth')->group(function () {
+    Route::post('/notifications/mark-read', function (Request $request) {
+        $sessionKey = 'sipadu_read_notifications_' . Auth::id();
+        $existing = session($sessionKey, []);
+        $incoming = array_map('strval', (array) $request->input('ids', []));
+
+        session([$sessionKey => array_values(array_unique(array_merge($existing, $incoming)))]);
+
+        return response()->json(['ok' => true]);
+    })->name('notifications.mark-read');
+
+    Route::post('/notifications/delete', function (Request $request) {
+        $deletedKey = 'sipadu_deleted_notifications_' . Auth::id();
+        $existing = session($deletedKey, []);
+        $incoming = array_map('strval', (array) $request->input('ids', []));
+
+        session([$deletedKey => array_values(array_unique(array_merge($existing, $incoming)))]);
+
+        if ($request->boolean('all')) {
+            session(['sipadu_cleared_notifications_at_' . Auth::id() => now()->timestamp]);
+        }
+
+        return response()->json(['ok' => true]);
+    })->name('notifications.delete');
+});
 
 // ROUTE MAHASISWA
 Route::middleware(['auth', 'role:mahasiswa'])
@@ -67,7 +96,6 @@ Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-
         Route::get('/', [DashboardController::class, 'admin'])->name('dashboard');
 
         // PENGELOLAAN PENGAJUAN
@@ -111,8 +139,5 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/profil', [DashboardController::class, 'profile'])->name('profile');
         Route::put('/profil', [DashboardController::class, 'updateProfile'])->name('profile.update');
         Route::put('/profil/notifikasi', [DashboardController::class, 'updateNotificationPreferences'])->name('profile.preferences');
-
-        // UBAH PASSWORD ADMIN
-        Route::put('/profil/password', [DashboardController::class, 'updatePassword'])
-            ->name('profile.password');
+        Route::put('/profil/password', [DashboardController::class, 'updatePassword'])->name('profile.password');
     });

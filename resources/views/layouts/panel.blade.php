@@ -33,6 +33,12 @@ body,
     font-size: 13px;
 }
 
+html,
+body {
+    overflow-x: hidden !important;
+    scrollbar-gutter: auto !important;
+}
+
 /* SCROLLBAR ABU-ABU & SAAT DI-HOLD/HOVER/ACTIVE TETAP HIJAU */
 html,
 body,
@@ -68,7 +74,7 @@ body,
     background: transparent;
 }
 
-/* Konsistensi tipografi seluruh halaman setelah login: Admin, Dosen & Tendik, dan Mahasiswa */
+/* Konsistensi tipografi seluruh halaman setelah login */
 .app-layout,
 .app-layout *,
 .app-layout *::before,
@@ -76,7 +82,6 @@ body,
     font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif !important;
 }
 
-/* Elemen ikon tetap menggunakan bentuk SVG, bukan font glyph */
 .app-layout svg,
 .app-layout svg * {
     font-family: inherit !important;
@@ -102,25 +107,21 @@ body,
     max-height: calc(100vh - 28px) !important;
     border-radius: 16px !important;
     z-index: 50;
-
     background: linear-gradient(
         145deg,
-        rgba(255,255,255,.54) 0%,
-        rgba(255,255,255,.30) 100%
+        rgba(255, 255, 255, .54) 0%,
+        rgba(255, 255, 255, .30) 100%
     ) !important;
-
     backdrop-filter: blur(18px) saturate(150%) !important;
     -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
-
-    border: 1px solid rgba(255,255,255,.38) !important;
-    box-shadow: 0 8px 28px rgba(22,54,38,.06) !important;
-
+    border: 1px solid rgba(255, 255, 255, .38) !important;
+    box-shadow: 0 8px 28px rgba(22, 54, 38, .06) !important;
     overflow-x: hidden;
     overflow-y: auto;
     transition: width .24s ease, min-width .24s ease !important;
 }
 
-/* SIDEBAR NAVIGATION HOVER (SOFT GREEN ACCENT) */
+/* SIDEBAR NAVIGATION HOVER */
 .app-layout > .sidebar a,
 .app-layout > .sidebar .nav-link,
 .app-layout > .sidebar .nav-item,
@@ -133,7 +134,6 @@ body,
 .app-layout > .sidebar .nav-item:not(.active):not(.is-active):not([aria-current="page"]):hover,
 .app-layout > .sidebar .side-link:not(.active):not(.is-active):not([aria-current="page"]):hover {
     background: rgba(33, 128, 77, .14) !important;
-    background-color: rgba(33, 128, 77, .14) !important;
     color: #163626 !important;
     border-color: rgba(33, 128, 77, .22) !important;
 }
@@ -172,14 +172,13 @@ html.sipadu-sidebar-closed .app-layout > main {
     margin-left: 92px !important;
 }
 
-/* PREVENT INITIAL ANIMATION */
 html:not(.sidebar-ready) .app-layout > .sidebar,
 html:not(.sidebar-ready) .app-layout > main,
 html:not(.sidebar-ready) .app-layout > main > .topbar {
     transition: none !important;
 }
 
-/* FLOATING GLASS TOPBAR (FIXED AGAR TIDAK IKUT TERSCROLL) */
+/* FLOATING GLASS TOPBAR */
 .app-layout > main > .topbar {
     position: fixed !important;
     top: 14px !important;
@@ -197,11 +196,11 @@ html:not(.sidebar-ready) .app-layout > main > .topbar {
     border-radius: 16px !important;
     background: linear-gradient(
         145deg,
-        rgba(255,255,255,.54) 0%,
-        rgba(255,255,255,.30) 100%
+        rgba(255, 255, 255, .54) 0%,
+        rgba(255, 255, 255, .30) 100%
     ) !important;
-    border: 1px solid rgba(255,255,255,.38) !important;
-    box-shadow: 0 8px 28px rgba(22,54,38,.06) !important;
+    border: 1px solid rgba(255, 255, 255, .38) !important;
+    box-shadow: 0 8px 28px rgba(22, 54, 38, .06) !important;
     backdrop-filter: blur(18px) saturate(150%) !important;
     -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
     transition: left .24s ease !important;
@@ -219,24 +218,24 @@ html.sipadu-sidebar-closed .app-layout > main > .topbar {
     height: 38px;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(255,255,255,.38) !important;
+    border: 1px solid rgba(255, 255, 255, .38) !important;
     border-radius: 11px;
     background: linear-gradient(
         145deg,
-        rgba(255,255,255,.54) 0%,
-        rgba(255,255,255,.30) 100%
+        rgba(255, 255, 255, .54) 0%,
+        rgba(255, 255, 255, .30) 100%
     ) !important;
     backdrop-filter: blur(14px) !important;
     -webkit-backdrop-filter: blur(14px) !important;
     color: #163626 !important;
     cursor: pointer;
     flex: none;
-    box-shadow: 0 4px 14px rgba(22,54,38,.05) !important;
+    box-shadow: 0 4px 14px rgba(22, 54, 38, .05) !important;
     transition: background .2s ease;
 }
 
 #sidebarToggle:hover {
-    background: rgba(255,255,255,.72) !important;
+    background: rgba(255, 255, 255, .72) !important;
     color: #1f7a49 !important;
 }
 
@@ -245,22 +244,377 @@ html.sipadu-sidebar-closed .app-layout > main > .topbar {
     height: 18px;
 }
 
-/* TOPBAR RIGHT & DROPDOWN PROFIL + LOGOUT */
+/* TOPBAR RIGHT, NOTIFIKASI & PROFIL */
 .topbar-right {
     margin-left: auto;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
 }
 
-.topbar-date {
-    font-size: 12px;
-    font-weight: 600;
-    color: #324a3c;
+.sipadu-notif-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.sipadu-notif-trigger {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, .45) !important;
+    background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, .62) 0%,
+        rgba(255, 255, 255, .36) 100%
+    ) !important;
+    color: #163626 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(22, 54, 38, .05) !important;
+    transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.sipadu-notif-trigger:hover,
+.sipadu-notif-trigger[aria-expanded="true"] {
+    background: #ffffff !important;
+    border-color: rgba(31, 122, 73, .34) !important;
+    color: #1f7a49 !important;
+}
+
+.sipadu-notif-trigger svg {
+    width: 18px;
+    height: 18px;
+}
+
+.sipadu-notif-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #ffffff;
+    box-sizing: border-box;
+}
+
+.sipadu-notif-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: min(395px, calc(100vw - 28px));
+    background: #ffffff !important;
+    border: 1px solid #e2ece6;
+    border-radius: 16px;
+    box-shadow: 0 16px 42px rgba(22, 54, 38, .15);
+    z-index: 110;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px) scale(.98);
+    transform-origin: top right;
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+}
+
+.sipadu-notif-dropdown.is-open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+
+.sipadu-notif-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 16px;
+    border-bottom: 1px solid #edf2ef;
+    background: #f8fbf9;
+}
+
+.sipadu-notif-header strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 800;
+    color: #163626;
+}
+
+.sipadu-notif-header span {
+    display: block;
+    margin-top: 1px;
+    font-size: 11px;
+    font-weight: 500;
+    color: #64786c;
+}
+
+.sipadu-notif-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.sipadu-notif-mark-all,
+.sipadu-notif-clear-all {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .16s ease, color .16s ease;
     white-space: nowrap;
-    letter-spacing: .2px;
 }
 
+.sipadu-notif-mark-all {
+    color: #1f7a49 !important;
+}
+
+.sipadu-notif-mark-all:hover {
+    background: rgba(31, 122, 73, .10) !important;
+}
+
+.sipadu-notif-clear-all {
+    color: #b91c1c !important;
+}
+
+.sipadu-notif-clear-all:hover {
+    background: #fef2f2 !important;
+}
+
+.sipadu-notif-list {
+    max-height: 370px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.sipadu-notif-item {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 12px 14px 12px 16px;
+    border-bottom: 1px solid rgba(22, 54, 38, .06);
+    background: #ffffff;
+    transition: background .16s ease, opacity .18s ease, transform .18s ease;
+}
+
+.sipadu-notif-item:last-child {
+    border-bottom: 0;
+}
+
+.sipadu-notif-item.is-unread {
+    background: #f3faf6;
+}
+
+.sipadu-notif-item:hover {
+    background: #eef7f2;
+}
+
+.sipadu-notif-item.is-removing {
+    opacity: 0;
+    transform: translateX(14px);
+}
+
+.sipadu-notif-item-link {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    flex: 1;
+    min-width: 0;
+    text-decoration: none !important;
+    color: inherit;
+}
+
+.sipadu-notif-item-icon {
+    width: 35px;
+    height: 35px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: #dcfce7;
+    color: #166534;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.sipadu-notif-item-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* WARNA IKON BERBEDA PER KATEGORI NOTIFIKASI */
+.sipadu-notif-item-icon.is-disetujui,
+.sipadu-notif-item-icon.is-approved {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.sipadu-notif-item-icon.is-pengajuan,
+.sipadu-notif-item-icon.is-booking-baru,
+.sipadu-notif-item-icon.is-perlu-revisi,
+.sipadu-notif-item-icon.is-revisi {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.sipadu-notif-item-icon.is-ditolak,
+.sipadu-notif-item-icon.is-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.sipadu-notif-item-icon.is-dibatalkan,
+.sipadu-notif-item-icon.is-cancelled {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.sipadu-notif-item-icon.is-konten,
+.sipadu-notif-item-icon.is-sop,
+.sipadu-notif-item-icon.is-alur,
+.sipadu-notif-item-icon.is-faq,
+.sipadu-notif-item-icon.is-kontak {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.sipadu-notif-item-icon.is-auditorium,
+.sipadu-notif-item-icon.is-ruangan {
+    background: #ccfbf1;
+    color: #0f766e;
+}
+
+.sipadu-notif-item-icon.is-pengguna,
+.sipadu-notif-item-icon.is-akun {
+    background: #f3e8ff;
+    color: #7e22ce;
+}
+
+.sipadu-notif-item-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.sipadu-notif-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sipadu-notif-item-top strong {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #163626;
+    line-height: 1.35;
+}
+
+.sipadu-notif-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #1f7a49;
+    flex-shrink: 0;
+}
+
+.sipadu-notif-item-body p {
+    margin: 3px 0 4px;
+    font-size: 11.5px;
+    color: #4c6456;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.sipadu-notif-item-body small {
+    display: block;
+    font-size: 10.5px;
+    color: #718578;
+}
+
+.sipadu-notif-delete-btn {
+    width: 26px;
+    height: 26px;
+    border: 0 !important;
+    border-radius: 7px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #8a9b91 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    margin-top: 1px;
+    transition: background .16s ease, color .16s ease;
+}
+
+.sipadu-notif-delete-btn:hover {
+    background: #fee2e2 !important;
+    color: #dc2626 !important;
+}
+
+.sipadu-notif-delete-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.sipadu-notif-empty {
+    padding: 34px 20px;
+    text-align: center;
+}
+
+.sipadu-notif-empty-icon {
+    width: 42px;
+    height: 42px;
+    margin: 0 auto 10px;
+    border-radius: 12px;
+    background: rgba(31, 122, 73, .10);
+    color: #1f7a49;
+    display: grid;
+    place-items: center;
+}
+
+.sipadu-notif-empty-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.sipadu-notif-empty strong {
+    display: block;
+    font-size: 13px;
+    color: #163626;
+}
+
+.sipadu-notif-empty span {
+    display: block;
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: #64786c;
+    line-height: 1.45;
+}
+
+/* PROFIL DROPDOWN */
 .topbar-profile-dropdown {
     position: relative;
     display: inline-flex;
@@ -272,7 +626,6 @@ html.sipadu-sidebar-closed .app-layout > main > .topbar {
     align-items: center;
     gap: 8px;
     background: transparent !important;
-    background-color: transparent !important;
     box-shadow: none !important;
     border: none;
     cursor: pointer;
@@ -285,7 +638,7 @@ html.sipadu-sidebar-closed .app-layout > main > .topbar {
 
 .topbar-user:hover,
 .topbar-profile-dropdown.open .topbar-user {
-    background: rgba(255,255,255,.52) !important;
+    background: rgba(255, 255, 255, .52) !important;
 }
 
 .topbar-user-info {
@@ -315,8 +668,8 @@ html.sipadu-sidebar-closed .app-layout > main > .topbar {
     font-weight: 800;
     overflow: hidden;
     flex-shrink: 0;
-    box-shadow: 0 3px 10px rgba(35,124,77,.25);
-    border: 1px solid rgba(255,255,255,.45) !important;
+    box-shadow: 0 3px 10px rgba(35, 124, 77, .25);
+    border: 1px solid rgba(255, 255, 255, .45) !important;
 }
 
 .topbar-avatar img {
@@ -345,9 +698,8 @@ html.sipadu-sidebar-closed .app-layout > main > .topbar {
     padding: 8px;
     border-radius: 15px;
     background: #ffffff !important;
-    background-color: #ffffff !important;
     border: 1px solid #e2ece6;
-    box-shadow: 0 12px 32px rgba(22, 54, 38, 0.14);
+    box-shadow: 0 12px 32px rgba(22, 54, 38, .14);
     opacity: 0;
     visibility: hidden;
     transform: translateY(-6px) scale(.98);
@@ -397,8 +749,6 @@ html.sipadu-sidebar-closed .app-layout > main > .topbar {
     border: none !important;
     border-radius: 10px !important;
     background: #ffffff !important;
-    background-color: #ffffff !important;
-    background-image: none !important;
     box-shadow: none !important;
     color: #163626 !important;
     font-size: 12.5px;
@@ -420,7 +770,6 @@ html.sipadu-sidebar-closed .app-layout > main > .topbar {
 
 .dropdown-item:hover {
     background: #f2f7f4 !important;
-    background-color: #f2f7f4 !important;
     color: #1f7a49 !important;
 }
 
@@ -430,10 +779,8 @@ html.sipadu-sidebar-closed .app-layout > main > .topbar {
     margin: 6px 0;
 }
 
-/* LOGOUT: TEKS DEFAULT SAMA SEPERTI PROFIL AKUN, IKON MERAH, HOVER MERAH */
 .topbar-dropdown-menu a.dropdown-item.logout-item {
     background: #ffffff !important;
-    background-color: #ffffff !important;
     color: #163626 !important;
 }
 
@@ -444,7 +791,6 @@ html.sipadu-sidebar-closed .app-layout > main > .topbar {
 
 .topbar-dropdown-menu a.dropdown-item.logout-item:hover {
     background: #fef2f2 !important;
-    background-color: #fef2f2 !important;
     color: #dc2626 !important;
 }
 
@@ -467,7 +813,6 @@ html.page-ready .app-layout > main > .main-content {
     opacity: 1;
 }
 
-/* SAMAKAN JARAK TOPBAR KE JUDUL HALAMAN MENGIKUTI DASHBOARD ADMIN (padding-top: 10px) */
 .app-layout > main > .main-content > div:first-of-type:not([class*="card"]):not([class*="panel"]),
 .app-layout > main > .main-content > section:first-of-type {
     margin-top: 0 !important;
@@ -490,9 +835,7 @@ html.page-ready .app-layout > main > .main-content {
     margin-top: 10px !important;
 }
 
-/* =====================================================================
-   POP-UP LENGKAPI DATA PROFIL (ANTI-GLITCH & BLUR SAMA DENGAN AUDITORIUM)
-   ===================================================================== */
+/* POP-UP LENGKAPI DATA PROFIL */
 .sipadu-profile-modal-host {
     position: fixed !important;
     inset: 0 !important;
@@ -500,12 +843,10 @@ html.page-ready .app-layout > main > .main-content {
     height: 100dvh !important;
     z-index: 9998 !important;
     zoom: 1 !important;
-    background: rgba(12, 28, 19, 0.36) !important;
-    background-color: rgba(12, 28, 19, 0.36) !important;
+    background: rgba(12, 28, 19, .36) !important;
     backdrop-filter: blur(2px) !important;
     -webkit-backdrop-filter: blur(2px) !important;
     transform: translateZ(0) !important;
-    -webkit-transform: translateZ(0) !important;
     backface-visibility: hidden !important;
     will-change: opacity !important;
     font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif !important;
@@ -521,7 +862,7 @@ html.page-ready .app-layout > main > .main-content {
     backface-visibility: hidden;
 }
 
-/* UNDERLINE TABS SERAGAM DI SELURUH HALAMAN */
+/* UNDERLINE TABS SERAGAM */
 .app-layout > main > .main-content .sipadu-underline-tabs,
 .app-layout > main > .main-content .up-tabs,
 .app-layout > main > .main-content .bp-tabs,
@@ -535,9 +876,7 @@ html.page-ready .app-layout > main > .main-content {
     gap: 8px !important;
     overflow-x: auto !important;
     padding: 0 18px !important;
-    border-top: 0 !important;
-    border-left: 0 !important;
-    border-right: 0 !important;
+    border: 0 !important;
     border-bottom: 1px solid rgba(22, 54, 38, .12) !important;
     border-radius: 0 !important;
     background: rgba(255, 255, 255, .18) !important;
@@ -563,7 +902,6 @@ html.page-ready .app-layout > main > .main-content {
     border-bottom: 2.5px solid transparent !important;
     border-radius: 0 !important;
     background: transparent !important;
-    background-color: transparent !important;
     box-shadow: none !important;
     font-size: 13px !important;
     font-weight: 500 !important;
@@ -584,7 +922,6 @@ html.page-ready .app-layout > main > .main-content {
 .app-layout > main > .main-content .mp-tab:hover:not(.active),
 .app-layout > main > .main-content .rp-tab:hover:not(.active) {
     background: transparent !important;
-    background-color: transparent !important;
     color: #163626 !important;
     transform: none !important;
 }
@@ -601,7 +938,6 @@ html.page-ready .app-layout > main > .main-content {
 .app-layout > main > .main-content .mp-tab.active,
 .app-layout > main > .main-content .rp-tab.active {
     background: transparent !important;
-    background-color: transparent !important;
     color: #163626 !important;
     font-weight: 700 !important;
     border-bottom: 2.5px solid #237c4d !important;
@@ -660,16 +996,13 @@ html.page-ready .app-layout > main > .main-content {
     font-weight: 700 !important;
 }
 
-/* =====================================================================
-   KARTU & TABEL GLASSMORPHISM SERAGAM SEPERTI HALAMAN DATA PENGGUNA
-   ===================================================================== */
+/* KARTU & TABEL GLASSMORPHISM */
 .app-layout > main > .main-content .sipadu-glass-card {
     background: linear-gradient(
         145deg,
         rgba(255, 255, 255, .68) 0%,
         rgba(255, 255, 255, .42) 100%
     ) !important;
-    background-color: transparent !important;
     backdrop-filter: blur(18px) saturate(150%) !important;
     -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
     border: 1px solid rgba(255, 255, 255, .55) !important;
@@ -678,7 +1011,15 @@ html.page-ready .app-layout > main > .main-content {
     overflow: hidden !important;
 }
 
-/* TOP BAR TABEL: TAMPILKAN [10 v] DATA */
+.app-layout > main > .main-content .sipadu-glass-card,
+.app-layout > main > .main-content [class*="-card"],
+.app-layout > main > .main-content [class*="-panel"],
+.app-layout > main > .main-content .table-wrap,
+.app-layout > main > .main-content .dashboard-table-wrap {
+    backdrop-filter: blur(18px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+}
+
 .sipadu-table-top {
     display: flex;
     align-items: center;
@@ -721,14 +1062,12 @@ html.page-ready .app-layout > main > .main-content {
     box-shadow: 0 0 0 3px rgba(35, 124, 77, .14);
 }
 
-/* SCROLL HORIZONTAL TABEL AGAR BISA DIGESER */
 .sipadu-table-scroll {
     width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
 }
 
-/* GAYA TABEL GLASS SERAGAM DI SELURUH HALAMAN */
 .app-layout > main > .main-content table:not([class*="fc-"]) {
     width: 100% !important;
     table-layout: auto !important;
@@ -736,7 +1075,6 @@ html.page-ready .app-layout > main > .main-content {
     min-width: 780px;
     font-size: 13px !important;
     background: transparent !important;
-    background-color: transparent !important;
 }
 
 .app-layout > main > .main-content .dash-tables-grid table:not([class*="fc-"]) {
@@ -744,19 +1082,17 @@ html.page-ready .app-layout > main > .main-content {
 }
 
 .app-layout > main > .main-content table:not([class*="fc-"]) thead,
-.app-layout > main > .main-content table:not([class*="fc-"]) thead tr {
+.app-layout > main > .main-content table:not([class*="fc-"]) thead tr,
+.app-layout > main > .main-content table:not([class*="fc-"]) tbody,
+.app-layout > main > .main-content table:not([class*="fc-"]) tbody tr {
     background: transparent !important;
-    background-color: transparent !important;
 }
 
 .app-layout > main > .main-content table:not([class*="fc-"]) th {
     padding: 13px 18px !important;
     text-align: left !important;
     background: rgba(255, 255, 255, .36) !important;
-    background-color: rgba(255, 255, 255, .36) !important;
-    border-top: 0 !important;
-    border-left: 0 !important;
-    border-right: 0 !important;
+    border: 0 !important;
     border-bottom: 1px solid rgba(22, 54, 38, .09) !important;
     font-size: 10.5px !important;
     font-weight: 800 !important;
@@ -766,17 +1102,9 @@ html.page-ready .app-layout > main > .main-content {
     white-space: nowrap !important;
 }
 
-.app-layout > main > .main-content table:not([class*="fc-"]) tbody,
-.app-layout > main > .main-content table:not([class*="fc-"]) tbody tr {
-    background: transparent !important;
-    background-color: transparent !important;
-}
-
 .app-layout > main > .main-content table:not([class*="fc-"]) td {
     padding: 15px 18px !important;
-    border-top: 0 !important;
-    border-left: 0 !important;
-    border-right: 0 !important;
+    border: 0 !important;
     border-bottom: 1px solid rgba(22, 54, 38, .06) !important;
     vertical-align: middle !important;
     font-size: 12.5px !important;
@@ -785,7 +1113,6 @@ html.page-ready .app-layout > main > .main-content {
     white-space: normal !important;
     word-break: break-word !important;
     background: transparent !important;
-    background-color: transparent !important;
     transition: background .18s ease !important;
 }
 
@@ -794,7 +1121,6 @@ html.page-ready .app-layout > main > .main-content {
     white-space: normal !important;
 }
 
-/* RAMPINGKAN KOLOM PERTAMA (AUDITORIUM) AGAR JARAK ANTAR KOLOM LEBIH PROPORSIONAL */
 .app-layout > main > .main-content table:not([class*="fc-"]) th:first-child,
 .app-layout > main > .main-content table:not([class*="fc-"]) td:first-child {
     width: 240px !important;
@@ -803,14 +1129,12 @@ html.page-ready .app-layout > main > .main-content {
 
 .app-layout > main > .main-content table:not([class*="fc-"]) tbody tr:hover td {
     background: rgba(255, 255, 255, .42) !important;
-    background-color: rgba(255, 255, 255, .42) !important;
 }
 
 .app-layout > main > .main-content table:not([class*="fc-"]) tbody tr:last-child td {
     border-bottom: 0 !important;
 }
 
-/* BOTTOM BAR TABEL: KALIMAT "MENAMPILKAN ..." & NAVIGASI HALAMAN */
 .sipadu-pager-bar {
     display: flex;
     align-items: center;
@@ -895,68 +1219,59 @@ html.page-ready .app-layout > main > .main-content {
     box-sizing: border-box;
 }
 
-@media (max-width: 640px) {
-    .sipadu-pager-bar {
-        gap: 10px;
-    }
-
-    .sipadu-pager-nav {
-        order: 3;
-        width: 100%;
-        justify-content: center;
-    }
+/* LUCIDE & SORTABLE TABLE HEADERS */
+.main-content svg.lucide,
+.app-layout svg.lucide,
+.topbar svg.lucide,
+.sidebar svg.lucide,
+button svg.lucide,
+a svg.lucide,
+[data-lucide] svg {
+    stroke-width: 1.65 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+    opacity: .88;
 }
 
-/* TOMBOL GESER HORIZONTAL TABEL DI KANAN BAWAH */
-.sipadu-table-scroll-footer {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    width: 100%;
-    padding: 0 16px 12px;
-    box-sizing: border-box;
+button:hover svg.lucide,
+a:hover svg.lucide {
+    opacity: 1;
 }
 
-.sipadu-table-scroll-controls {
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
-    margin-left: auto;
+.main-content table thead th.sipadu-sortable {
+    cursor: pointer;
+    user-select: none;
 }
 
-.sipadu-table-scroll-btn {
+.main-content table thead th .sipadu-sort-indicator {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 1px solid rgba(35, 124, 77, .22);
-    border-radius: 9px;
-    background: rgba(255, 255, 255, .8);
-    color: #237c4d;
-    cursor: pointer;
-    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+    margin-left: 6px;
+    width: 14px;
+    height: 14px;
+    vertical-align: middle;
+    color: #91a098;
+    opacity: .72;
+    transition: color .18s ease, opacity .18s ease;
 }
 
-.sipadu-table-scroll-btn:hover:not(:disabled) {
-    background: rgba(35, 124, 77, .1);
-    border-color: rgba(35, 124, 77, .4);
-    transform: translateY(-1px);
+.main-content table thead th .sipadu-sort-indicator svg {
+    width: 13px;
+    height: 13px;
+    stroke-width: 1.55;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
-.sipadu-table-scroll-btn:disabled {
-    opacity: .35;
-    cursor: not-allowed;
+.main-content table thead th.sipadu-sortable:hover .sipadu-sort-indicator,
+.main-content table thead th.sipadu-sortable[aria-sort="ascending"] .sipadu-sort-indicator,
+.main-content table thead th.sipadu-sortable[aria-sort="descending"] .sipadu-sort-indicator {
+    color: #1f7a49;
+    opacity: 1;
 }
 
-.sipadu-table-scroll-btn svg {
-    width: 16px;
-    height: 16px;
-}
-
-/* PENYESUAIAN JARAK HALAMAN SAAT LAYAR DIBAGI DUA (SPLIT SCREEN) */
+/* RESPONSIVE */
 @media (max-width: 1024px) {
     .app-layout > main > .main-content {
         padding: 0 18px 24px !important;
@@ -973,13 +1288,8 @@ html.page-ready .app-layout > main > .main-content {
     html.sipadu-sidebar-closed .app-layout > main > .topbar {
         left: 104px !important;
     }
-
-    .topbar-date {
-        display: none !important;
-    }
 }
 
-/* MOBILE (HANYA DI BAWAH 640px, BUKAN SAAT LAYAR LAPTOP DIBAGI DUA) */
 @media (max-width: 640px) {
     html,
     body {
@@ -1011,8 +1321,8 @@ html.page-ready .app-layout > main > .main-content {
         border-radius: 0 16px 16px 0 !important;
         transform: translateX(-110%) !important;
         z-index: 1000 !important;
-        background: rgba(255,255,255,.94) !important;
-        box-shadow: 18px 0 40px rgba(15,35,28,.12);
+        background: rgba(255, 255, 255, .94) !important;
+        box-shadow: 18px 0 40px rgba(15, 35, 28, .12);
         transition: transform .24s ease !important;
     }
 
@@ -1025,7 +1335,7 @@ html.page-ready .app-layout > main > .main-content {
         inset: 0 !important;
         z-index: 990 !important;
         display: block !important;
-        background: rgba(13,31,23,.30) !important;
+        background: rgba(13, 31, 23, .30) !important;
         opacity: 0 !important;
         pointer-events: none !important;
         transition: opacity .2s ease !important;
@@ -1061,6 +1371,10 @@ html.page-ready .app-layout > main > .main-content {
         gap: 10px !important;
     }
 
+    .sipadu-notif-dropdown {
+        right: -54px;
+    }
+
     .app-layout > main > .main-content .sipadu-underline-tabs,
     .app-layout > main > .main-content .up-tabs,
     .app-layout > main > .main-content .bp-tabs,
@@ -1092,9 +1406,11 @@ html.page-ready .app-layout > main > .main-content {
         padding: 12px 14px;
         flex-direction: column;
         align-items: flex-start;
+        gap: 10px;
     }
 
     .sipadu-pager-nav {
+        order: 3;
         width: 100%;
         justify-content: flex-end;
     }
@@ -1132,49 +1448,11 @@ html.page-ready .app-layout > main > .main-content {
         gap: 6px !important;
     }
 
-    #sidebarToggle {
+    #sidebarToggle,
+    .sipadu-notif-trigger {
         width: 36px !important;
         height: 36px !important;
     }
-}
-
-/* SLIDER ABU-ABU & SAAT DI-HOLD/HOVER/ACTIVE TETAP HIJAU */
-html, body {
-    overflow-x: hidden !important;
-    scrollbar-gutter: auto !important;
-}
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
-    width: 8px !important;
-    background: rgba(148, 163, 155, 0.14) !important;
-}
-html::-webkit-scrollbar-track,
-body::-webkit-scrollbar-track {
-    background: rgba(148, 163, 155, 0.14) !important;
-}
-html::-webkit-scrollbar-thumb,
-body::-webkit-scrollbar-thumb {
-    background: rgba(110, 118, 114, 0.52) !important;
-    border-radius: 20px !important;
-    border: 2px solid transparent !important;
-    background-clip: padding-box !important;
-}
-html::-webkit-scrollbar-thumb:hover,
-body::-webkit-scrollbar-thumb:hover,
-html::-webkit-scrollbar-thumb:active,
-body::-webkit-scrollbar-thumb:active {
-    background: rgba(31, 122, 73, 0.55) !important;
-    border: 2px solid transparent !important;
-    background-clip: padding-box !important;
-}
-/* Konsistensi blur 18px pada kartu/panel glass semua halaman */
-.app-layout > main > .main-content .sipadu-glass-card,
-.app-layout > main > .main-content [class*="-card"],
-.app-layout > main > .main-content [class*="-panel"],
-.app-layout > main > .main-content .table-wrap,
-.app-layout > main > .main-content .dashboard-table-wrap {
-    backdrop-filter: blur(18px) saturate(150%) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
 }
 </style>
 
@@ -1224,11 +1502,137 @@ body::-webkit-scrollbar-thumb:active {
                                 }
                             }
                         }
+
+                        $deletedNotifIds = session('sipadu_deleted_notifications_' . auth()->id(), []);
+                        $notifItems = collect($topbarNotifications ?? [])
+                            ->reject(fn ($item) => in_array((string) ($item['id'] ?? ''), $deletedNotifIds, true))
+                            ->values();
+                        $unreadNotifCount = $notifItems->where('is_read', false)->count();
+
+                        $resolveNotifVisual = function (array $notif) {
+                            $slug = \Illuminate\Support\Str::slug($notif['type'] ?? 'info');
+                            $haystack = strtolower(($notif['type'] ?? '') . ' ' . ($notif['title'] ?? ''));
+
+                            if (str_contains($haystack, 'disetujui') || str_contains($haystack, 'approved')) {
+                                return ['icon' => 'check-circle-2', 'tone' => 'is-disetujui'];
+                            }
+                            if (str_contains($haystack, 'ditolak') || str_contains($haystack, 'rejected')) {
+                                return ['icon' => 'x-circle', 'tone' => 'is-ditolak'];
+                            }
+                            if (str_contains($haystack, 'revisi') || str_contains($haystack, 'revision')) {
+                                return ['icon' => 'file-edit', 'tone' => 'is-perlu-revisi'];
+                            }
+                            if (str_contains($haystack, 'batal') || str_contains($haystack, 'cancel')) {
+                                return ['icon' => 'ban', 'tone' => 'is-dibatalkan'];
+                            }
+                            if (str_contains($haystack, 'pengajuan') || str_contains($haystack, 'booking') || str_contains($haystack, 'peminjaman')) {
+                                return ['icon' => 'calendar-plus', 'tone' => 'is-pengajuan'];
+                            }
+                            if (str_contains($haystack, 'konten') || str_contains($haystack, 'sop') || str_contains($haystack, 'alur') || str_contains($haystack, 'faq') || str_contains($haystack, 'kontak')) {
+                                return ['icon' => 'megaphone', 'tone' => 'is-konten'];
+                            }
+                            if (str_contains($haystack, 'auditorium') || str_contains($haystack, 'ruang') || str_contains($haystack, 'fasilitas')) {
+                                return ['icon' => 'building-2', 'tone' => 'is-auditorium'];
+                            }
+                            if (str_contains($haystack, 'pengguna') || str_contains($haystack, 'akun') || str_contains($haystack, 'user')) {
+                                return ['icon' => 'user-cog', 'tone' => 'is-pengguna'];
+                            }
+
+                            return [
+                                'icon' => $notif['icon'] ?? 'bell-ring',
+                                'tone' => 'is-' . ($slug ?: 'info'),
+                            ];
+                        };
                     @endphp
 
-                    <span class="topbar-date">
-                        {{ now()->format('d/m/Y') }}
-                    </span>
+                    {{-- LONCENG NOTIFIKASI --}}
+                    <div class="sipadu-notif-wrap" id="sipaduNotifWrap">
+                        <button
+                            type="button"
+                            class="sipadu-notif-trigger"
+                            id="sipaduNotifBtn"
+                            aria-label="Notifikasi"
+                            aria-expanded="false"
+                            aria-controls="sipaduNotifDropdown"
+                            title="Notifikasi"
+                        >
+                            <i data-lucide="bell"></i>
+                            @if($unreadNotifCount > 0)
+                                <span class="sipadu-notif-badge" id="sipaduNotifBadge">
+                                    {{ $unreadNotifCount > 9 ? '9+' : $unreadNotifCount }}
+                                </span>
+                            @endif
+                        </button>
+
+                        <div class="sipadu-notif-dropdown" id="sipaduNotifDropdown" role="region" aria-label="Daftar Notifikasi">
+                            <div class="sipadu-notif-header">
+                                <div>
+                                    <strong>Notifikasi</strong>
+                                    <span id="sipaduNotifSubtitle">
+                                        {{ $unreadNotifCount > 0 ? $unreadNotifCount . ' belum dibaca' : 'Semua sudah dibaca' }}
+                                    </span>
+                                </div>
+
+                                @if($notifItems->isNotEmpty())
+                                    <div class="sipadu-notif-header-actions" id="sipaduNotifHeaderActions">
+                                        <button type="button" class="sipadu-notif-mark-all" id="sipaduMarkAllReadBtn">
+                                            Tandai dibaca
+                                        </button>
+                                        <button type="button" class="sipadu-notif-clear-all" id="sipaduDeleteAllNotifBtn">
+                                            Hapus semua
+                                        </button>
+                                    </div>
+                                @endif
+                            </div>
+
+                            <div class="sipadu-notif-list" id="sipaduNotifList">
+                                @forelse($notifItems as $notif)
+                                    @php
+                                        $visual = $resolveNotifVisual((array) $notif);
+                                        $notifId = (string) ($notif['id'] ?? '');
+                                    @endphp
+                                    <div
+                                        class="sipadu-notif-item {{ !empty($notif['is_read']) ? 'is-read' : 'is-unread' }}"
+                                        data-notif-id="{{ $notifId }}"
+                                    >
+                                        <a href="{{ $notif['url'] ?? '#' }}" class="sipadu-notif-item-link">
+                                            <span class="sipadu-notif-item-icon {{ $visual['tone'] }}">
+                                                <i data-lucide="{{ $visual['icon'] }}"></i>
+                                            </span>
+                                            <div class="sipadu-notif-item-body">
+                                                <div class="sipadu-notif-item-top">
+                                                    <strong>{{ $notif['title'] }}</strong>
+                                                    @if(empty($notif['is_read']))
+                                                        <span class="sipadu-notif-dot" aria-label="Belum dibaca"></span>
+                                                    @endif
+                                                </div>
+                                                <p>{{ $notif['message'] }}</p>
+                                                <small>{{ optional($notif['time'])->diffForHumans() ?? 'Baru saja' }}</small>
+                                            </div>
+                                        </a>
+
+                                        <button
+                                            type="button"
+                                            class="sipadu-notif-delete-btn js-delete-notif"
+                                            data-notif-id="{{ $notifId }}"
+                                            title="Hapus notifikasi"
+                                            aria-label="Hapus notifikasi"
+                                        >
+                                            <i data-lucide="trash-2"></i>
+                                        </button>
+                                    </div>
+                                @empty
+                                    <div class="sipadu-notif-empty">
+                                        <div class="sipadu-notif-empty-icon">
+                                            <i data-lucide="bell-off"></i>
+                                        </div>
+                                        <strong>Belum ada notifikasi</strong>
+                                        <span>Pembaruan pengajuan dan informasi sistem akan muncul di sini.</span>
+                                    </div>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
 
                     <div class="topbar-profile-dropdown" id="topbarProfileDropdown">
                         <button
@@ -1339,11 +1743,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function desktopOpen(open, persist = true) {
         layout.classList.toggle('sidebar-closed', !open);
-
-        document.documentElement.classList.toggle(
-            'sipadu-sidebar-closed',
-            !open
-        );
+        document.documentElement.classList.toggle('sipadu-sidebar-closed', !open);
 
         if (persist) {
             saveState(open);
@@ -1360,18 +1760,13 @@ document.addEventListener('DOMContentLoaded', function () {
     function sync() {
         if (mobile()) {
             document.documentElement.classList.add('sipadu-mobile');
-
-            layout.classList.remove('mobile-sidebar-open');
-            layout.classList.remove('sidebar-closed');
-
+            layout.classList.remove('mobile-sidebar-open', 'sidebar-closed');
             renderIcon(false);
         } else {
             document.documentElement.classList.remove('sipadu-mobile');
-
             const isHalfScreen = window.innerWidth <= 1024;
             const saved = getSavedState();
             const open = saved === 'closed' ? false : !isHalfScreen;
-
             desktopOpen(open, false);
         }
     }
@@ -1379,8 +1774,7 @@ document.addEventListener('DOMContentLoaded', function () {
     sync();
 
     requestAnimationFrame(function () {
-        document.documentElement.classList.add('sidebar-ready');
-        document.documentElement.classList.add('page-ready');
+        document.documentElement.classList.add('sidebar-ready', 'page-ready');
     });
 
     toggle.addEventListener('click', function () {
@@ -1397,40 +1791,201 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    /* DROPDOWN PROFIL & LOGOUT DI TOPBAR */
+    /* DROPDOWN NOTIFIKASI & PROFIL DI TOPBAR */
+    const notifWrap = document.getElementById('sipaduNotifWrap');
+    const notifBtn = document.getElementById('sipaduNotifBtn');
+    const notifDropdown = document.getElementById('sipaduNotifDropdown');
+    const notifList = document.getElementById('sipaduNotifList');
+    const markAllReadBtn = document.getElementById('sipaduMarkAllReadBtn');
+    const deleteAllNotifBtn = document.getElementById('sipaduDeleteAllNotifBtn');
+    const notifHeaderActions = document.getElementById('sipaduNotifHeaderActions');
+    const notifSubtitle = document.getElementById('sipaduNotifSubtitle');
     const profileDropdown = document.getElementById('topbarProfileDropdown');
     const profileBtn = document.getElementById('topbarProfileBtn');
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+
+    function closeNotifDropdown() {
+        if (!notifDropdown || !notifBtn) return;
+        notifDropdown.classList.remove('is-open');
+        notifBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function closeProfileDropdown() {
+        if (!profileDropdown || !profileBtn) return;
+        profileDropdown.classList.remove('open');
+        profileBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function sendMarkRead(ids) {
+        if (!ids || !ids.length) return;
+        fetch("{{ route('notifications.mark-read') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ ids: ids })
+        }).catch(function () {});
+    }
+
+    function sendDeleteNotifications(ids, clearAll = false) {
+        fetch("{{ route('notifications.delete') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ ids: ids, all: clearAll })
+        }).catch(function () {});
+    }
+
+    function refreshNotifState() {
+        if (!notifList) return;
+        const items = Array.from(notifList.querySelectorAll('.sipadu-notif-item'));
+        const unreadCount = items.filter(function (el) {
+            return el.classList.contains('is-unread');
+        }).length;
+
+        let badgeEl = document.getElementById('sipaduNotifBadge');
+        if (unreadCount > 0) {
+            if (!badgeEl && notifBtn) {
+                badgeEl = document.createElement('span');
+                badgeEl.id = 'sipaduNotifBadge';
+                badgeEl.className = 'sipadu-notif-badge';
+                notifBtn.appendChild(badgeEl);
+            }
+            if (badgeEl) {
+                badgeEl.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+            }
+            if (notifSubtitle) {
+                notifSubtitle.textContent = unreadCount + ' belum dibaca';
+            }
+        } else {
+            badgeEl?.remove();
+            if (notifSubtitle) {
+                notifSubtitle.textContent = items.length > 0 ? 'Semua sudah dibaca' : 'Tidak ada notifikasi';
+            }
+        }
+
+        if (items.length === 0) {
+            notifHeaderActions?.remove();
+            if (!notifList.querySelector('.sipadu-notif-empty')) {
+                notifList.innerHTML =
+                    '<div class="sipadu-notif-empty">' +
+                    '<div class="sipadu-notif-empty-icon"><i data-lucide="bell-off"></i></div>' +
+                    '<strong>Belum ada notifikasi</strong>' +
+                    '<span>Pembaruan pengajuan dan informasi sistem akan muncul di sini.</span>' +
+                    '</div>';
+                if (window.lucide) window.lucide.createIcons();
+            }
+        }
+    }
+
+    if (notifWrap && notifBtn && notifDropdown) {
+        notifBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            closeProfileDropdown();
+            const willOpen = !notifDropdown.classList.contains('is-open');
+            notifDropdown.classList.toggle('is-open', willOpen);
+            notifBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!notifWrap.contains(e.target)) {
+                closeNotifDropdown();
+            }
+        });
+
+        notifList?.addEventListener('click', function (e) {
+            const deleteBtn = e.target.closest('.js-delete-notif');
+            if (deleteBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const item = deleteBtn.closest('.sipadu-notif-item');
+                const id = deleteBtn.dataset.notifId || item?.dataset.notifId;
+                if (!item || !id) return;
+
+                item.classList.add('is-removing');
+                setTimeout(function () {
+                    item.remove();
+                    refreshNotifState();
+                }, 170);
+
+                sendDeleteNotifications([id], false);
+                return;
+            }
+
+            const linkEl = e.target.closest('.sipadu-notif-item-link');
+            if (linkEl) {
+                const item = linkEl.closest('.sipadu-notif-item');
+                const id = item?.dataset.notifId;
+                if (id && item.classList.contains('is-unread')) {
+                    item.classList.remove('is-unread');
+                    item.classList.add('is-read');
+                    item.querySelector('.sipadu-notif-dot')?.remove();
+                    refreshNotifState();
+                    sendMarkRead([id]);
+                }
+            }
+        });
+
+        if (markAllReadBtn) {
+            markAllReadBtn.addEventListener('click', function () {
+                const unreadItems = Array.from(document.querySelectorAll('.sipadu-notif-item.is-unread'));
+                const ids = unreadItems.map(function (el) { return el.dataset.notifId; }).filter(Boolean);
+
+                unreadItems.forEach(function (el) {
+                    el.classList.remove('is-unread');
+                    el.classList.add('is-read');
+                    el.querySelector('.sipadu-notif-dot')?.remove();
+                });
+
+                refreshNotifState();
+                sendMarkRead(ids);
+            });
+        }
+
+        if (deleteAllNotifBtn) {
+            deleteAllNotifBtn.addEventListener('click', function () {
+                const allItems = Array.from(document.querySelectorAll('.sipadu-notif-item'));
+                const ids = allItems.map(function (el) { return el.dataset.notifId; }).filter(Boolean);
+
+                if (notifList) notifList.innerHTML = '';
+                refreshNotifState();
+                sendDeleteNotifications(ids, true);
+            });
+        }
+    }
 
     if (profileDropdown && profileBtn) {
         profileBtn.addEventListener('click', function (e) {
             e.stopPropagation();
+            closeNotifDropdown();
             const isOpen = profileDropdown.classList.toggle('open');
             profileBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         });
 
         document.addEventListener('click', function (e) {
             if (!profileDropdown.contains(e.target)) {
-                profileDropdown.classList.remove('open');
-                profileBtn.setAttribute('aria-expanded', 'false');
+                closeProfileDropdown();
             }
         });
     }
 
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
-            if (mobile()) {
-                mobileOpen(false);
-            }
-            if (profileDropdown && profileDropdown.classList.contains('open')) {
-                profileDropdown.classList.remove('open');
-                profileBtn.setAttribute('aria-expanded', 'false');
-            }
+            if (mobile()) mobileOpen(false);
+            closeNotifDropdown();
+            closeProfileDropdown();
         }
     });
 
     window.addEventListener('resize', sync);
 
-    /* SERAGAMKAN SEMUA TAB FILTER MENJADI UNDERLINE TAB DI SELURUH HALAMAN */
+    /* SERAGAMKAN SEMUA TAB FILTER MENJADI UNDERLINE TAB */
     document.querySelectorAll('.main-content [class*="-tabs"], .main-content .tabs, .main-content [role="tablist"]').forEach(function (tabBar) {
         if (tabBar.closest('table') || tabBar.closest('.bp-drawer') || tabBar.closest('form')) return;
         const items = Array.from(tabBar.children).filter(function (el) {
@@ -1563,7 +2118,70 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.querySelectorAll('.main-content table').forEach(initTablePagination);
 
-    /* HOIST POP-UP LENGKAPI DATA PROFIL KE ROOT BODY AGAR BEBAS GLITCH & BLUR SAMA DENGAN AUDITORIUM */
+    /* SEARCH BAR UNIVERSAL: DETEKSI KODE SPD & SELURUH DATA DI DALAM TABEL */
+    (function () {
+        const main = document.querySelector('.main-content');
+        if (!main) return;
+
+        const searchInput = main.querySelector('input[name="q"], input[type="search"], input[placeholder*="Cari" i]');
+        const table = main.querySelector('table:not([class*="fc-"])');
+        if (!searchInput || !table || !table.tBodies.length) return;
+
+        const normalizeText = function (str) {
+            return (str || '')
+                .toLowerCase()
+                .replace(/#?spd[-\s]*0*(\d+)/g, 'spd-$1')
+                .replace(/\s+/g, ' ')
+                .trim();
+        };
+
+        const tbody = table.tBodies[0];
+
+        function filterTableRows() {
+            const rawVal = searchInput.value || '';
+            const keyword = normalizeText(rawVal);
+            const rows = Array.from(tbody.rows).filter(function (r) {
+                return !r.querySelector('td[colspan]') && !r.classList.contains('sipadu-dynamic-empty');
+            });
+
+            if (!rows.length) return;
+
+            let visibleCount = 0;
+            rows.forEach(function (row) {
+                const combinedText = normalizeText(
+                    row.innerText + ' ' + (row.dataset.search || '') + ' ' + (row.dataset.code || '')
+                );
+                const matched = keyword === '' || combinedText.includes(keyword);
+                row.style.display = matched ? '' : 'none';
+                if (matched) visibleCount++;
+            });
+
+            let emptyRow = tbody.querySelector('.sipadu-dynamic-empty');
+            if (visibleCount === 0 && keyword !== '') {
+                if (!emptyRow) {
+                    emptyRow = document.createElement('tr');
+                    emptyRow.className = 'sipadu-dynamic-empty';
+                    const colSpan = table.tHead?.rows[0]?.cells.length || 5;
+                    emptyRow.innerHTML =
+                        '<td colspan="' + colSpan + '" style="text-align:center;padding:34px 16px;color:#5c7265;">' +
+                        'Tidak ada data yang cocok dengan pencarian <strong style="color:#163626;"></strong>.' +
+                        '</td>';
+                    tbody.appendChild(emptyRow);
+                }
+                const strongEl = emptyRow.querySelector('strong');
+                if (strongEl) strongEl.textContent = '"' + rawVal.trim() + '"';
+            } else if (emptyRow) {
+                emptyRow.remove();
+            }
+        }
+
+        searchInput.addEventListener('input', filterTableRows);
+        if (searchInput.value.trim() !== '') {
+            filterTableRows();
+        }
+    })();
+
+    /* HOIST POP-UP LENGKAPI DATA PROFIL KE ROOT BODY */
     function stabilizeProfileModals() {
         const candidates = document.querySelectorAll(
             '.main-content [id*="profil" i], .main-content [id*="profile" i], .main-content [class*="profil" i], .main-content [class*="profile" i], .main-content [role="dialog"]'
@@ -1604,91 +2222,78 @@ document.addEventListener('DOMContentLoaded', function () {
         profileModalObserver.observe(mainContent, { childList: true, subtree: true });
     }
 
-    if (window.lucide) {
-        window.lucide.createIcons();
+    /* SORTABLE TABLE HEADERS */
+    function cleanText(text) {
+        return (text || '').replace(/\s+/g, ' ').trim();
     }
-});
-</script>
 
-<style>
-/* Soft, consistent Lucide icon treatment across SIPADU */
-.main-content svg.lucide,
-.app-layout svg.lucide,
-.topbar svg.lucide,
-.sidebar svg.lucide,
-button svg.lucide,
-a svg.lucide,
-[data-lucide] svg {
-    stroke-width: 1.65 !important;
-    stroke-linecap: round !important;
-    stroke-linejoin: round !important;
-    opacity: .88;
-}
-button:hover svg.lucide,
-a:hover svg.lucide { opacity: 1; }
-
-/* Universal sortable table headers */
-.main-content table thead th.sipadu-sortable { cursor: pointer; user-select: none; }
-.main-content table thead th .sipadu-sort-indicator { display:inline-flex; align-items:center; justify-content:center; margin-left:6px; width:14px; height:14px; vertical-align:middle; color:#91a098; opacity:.72; transition:color .18s ease, opacity .18s ease; }
-.main-content table thead th .sipadu-sort-indicator svg { width:13px; height:13px; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; }
-.main-content table thead th.sipadu-sortable:hover .sipadu-sort-indicator { color:#1f7a49; opacity:1; }
-.main-content table thead th.sipadu-sortable[aria-sort="ascending"] .sipadu-sort-indicator,
-.main-content table thead th.sipadu-sortable[aria-sort="descending"] .sipadu-sort-indicator { color:#1f7a49; opacity:1; }
-</style>
-<script>
-/* Sort any data table by clicking its column header. */
-(function () {
-    function cleanText(text) { return (text || '').replace(/\s+/g, ' ').trim(); }
     function sortValue(text) {
-        var v = cleanText(text);
-        // Recognize dates written as dd/mm/yyyy, dd-mm-yyyy, or yyyy-mm-dd.
-        var m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
-        if (m) return Date.UTC(+m[3], +m[2]-1, +m[1]);
+        const v = cleanText(text);
+        let m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+        if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1]);
         m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-        if (m) return Date.UTC(+m[1], +m[2]-1, +m[3]);
-        var numeric = v.replace(/[Rp.\s]/g, '').replace(/,/g, '.');
+        if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+        const numeric = v.replace(/[Rp.\s]/g, '').replace(/,/g, '.');
         if (numeric && /^-?\d+(\.\d+)?$/.test(numeric)) return Number(numeric);
         return v.toLocaleLowerCase();
     }
-    document.querySelectorAll('.main-content table').forEach(function(table) {
-        var headRow = table.querySelector('thead tr');
-        var tbody = table.querySelector('tbody');
+
+    document.querySelectorAll('.main-content table').forEach(function (table) {
+        const headRow = table.querySelector('thead tr');
+        const tbody = table.querySelector('tbody');
         if (!headRow || !tbody || table.dataset.sipaduSortable === '1') return;
         table.dataset.sipaduSortable = '1';
-        Array.prototype.forEach.call(headRow.children, function(th, index) {
+
+        Array.from(headRow.children).forEach(function (th, index) {
             if (th.tagName !== 'TH' || /^(aksi|action)$/i.test(cleanText(th.textContent)) || th.querySelector('input[type="checkbox"]')) return;
             th.classList.add('sipadu-sortable');
             th.setAttribute('aria-sort', 'none');
-            var indicator = document.createElement('span');
+
+            const indicator = document.createElement('span');
             indicator.className = 'sipadu-sort-indicator';
             indicator.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m8 7 4-4 4 4M12 3v8M16 17l-4 4-4-4M12 21v-8"/></svg>';
             th.appendChild(indicator);
-            th.addEventListener('click', function() {
-                var ascending = th.getAttribute('aria-sort') !== 'ascending';
-                Array.prototype.forEach.call(headRow.children, function(other) {
+
+            th.addEventListener('click', function () {
+                const ascending = th.getAttribute('aria-sort') !== 'ascending';
+                Array.from(headRow.children).forEach(function (other) {
                     if (other !== th && other.classList.contains('sipadu-sortable')) {
                         other.setAttribute('aria-sort', 'none');
-                        var icon = other.querySelector('.sipadu-sort-indicator'); if (icon) icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m8 7 4-4 4 4M12 3v8M16 17l-4 4-4-4M12 21v-8"/></svg>';
+                        const icon = other.querySelector('.sipadu-sort-indicator');
+                        if (icon) icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m8 7 4-4 4 4M12 3v8M16 17l-4 4-4-4M12 21v-8"/></svg>';
                     }
                 });
+
                 th.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
-                indicator.innerHTML = ascending ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>';
-                var rows = Array.prototype.filter.call(tbody.rows, function(row) {
+                indicator.innerHTML = ascending
+                    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>'
+                    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>';
+
+                const rows = Array.from(tbody.rows).filter(function (row) {
                     return !row.querySelector('td[colspan]') && row.cells.length > index;
                 });
-                var placeholders = Array.prototype.filter.call(tbody.rows, function(row) { return row.querySelector('td[colspan]'); });
-                rows.sort(function(a,b) {
-                    var av = sortValue(a.cells[index].innerText), bv = sortValue(b.cells[index].innerText);
+                const placeholders = Array.from(tbody.rows).filter(function (row) {
+                    return row.querySelector('td[colspan]');
+                });
+
+                rows.sort(function (a, b) {
+                    const av = sortValue(a.cells[index].innerText);
+                    const bv = sortValue(b.cells[index].innerText);
                     if (av < bv) return ascending ? -1 : 1;
                     if (av > bv) return ascending ? 1 : -1;
                     return 0;
                 });
-                rows.forEach(function(row) { tbody.appendChild(row); });
-                placeholders.forEach(function(row) { tbody.appendChild(row); });
+
+                rows.forEach(function (row) { tbody.appendChild(row); });
+                placeholders.forEach(function (row) { tbody.appendChild(row); });
             });
         });
     });
-})();
+
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+});
 </script>
 
 @include('components.sipadu-chatbot')
