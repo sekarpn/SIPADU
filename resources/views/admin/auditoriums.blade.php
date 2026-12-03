@@ -823,7 +823,7 @@
 
     .aud-upload-sub {
         margin-top: 5px;
-        font-size: 11.5px;
+        font-size: 10px;
         font-weight: 500;
         color: #566e60;
         line-height: 1.5;
@@ -1563,7 +1563,7 @@
                 </div>
                 <div class="aud-upload-text-wrap">
                     <div class="aud-upload-title" id="audUploadTitle">Seret &amp; lepas foto di sini, atau <span>pilih file</span></div>
-                    <div class="aud-upload-sub" id="audDropzoneSub">Unggah banyak foto sekaligus, maksimal 2 MB per foto (JPG, JPEG, PNG, WEBP)</div>
+                    <div class="aud-upload-sub" id="audDropzoneSub">Unggah banyak foto, maksimal 2 MB per foto (JPG, JPEG, PNG, WEBP)</div>
                 </div>
             </div>
 
@@ -1806,7 +1806,7 @@ function renderAudStagedPreviews() {
         dropzone.classList.remove('is-compact');
         title.innerHTML = 'Seret &amp; lepas foto di sini, atau <span>pilih file</span>';
         sub.style.display = '';
-        sub.textContent = 'Unggah banyak foto sekaligus, maksimal 2 MB per foto (JPG, JPEG, PNG, WEBP)';
+        sub.textContent = 'Unggah banyak foto, maksimal 2 MB per foto (JPG, JPEG, PNG, WEBP)';
         return;
     }
 
