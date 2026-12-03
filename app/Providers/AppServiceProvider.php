@@ -7,6 +7,7 @@ use App\Models\BookingHistory;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -29,9 +30,15 @@ class AppServiceProvider extends ServiceProvider
                 return;
             }
 
-            $readIds = array_map('strval', session('sipadu_read_notifications_' . $user->id, []));
-            $deletedIds = array_map('strval', session('sipadu_deleted_notifications_' . $user->id, []));
-            $clearedAt = session('sipadu_cleared_notifications_at_' . $user->id);
+            $notificationStates = DB::table('user_notification_states')
+                ->where('user_id', $user->id)
+                ->get()
+                ->keyBy('notification_id');
+            $readIds = $notificationStates->filter(fn ($state) => !empty($state->read_at))->keys()->map('strval')->all();
+            $deletedIds = $notificationStates->filter(fn ($state) => !empty($state->deleted_at) && $state->notification_id !== '__all__')->keys()->map('strval')->all();
+            $clearedAt = optional($notificationStates->get('__all__'))->deleted_at
+                ? Carbon::parse($notificationStates->get('__all__')->deleted_at)->timestamp
+                : null;
             $role = strtolower((string) $user->role);
 
             $notifications = collect();

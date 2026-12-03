@@ -1122,7 +1122,7 @@
                             $bVenue = optional($b->auditorium)->name ?? $b->event_name;
                             $hasDistinctEvent = !empty(optional($b->auditorium)->name) && !empty($b->event_name);
                         @endphp
-                        <a href="{{ route('admin.bookings', ['booking_id' => $b->id, 'open' => $b->id]) }}" class="proto-card">
+                        <a href="{{ route('admin.bookings', ['q' => 'SPD-' . str_pad((int) $b->id, 4, '0', STR_PAD_LEFT), 'booking_id' => $b->id, 'open' => $b->id]) }}" class="proto-card">
                             <div class="proto-card-top">
                                 <div class="proto-card-heading">
                                     <h3 class="proto-card-title">{{ $bVenue }}</h3>
@@ -1212,7 +1212,7 @@
                             $organizerName = trim((string) ($u->organization ?? $u->organizer ?? optional($u->user)->name ?? ''));
                         @endphp
 
-                        <a href="{{ route('admin.bookings', ['booking_id' => $u->id, 'open' => $u->id]) }}"
+                        <a href="{{ route('admin.reports', ['q' => 'SPD-' . str_pad((int) $u->id, 4, '0', STR_PAD_LEFT), 'status' => 'Disetujui', 'booking_id' => $u->id, 'open' => $u->id]) }}"
                            class="upcoming-card"
                            data-end-ts="{{ $endTimestampMs }}">
                             <div class="upcoming-date-box">

@@ -812,48 +812,65 @@
     color: var(--bp-muted);
 }
 
-/* DRAWER TINJAU PENGAJUAN & PRIORITAS */
+/* ==========================================================================
+   DRAWER TINJAU PENGAJUAN & PRIORITAS + BACKDROP BLUR (TANPA GESER LAYOUT)
+   ========================================================================== */
 .sipadu-booking-overlay {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    z-index: 2147483600 !important;
-    background: rgba(12, 28, 19, .36) !important;
-    backdrop-filter: blur(2px) !important;
-    -webkit-backdrop-filter: blur(2px) !important;
-    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    background: rgba(12, 28, 19, .36);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    touch-action: none;
+    overscroll-behavior: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .32s ease, visibility .32s ease;
 }
 
 .sipadu-booking-overlay.is-open {
-    display: block !important;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
 }
 
 .sipadu-booking-panel {
-    position: fixed !important;
-    top: 12px !important;
-    right: -620px;
-    bottom: 12px !important;
-    z-index: 2147483610 !important;
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 99995;
     width: min(560px, calc(100vw - 24px));
-    background: #ffffff !important;
+    background: #ffffff;
     border-radius: 20px;
-    box-shadow: -14px 0 44px rgba(12, 32, 21, .24);
+    box-shadow: -14px 0 44px rgba(12, 32, 21, .2);
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    overscroll-behavior: contain;
+    outline: none;
+    transform: translate3d(calc(100% + 28px), 0, 0);
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
-    transition: right .26s cubic-bezier(.22, .61, .36, 1), opacity .2s ease, visibility .2s ease;
+    transition:
+        transform .32s cubic-bezier(.22, 1, .36, 1),
+        opacity .22s ease,
+        visibility 0s linear .32s;
     color: #163626;
 }
 
 .sipadu-booking-panel.is-open {
-    right: 12px !important;
+    transform: translate3d(0, 0, 0);
     visibility: visible;
     opacity: 1;
     pointer-events: auto;
+    transition:
+        transform .32s cubic-bezier(.22, 1, .36, 1),
+        opacity .22s ease,
+        visibility 0s linear 0s;
 }
 
 .sipadu-booking-panel-header {
@@ -867,6 +884,7 @@
     flex-shrink: 0;
     position: relative;
     z-index: 25;
+    touch-action: none;
 }
 
 .sipadu-booking-panel-header h2 {
@@ -898,6 +916,7 @@
     border-radius: 999px;
     background: #ffffff;
     color: #52665a;
+    line-height: 0;
     cursor: pointer;
     transition: background .2s ease, color .2s ease;
 }
@@ -906,6 +925,7 @@
 .sipadu-pdf-header button svg {
     width: 15px;
     height: 15px;
+    display: block;
 }
 
 .sipadu-booking-panel-close:hover,
@@ -916,7 +936,11 @@
 
 .sipadu-booking-panel-body {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     padding: 18px 22px 0;
     display: flex;
     flex-direction: column;
@@ -1054,6 +1078,7 @@
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
+    box-shadow: none !important;
 }
 
 .bp-request-document button svg {
@@ -1320,23 +1345,30 @@
     font-weight: 700;
 }
 
-/* PENAMPIL PDF & MODAL KEPUTUSAN */
+/* PENAMPIL PDF + BLUR */
 .sipadu-pdf-backdrop {
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 2147483620 !important;
-    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99997;
+    display: flex;
     align-items: center;
     justify-content: center;
     padding: 24px;
-    background: rgba(12, 28, 19, .36) !important;
-    backdrop-filter: blur(2px) !important;
-    -webkit-backdrop-filter: blur(2px) !important;
+    background: rgba(12, 28, 19, .36);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    touch-action: none;
+    overscroll-behavior: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .28s ease, visibility .28s ease;
 }
 
-.sipadu-pdf-backdrop.is-open,
-.sipadu-decision-backdrop.is-open {
-    display: flex !important;
+.sipadu-pdf-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
 }
 
 .sipadu-pdf-window {
@@ -1348,6 +1380,14 @@
     border-radius: 16px;
     background: #fff;
     box-shadow: 0 25px 70px rgba(0, 0, 0, .28);
+    transform: translateY(8px) scale(0.98);
+    opacity: 0;
+    transition: transform .28s cubic-bezier(.22, 1, .36, 1), opacity .24s ease;
+}
+
+.sipadu-pdf-backdrop.is-open .sipadu-pdf-window {
+    transform: translateY(0) scale(1);
+    opacity: 1;
 }
 
 .sipadu-pdf-header {
@@ -1368,28 +1408,50 @@
     background: #eef1ef;
 }
 
+/* MODAL KEPUTUSAN + BLUR */
 .sipadu-decision-backdrop {
-    position: fixed !important;
-    inset: 0 !important;
-    background: rgba(12, 28, 19, .36) !important;
-    backdrop-filter: blur(2px) !important;
-    -webkit-backdrop-filter: blur(2px) !important;
-    z-index: 2147483630 !important;
-    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 28, 19, .36);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    z-index: 99999;
+    display: flex;
     align-items: center;
     justify-content: center;
     padding: 18px;
+    touch-action: none;
+    overscroll-behavior: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .28s ease, visibility .28s ease;
+}
+
+.sipadu-decision-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
 }
 
 .sipadu-booking-modal {
     width: min(520px, 100%);
     max-height: 90vh;
     overflow-y: auto;
+    overscroll-behavior: contain;
     background: #fff;
     border-radius: 18px;
     padding: 24px;
     box-shadow: 0 25px 70px rgba(7, 27, 16, .25);
     color: #163626;
+    transform: translateY(8px) scale(0.97);
+    opacity: 0;
+    transition: transform .28s cubic-bezier(.22, 1, .36, 1), opacity .24s ease;
+}
+
+.sipadu-decision-backdrop.is-open .sipadu-booking-modal {
+    transform: translateY(0) scale(1);
+    opacity: 1;
 }
 
 .sipadu-booking-modal h3 {
@@ -1459,10 +1521,6 @@
     color: #3c5446 !important;
 }
 
-body.bp-drawer-open {
-    overflow: hidden;
-}
-
 /* RESPONSIVE */
 @media (max-width: 900px) {
     .booking-page .bp-stats-scorecard {
@@ -1486,14 +1544,13 @@ body.bp-drawer-open {
 
 @media (max-width: 600px) {
     .sipadu-booking-panel {
-        top: 0 !important;
-        bottom: 0 !important;
-        width: 100vw;
-        border-radius: 0;
-    }
-
-    .sipadu-booking-panel.is-open {
-        right: 0 !important;
+        top: 10px;
+        right: 10px;
+        bottom: 10px;
+        left: 10px;
+        width: auto;
+        max-width: calc(100vw - 20px);
+        border-radius: 18px;
     }
 
     .sipadu-booking-panel-header {
@@ -2089,7 +2146,7 @@ body.bp-drawer-open {
 
 {{-- PANEL DETAIL DARI SISI KANAN --}}
 <div class="sipadu-booking-overlay" id="bookingOverlay"></div>
-<aside class="sipadu-booking-panel" id="bookingPanel" role="dialog" aria-modal="true" aria-labelledby="bookingDrawerTitle">
+<aside class="sipadu-booking-panel" id="bookingPanel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="bookingDrawerTitle">
     <header class="sipadu-booking-panel-header">
         <div>
             <h2 id="bookingDrawerTitle">Tinjau Pengajuan & Prioritas</h2>
@@ -2183,6 +2240,174 @@ body.bp-drawer-open {
         });
     }
 
+    /* ==========================================================================
+       SEMBUNYIKAN SCROLLBAR UTAMA & KUNCI BACKGROUND/TOPBAR TANPA BERGESER
+       ========================================================================== */
+    let isBookingScrollLocked = false;
+    let lockedWindowX = 0;
+    let lockedWindowY = 0;
+    let prevHtmlOverflow = '';
+    let prevBodyOverflow = '';
+    let prevBodyPaddingRight = '';
+    let compensatedFixedBars = [];
+    let lockedScrollParents = [];
+
+    function getScrollableAncestors(el) {
+        const parents = [];
+        let current = el ? el.parentElement : null;
+        while (current && current !== document.body && current !== document.documentElement) {
+            const style = window.getComputedStyle(current);
+            if (/(auto|scroll)/.test(style.overflowY)) {
+                const sbWidth = Math.max(0, current.offsetWidth - current.clientWidth);
+                parents.push({
+                    el: current,
+                    top: current.scrollTop,
+                    left: current.scrollLeft,
+                    prevOverflowY: current.style.overflowY,
+                    prevPaddingRight: current.style.paddingRight,
+                    sbWidth: sbWidth
+                });
+            }
+            current = current.parentElement;
+        }
+        return parents;
+    }
+
+    function getBookingFixedOrStickyBars() {
+        const bars = [];
+        document.querySelectorAll('header, nav, .topbar, .navbar, .panel-topbar, .app-topbar, [data-topbar]').forEach(function (el) {
+            if (el.closest('#bookingPanel, #bookingOverlay, #pdfPreviewModal, #decisionModal')) return;
+            const style = window.getComputedStyle(el);
+            if (style.position === 'fixed' || style.position === 'sticky') {
+                bars.push({
+                    el: el,
+                    prevPaddingRight: el.style.paddingRight,
+                    computedPaddingRight: parseFloat(style.paddingRight) || 0
+                });
+            }
+        });
+        return bars;
+    }
+
+    function getAllowedScrollContainer(target) {
+        if (!(target instanceof Element)) return null;
+        return target.closest('.sipadu-booking-panel-body, .sipadu-booking-modal, .bp-history-steps');
+    }
+
+    function handleLockedBookingWheel(e) {
+        if (!isBookingScrollLocked) return;
+        const allowed = getAllowedScrollContainer(e.target);
+        if (!allowed) {
+            e.preventDefault();
+            return;
+        }
+        const atTop = allowed.scrollTop <= 0 && e.deltaY < 0;
+        const atBottom = Math.ceil(allowed.scrollTop + allowed.clientHeight) >= allowed.scrollHeight && e.deltaY > 0;
+        if (atTop || atBottom) {
+            e.preventDefault();
+        }
+    }
+
+    function handleLockedBookingTouchMove(e) {
+        if (!isBookingScrollLocked) return;
+        if (!getAllowedScrollContainer(e.target)) {
+            e.preventDefault();
+        }
+    }
+
+    function handleLockedBookingScroll() {
+        if (!isBookingScrollLocked) return;
+        if (window.scrollX !== lockedWindowX || window.scrollY !== lockedWindowY) {
+            window.scrollTo({ left: lockedWindowX, top: lockedWindowY, behavior: 'instant' });
+        }
+        lockedScrollParents.forEach(function (item) {
+            if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
+            if (item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
+        });
+    }
+
+    function handleLockedBookingKeydown(e) {
+        if (!isBookingScrollLocked) return;
+        const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+        if (!scrollKeys.includes(e.key)) return;
+
+        if (getAllowedScrollContainer(e.target)) return;
+        e.preventDefault();
+    }
+
+    function lockPageScroll() {
+        if (isBookingScrollLocked) return;
+        isBookingScrollLocked = true;
+        lockedWindowX = window.scrollX;
+        lockedWindowY = window.scrollY;
+
+        const winScrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+        const bodyComputedPR = parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
+
+        prevHtmlOverflow = document.documentElement.style.overflow;
+        prevBodyOverflow = document.body.style.overflow;
+        prevBodyPaddingRight = document.body.style.paddingRight;
+
+        lockedScrollParents = getScrollableAncestors(document.querySelector('.booking-page'));
+        compensatedFixedBars = getBookingFixedOrStickyBars();
+
+        if (winScrollbarWidth > 0) {
+            document.body.style.paddingRight = (bodyComputedPR + winScrollbarWidth) + 'px';
+            compensatedFixedBars.forEach(function (bar) {
+                bar.el.style.paddingRight = (bar.computedPaddingRight + winScrollbarWidth) + 'px';
+            });
+        }
+
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+
+        lockedScrollParents.forEach(function (item) {
+            const computedPR = parseFloat(window.getComputedStyle(item.el).paddingRight) || 0;
+            if (item.sbWidth > 0) {
+                item.el.style.paddingRight = (computedPR + item.sbWidth) + 'px';
+            }
+            item.el.style.overflowY = 'hidden';
+            item.el.scrollTop = item.top;
+            item.el.addEventListener('scroll', handleLockedBookingScroll, { passive: true });
+        });
+
+        document.addEventListener('wheel', handleLockedBookingWheel, { passive: false, capture: true });
+        document.addEventListener('touchmove', handleLockedBookingTouchMove, { passive: false, capture: true });
+        window.addEventListener('scroll', handleLockedBookingScroll, { passive: true });
+        document.addEventListener('keydown', handleLockedBookingKeydown, { passive: false });
+    }
+
+    function unlockPageScroll() {
+        const isPanelOpen = document.getElementById('bookingPanel')?.classList.contains('is-open');
+        const isPdfOpen = document.getElementById('pdfPreviewModal')?.classList.contains('is-open');
+        const isDecisionOpen = document.getElementById('decisionModal')?.classList.contains('is-open');
+        if (isPanelOpen || isPdfOpen || isDecisionOpen) return;
+
+        if (!isBookingScrollLocked) return;
+        isBookingScrollLocked = false;
+
+        document.documentElement.style.overflow = prevHtmlOverflow;
+        document.body.style.overflow = prevBodyOverflow;
+        document.body.style.paddingRight = prevBodyPaddingRight;
+
+        compensatedFixedBars.forEach(function (bar) {
+            bar.el.style.paddingRight = bar.prevPaddingRight;
+        });
+        compensatedFixedBars = [];
+
+        document.removeEventListener('wheel', handleLockedBookingWheel, { capture: true });
+        document.removeEventListener('touchmove', handleLockedBookingTouchMove, { capture: true });
+        window.removeEventListener('scroll', handleLockedBookingScroll);
+        lockedScrollParents.forEach(function (item) {
+            item.el.removeEventListener('scroll', handleLockedBookingScroll);
+            item.el.style.overflowY = item.prevOverflowY;
+            item.el.style.paddingRight = item.prevPaddingRight;
+            item.el.scrollTop = item.top;
+        });
+        lockedScrollParents = [];
+        document.removeEventListener('keydown', handleLockedBookingKeydown);
+    }
+
     function openBookingDrawer(id, button) {
         hoistFloatingLayers();
         const template = document.getElementById('booking-drawer-' + id);
@@ -2193,6 +2418,10 @@ body.bp-drawer-open {
 
         if (!template || !overlay || !panel || !body) return;
 
+        if (button && typeof button.blur === 'function') {
+            button.blur();
+        }
+
         body.innerHTML = template.innerHTML;
         body.scrollTop = 0;
         subtitle.textContent = (button && button.dataset.bookingSubtitle)
@@ -2201,38 +2430,31 @@ body.bp-drawer-open {
 
         if (window.lucide) window.lucide.createIcons();
 
+        lockPageScroll();
         overlay.classList.add('is-open');
         panel.classList.add('is-open');
-
-        const pageBody = document.body;
-        if (!pageBody.classList.contains('bp-drawer-open')) {
-            pageBody.dataset.bpOriginalPaddingRight = pageBody.style.paddingRight;
-            const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
-            const currentPaddingRight = parseFloat(window.getComputedStyle(pageBody).paddingRight) || 0;
-            pageBody.style.paddingRight = (currentPaddingRight + scrollbarWidth) + 'px';
-            pageBody.classList.add('bp-drawer-open');
-        }
+        panel.focus({ preventScroll: true });
     }
 
     function closeBookingDrawer() {
         const overlay = document.getElementById('bookingOverlay');
         const panel = document.getElementById('bookingPanel');
-        const pageBody = document.body;
 
         overlay?.classList.remove('is-open');
         panel?.classList.remove('is-open');
-
-        if (pageBody.classList.contains('bp-drawer-open')) {
-            pageBody.classList.remove('bp-drawer-open');
-            pageBody.style.paddingRight = pageBody.dataset.bpOriginalPaddingRight || '';
-            delete pageBody.dataset.bpOriginalPaddingRight;
-        }
+        unlockPageScroll();
     }
 
     function openPdfPreview(url) {
         hoistFloatingLayers();
         const modal = document.getElementById('pdfPreviewModal');
         const frame = document.getElementById('pdfPreviewFrame');
+
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+
+        lockPageScroll();
         frame.src = url;
         modal.classList.add('is-open');
     }
@@ -2240,14 +2462,20 @@ body.bp-drawer-open {
     function closePdfPreview() {
         const modal = document.getElementById('pdfPreviewModal');
         const frame = document.getElementById('pdfPreviewFrame');
+
         modal.classList.remove('is-open');
         frame.src = 'about:blank';
+        unlockPageScroll();
     }
 
     function openDecisionModal(id, status, approvedConflicts, pendingConflicts) {
         hoistFloatingLayers();
         const modal = document.getElementById('decisionModal');
         const form = document.getElementById('decisionForm');
+
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
 
         const isApprove = status === 'Disetujui';
         const isRevision = status === 'Perlu Revisi';
@@ -2305,11 +2533,14 @@ body.bp-drawer-open {
 
         adminNote.value = '';
         conflictNote.value = '';
+
+        lockPageScroll();
         modal.classList.add('is-open');
     }
 
     function closeDecisionModal() {
         document.getElementById('decisionModal').classList.remove('is-open');
+        unlockPageScroll();
     }
 
     /* LIVE SEARCH, TANGGAL & RESET TANPA RELOAD HALAMAN */
@@ -2506,9 +2737,17 @@ body.bp-drawer-open {
 
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') {
-            closeDecisionModal();
-            closePdfPreview();
-            closeBookingDrawer();
+            if (document.getElementById('decisionModal')?.classList.contains('is-open')) {
+                closeDecisionModal();
+                return;
+            }
+            if (document.getElementById('pdfPreviewModal')?.classList.contains('is-open')) {
+                closePdfPreview();
+                return;
+            }
+            if (document.getElementById('bookingPanel')?.classList.contains('is-open')) {
+                closeBookingDrawer();
+            }
         }
     });
 

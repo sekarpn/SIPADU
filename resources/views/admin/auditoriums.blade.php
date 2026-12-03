@@ -3,10 +3,6 @@
 @section('panel')
 
 <style>
-    html {
-        scrollbar-gutter: stable;
-    }
-
     .auditorium-page {
         width: 100% !important;
         max-width: 100% !important;
@@ -494,7 +490,7 @@
     .auditorium-form {
         display: flex;
         flex-direction: column;
-        height: 100%;
+        flex: 1;
         min-height: 0;
         width: 100%;
         margin: 0;
@@ -1771,10 +1767,14 @@ const AUD_SLIDE_INTERVAL = 4000;
 const AUD_MAX_FILE_BYTES = 2 * 1024 * 1024;
 let audStagedFiles = [];
 
-/* KUNCI SCROLL BACKGROUND ZERO-SHIFT & ZERO-JITTER (ANTI-GESER & ANTI-GERAK) */
+/* SEMBUNYIKAN SCROLLBAR UTAMA & KUNCI BACKGROUND/TOPBAR TANPA BERGESER */
 let isAudScrollLocked = false;
 let audLockedWinX = 0;
 let audLockedWinY = 0;
+let audPrevHtmlOverflow = '';
+let audPrevBodyOverflow = '';
+let audPrevBodyPaddingRight = '';
+let audCompensatedFixedEls = [];
 let audLockedParents = [];
 
 function getAudScrollableAncestors(el) {
@@ -1782,16 +1782,36 @@ function getAudScrollableAncestors(el) {
     let current = el ? el.parentElement : null;
     while (current && current !== document.body && current !== document.documentElement) {
         const style = window.getComputedStyle(current);
-        if (/(auto|scroll)/.test(style.overflowY) && current.scrollHeight > current.clientHeight) {
+        if (/(auto|scroll)/.test(style.overflowY)) {
+            const sbWidth = Math.max(0, current.offsetWidth - current.clientWidth);
             parents.push({
                 el: current,
                 top: current.scrollTop,
-                left: current.scrollLeft
+                left: current.scrollLeft,
+                prevOverflowY: current.style.overflowY,
+                prevPaddingRight: current.style.paddingRight,
+                sbWidth: sbWidth
             });
         }
         current = current.parentElement;
     }
     return parents;
+}
+
+function getAudFixedOrStickyBars() {
+    const bars = [];
+    document.querySelectorAll('header, nav, .topbar, .navbar, .panel-topbar, .app-topbar, [data-topbar]').forEach(function (el) {
+        if (el.closest('#audFormPanel, #audDrawerBackdrop, #audDeleteModal, #auditoriumStatusModal')) return;
+        const style = window.getComputedStyle(el);
+        if (style.position === 'fixed' || style.position === 'sticky') {
+            bars.push({
+                el: el,
+                prevPaddingRight: el.style.paddingRight,
+                computedPaddingRight: parseFloat(style.paddingRight) || 0
+            });
+        }
+    });
+    return bars;
 }
 
 function getAllowedAudScrollContainer(target) {
@@ -1844,14 +1864,40 @@ function lockAuditoriumPageScroll() {
     isAudScrollLocked = true;
     audLockedWinX = window.scrollX;
     audLockedWinY = window.scrollY;
+
+    const winScrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+    const bodyComputedPR = parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
+
+    audPrevHtmlOverflow = document.documentElement.style.overflow;
+    audPrevBodyOverflow = document.body.style.overflow;
+    audPrevBodyPaddingRight = document.body.style.paddingRight;
+
     audLockedParents = getAudScrollableAncestors(document.querySelector('.auditorium-page'));
+    audCompensatedFixedEls = getAudFixedOrStickyBars();
+
+    if (winScrollbarWidth > 0) {
+        document.body.style.paddingRight = (bodyComputedPR + winScrollbarWidth) + 'px';
+        audCompensatedFixedEls.forEach(function (bar) {
+            bar.el.style.paddingRight = (bar.computedPaddingRight + winScrollbarWidth) + 'px';
+        });
+    }
+
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+
+    audLockedParents.forEach(function (item) {
+        const computedPR = parseFloat(window.getComputedStyle(item.el).paddingRight) || 0;
+        if (item.sbWidth > 0) {
+            item.el.style.paddingRight = (computedPR + item.sbWidth) + 'px';
+        }
+        item.el.style.overflowY = 'hidden';
+        item.el.scrollTop = item.top;
+        item.el.addEventListener('scroll', handleLockedAudScroll, { passive: true });
+    });
 
     document.addEventListener('wheel', handleLockedAudWheel, { passive: false, capture: true });
     document.addEventListener('touchmove', handleLockedAudTouchMove, { passive: false, capture: true });
     window.addEventListener('scroll', handleLockedAudScroll, { passive: true });
-    audLockedParents.forEach(function (item) {
-        item.el.addEventListener('scroll', handleLockedAudScroll, { passive: true });
-    });
     document.addEventListener('keydown', handleLockedAudKeydown, { passive: false });
 }
 
@@ -1864,11 +1910,23 @@ function unlockAuditoriumPageScroll() {
     if (!isAudScrollLocked) return;
     isAudScrollLocked = false;
 
+    document.documentElement.style.overflow = audPrevHtmlOverflow;
+    document.body.style.overflow = audPrevBodyOverflow;
+    document.body.style.paddingRight = audPrevBodyPaddingRight;
+
+    audCompensatedFixedEls.forEach(function (bar) {
+        bar.el.style.paddingRight = bar.prevPaddingRight;
+    });
+    audCompensatedFixedEls = [];
+
     document.removeEventListener('wheel', handleLockedAudWheel, { capture: true });
     document.removeEventListener('touchmove', handleLockedAudTouchMove, { capture: true });
     window.removeEventListener('scroll', handleLockedAudScroll);
     audLockedParents.forEach(function (item) {
         item.el.removeEventListener('scroll', handleLockedAudScroll);
+        item.el.style.overflowY = item.prevOverflowY;
+        item.el.style.paddingRight = item.prevPaddingRight;
+        item.el.scrollTop = item.top;
     });
     audLockedParents = [];
     document.removeEventListener('keydown', handleLockedAudKeydown);

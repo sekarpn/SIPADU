@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\{
     AuthController,
@@ -31,26 +32,32 @@ Route::post('/logout', [AuthController::class, 'logout'])
 // NOTIFIKASI TOPBAR (SEMUA ROLE TERAUTENTIKASI)
 Route::middleware('auth')->group(function () {
     Route::post('/notifications/mark-read', function (Request $request) {
-        $sessionKey = 'sipadu_read_notifications_' . Auth::id();
-        $existing = session($sessionKey, []);
-        $incoming = array_map('strval', (array) $request->input('ids', []));
-
-        session([$sessionKey => array_values(array_unique(array_merge($existing, $incoming)))]);
-
+        $userId = Auth::id();
+        $ids = array_values(array_unique(array_filter(array_map('strval', (array) $request->input('ids', [])))));
+        foreach ($ids as $id) {
+            DB::table('user_notification_states')->updateOrInsert(
+                ['user_id' => $userId, 'notification_id' => $id],
+                ['read_at' => now(), 'updated_at' => now(), 'created_at' => now()]
+            );
+        }
         return response()->json(['ok' => true]);
     })->name('notifications.mark-read');
 
     Route::post('/notifications/delete', function (Request $request) {
-        $deletedKey = 'sipadu_deleted_notifications_' . Auth::id();
-        $existing = session($deletedKey, []);
-        $incoming = array_map('strval', (array) $request->input('ids', []));
-
-        session([$deletedKey => array_values(array_unique(array_merge($existing, $incoming)))]);
-
-        if ($request->boolean('all')) {
-            session(['sipadu_cleared_notifications_at_' . Auth::id() => now()->timestamp]);
+        $userId = Auth::id();
+        $ids = array_values(array_unique(array_filter(array_map('strval', (array) $request->input('ids', [])))));
+        foreach ($ids as $id) {
+            DB::table('user_notification_states')->updateOrInsert(
+                ['user_id' => $userId, 'notification_id' => $id],
+                ['deleted_at' => now(), 'updated_at' => now(), 'created_at' => now()]
+            );
         }
-
+        if ($request->boolean('all')) {
+            DB::table('user_notification_states')->updateOrInsert(
+                ['user_id' => $userId, 'notification_id' => '__all__'],
+                ['deleted_at' => now(), 'updated_at' => now(), 'created_at' => now()]
+            );
+        }
         return response()->json(['ok' => true]);
     })->name('notifications.delete');
 });

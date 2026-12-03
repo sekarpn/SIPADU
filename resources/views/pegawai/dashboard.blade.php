@@ -1493,18 +1493,20 @@
         grid-column: 1 / -1;
     }
 
-    /* SLIDE-OVER DETAIL DRAWER */
+    /* SLIDE-OVER DETAIL DRAWER + BACKDROP BLUR (TANPA GESER LAYOUT) */
     .auditorium-modal {
         position: fixed;
         inset: 0;
-        z-index: 9995;
+        z-index: 99990;
         display: flex;
         align-items: stretch;
         justify-content: flex-end;
-        padding: 18px;
+        padding: 12px;
         background: rgba(12, 28, 19, 0.36);
         backdrop-filter: blur(2px);
         -webkit-backdrop-filter: blur(2px);
+        touch-action: none;
+        overscroll-behavior: none;
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
@@ -1519,22 +1521,30 @@
 
     .auditorium-modal-box {
         position: relative;
-        width: min(490px, calc(100vw - 36px));
+        width: min(490px, calc(100vw - 24px));
         max-width: 490px;
         height: 100%;
-        max-height: calc(100dvh - 36px);
+        max-height: calc(100dvh - 24px);
         margin-left: auto;
         overflow-y: auto;
         overflow-x: hidden;
         overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
         scrollbar-width: thin;
         scrollbar-color: rgba(22, 54, 38, 0.18) transparent;
         background: #ffffff;
         border: 1px solid #e2ebe5;
         border-radius: 20px;
-        box-shadow: -12px 10px 42px rgba(22, 54, 38, 0.16);
+        box-shadow: -14px 0 44px rgba(12, 32, 21, 0.2);
+        outline: none;
         transform: translate3d(calc(100% + 28px), 0, 0);
-        transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+            transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.22s ease,
+            visibility 0s linear 0.32s;
     }
 
     .auditorium-modal-box::-webkit-scrollbar {
@@ -1548,6 +1558,13 @@
 
     .auditorium-modal.show .auditorium-modal-box {
         transform: translate3d(0, 0, 0);
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+        transition:
+            transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.22s ease,
+            visibility 0s linear 0s;
     }
 
     .modal-close {
@@ -1755,12 +1772,12 @@
         }
 
         .auditorium-modal {
-            padding: 12px;
+            padding: 10px;
         }
 
         .auditorium-modal-box {
-            width: min(440px, calc(100vw - 24px));
-            max-height: calc(100dvh - 24px);
+            width: min(440px, calc(100vw - 20px));
+            max-height: calc(100dvh - 20px);
             border-radius: 18px;
         }
     }
@@ -2358,11 +2375,11 @@
                 {{-- KARTU AUDITORIUM --}}
                 <article
                     class="auditorium-card {{ !$isActive ? 'is-inactive-card' : '' }}"
-                    onclick="openAuditoriumModal('auditorium-modal-{{ $a->id }}')"
+                    onclick="openAuditoriumModal('auditorium-modal-{{ $a->id }}', this)"
                     role="button"
                     tabindex="0"
                     aria-label="Lihat detail {{ $a->name }}"
-                    onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openAuditoriumModal('auditorium-modal-{{ $a->id }}'); }"
+                    onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openAuditoriumModal('auditorium-modal-{{ $a->id }}', this); }"
                 >
 
                     <div class="auditorium-image-wrap">
@@ -2488,7 +2505,7 @@
                     id="auditorium-modal-{{ $a->id }}"
                     onclick="if(event.target === this) closeAuditoriumModal(this.id)"
                 >
-                    <div class="auditorium-modal-box">
+                    <div class="auditorium-modal-box" tabindex="-1" role="dialog" aria-modal="true">
 
                         <button
                             type="button"
@@ -2659,6 +2676,172 @@
 {{-- JAVASCRIPT DETAIL, CHART, TYPEWRITER & SLIDER AUDITORIUM --}}
 <script>
     const AUD_SLIDE_INTERVAL = 4000;
+
+    /* ==========================================================================
+       SEMBUNYIKAN SCROLLBAR UTAMA & KUNCI BACKGROUND/TOPBAR TANPA BERGESER
+       ========================================================================== */
+    let isAudScrollLocked = false;
+    let lockedAudWindowX = 0;
+    let lockedAudWindowY = 0;
+    let prevAudHtmlOverflow = '';
+    let prevAudBodyOverflow = '';
+    let prevAudBodyPaddingRight = '';
+    let compensatedAudFixedBars = [];
+    let lockedAudScrollParents = [];
+
+    function getAudScrollableAncestors(el) {
+        const parents = [];
+        let current = el ? el.parentElement : null;
+        while (current && current !== document.body && current !== document.documentElement) {
+            const style = window.getComputedStyle(current);
+            if (/(auto|scroll)/.test(style.overflowY)) {
+                const sbWidth = Math.max(0, current.offsetWidth - current.clientWidth);
+                parents.push({
+                    el: current,
+                    top: current.scrollTop,
+                    left: current.scrollLeft,
+                    prevOverflowY: current.style.overflowY,
+                    prevPaddingRight: current.style.paddingRight,
+                    sbWidth: sbWidth
+                });
+            }
+            current = current.parentElement;
+        }
+        return parents;
+    }
+
+    function getAudFixedOrStickyBars() {
+        const bars = [];
+        document.querySelectorAll('header, nav, .topbar, .navbar, .panel-topbar, .app-topbar, [data-topbar]').forEach(function (el) {
+            if (el.closest('.auditorium-modal')) return;
+            const style = window.getComputedStyle(el);
+            if (style.position === 'fixed' || style.position === 'sticky') {
+                bars.push({
+                    el: el,
+                    prevPaddingRight: el.style.paddingRight,
+                    computedPaddingRight: parseFloat(style.paddingRight) || 0
+                });
+            }
+        });
+        return bars;
+    }
+
+    function getAllowedAudScrollContainer(target) {
+        if (!(target instanceof Element)) return null;
+        return target.closest('.auditorium-modal-box');
+    }
+
+    function handleLockedAudWheel(e) {
+        if (!isAudScrollLocked) return;
+        const allowed = getAllowedAudScrollContainer(e.target);
+        if (!allowed) {
+            e.preventDefault();
+            return;
+        }
+        const atTop = allowed.scrollTop <= 0 && e.deltaY < 0;
+        const atBottom = Math.ceil(allowed.scrollTop + allowed.clientHeight) >= allowed.scrollHeight && e.deltaY > 0;
+        if (atTop || atBottom) {
+            e.preventDefault();
+        }
+    }
+
+    function handleLockedAudTouchMove(e) {
+        if (!isAudScrollLocked) return;
+        if (!getAllowedAudScrollContainer(e.target)) {
+            e.preventDefault();
+        }
+    }
+
+    function handleLockedAudScroll() {
+        if (!isAudScrollLocked) return;
+        if (window.scrollX !== lockedAudWindowX || window.scrollY !== lockedAudWindowY) {
+            window.scrollTo({ left: lockedAudWindowX, top: lockedAudWindowY, behavior: 'instant' });
+        }
+        lockedAudScrollParents.forEach(function (item) {
+            if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
+            if (item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
+        });
+    }
+
+    function handleLockedAudKeydown(e) {
+        if (!isAudScrollLocked) return;
+        const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+        if (!scrollKeys.includes(e.key)) return;
+
+        if (getAllowedAudScrollContainer(e.target)) return;
+        e.preventDefault();
+    }
+
+    function lockAudPageScroll() {
+        if (isAudScrollLocked) return;
+        isAudScrollLocked = true;
+        lockedAudWindowX = window.scrollX;
+        lockedAudWindowY = window.scrollY;
+
+        const winScrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+        const bodyComputedPR = parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
+
+        prevAudHtmlOverflow = document.documentElement.style.overflow;
+        prevAudBodyOverflow = document.body.style.overflow;
+        prevAudBodyPaddingRight = document.body.style.paddingRight;
+
+        lockedAudScrollParents = getAudScrollableAncestors(document.querySelector('.dashboard-page'));
+        compensatedAudFixedBars = getAudFixedOrStickyBars();
+
+        if (winScrollbarWidth > 0) {
+            document.body.style.paddingRight = (bodyComputedPR + winScrollbarWidth) + 'px';
+            compensatedAudFixedBars.forEach(function (bar) {
+                bar.el.style.paddingRight = (bar.computedPaddingRight + winScrollbarWidth) + 'px';
+            });
+        }
+
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+
+        lockedAudScrollParents.forEach(function (item) {
+            const computedPR = parseFloat(window.getComputedStyle(item.el).paddingRight) || 0;
+            if (item.sbWidth > 0) {
+                item.el.style.paddingRight = (computedPR + item.sbWidth) + 'px';
+            }
+            item.el.style.overflowY = 'hidden';
+            item.el.scrollTop = item.top;
+            item.el.addEventListener('scroll', handleLockedAudScroll, { passive: true });
+        });
+
+        document.addEventListener('wheel', handleLockedAudWheel, { passive: false, capture: true });
+        document.addEventListener('touchmove', handleLockedAudTouchMove, { passive: false, capture: true });
+        window.addEventListener('scroll', handleLockedAudScroll, { passive: true });
+        document.addEventListener('keydown', handleLockedAudKeydown, { passive: false });
+    }
+
+    function unlockAudPageScroll() {
+        const isAnyAudOpen = document.querySelector('.auditorium-modal.show') !== null;
+        if (isAnyAudOpen) return;
+
+        if (!isAudScrollLocked) return;
+        isAudScrollLocked = false;
+
+        document.documentElement.style.overflow = prevAudHtmlOverflow;
+        document.body.style.overflow = prevAudBodyOverflow;
+        document.body.style.paddingRight = prevAudBodyPaddingRight;
+
+        compensatedAudFixedBars.forEach(function (bar) {
+            bar.el.style.paddingRight = bar.prevPaddingRight;
+        });
+        compensatedAudFixedBars = [];
+
+        document.removeEventListener('wheel', handleLockedAudWheel, { capture: true });
+        document.removeEventListener('touchmove', handleLockedAudTouchMove, { capture: true });
+        window.removeEventListener('scroll', handleLockedAudScroll);
+        lockedAudScrollParents.forEach(function (item) {
+            item.el.removeEventListener('scroll', handleLockedAudScroll);
+            item.el.style.overflowY = item.prevOverflowY;
+            item.el.style.paddingRight = item.prevPaddingRight;
+            item.el.scrollTop = item.top;
+        });
+        lockedAudScrollParents = [];
+        document.removeEventListener('keydown', handleLockedAudKeydown);
+    }
 
     function pruneExpiredBorrowerUpcoming() {
         const listEl = document.getElementById('borrowerUpcomingList');
@@ -3030,18 +3213,31 @@
         resetAudSliderAutoplay(slider);
     }
 
-    function openAuditoriumModal(modalId) {
+    function openAuditoriumModal(modalId, triggerEl) {
         const modal = document.getElementById(modalId);
         if (!modal) return;
+
+        if (triggerEl && typeof triggerEl.blur === 'function') {
+            triggerEl.blur();
+        }
 
         if (modal.parentElement !== document.body) {
             document.body.appendChild(modal);
         }
 
-        modal.classList.add('show');
+        const box = modal.querySelector('.auditorium-modal-box');
+        if (box) {
+            box.scrollTop = 0;
+        }
 
         if (window.lucide) {
             window.lucide.createIcons();
+        }
+
+        lockAudPageScroll();
+        modal.classList.add('show');
+        if (box && typeof box.focus === 'function') {
+            box.focus({ preventScroll: true });
         }
     }
 
@@ -3050,6 +3246,7 @@
         if (!modal) return;
 
         modal.classList.remove('show');
+        unlockAudPageScroll();
     }
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -3112,6 +3309,7 @@
                 .forEach(function(modal) {
                     modal.classList.remove('show');
                 });
+            unlockAudPageScroll();
             const yearDropdown = document.getElementById('chartYearDropdown');
             const yearTrigger = document.getElementById('chartYearTrigger');
             if (yearDropdown && yearTrigger) {

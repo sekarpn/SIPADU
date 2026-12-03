@@ -3,10 +3,6 @@
 @section('panel')
 
 <style>
-    html {
-        scrollbar-gutter: stable;
-    }
-
     .content-page {
         --cp-ink: #163626;
         --cp-muted: #4c6456;
@@ -2369,11 +2365,15 @@ function initSortableContainers() {
 }
 
 /* ==========================================================================
-   KUNCI SCROLL BACKGROUND ZERO-SHIFT & ZERO-JITTER (ANTI-GESER & ANTI-GERAK)
+   SEMBUNYIKAN SCROLLBAR UTAMA & KUNCI BACKGROUND/TOPBAR TANPA BERGESER
    ========================================================================== */
 let isBackgroundScrollLocked = false;
 let lockedWindowX = 0;
 let lockedWindowY = 0;
+let prevHtmlOverflow = '';
+let prevBodyOverflow = '';
+let prevBodyPaddingRight = '';
+let compensatedFixedBars = [];
 let lockedScrollParents = [];
 
 function getScrollableAncestors(el) {
@@ -2381,16 +2381,36 @@ function getScrollableAncestors(el) {
     let current = el ? el.parentElement : null;
     while (current && current !== document.body && current !== document.documentElement) {
         const style = window.getComputedStyle(current);
-        if (/(auto|scroll)/.test(style.overflowY) && current.scrollHeight > current.clientHeight) {
+        if (/(auto|scroll)/.test(style.overflowY)) {
+            const sbWidth = Math.max(0, current.offsetWidth - current.clientWidth);
             parents.push({
                 el: current,
                 top: current.scrollTop,
-                left: current.scrollLeft
+                left: current.scrollLeft,
+                prevOverflowY: current.style.overflowY,
+                prevPaddingRight: current.style.paddingRight,
+                sbWidth: sbWidth
             });
         }
         current = current.parentElement;
     }
     return parents;
+}
+
+function getContentFixedOrStickyBars() {
+    const bars = [];
+    document.querySelectorAll('header, nav, .topbar, .navbar, .panel-topbar, .app-topbar, [data-topbar]').forEach(function (el) {
+        if (el.closest('#contentFormPanel, #contentOverlay, #deleteContentModal')) return;
+        const style = window.getComputedStyle(el);
+        if (style.position === 'fixed' || style.position === 'sticky') {
+            bars.push({
+                el: el,
+                prevPaddingRight: el.style.paddingRight,
+                computedPaddingRight: parseFloat(style.paddingRight) || 0
+            });
+        }
+    });
+    return bars;
 }
 
 function getAllowedContentScrollContainer(target) {
@@ -2443,14 +2463,40 @@ function lockContentPageScroll() {
     isBackgroundScrollLocked = true;
     lockedWindowX = window.scrollX;
     lockedWindowY = window.scrollY;
+
+    const winScrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+    const bodyComputedPR = parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
+
+    prevHtmlOverflow = document.documentElement.style.overflow;
+    prevBodyOverflow = document.body.style.overflow;
+    prevBodyPaddingRight = document.body.style.paddingRight;
+
     lockedScrollParents = getScrollableAncestors(document.querySelector('.content-page'));
+    compensatedFixedBars = getContentFixedOrStickyBars();
+
+    if (winScrollbarWidth > 0) {
+        document.body.style.paddingRight = (bodyComputedPR + winScrollbarWidth) + 'px';
+        compensatedFixedBars.forEach(bar => {
+            bar.el.style.paddingRight = (bar.computedPaddingRight + winScrollbarWidth) + 'px';
+        });
+    }
+
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+
+    lockedScrollParents.forEach(item => {
+        const computedPR = parseFloat(window.getComputedStyle(item.el).paddingRight) || 0;
+        if (item.sbWidth > 0) {
+            item.el.style.paddingRight = (computedPR + item.sbWidth) + 'px';
+        }
+        item.el.style.overflowY = 'hidden';
+        item.el.scrollTop = item.top;
+        item.el.addEventListener('scroll', handleLockedWindowScroll, { passive: true });
+    });
 
     document.addEventListener('wheel', handleLockedContentWheel, { passive: false, capture: true });
     document.addEventListener('touchmove', handleLockedContentTouchMove, { passive: false, capture: true });
     window.addEventListener('scroll', handleLockedWindowScroll, { passive: true });
-    lockedScrollParents.forEach(item => {
-        item.el.addEventListener('scroll', handleLockedWindowScroll, { passive: true });
-    });
     document.addEventListener('keydown', handleLockedKeydown, { passive: false });
 }
 
@@ -2462,11 +2508,23 @@ function unlockContentPageScroll() {
     if (!isBackgroundScrollLocked) return;
     isBackgroundScrollLocked = false;
 
+    document.documentElement.style.overflow = prevHtmlOverflow;
+    document.body.style.overflow = prevBodyOverflow;
+    document.body.style.paddingRight = prevBodyPaddingRight;
+
+    compensatedFixedBars.forEach(bar => {
+        bar.el.style.paddingRight = bar.prevPaddingRight;
+    });
+    compensatedFixedBars = [];
+
     document.removeEventListener('wheel', handleLockedContentWheel, { capture: true });
     document.removeEventListener('touchmove', handleLockedContentTouchMove, { capture: true });
     window.removeEventListener('scroll', handleLockedWindowScroll);
     lockedScrollParents.forEach(item => {
         item.el.removeEventListener('scroll', handleLockedWindowScroll);
+        item.el.style.overflowY = item.prevOverflowY;
+        item.el.style.paddingRight = item.prevPaddingRight;
+        item.el.scrollTop = item.top;
     });
     lockedScrollParents = [];
     document.removeEventListener('keydown', handleLockedKeydown);
