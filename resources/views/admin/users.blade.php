@@ -18,11 +18,7 @@
     --up-line: rgba(22, 54, 38, .09);
     --up-green: #1f7a49;
     --up-green-mid: #237c4d;
-    --up-glass-bg: linear-gradient(
-        145deg,
-        rgba(255, 255, 255, .68) 0%,
-        rgba(255, 255, 255, .42) 100%
-    );
+    --up-glass-bg: linear-gradient(145deg, rgba(255, 255, 255, .68) 0%, rgba(255, 255, 255, .42) 100%);
     --up-glass-border: 1px solid rgba(255, 255, 255, .55);
     --up-glass-shadow: 0 8px 28px rgba(22, 54, 38, .06);
     color: var(--up-ink);
@@ -75,7 +71,7 @@
     line-height: 1.55;
 }
 
-/* TOMBOL CRUD (SELARAS WARNA PASTEL DATA AUDITORIUM) */
+/* BUTTONS */
 .user-page .up-btn,
 .sipadu-user-panel .up-btn,
 .sipadu-user-delete-modal .up-btn {
@@ -91,7 +87,6 @@
     text-decoration: none;
     font-size: 12px;
     font-weight: 700;
-    box-shadow: none !important;
     cursor: pointer;
     white-space: nowrap;
     transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
@@ -108,7 +103,6 @@
 .sipadu-user-panel .up-btn:hover,
 .sipadu-user-delete-modal .up-btn:hover {
     transform: translateY(-1px);
-    box-shadow: none !important;
 }
 
 .user-page .up-btn.primary,
@@ -118,17 +112,13 @@
     border-color: #237c4d !important;
     padding: 10px 18px;
     font-size: 12.5px;
-    box-shadow: none !important;
 }
 
 .user-page .up-btn.primary:hover,
 .sipadu-user-panel .up-btn.primary:hover {
     background: #1b663f !important;
-    color: #fff !important;
-    box-shadow: none !important;
 }
 
-/* TOMBOL DETAIL (HIJAU MINT SOFT) */
 .user-page .up-btn.detail {
     background: #dcfce7 !important;
     color: #166534 !important;
@@ -140,7 +130,6 @@
     color: #14532d !important;
 }
 
-/* TOMBOL EDIT (KUNING KREM SOFT SEPERTI DATA AUDITORIUM) */
 .user-page .up-btn.edit,
 .sipadu-user-panel .up-btn.edit {
     background: #fef3c7 !important;
@@ -154,7 +143,6 @@
     color: #78350f !important;
 }
 
-/* TOMBOL HAPUS (MERAH MUDA SOFT SEPERTI DATA AUDITORIUM) */
 .user-page .up-btn.danger {
     background: #fee2e2 !important;
     color: #991b1b !important;
@@ -167,15 +155,11 @@
 }
 
 .user-page .up-btn.danger:disabled {
-    background: #fee2e2 !important;
-    color: #991b1b !important;
-    border-color: rgba(220, 38, 38, .18) !important;
     opacity: .45 !important;
     cursor: not-allowed;
     transform: none;
 }
 
-/* TOMBOL KONFIRMASI HAPUS DI MODAL TENGAH (MERAH SOLID) */
 .sipadu-user-delete-modal .up-btn.danger-solid {
     background: #dc2626 !important;
     color: #ffffff !important;
@@ -187,7 +171,6 @@
 .sipadu-user-delete-modal .up-btn.danger-solid:hover {
     background: #b91c1c !important;
     border-color: #b91c1c !important;
-    color: #ffffff !important;
 }
 
 .user-page .up-btn.secondary,
@@ -237,7 +220,92 @@
     overflow: hidden;
 }
 
-/* BARIS ATAS TABEL: TAMPILKAN X DATA SEJAJAR DENGAN SEARCH BAR & RESET */
+/* ROLE FILTER TABS */
+.user-page .up-tabs {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 26px 18px 0;
+    border-bottom: 1px solid rgba(22, 54, 38, .12);
+    background: rgba(255, 255, 255, .18);
+    scrollbar-width: none;
+}
+
+.user-page .up-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.user-page .up-tab-indicator {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2.5px;
+    border-radius: 999px;
+    background: var(--up-green-mid);
+    pointer-events: none;
+    opacity: 0;
+    transition: transform .28s cubic-bezier(.22, 1, .36, 1), width .28s cubic-bezier(.22, 1, .36, 1), opacity .18s ease;
+}
+
+.user-page .up-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 12px 18px 14px;
+    margin: 0;
+    border: 0 !important;
+    border-bottom: 2.5px solid transparent !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--up-muted) !important;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color .22s ease, opacity .2s ease;
+}
+
+.user-page .up-tab:hover:not(.active) {
+    color: var(--up-ink) !important;
+    transform: none !important;
+}
+
+.user-page .up-tab.active {
+    color: var(--up-ink) !important;
+    font-weight: 700;
+    border-bottom-color: transparent !important;
+}
+
+.user-page .up-tabs:not(.has-indicator) .up-tab.active {
+    border-bottom: 2.5px solid var(--up-green-mid) !important;
+}
+
+.user-page .up-tab span {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--up-subtle);
+    transition: color .22s ease;
+}
+
+.user-page .up-tab span::before {
+    content: "(";
+}
+
+.user-page .up-tab span::after {
+    content: ")";
+}
+
+.user-page .up-tab.active span {
+    color: var(--up-green-mid);
+    font-weight: 700;
+}
+
+/* TOP CONTROLS & TOOLBAR */
 .user-page .up-table-top-controls {
     display: flex;
     align-items: center;
@@ -248,7 +316,7 @@
     border-bottom: 1px solid var(--up-line);
 }
 
-.user-page .up-table-top-controls .up-per-page {
+.user-page .up-per-page {
     display: inline-flex;
     align-items: center;
     gap: 9px;
@@ -258,9 +326,8 @@
     white-space: nowrap;
 }
 
-.user-page .up-table-top-controls .up-per-page label,
-.user-page .up-table-top-controls .up-per-page span {
-    display: inline-block;
+.user-page .up-per-page label,
+.user-page .up-per-page span {
     margin: 0;
     font-size: 13px;
     font-weight: 600;
@@ -268,53 +335,35 @@
     line-height: 1.4;
 }
 
-.user-page .up-table-top-controls .up-per-page select {
-    display: inline-block !important;
-    width: auto !important;
-    min-width: 74px !important;
-    height: 36px !important;
-    min-height: 36px !important;
-    padding: 0 32px 0 13px !important;
-    margin: 0 !important;
-    border-radius: 10px !important;
-    border: 1px solid rgba(22, 54, 38, .15) !important;
-    background-color: #ffffff !important;
-    color: var(--up-ink) !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    line-height: 34px !important;
-    flex-shrink: 0 !important;
-    box-sizing: border-box !important;
-    cursor: pointer !important;
-    outline: none !important;
-    appearance: none !important;
-    -webkit-appearance: none !important;
-    -moz-appearance: none !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234c6456' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
-    background-repeat: no-repeat !important;
-    background-position: right 10px center !important;
-    background-size: 14px 14px !important;
+.user-page .up-per-page select {
+    width: auto;
+    min-width: 74px;
+    height: 36px;
+    padding: 0 32px 0 13px;
+    border-radius: 10px;
+    border: 1px solid rgba(22, 54, 38, .15);
+    background-color: #ffffff;
+    color: var(--up-ink);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 34px;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234c6456' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 14px 14px;
     transition: border-color .18s ease, box-shadow .18s ease;
 }
 
-.user-page .up-table-top-controls .up-per-page select:hover,
-.user-page .up-table-top-controls .up-per-page select:focus {
-    border-color: var(--up-green) !important;
-    box-shadow: 0 0 0 3px rgba(31, 122, 73, .14) !important;
+.user-page .up-per-page select:hover,
+.user-page .up-per-page select:focus {
+    border-color: var(--up-green);
+    box-shadow: 0 0 0 3px rgba(31, 122, 73, .14);
 }
 
-/* PAGINATION: DISELARASKAN DENGAN KELOLA PENGAJUAN */
-.user-page .up-pagination { padding:14px 18px; border-top:1px solid var(--up-line); background:rgba(255,255,255,.25); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-.user-page .up-pagination-info { font-size:12.5px; font-weight:500; color:var(--up-muted); }
-.user-page .up-pagination-nav { display:inline-flex; align-items:center; gap:6px; margin-left:auto; }
-.user-page .up-page-btn { min-width:32px; height:32px; padding:0 9px; border-radius:9px; border:1px solid rgba(22,54,38,.10); background:#fff; color:var(--up-ink); font-size:12px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:none !important; transition: background .18s ease, color .18s ease, border-color .18s ease; }
-.user-page .up-page-btn.is-active { background:#1f7a49; color:#fff; border-color:#1f7a49; }
-.user-page .up-page-btn.is-disabled { opacity:.4; cursor:default; }
-.user-page .up-page-btn:hover:not(.is-active):not(.is-disabled) { background:#f1f7f3; }
-
-/* TOOLBAR SEARCH & RESET SEJAJAR DENGAN TAMPILKAN X DATA */
 .user-page .up-toolbar {
-    padding: 0;
     margin-left: auto;
     display: flex;
     gap: 10px;
@@ -378,12 +427,10 @@
     border-radius: 50%;
     background: rgba(22, 54, 38, .08);
     color: var(--up-muted);
-    line-height: 0;
     display: none;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: none !important;
     transition: background .18s ease, color .18s ease;
 }
 
@@ -394,7 +441,6 @@
 .user-page .up-search-clear svg {
     width: 13px;
     height: 13px;
-    display: block;
 }
 
 .user-page .up-search-clear:hover {
@@ -402,14 +448,13 @@
     color: var(--up-green);
 }
 
-/* TOMBOL RESET (SELARAS DENGAN HALAMAN KELOLA PEMINJAMAN & LAPORAN) */
 .user-page .up-reset-btn {
     height: 40px;
     padding: 0 14px;
     border-radius: 12px;
     border: 1px solid rgba(31, 122, 73, .24);
     background: rgba(255, 255, 255, .88);
-    color: #1f7a49;
+    color: var(--up-green);
     font-size: 12.5px;
     font-weight: 700;
     text-decoration: none;
@@ -420,19 +465,12 @@
     white-space: nowrap;
     flex-shrink: 0;
     box-sizing: border-box;
-    box-shadow: none !important;
     transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
-}
-
-.user-page .up-reset-btn svg,
-.user-page .up-reset-btn span {
-    color: #1f7a49;
 }
 
 .user-page .up-reset-btn svg {
     width: 14px;
     height: 14px;
-    stroke: currentColor;
 }
 
 .user-page .up-reset-btn:hover {
@@ -440,107 +478,9 @@
     border-color: rgba(31, 122, 73, .38);
     color: #155934;
     transform: translateY(-1px);
-    box-shadow: none !important;
 }
 
-.user-page .up-reset-btn:hover svg,
-.user-page .up-reset-btn:hover span {
-    color: #155934;
-}
-
-/* ROLE FILTER TABS + SLIDING INDICATOR SMOOTH */
-.user-page .up-tabs {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    overflow-x: auto;
-    padding: 26px 18px 0;
-    border-bottom: 1px solid rgba(22, 54, 38, .12);
-    background: rgba(255, 255, 255, .18);
-    scrollbar-width: none;
-}
-
-.user-page .up-tabs::-webkit-scrollbar {
-    display: none;
-}
-
-.user-page .up-tab-indicator {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    height: 2.5px;
-    border-radius: 999px;
-    background: #237c4d;
-    pointer-events: none;
-    opacity: 0;
-    transition:
-        transform .28s cubic-bezier(.22, 1, .36, 1),
-        width .28s cubic-bezier(.22, 1, .36, 1),
-        opacity .18s ease;
-}
-
-.user-page .up-tab {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    padding: 12px 18px 14px;
-    margin: 0;
-    border: 0 !important;
-    border-bottom: 2.5px solid transparent !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    font-size: 13px;
-    font-weight: 500;
-    color: #4c6456 !important;
-    white-space: nowrap;
-    text-decoration: none;
-    cursor: pointer;
-    transition: color .22s ease, opacity .2s ease;
-}
-
-.user-page .up-tab:hover:not(.active) {
-    background: transparent !important;
-    color: #163626 !important;
-    transform: none !important;
-}
-
-.user-page .up-tab.active {
-    background: transparent !important;
-    color: #163626 !important;
-    font-weight: 700;
-    border-bottom-color: transparent !important;
-}
-
-/* Fallback underline sebelum JS indikator aktif */
-.user-page .up-tabs:not(.has-indicator) .up-tab.active {
-    border-bottom: 2.5px solid #237c4d !important;
-}
-
-.user-page .up-tab span {
-    font-size: 12px;
-    font-weight: 600;
-    color: #64786c;
-    transition: color .22s ease;
-}
-
-.user-page .up-tab span::before {
-    content: "(";
-}
-
-.user-page .up-tab span::after {
-    content: ")";
-}
-
-.user-page .up-tab.active span {
-    color: #237c4d;
-    font-weight: 700;
-}
-
-/* ANIMASI HALUS SAAT BARIS TABEL BERGANTI */
+/* TABLE STYLING */
 @keyframes upTableSmoothIn {
     from {
         opacity: 0;
@@ -556,7 +496,6 @@
     animation: upTableSmoothIn .24s cubic-bezier(.22, 1, .36, 1);
 }
 
-/* GLASS TABLE STYLING */
 .user-page .up-table-wrap {
     width: 100%;
     overflow-x: auto;
@@ -594,13 +533,18 @@
     transition: background .18s ease;
 }
 
-/* KOLOM AKSI MERAPAT KE KANAN TANPA SISA RUANG KOSONG */
 .user-page table.user-table th:last-child,
 .user-page table.user-table td:last-child {
     width: 1%;
     white-space: nowrap;
     text-align: right;
     padding-right: 18px;
+}
+
+.user-page table.user-table td.up-empty-cell {
+    text-align: center;
+    width: auto;
+    white-space: normal;
 }
 
 .user-page table.user-table tbody tr:hover td {
@@ -656,21 +600,22 @@
 .role-pill.mahasiswa {
     background: #dcfce7;
     color: #166534;
-    border: 1px solid rgba(22, 163, 74, .22);
+    border-color: rgba(22, 163, 74, .22);
 }
 
 .role-pill.admin {
     background: #e0f2fe;
     color: #075985;
-    border: 1px solid rgba(2, 132, 199, .22);
+    border-color: rgba(2, 132, 199, .22);
 }
 
 .role-pill.pegawai {
     background: #fef3c7;
     color: #92400e;
-    border: 1px solid rgba(217, 119, 6, .22);
+    border-color: rgba(217, 119, 6, .22);
 }
 
+/* EMPTY STATE & PAGINATION */
 .user-page .up-empty {
     padding: 46px 20px;
     text-align: center;
@@ -689,14 +634,76 @@
     color: var(--up-green);
 }
 
-/* ==========================================================================
-   BACKDROP BLUR & DRAWER CRUD + MODAL HAPUS (SAMA PERSIS DENGAN ADD AUDITORIUM)
-   ========================================================================== */
+.user-page .up-empty-sub {
+    margin-top: 5px;
+}
+
+.user-page .up-hidden-row {
+    display: none;
+}
+
+.user-page .up-pagination {
+    padding: 14px 18px;
+    border-top: 1px solid var(--up-line);
+    background: rgba(255, 255, 255, .25);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.user-page .up-pagination-info {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--up-muted);
+}
+
+.user-page .up-pagination-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.user-page .up-page-btn {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 9px;
+    border-radius: 9px;
+    border: 1px solid rgba(22, 54, 38, .10);
+    background: #fff;
+    color: var(--up-ink);
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+
+.user-page .up-page-btn.is-active {
+    background: var(--up-green);
+    color: #fff;
+    border-color: var(--up-green);
+}
+
+.user-page .up-page-btn.is-disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.user-page .up-page-btn:hover:not(.is-active):not(.is-disabled) {
+    background: #f1f7f3;
+}
+
+/* DRAWER CRUD & MODAL HAPUS */
 .sipadu-user-overlay {
     position: fixed;
     inset: 0;
     z-index: 99990;
-    background: rgba(12, 28, 19, 0.36);
+    background: rgba(12, 28, 19, .36);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
     touch-action: none;
@@ -704,7 +711,7 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.32s ease, visibility 0.32s ease;
+    transition: opacity .32s ease, visibility .32s ease;
 }
 
 .sipadu-user-overlay.is-open {
@@ -733,10 +740,7 @@
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
-    transition:
-        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.28s ease,
-        visibility 0s linear 0.38s;
+    transition: transform .38s cubic-bezier(.22, 1, .36, 1), opacity .28s ease, visibility 0s linear .38s;
 }
 
 .sipadu-user-panel.is-open {
@@ -744,10 +748,14 @@
     visibility: visible;
     opacity: 1;
     pointer-events: auto;
-    transition:
-        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.28s ease,
-        visibility 0s linear 0s;
+    transition: transform .38s cubic-bezier(.22, 1, .36, 1), opacity .28s ease, visibility 0s linear 0s;
+}
+
+.sipadu-user-panel-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
 }
 
 .sipadu-user-panel-header {
@@ -789,19 +797,16 @@
     background: #f6f9f7;
     color: #163626;
     cursor: pointer;
-    box-shadow: none !important;
     transition: background .18s ease, color .18s ease;
 }
 
 .sipadu-user-panel-close:hover {
     background: #e9f0ec;
-    color: #163626;
 }
 
 .sipadu-user-panel-close svg {
     width: 15px;
     height: 15px;
-    display: block;
 }
 
 .sipadu-user-panel-body {
@@ -887,7 +892,6 @@
     background: transparent;
     color: #718078;
     cursor: pointer;
-    box-shadow: none !important;
 }
 
 .user-password-toggle:hover {
@@ -910,7 +914,7 @@
     grid-column: 1 / -1;
 }
 
-/* DETAIL PENGGUNA STYLING DI DALAM POPUP */
+/* DETAIL PENGGUNA */
 .user-detail-hero {
     display: flex;
     align-items: center;
@@ -985,9 +989,7 @@
     color: #163626;
 }
 
-/* ==========================================================================
-   POP-UP KONFIRMASI HAPUS PENGGUNA DI TENGAH + BLUR (SAMA DENGAN AUDITORIUM)
-   ========================================================================== */
+/* MODAL KONFIRMASI HAPUS */
 .sipadu-user-delete-backdrop {
     position: fixed;
     inset: 0;
@@ -996,7 +998,7 @@
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: rgba(12, 28, 19, 0.36);
+    background: rgba(12, 28, 19, .36);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
     touch-action: none;
@@ -1004,7 +1006,7 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.28s ease, visibility 0.28s ease;
+    transition: opacity .28s ease, visibility .28s ease;
 }
 
 .sipadu-user-delete-backdrop.is-open {
@@ -1022,9 +1024,9 @@
     border: 1px solid #e2ebe5;
     text-align: center;
     color: #163626;
-    transform: translateY(8px) scale(0.97);
+    transform: translateY(8px) scale(.97);
     opacity: 0;
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    transition: transform .28s cubic-bezier(.22, 1, .36, 1), opacity .24s ease;
 }
 
 .sipadu-user-delete-backdrop.is-open .sipadu-user-delete-modal {
@@ -1100,6 +1102,7 @@
     border-radius: 11px;
 }
 
+/* RESPONSIVE */
 @media (max-width: 900px) {
     .sipadu-user-panel {
         top: 12px;
@@ -1107,7 +1110,6 @@
         bottom: 12px;
         width: min(440px, calc(100vw - 24px));
         max-height: calc(100dvh - 24px);
-        border-radius: 18px;
     }
 }
 
@@ -1119,9 +1121,19 @@
 }
 
 @media (max-width: 650px) {
-    .user-page .up-heading h1 { font-size: 21px; }
-    .user-page .up-tabs { padding: 20px 12px 0; }
-    .user-page .up-tab { padding: 10px 14px 12px; font-size: 12.5px; }
+    .user-page .up-heading h1 {
+        font-size: 21px;
+    }
+
+    .user-page .up-tabs {
+        padding: 20px 12px 0;
+    }
+
+    .user-page .up-tab {
+        padding: 10px 14px 12px;
+        font-size: 12.5px;
+    }
+
     .sipadu-user-panel {
         top: 10px;
         right: 10px;
@@ -1130,13 +1142,27 @@
         width: auto;
         max-width: calc(100vw - 20px);
         max-height: calc(100dvh - 20px);
-        border-radius: 18px;
     }
-    .sipadu-user-panel-header { padding: 16px 18px 12px; }
-    .sipadu-user-panel-body { padding: 12px 18px 18px; }
-    .sipadu-user-panel-footer { padding: 12px 18px 14px; }
-    .user-form-grid { grid-template-columns: 1fr; }
-    .user-field.full { grid-column: auto; }
+
+    .sipadu-user-panel-header {
+        padding: 16px 18px 12px;
+    }
+
+    .sipadu-user-panel-body {
+        padding: 12px 18px 18px;
+    }
+
+    .sipadu-user-panel-footer {
+        padding: 12px 18px 14px;
+    }
+
+    .user-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .user-field.full {
+        grid-column: auto;
+    }
 }
 
 @media (max-width: 520px) {
@@ -1166,7 +1192,6 @@
 </style>
 
 <div class="user-page">
-    {{-- HEADER --}}
     <div class="up-heading">
         <div>
             <h1>Data Pengguna</h1>
@@ -1182,9 +1207,7 @@
     @if(session('error'))<div class="up-alert error">{{ session('error') }}</div>@endif
     @if($errors->any())<div class="up-alert error">Periksa kembali data yang dimasukkan. {{ $errors->first() }}</div>@endif
 
-    {{-- KARTU GLASS UTAMA --}}
     <section class="up-card">
-        {{-- TAB PEMBAGIAN ROLE DENGAN SLIDING INDICATOR SMOOTH --}}
         <div class="up-tabs" id="userRoleTabs" data-active-role="{{ $activeRole }}">
             <button type="button" class="up-tab {{ $activeRole === '' ? 'active' : '' }}" data-role-tab="">
                 Semua <span id="roleCountAll">{{ $countAll }}</span>
@@ -1198,11 +1221,9 @@
             <button type="button" class="up-tab {{ $activeRole === 'admin' ? 'active' : '' }}" data-role-tab="admin">
                 Admin <span id="roleCountAdmin">{{ $countAdmin }}</span>
             </button>
-
             <span class="up-tab-indicator" id="userTabIndicator" aria-hidden="true"></span>
         </div>
 
-        {{-- BARIS ATAS TABEL: TAMPILKAN X DATA SEJAJAR DENGAN SEARCH BAR & RESET --}}
         <div class="up-table-top-controls" id="userTableTopControls">
             @if($userCollection->count() > 0)
                 <div class="up-per-page">
@@ -1250,7 +1271,6 @@
             </form>
         </div>
 
-        {{-- TABEL DATA PENGGUNA --}}
         <div class="up-table-wrap">
             <table class="user-table" id="usersDataTable">
                 <thead>
@@ -1297,9 +1317,7 @@
                                 <td>{{ $u->phone ?: '—' }}</td>
                                 <td>{{ $u->nim_nip ?: '—' }}</td>
                                 <td>
-                                    <span class="role-pill {{ $roleLower }}">
-                                        {{ $roleLabel }}
-                                    </span>
+                                    <span class="role-pill {{ $roleLower }}">{{ $roleLabel }}</span>
                                 </td>
                                 <td>{{ $joinedDate }}</td>
                                 <td>
@@ -1348,30 +1366,26 @@
                             </tr>
                         @endforeach
 
-                        <tr id="userFilterEmptyRow" style="display: none;">
-                            <td colspan="6" style="text-align: center; width: auto; white: normal;">
+                        <tr id="userFilterEmptyRow" class="up-hidden-row">
+                            <td colspan="6" class="up-empty-cell">
                                 <div class="up-empty">
                                     <div class="up-empty-icon">
                                         <i data-lucide="users"></i>
                                     </div>
                                     <strong>Tidak ada pengguna ditemukan</strong>
-                                    <div style="margin-top:5px">
-                                        Coba ubah kata kunci pencarian atau pilih tab role lainnya.
-                                    </div>
+                                    <div class="up-empty-sub">Coba ubah kata kunci pencarian atau pilih tab role lainnya.</div>
                                 </div>
                             </td>
                         </tr>
                     @else
                         <tr>
-                            <td colspan="6" style="text-align: center; width: auto; white: normal;">
+                            <td colspan="6" class="up-empty-cell">
                                 <div class="up-empty">
                                     <div class="up-empty-icon">
                                         <i data-lucide="users"></i>
                                     </div>
                                     <strong>Belum ada data pengguna</strong>
-                                    <div style="margin-top:5px">
-                                        Klik tombol Tambah Pengguna untuk membuat akun baru.
-                                    </div>
+                                    <div class="up-empty-sub">Klik tombol Tambah Pengguna untuk membuat akun baru.</div>
                                 </div>
                             </td>
                         </tr>
@@ -1379,15 +1393,14 @@
                 </tbody>
             </table>
         </div>
+
         <div class="up-pagination" id="userPagination">
             <div class="up-pagination-info" id="userPaginationInfo">Menampilkan 0 data</div>
             <nav class="up-pagination-nav" id="userPaginationNav" aria-label="Navigasi Halaman Pengguna"></nav>
         </div>
-
     </section>
 </div>
 
-{{-- OVERLAY BERSAMA DENGAN EFEK BLUR BACKGROUND (SAMA SEPERTI ADD AUDITORIUM) --}}
 <div class="sipadu-user-overlay" id="userDrawerOverlay"></div>
 
 {{-- 1. POPUP TAMBAH PENGGUNA --}}
@@ -1401,7 +1414,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
     </header>
-    <form method="POST" action="{{ route('admin.users.store') }}" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+    <form method="POST" action="{{ route('admin.users.store') }}" class="sipadu-user-panel-form">
         @csrf
         <input type="hidden" name="_form_mode" value="create">
         <div class="sipadu-user-panel-body">
@@ -1517,7 +1530,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
     </header>
-    <form method="POST" id="editUserForm" action="{{ old('_edit_action', '') }}" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+    <form method="POST" id="editUserForm" action="{{ old('_edit_action', '') }}" class="sipadu-user-panel-form">
         @csrf
         @method('PUT')
         <input type="hidden" name="_form_mode" value="edit">
@@ -1577,7 +1590,7 @@
     </form>
 </aside>
 
-{{-- 4. POP-UP KONFIRMASI HAPUS PENGGUNA DI TENGAH --}}
+{{-- 4. POP-UP KONFIRMASI HAPUS PENGGUNA --}}
 <div class="sipadu-user-delete-backdrop" id="deleteUserModal" role="dialog" aria-modal="true" aria-labelledby="deleteUserModalTitle">
     <div class="sipadu-user-delete-modal">
         <div class="sipadu-user-delete-icon" aria-hidden="true">
@@ -1610,7 +1623,6 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    /* HOIST OVERLAY, DRAWER CRUD & MODAL HAPUS KE BODY AGAR BLUR MENUTUPI SELURUH LAYAR */
     ['userDrawerOverlay', 'addUserPanel', 'detailUserPanel', 'editUserPanel', 'deleteUserModal'].forEach(function (id) {
         const el = document.getElementById(id);
         if (el && el.parentElement !== document.body) {
@@ -1618,7 +1630,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    /* KUNCI SCROLL BACKGROUND TANPA MENGUBAH LEBAR/POSISI LAYOUT (ANTI-GESER) */
     let isUserScrollLocked = false;
     let lockedWinX = 0;
     let lockedWinY = 0;
@@ -1664,9 +1675,8 @@ document.addEventListener('DOMContentLoaded', function () {
     function unlockUserPageScroll() {
         const anyDrawerOpen = document.getElementById('userDrawerOverlay')?.classList.contains('is-open');
         const deleteOpen = document.getElementById('deleteUserModal')?.classList.contains('is-open');
-        if (anyDrawerOpen || deleteOpen) return;
+        if (anyDrawerOpen || deleteOpen || !isUserScrollLocked) return;
 
-        if (!isUserScrollLocked) return;
         isUserScrollLocked = false;
         window.removeEventListener('scroll', handleLockedUserScroll);
         lockedParents.forEach(function (item) {
@@ -1675,7 +1685,6 @@ document.addEventListener('DOMContentLoaded', function () {
         lockedParents = [];
     }
 
-    /* MANAJEMEN POPUP / DRAWER SAMPING (TAMBAH, DETAIL, EDIT) */
     const overlay = document.getElementById('userDrawerOverlay');
     const addPanel = document.getElementById('addUserPanel');
     const detailPanel = document.getElementById('detailUserPanel');
@@ -1689,18 +1698,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function closeAllUserDrawers() {
         overlay?.classList.remove('is-open');
-        allPanels.forEach(function (p) {
-            p.classList.remove('is-open');
-        });
+        allPanels.forEach(function (p) { p.classList.remove('is-open'); });
         unlockUserPageScroll();
     }
 
     function openSpecificDrawer(targetPanel, focusSelector) {
         if (!overlay || !targetPanel) return;
         closeDeleteUserModal();
-        allPanels.forEach(function (p) {
-            p.classList.toggle('is-open', p === targetPanel);
-        });
+        allPanels.forEach(function (p) { p.classList.toggle('is-open', p === targetPanel); });
         lockUserPageScroll();
         overlay.classList.add('is-open');
 
@@ -1711,12 +1716,10 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // 1. Buka Popup Tambah Pengguna
     document.getElementById('openAddUserDrawer')?.addEventListener('click', function () {
         openSpecificDrawer(addPanel, '#newUserName');
     });
 
-    // 2. Buka Popup Detail Pengguna
     let currentDetailPayload = null;
     document.querySelectorAll('.js-open-detail-user').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -1749,7 +1752,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // 3. Buka Popup Edit Pengguna
     const editForm = document.getElementById('editUserForm');
     const editActionInput = document.getElementById('editUserActionInput');
     const editNameInput = document.getElementById('editUserName');
@@ -1789,12 +1791,9 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     document.getElementById('detailSwitchToEditBtn')?.addEventListener('click', function () {
-        if (currentDetailPayload) {
-            populateAndOpenEdit(currentDetailPayload);
-        }
+        if (currentDetailPayload) populateAndOpenEdit(currentDetailPayload);
     });
 
-    // 4. Pop-up Konfirmasi Hapus Pengguna di Tengah
     const deleteModal = document.getElementById('deleteUserModal');
     const deleteForm = document.getElementById('deleteUserForm');
     const deleteTargetName = document.getElementById('deleteUserTargetName');
@@ -1825,22 +1824,15 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.js-open-delete-user').forEach(function (btn) {
         btn.addEventListener('click', function () {
             if (btn.disabled) return;
-            openDeleteUserModal(
-                btn.dataset.deleteUrl,
-                btn.dataset.userName,
-                btn.dataset.userEmail
-            );
+            openDeleteUserModal(btn.dataset.deleteUrl, btn.dataset.userName, btn.dataset.userEmail);
         });
     });
 
     cancelDeleteBtn?.addEventListener('click', closeDeleteUserModal);
     deleteModal?.addEventListener('click', function (e) {
-        if (e.target === deleteModal) {
-            closeDeleteUserModal();
-        }
+        if (e.target === deleteModal) closeDeleteUserModal();
     });
 
-    // Tutup popup drawer
     document.querySelectorAll('.js-close-user-drawer').forEach(function (btn) {
         btn.addEventListener('click', closeAllUserDrawers);
     });
@@ -1864,7 +1856,6 @@ document.addEventListener('DOMContentLoaded', function () {
         openSpecificDrawer(editPanel, '#editUserName');
     }
 
-    /* TOGGLE SHOW / HIDE PASSWORD */
     document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const targetId = btn.getAttribute('data-toggle-password');
@@ -1875,17 +1866,12 @@ document.addEventListener('DOMContentLoaded', function () {
             input.type = isPassword ? 'text' : 'password';
             btn.setAttribute('aria-pressed', isPassword ? 'true' : 'false');
             btn.setAttribute('aria-label', isPassword ? 'Sembunyikan password' : 'Tampilkan password');
-            btn.innerHTML = isPassword
-                ? '<i data-lucide="eye-off"></i>'
-                : '<i data-lucide="eye"></i>';
+            btn.innerHTML = isPassword ? '<i data-lucide="eye-off"></i>' : '<i data-lucide="eye"></i>';
 
-            if (window.lucide) {
-                lucide.createIcons();
-            }
+            if (window.lucide) lucide.createIcons();
         });
     });
 
-    /* SEARCH & TAB FILTER TIAP ROLE DENGAN SLIDING INDICATOR SMOOTH */
     const filterForm = document.getElementById('userFilterForm');
     const searchInput = document.getElementById('userSearchInput');
     const clearSearchBtn = document.getElementById('clearUserSearch');
@@ -1922,14 +1908,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!roleTabsContainer || !tabIndicator || !activeBtn) return;
         roleTabsContainer.classList.add('has-indicator');
 
-        if (immediate) {
-            tabIndicator.style.transition = 'none';
-        }
+        if (immediate) tabIndicator.style.transition = 'none';
 
-        const left = activeBtn.offsetLeft;
-        const width = activeBtn.offsetWidth;
-        tabIndicator.style.width = width + 'px';
-        tabIndicator.style.transform = 'translateX(' + left + 'px)';
+        tabIndicator.style.width = activeBtn.offsetWidth + 'px';
+        tabIndicator.style.transform = 'translateX(' + activeBtn.offsetLeft + 'px)';
         tabIndicator.style.opacity = '1';
 
         if (immediate) {
@@ -1944,8 +1926,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let activeBtn = null;
 
         roleTabs.forEach(function (tab) {
-            const tabRole = (tab.dataset.roleTab || '').toLowerCase();
-            const isMatch = tabRole === roleVal;
+            const isMatch = (tab.dataset.roleTab || '').toLowerCase() === roleVal;
             tab.classList.toggle('active', isMatch);
             if (isMatch) activeBtn = tab;
         });
@@ -1958,24 +1939,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function syncUrlParams(query, role, perPage) {
         const nextUrl = new URL(window.location.href);
-        if (query) {
-            nextUrl.searchParams.set('q', query);
-        } else {
-            nextUrl.searchParams.delete('q');
-        }
-
-        if (role) {
-            nextUrl.searchParams.set('role', role);
-        } else {
-            nextUrl.searchParams.delete('role');
-        }
-
-        if (perPage && perPage !== 10) {
-            nextUrl.searchParams.set('per_page', String(perPage));
-        } else {
-            nextUrl.searchParams.delete('per_page');
-        }
-
+        query ? nextUrl.searchParams.set('q', query) : nextUrl.searchParams.delete('q');
+        role ? nextUrl.searchParams.set('role', role) : nextUrl.searchParams.delete('role');
+        (perPage && perPage !== 10) ? nextUrl.searchParams.set('per_page', String(perPage)) : nextUrl.searchParams.delete('per_page');
         window.history.replaceState({}, '', nextUrl.toString());
     }
 
@@ -1990,7 +1956,11 @@ document.addEventListener('DOMContentLoaded', function () {
         userCurrentPage = Math.min(userCurrentPage, pages);
         const first = total ? (userCurrentPage - 1) * usersPerPage + 1 : 0;
         const last = Math.min(userCurrentPage * usersPerPage, total);
-        if (paginationInfo) paginationInfo.textContent = total ? `Menampilkan ${first}–${last} dari ${total} data` : 'Menampilkan 0 data';
+
+        if (paginationInfo) {
+            paginationInfo.textContent = total ? `Menampilkan ${first}–${last} dari ${total} data` : 'Menampilkan 0 data';
+        }
+
         if (paginationNav) {
             paginationNav.innerHTML = '';
             const addButton = (label, page, disabled, active = false) => {
@@ -2011,6 +1981,7 @@ document.addEventListener('DOMContentLoaded', function () {
             for (let p = 1; p <= pages; p++) addButton(String(p), p, false, p === userCurrentPage);
             addButton('›', userCurrentPage + 1, userCurrentPage >= pages);
         }
+
         filteredRows.forEach((row, index) => {
             row.style.display = (index >= (userCurrentPage - 1) * usersPerPage && index < userCurrentPage * usersPerPage) ? '' : 'none';
         });
@@ -2019,10 +1990,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function applyUserFilter(options = {}) {
         const query = (searchInput?.value || '').trim().toLowerCase();
 
-        if (clearSearchBtn) {
-            clearSearchBtn.classList.toggle('show', query.length > 0);
-        }
-
+        if (clearSearchBtn) clearSearchBtn.classList.toggle('show', query.length > 0);
         syncActiveRoleTabUI(activeRole, Boolean(options.immediateTab));
 
         const filterKey = query + '|' + activeRole;
@@ -2035,7 +2003,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let matchedMahasiswa = 0;
         let matchedPegawai = 0;
         let matchedAdmin = 0;
-        let visibleCount = 0;
+        const filteredRows = [];
 
         userRows.forEach(function (row) {
             const rowRole = (row.dataset.role || '').toLowerCase();
@@ -2049,11 +2017,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (rowRole === 'admin') matchedAdmin++;
             }
 
-            const matchesRole = activeRole === '' || rowRole === activeRole;
-            const isVisible = matchesSearch && matchesRole;
-
+            const isVisible = matchesSearch && (activeRole === '' || rowRole === activeRole);
             row.style.display = isVisible ? '' : 'none';
-            if (isVisible) visibleCount++;
+            if (isVisible) filteredRows.push(row);
         });
 
         if (countAllEl) countAllEl.textContent = matchedAll;
@@ -2062,19 +2028,11 @@ document.addEventListener('DOMContentLoaded', function () {
         if (countAdminEl) countAdminEl.textContent = matchedAdmin;
 
         if (emptyFilterRow) {
-            emptyFilterRow.style.display = (userRows.length > 0 && visibleCount === 0) ? '' : 'none';
+            emptyFilterRow.style.display = (userRows.length > 0 && filteredRows.length === 0) ? '' : 'none';
         }
 
-        renderUserPagination(userRows.filter(row => {
-            const rowRole = (row.dataset.role || '').toLowerCase();
-            const rowText = (row.dataset.search || '').toLowerCase();
-            return (query === '' || rowText.includes(query)) && (activeRole === '' || rowRole === activeRole);
-        }));
-
-        if (options.animate) {
-            animateUserTableBody();
-        }
-
+        renderUserPagination(filteredRows);
+        if (options.animate) animateUserTableBody();
         syncUrlParams(query, activeRole, usersPerPage);
     }
 
@@ -2126,9 +2084,7 @@ document.addEventListener('DOMContentLoaded', function () {
         applyUserFilter({ immediateTab: true });
     });
 
-    if (window.lucide) {
-        lucide.createIcons();
-    }
+    if (window.lucide) lucide.createIcons();
 });
 </script>
 @endsection
