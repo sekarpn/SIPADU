@@ -12,7 +12,7 @@
         width: 100% !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
-        padding: 10px 0 35px;
+        padding: 0 0 35px !important;
         color: var(--cp-ink);
         isolation: isolate;
         font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
@@ -162,13 +162,13 @@
         transform: translateZ(0);
         -webkit-backface-visibility: hidden;
         backface-visibility: hidden;
-        background: rgba(255, 255, 255, 0.68) !important;
-        backdrop-filter: blur(14px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.78) !important;
+        background: rgba(224, 237, 228, 0.58) !important;
+        backdrop-filter: blur(16px) saturate(150%) !important;
+        -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.92) !important;
         border-radius: 18px !important;
-        box-shadow: 0 10px 32px rgba(22, 54, 38, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
-        padding: 18px 20px 20px;
+        box-shadow: 0 10px 32px rgba(22, 54, 38, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+        padding: 22px 22px 24px;
         min-width: 0;
         width: 100%;
         box-sizing: border-box;
@@ -239,6 +239,7 @@
         gap: 14px !important;
         align-items: stretch !important;
         width: 100% !important;
+        margin: 10px 0 20px;
     }
 
     .proto-card {
@@ -250,11 +251,11 @@
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;
-        padding: 16px 18px;
+        padding: 22px 24px;
         border-radius: 14px;
         background: #ffffff !important;
-        border: 1px solid #e2ebe5;
-        box-shadow: 0 2px 8px rgba(22, 54, 38, 0.03);
+        border: 1px solid #d8e5dc;
+        box-shadow: 0 3px 12px rgba(22, 54, 38, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.9);
         color: #163626;
         box-sizing: border-box !important;
         transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
@@ -1324,12 +1325,16 @@
             width: 100%;
         }
 
+        .content-page {
+            padding: 0 0 28px !important;
+        }
+
         .dash-feed-panel {
-            padding: 15px 16px 16px !important;
+            padding: 16px 15px 17px !important;
         }
 
         .proto-card {
-            padding: 14px 15px;
+            padding: 18px 18px;
         }
 
         .proto-card-top {
@@ -1402,16 +1407,8 @@
         </button>
     </div>
 
-    {{-- KONTAINER UTAMA --}}
-    <div class="dash-feed-panel">
-        <div class="dash-feed-head">
-            <div class="dash-feed-head-left">
-                <h2>Daftar Konten Informasi</h2>
-                <span class="dash-feed-count">({{ $contents->count() }})</span>
-            </div>
-        </div>
-
-        <div class="content-cards">
+    {{-- DAFTAR KARTU KONTEN --}}
+    <div class="content-cards">
             @if($contents->count() > 0)
                 @foreach($contents as $c)
                     @php
@@ -1463,7 +1460,7 @@
                         };
 
                         $updatedText = !empty($c->updated_at)
-                            ? 'Diperbarui ' . \Carbon\Carbon::parse($c->updated_at, 'Asia/Jakarta')->locale('id')->translatedFormat('d F Y')
+                            ? 'Terakhir Diperbarui ' . \Carbon\Carbon::parse($c->updated_at, 'Asia/Jakarta')->locale('id')->translatedFormat('d F Y')
                             : 'Tampil di Landing & Peminjam';
                     @endphp
 
@@ -1633,7 +1630,6 @@
                     <p>Silakan klik tombol Tambah Konten untuk menambahkan data.</p>
                 </div>
             @endif
-        </div>
     </div>
 </div>
 

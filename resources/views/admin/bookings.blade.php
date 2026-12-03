@@ -208,18 +208,20 @@
 }
 
 .booking-page .bp-toolbar {
-    padding: 16px 18px;
+    padding: 0;
+    margin-left: auto;
     display: flex;
     gap: 10px;
     align-items: center;
-    flex-wrap: wrap;
-    border-bottom: 1px solid var(--bp-line);
-    background: rgba(255, 255, 255, .25);
+    flex-wrap: nowrap;
+    min-width: 0;
 }
 
 .booking-page .bp-search {
     position: relative;
-    flex: 1 1 240px;
+    flex: 0 1 280px;
+    width: 280px;
+    min-width: 200px;
 }
 
 .booking-page .bp-search input {
@@ -296,7 +298,9 @@
     color: var(--bp-ink);
     font-size: 12.5px;
     font-weight: 600;
-    min-width: 140px;
+    width: 160px;
+    min-width: 160px;
+    flex: 0 0 160px;
     cursor: pointer;
     transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
 }
@@ -426,7 +430,8 @@
 .booking-page .bp-table-top-controls {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: space-between;
+    gap: 16px;
     padding: 12px 18px;
     background: rgba(255, 255, 255, .25);
     border-bottom: 1px solid var(--bp-line);
@@ -1639,14 +1644,33 @@ body.bp-drawer-open {
         font-size: 21px;
     }
 
-    .booking-page .bp-toolbar {
+    .booking-page .bp-table-top-controls {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
         padding: 12px;
     }
 
-    .booking-page .bp-filter,
-    .booking-page .bp-reset-btn {
+    .booking-page .bp-toolbar {
+        width: 100%;
+        margin-left: 0;
+        flex-wrap: wrap;
+    }
+
+    .booking-page .bp-search {
         flex: 1 1 100%;
         width: 100%;
+        min-width: 0;
+    }
+
+    .booking-page .bp-filter {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
+    }
+
+    .booking-page .bp-reset-btn {
+        flex: 0 0 auto;
     }
 }
 
@@ -1844,51 +1868,7 @@ body.bp-drawer-open {
 
     {{-- TABEL PENGELOLAAN --}}
     <div class="bp-card">
-        {{-- FILTER DAN PENCARIAN --}}
-        <form method="GET" action="{{ route('admin.bookings') }}" class="bp-toolbar" id="bookingFilterForm">
-            <div class="bp-search">
-                <span class="bp-search-icon">
-                    <i data-lucide="search"></i>
-                </span>
-                <input
-                    type="text"
-                    name="q"
-                    id="bookingSearchInput"
-                    value="{{ request('q') }}"
-                    placeholder="Cari kode, kegiatan, peminjam, atau organisasi..."
-                    autocomplete="off"
-                >
-                <button
-                    type="button"
-                    class="bp-search-clear {{ request('q') ? 'show' : '' }}"
-                    id="clearBookingSearch"
-                    aria-label="Hapus pencarian"
-                >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
-                    </svg>
-                </button>
-            </div>
-
-            <input type="hidden" name="status" value="Pending">
-
-            <input
-                class="bp-filter"
-                type="date"
-                name="date"
-                id="bookingDateInput"
-                value="{{ request('date') }}"
-                aria-label="Filter tanggal"
-                title="Pilih tanggal untuk langsung menampilkan data"
-            >
-
-            <a class="bp-reset-btn" href="{{ route('admin.bookings') }}" id="resetBookingFilter" title="Reset filter tanggal dan pencarian">
-                <i data-lucide="rotate-ccw"></i>
-                <span>Reset</span>
-            </a>
-        </form>
-
-        {{-- DROPDOWN TAMPILKAN X DATA DI ATAS HEADER TABEL --}}
+        {{-- FILTER, PENCARIAN, DAN JUMLAH DATA --}}
         <div class="bp-table-top-controls" id="bookingTableTopControls">
             @if($bookings->total() > 0)
                 <div class="bp-per-page">
@@ -1903,6 +1883,49 @@ body.bp-drawer-open {
                     <span>data</span>
                 </div>
             @endif
+
+            <form method="GET" action="{{ route('admin.bookings') }}" class="bp-toolbar" id="bookingFilterForm">
+                <div class="bp-search">
+                    <span class="bp-search-icon">
+                        <i data-lucide="search"></i>
+                    </span>
+                    <input
+                        type="text"
+                        name="q"
+                        id="bookingSearchInput"
+                        value="{{ request('q') }}"
+                        placeholder="Cari..."
+                        autocomplete="off"
+                    >
+                    <button
+                        type="button"
+                        class="bp-search-clear {{ request('q') ? 'show' : '' }}"
+                        id="clearBookingSearch"
+                        aria-label="Hapus pencarian"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <input type="hidden" name="status" value="Pending">
+
+                <input
+                    class="bp-filter"
+                    type="date"
+                    name="date"
+                    id="bookingDateInput"
+                    value="{{ request('date') }}"
+                    aria-label="Filter tanggal"
+                    title="Pilih tanggal untuk langsung menampilkan data"
+                >
+
+                <a class="bp-reset-btn" href="{{ route('admin.bookings') }}" id="resetBookingFilter" title="Reset filter tanggal dan pencarian">
+                    <i data-lucide="rotate-ccw"></i>
+                    <span>Reset</span>
+                </a>
+            </form>
         </div>
 
         {{-- DAFTAR PENGAJUAN --}}
@@ -1976,7 +1999,7 @@ body.bp-drawer-open {
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" style="text-align: center; width: auto; white-space: normal;">
+                        <td colspan="5" style="text-align: center; width: auto; white: normal;">
                             <div class="bp-empty">
                                 <div class="bp-empty-icon">
                                     <i data-lucide="inbox"></i>
@@ -2590,31 +2613,44 @@ body.bp-drawer-open {
 
     /* LIVE SEARCH, TANGGAL & RESET TANPA RELOAD HALAMAN */
     (function () {
-        const form = document.getElementById('bookingFilterForm');
-        const searchInput = document.getElementById('bookingSearchInput');
-        const clearBtn = document.getElementById('clearBookingSearch');
-        const dateInput = document.getElementById('bookingDateInput');
-        const resetBtn = document.getElementById('resetBookingFilter');
         const topControlsWrap = document.getElementById('bookingTableTopControls');
         const tableWrap = document.getElementById('bookingTableWrap');
         const paginationWrap = document.getElementById('bookingPagination');
         const templatesWrap = document.getElementById('bpDrawerTemplates');
         const exportBtn = document.getElementById('exportBookingBtn');
 
-        if (!form || !searchInput || !tableWrap) return;
+        if (!topControlsWrap || !tableWrap) return;
 
         let debounceTimer = null;
         let activeController = null;
 
+        function getSearchInput() {
+            return document.getElementById('bookingSearchInput');
+        }
+
+        function getDateInput() {
+            return document.getElementById('bookingDateInput');
+        }
+
+        function getFilterForm() {
+            return document.getElementById('bookingFilterForm');
+        }
+
         function toggleClearButton() {
-            if (!clearBtn) return;
+            const searchInput = getSearchInput();
+            const clearBtn = document.getElementById('clearBookingSearch');
+            if (!clearBtn || !searchInput) return;
             clearBtn.classList.toggle('show', searchInput.value.trim().length > 0);
         }
 
         function buildFilterUrl() {
-            const url = new URL(form.action, window.location.origin);
-            const searchValue = searchInput.value.trim();
-            const auditoriumValue = form.elements.auditorium ? form.elements.auditorium.value : '';
+            const form = getFilterForm();
+            const searchInput = getSearchInput();
+            const dateInput = getDateInput();
+            const baseAction = form ? form.action : window.location.pathname;
+            const url = new URL(baseAction, window.location.origin);
+            const searchValue = searchInput ? searchInput.value.trim() : '';
+            const auditoriumValue = (form && form.elements.auditorium) ? form.elements.auditorium.value : '';
             const dateValue = dateInput ? dateInput.value : '';
             const statusValue = 'Pending';
             const perPageSelect = document.getElementById('bookingPerPageSelect');
@@ -2661,6 +2697,7 @@ body.bp-drawer-open {
                 if (nextPagination && paginationWrap) paginationWrap.innerHTML = nextPagination.innerHTML;
                 if (nextTemplates && templatesWrap) templatesWrap.innerHTML = nextTemplates.innerHTML;
 
+                toggleClearButton();
                 hideDuplicateTopPagination();
 
                 window.history.replaceState({}, '', targetUrl);
@@ -2682,60 +2719,66 @@ body.bp-drawer-open {
             }
         }
 
+        document.addEventListener('input', function (event) {
+            if (event.target && event.target.id === 'bookingSearchInput') {
+                toggleClearButton();
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(function () {
+                    fetchFilteredBookings(buildFilterUrl());
+                }, 250);
+            }
+        });
+
+        document.addEventListener('click', function (event) {
+            const clearBtn = event.target.closest('#clearBookingSearch');
+            if (clearBtn) {
+                event.preventDefault();
+                const searchInput = getSearchInput();
+                clearTimeout(debounceTimer);
+                if (searchInput) {
+                    searchInput.value = '';
+                    toggleClearButton();
+                    searchInput.focus();
+                }
+                fetchFilteredBookings(buildFilterUrl());
+                return;
+            }
+
+            const dateInput = event.target.closest('#bookingDateInput');
+            if (dateInput && typeof dateInput.showPicker === 'function') {
+                try {
+                    dateInput.showPicker();
+                } catch (e) {}
+                return;
+            }
+
+            const resetBtn = event.target.closest('#resetBookingFilter');
+            if (resetBtn) {
+                event.preventDefault();
+                const searchInput = getSearchInput();
+                const dateInputEl = getDateInput();
+                clearTimeout(debounceTimer);
+                if (dateInputEl) dateInputEl.value = '';
+                if (searchInput) searchInput.value = '';
+                toggleClearButton();
+                fetchFilteredBookings(buildFilterUrl());
+            }
+        });
+
         document.addEventListener('change', function (event) {
-            if (event.target && event.target.id === 'bookingPerPageSelect') {
+            if (!event.target) return;
+            if (event.target.id === 'bookingPerPageSelect' || event.target.id === 'bookingDateInput') {
                 clearTimeout(debounceTimer);
                 fetchFilteredBookings(buildFilterUrl());
             }
         });
 
-        searchInput.addEventListener('input', function () {
-            toggleClearButton();
-            clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(function () {
-                fetchFilteredBookings(buildFilterUrl());
-            }, 250);
-        });
-
-        if (clearBtn) {
-            clearBtn.addEventListener('click', function () {
-                searchInput.value = '';
-                toggleClearButton();
-                searchInput.focus();
-                fetchFilteredBookings(buildFilterUrl());
-            });
-        }
-
-        if (dateInput) {
-            dateInput.addEventListener('click', function () {
-                if (typeof this.showPicker === 'function') {
-                    try {
-                        this.showPicker();
-                    } catch (e) {}
-                }
-            });
-
-            dateInput.addEventListener('change', function () {
-                clearTimeout(debounceTimer);
-                fetchFilteredBookings(buildFilterUrl());
-            });
-        }
-
-        if (resetBtn) {
-            resetBtn.addEventListener('click', function (event) {
+        document.addEventListener('submit', function (event) {
+            if (event.target && event.target.id === 'bookingFilterForm') {
                 event.preventDefault();
                 clearTimeout(debounceTimer);
-                if (dateInput) dateInput.value = '';
-                searchInput.value = '';
-                toggleClearButton();
                 fetchFilteredBookings(buildFilterUrl());
-            });
-        }
-
-        form.addEventListener('submit', function (event) {
-            event.preventDefault();
-            clearTimeout(debounceTimer);
-            fetchFilteredBookings(buildFilterUrl());
+            }
         });
 
         toggleClearButton();

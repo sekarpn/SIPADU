@@ -66,6 +66,13 @@
         border-radius: 11px;
     }
 
+    .aud-btn-primary svg,
+    .aud-btn-primary [data-lucide] {
+        width: 15px !important;
+        height: 15px !important;
+        flex-shrink: 0;
+    }
+
     .aud-btn-primary:hover {
         background: #1b663f !important;
     }
@@ -356,6 +363,24 @@
 
     .aud-deactivation-note strong {
         color: #7f1d1d;
+    }
+
+    .auditorium-updated-meta {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin: 0 0 10px;
+        color: #718477;
+        font-size: 11.5px;
+        line-height: 1.4;
+        font-weight: 500;
+    }
+
+    .auditorium-updated-meta svg {
+        width: 14px;
+        height: 14px;
+        flex: 0 0 14px;
+        color: #82968a;
     }
 
     /* FOOTER KARTU CLEAN: TOGGLE DI KIRI, TOMBOL EDIT & HAPUS DI KANAN */
@@ -1352,7 +1377,8 @@
         </div>
 
         <button type="button" class="aud-btn aud-btn-primary" onclick="openAddAuditoriumPanel()">
-            + Tambah Auditorium
+            <i data-lucide="plus" style="width:15px;height:15px;"></i>
+            Tambah Auditorium
         </button>
     </div>
 
@@ -1401,6 +1427,9 @@
 
                         $lokasiKampusDisplay = $a->lokasi_kampus ?: ($a->location ?: '');
                         $deactivationReasonText = trim((string) ($a->deactivation_reason ?? $a->keterangan_nonaktif ?? ''));
+                        $updatedText = !empty($a->updated_at)
+                            ? 'Terakhir Diperbarui ' . \Carbon\Carbon::parse($a->updated_at, 'Asia/Jakarta')->locale('id')->translatedFormat('d F Y')
+                            : 'Belum pernah diperbarui';
                     @endphp
                     <div class="auditorium-card" id="auditoriumCard-{{ $a->id }}">
                         <div>
@@ -1498,6 +1527,10 @@
                         </div>
 
                         <div class="auditorium-content" style="padding-top: 0; flex: 0;">
+                            <div class="auditorium-updated-meta">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                                <span>{{ $updatedText }}</span>
+                            </div>
                             <div class="auditorium-actions">
                                 {{-- TOGGLE AKTIF / NONAKTIF --}}
                                 <div class="auditorium-status-control">

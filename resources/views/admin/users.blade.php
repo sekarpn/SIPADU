@@ -237,11 +237,12 @@
     overflow: hidden;
 }
 
-/* DROPDOWN TAMPILKAN DATA DI ATAS HEADER TABEL */
+/* BARIS ATAS TABEL: TAMPILKAN X DATA SEJAJAR DENGAN SEARCH BAR & RESET */
 .user-page .up-table-top-controls {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: space-between;
+    gap: 16px;
     padding: 12px 18px;
     background: rgba(255, 255, 255, .25);
     border-bottom: 1px solid var(--up-line);
@@ -311,20 +312,22 @@
 .user-page .up-page-btn.is-disabled { opacity:.4; cursor:default; }
 .user-page .up-page-btn:hover:not(.is-active):not(.is-disabled) { background:#f1f7f3; }
 
-/* TOOLBAR SEARCH */
+/* TOOLBAR SEARCH & RESET SEJAJAR DENGAN TAMPILKAN X DATA */
 .user-page .up-toolbar {
-    padding: 16px 18px;
+    padding: 0;
+    margin-left: auto;
     display: flex;
     gap: 10px;
     align-items: center;
-    flex-wrap: wrap;
-    border-bottom: 1px solid var(--up-line);
-    background: rgba(255, 255, 255, .25);
+    flex-wrap: nowrap;
+    min-width: 0;
 }
 
 .user-page .up-search {
     position: relative;
-    flex: 1 1 280px;
+    flex: 0 1 280px;
+    width: 280px;
+    min-width: 200px;
 }
 
 .user-page .up-search input {
@@ -452,7 +455,7 @@
     align-items: center;
     gap: 8px;
     overflow-x: auto;
-    padding: 0 18px;
+    padding: 26px 18px 0;
     border-bottom: 1px solid rgba(22, 54, 38, .12);
     background: rgba(255, 255, 255, .18);
     scrollbar-width: none;
@@ -483,7 +486,7 @@
     align-items: center;
     justify-content: center;
     gap: 5px;
-    padding: 14px 18px;
+    padding: 12px 18px 14px;
     margin: 0;
     border: 0 !important;
     border-bottom: 2.5px solid transparent !important;
@@ -1117,9 +1120,8 @@
 
 @media (max-width: 650px) {
     .user-page .up-heading h1 { font-size: 21px; }
-    .user-page .up-toolbar { padding: 12px; }
-    .user-page .up-tabs { padding: 0 12px; }
-    .user-page .up-tab { padding: 12px 14px; font-size: 12.5px; }
+    .user-page .up-tabs { padding: 20px 12px 0; }
+    .user-page .up-tab { padding: 10px 14px 12px; font-size: 12.5px; }
     .sipadu-user-panel {
         top: 10px;
         right: 10px;
@@ -1135,10 +1137,30 @@
     .sipadu-user-panel-footer { padding: 12px 18px 14px; }
     .user-form-grid { grid-template-columns: 1fr; }
     .user-field.full { grid-column: auto; }
+}
 
-    .user-page .up-reset-btn {
+@media (max-width: 520px) {
+    .user-page .up-table-top-controls {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .user-page .up-toolbar {
+        width: 100%;
+        margin-left: 0;
+        flex-wrap: wrap;
+    }
+
+    .user-page .up-search {
         flex: 1 1 100%;
         width: 100%;
+        min-width: 0;
+    }
+
+    .user-page .up-reset-btn {
+        flex: 0 0 auto;
     }
 }
 </style>
@@ -1162,38 +1184,6 @@
 
     {{-- KARTU GLASS UTAMA --}}
     <section class="up-card">
-        {{-- SEARCH BAR --}}
-        <form method="GET" action="{{ route('admin.users') }}" class="up-toolbar" id="userFilterForm">
-            <div class="up-search">
-                <span class="up-search-icon">
-                    <i data-lucide="search"></i>
-                </span>
-                <input
-                    type="text"
-                    name="q"
-                    id="userSearchInput"
-                    value="{{ request('q') }}"
-                    placeholder="Cari nama, email, no. telepon, atau NIM/NIP..."
-                    autocomplete="off"
-                >
-                <button
-                    type="button"
-                    class="up-search-clear {{ request('q') ? 'show' : '' }}"
-                    id="clearUserSearch"
-                    aria-label="Hapus pencarian"
-                >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
-                    </svg>
-                </button>
-            </div>
-
-            <a class="up-reset-btn" href="{{ route('admin.users') }}" id="resetUserFilter" title="Reset filter dan pencarian">
-                <i data-lucide="rotate-ccw"></i>
-                <span>Reset</span>
-            </a>
-        </form>
-
         {{-- TAB PEMBAGIAN ROLE DENGAN SLIDING INDICATOR SMOOTH --}}
         <div class="up-tabs" id="userRoleTabs" data-active-role="{{ $activeRole }}">
             <button type="button" class="up-tab {{ $activeRole === '' ? 'active' : '' }}" data-role-tab="">
@@ -1212,9 +1202,9 @@
             <span class="up-tab-indicator" id="userTabIndicator" aria-hidden="true"></span>
         </div>
 
-        {{-- DROPDOWN TAMPILKAN X DATA DI ATAS HEADER TABEL --}}
-        @if($userCollection->count() > 0)
-            <div class="up-table-top-controls" id="userTableTopControls">
+        {{-- BARIS ATAS TABEL: TAMPILKAN X DATA SEJAJAR DENGAN SEARCH BAR & RESET --}}
+        <div class="up-table-top-controls" id="userTableTopControls">
+            @if($userCollection->count() > 0)
                 <div class="up-per-page">
                     <label for="userPerPageSelect">Tampilkan</label>
                     <select id="userPerPageSelect" name="per_page" aria-label="Jumlah data per halaman">
@@ -1226,8 +1216,39 @@
                     </select>
                     <span>data</span>
                 </div>
-            </div>
-        @endif
+            @endif
+
+            <form method="GET" action="{{ route('admin.users') }}" class="up-toolbar" id="userFilterForm">
+                <div class="up-search">
+                    <span class="up-search-icon">
+                        <i data-lucide="search"></i>
+                    </span>
+                    <input
+                        type="text"
+                        name="q"
+                        id="userSearchInput"
+                        value="{{ request('q') }}"
+                        placeholder="Cari..."
+                        autocomplete="off"
+                    >
+                    <button
+                        type="button"
+                        class="up-search-clear {{ request('q') ? 'show' : '' }}"
+                        id="clearUserSearch"
+                        aria-label="Hapus pencarian"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <a class="up-reset-btn" href="{{ route('admin.users') }}" id="resetUserFilter" title="Reset filter dan pencarian">
+                    <i data-lucide="rotate-ccw"></i>
+                    <span>Reset</span>
+                </a>
+            </form>
+        </div>
 
         {{-- TABEL DATA PENGGUNA --}}
         <div class="up-table-wrap">
@@ -1328,7 +1349,7 @@
                         @endforeach
 
                         <tr id="userFilterEmptyRow" style="display: none;">
-                            <td colspan="6" style="text-align: center; width: auto; white-space: normal;">
+                            <td colspan="6" style="text-align: center; width: auto; white: normal;">
                                 <div class="up-empty">
                                     <div class="up-empty-icon">
                                         <i data-lucide="users"></i>
@@ -1342,7 +1363,7 @@
                         </tr>
                     @else
                         <tr>
-                            <td colspan="6" style="text-align: center; width: auto; white-space: normal;">
+                            <td colspan="6" style="text-align: center; width: auto; white: normal;">
                                 <div class="up-empty">
                                     <div class="up-empty-icon">
                                         <i data-lucide="users"></i>

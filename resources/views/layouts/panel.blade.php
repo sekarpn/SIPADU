@@ -33,12 +33,12 @@ body,
     font-size: 13px;
 }
 
-/* GLOBAL GLASS / TRANSPARENT SCROLLBAR UNTUK SELURUH HALAMAN */
+/* SCROLLBAR ABU-ABU & SAAT DI-HOLD/HOVER/ACTIVE TETAP HIJAU */
 html,
 body,
 * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(22, 54, 38, 0.22) transparent;
+    scrollbar-color: rgba(110, 118, 114, 0.52) rgba(148, 163, 155, 0.14);
 }
 
 ::-webkit-scrollbar {
@@ -47,18 +47,19 @@ body,
 }
 
 ::-webkit-scrollbar-track {
-    background: transparent;
+    background: rgba(148, 163, 155, 0.14);
 }
 
 ::-webkit-scrollbar-thumb {
-    background: rgba(22, 54, 38, 0.20);
+    background: rgba(110, 118, 114, 0.52);
     border-radius: 999px;
     border: 2px solid transparent;
     background-clip: content-box;
 }
 
-::-webkit-scrollbar-thumb:hover {
-    background: rgba(31, 122, 73, 0.38);
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+    background: rgba(31, 122, 73, 0.55);
     border: 2px solid transparent;
     background-clip: content-box;
 }
@@ -459,13 +460,11 @@ html.sipadu-sidebar-closed .app-layout > main > .topbar {
     margin: 16px auto 0;
     zoom: .97;
     opacity: 0;
-    transform: translateY(6px);
-    transition: opacity .18s ease, transform .18s ease;
+    transition: opacity .22s ease;
 }
 
 html.page-ready .app-layout > main > .main-content {
     opacity: 1;
-    transform: none;
 }
 
 /* SAMAKAN JARAK TOPBAR KE JUDUL HALAMAN MENGIKUTI DASHBOARD ADMIN (padding-top: 10px) */
@@ -1139,7 +1138,7 @@ html.page-ready .app-layout > main > .main-content {
     }
 }
 
-/* GLOBAL GLASS BLUR: SAMAKAN DENGAN HALAMAN DATA PENGGUNA */
+/* SLIDER ABU-ABU & SAAT DI-HOLD/HOVER/ACTIVE TETAP HIJAU */
 html, body {
     overflow-x: hidden !important;
     scrollbar-gutter: auto !important;
@@ -1147,16 +1146,24 @@ html, body {
 html::-webkit-scrollbar,
 body::-webkit-scrollbar {
     width: 8px !important;
-    background: transparent !important;
+    background: rgba(148, 163, 155, 0.14) !important;
 }
 html::-webkit-scrollbar-track,
 body::-webkit-scrollbar-track {
-    background: transparent !important;
+    background: rgba(148, 163, 155, 0.14) !important;
 }
 html::-webkit-scrollbar-thumb,
 body::-webkit-scrollbar-thumb {
-    background: rgba(95, 137, 116, .24) !important;
+    background: rgba(110, 118, 114, 0.52) !important;
     border-radius: 20px !important;
+    border: 2px solid transparent !important;
+    background-clip: padding-box !important;
+}
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:active,
+body::-webkit-scrollbar-thumb:active {
+    background: rgba(31, 122, 73, 0.55) !important;
     border: 2px solid transparent !important;
     background-clip: padding-box !important;
 }

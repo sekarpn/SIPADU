@@ -628,12 +628,14 @@
     .upcoming-card {
         display: flex;
         align-items: stretch;
-        gap: 13px;
-        padding: 13px 15px;
+        gap: 14px;
+        padding: 14px 17px;
         border-radius: 14px;
         background: rgba(255, 255, 255, 0.9);
         border: 1px solid rgba(22, 54, 38, 0.09);
         box-shadow: 0 2px 8px rgba(22, 54, 38, 0.03);
+        min-height: 0;
+        box-sizing: border-box;
         text-decoration: none;
         color: #163626;
         transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
@@ -701,10 +703,10 @@
 
     .upcoming-title {
         margin: 0;
-        font-size: 14px;
+        font-size: 14.5px;
         font-weight: 800;
         color: #163626;
-        line-height: 1.3;
+        line-height: 1.35;
         letter-spacing: -0.015em;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -718,12 +720,12 @@
 
     .upcoming-sub {
         margin: 4px 0 0;
-        font-size: 11.5px;
+        font-size: 12px;
         color: #5c7265;
         display: flex;
         align-items: center;
         flex-wrap: wrap;
-        gap: 7px;
+        gap: 8px;
         min-width: 0;
     }
 
@@ -803,23 +805,23 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        padding-top: 7px;
+        padding-top: 9px;
         border-top: 1px solid rgba(22, 54, 38, 0.06);
     }
 
     .upcoming-meta-item {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        font-size: 11.5px;
+        gap: 7px;
+        font-size: 12px;
         font-weight: 500;
         color: #3d5446;
         min-width: 0;
     }
 
     .upcoming-meta-item svg {
-        width: 13.5px;
-        height: 13.5px;
+        width: 14px;
+        height: 14px;
         color: #6b8274;
         flex-shrink: 0;
     }
@@ -879,7 +881,7 @@
         }
 
         .upcoming-card {
-            padding: 12px;
+            padding: 14px 17px;
             gap: 10px;
         }
 
@@ -1206,7 +1208,7 @@
 
                             $venueName = optional($u->auditorium)->name ?? $u->event_name ?? 'Auditorium';
                             $eventName = trim((string) ($u->event_name ?? ''));
-                            $hasDistinctUpcomingEvent = !empty(optional($u->auditorium)->name) && $eventName !== '';
+                            $hasUpcomingEventName = $eventName !== '';
                             $organizerName = trim((string) ($u->organization ?? $u->organizer ?? optional($u->user)->name ?? ''));
                         @endphp
 
@@ -1222,15 +1224,15 @@
                                 <div class="upcoming-card-top">
                                     <div class="upcoming-heading">
                                         <h3 class="upcoming-title" title="{{ $venueName }}">{{ $venueName }}</h3>
-                                        @if($hasDistinctUpcomingEvent || $organizerName !== '')
+                                        @if($hasUpcomingEventName || $organizerName !== '')
                                             <p class="upcoming-sub">
-                                                @if($hasDistinctUpcomingEvent)
+                                                @if($hasUpcomingEventName)
                                                     <span class="upcoming-sub-item" title="{{ $eventName }}">
                                                         <i data-lucide="bookmark"></i>
                                                         <span class="event-name">{{ $eventName }}</span>
                                                     </span>
                                                 @endif
-                                                @if($hasDistinctUpcomingEvent && $organizerName !== '')
+                                                @if($hasUpcomingEventName && $organizerName !== '')
                                                     <span class="sub-dot">•</span>
                                                 @endif
                                                 @if($organizerName !== '')
