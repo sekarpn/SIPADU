@@ -21,6 +21,76 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BookingController extends Controller
 {
+    private const DRAFT_TTL_DAYS = 7;
+
+    private function getMinimumBookingDate(): Carbon
+    {
+        return Carbon::now('Asia/Jakarta')->startOfDay()->addDays(7);
+    }
+
+    private function isDraftExpired(mixed $draft, Carbon $cutoff): bool
+    {
+        if (!is_array($draft)) {
+            return true;
+        }
+
+        if (!empty($draft['updated_at'])) {
+            try {
+                return Carbon::parse((string) $draft['updated_at'], 'Asia/Jakarta')->lt($cutoff);
+            } catch (\Throwable) {
+                return true;
+            }
+        }
+
+        $id = (string) ($draft['id'] ?? '');
+        if (preg_match('/^draft_(\d+)$/', $id, $matches)) {
+            $rawTs = (int) $matches[1];
+            $epochSec = $rawTs > 9999999999 ? (int) floor($rawTs / 1000) : $rawTs;
+
+            return Carbon::createFromTimestamp($epochSec, 'Asia/Jakarta')->lt($cutoff);
+        }
+
+        return true;
+    }
+
+    private function purgeExpiredDrafts(int $userId): array
+    {
+        $sessionKey = "booking_drafts.{$userId}";
+        $drafts = session()->get($sessionKey, []);
+
+        if (!is_array($drafts) || empty($drafts)) {
+            return [];
+        }
+
+        $cutoff = Carbon::now('Asia/Jakarta')->subDays(self::DRAFT_TTL_DAYS);
+        $validDrafts = [];
+        $hasExpired = false;
+
+        foreach ($drafts as $key => $draft) {
+            if ($this->isDraftExpired($draft, $cutoff)) {
+                $hasExpired = true;
+                continue;
+            }
+
+            $validDrafts[$key] = $draft;
+        }
+
+        if ($hasExpired) {
+            session()->put($sessionKey, $validDrafts);
+        }
+
+        return $validDrafts;
+    }
+
+    private function formatBookingCode(Booking $booking): string
+    {
+        if (!empty($booking->submission_code)) {
+            return (string) $booking->submission_code;
+        }
+
+        return 'SPD-' . str_pad((string) $booking->id, 4, '0', STR_PAD_LEFT);
+    }
+
     private function applyUniversalSearch(Builder $query, string $rawTerm): Builder
     {
         $term = trim($rawTerm);
@@ -29,7 +99,7 @@ class BookingController extends Controller
         }
 
         $numericId = null;
-        if (preg_match('/^(?:#?spd[-\s]*)?0*(\d+)$/i', $term, $matches)) {
+        if (preg_match('/^(?:#?spd[-_\s]*)?0*(\d+)$/i', $term, $matches)) {
             $numericId = (int) $matches[1];
         }
 
@@ -72,7 +142,7 @@ class BookingController extends Controller
         $query->where('status', '!=', 'Pending');
 
         if ($request->filled('booking_id')) {
-            $query->where('id', $request->booking_id);
+            $query->where('id', (int) $request->booking_id);
         }
 
         if ($request->filled('q')) {
@@ -84,7 +154,7 @@ class BookingController extends Controller
         }
 
         if ($request->filled('auditorium')) {
-            $query->where('auditorium_id', $request->auditorium);
+            $query->where('auditorium_id', (int) $request->auditorium);
         }
 
         if ($request->filled('date')) {
@@ -104,14 +174,18 @@ class BookingController extends Controller
 
     public function index(Request $r)
     {
+        /** @var User $user */
+        $user = $r->user();
+
         Booking::cancelExpiredPendingBookings();
+        $serverDrafts = $this->purgeExpiredDrafts($user->id);
 
         $perPage = in_array((int) $r->input('per_page'), [5, 10, 15, 25, 50, 100], true)
             ? (int) $r->input('per_page')
             : 10;
 
         $query = Booking::with(['auditorium', 'histories'])
-            ->where('user_id', $r->user()->id)
+            ->where('user_id', $user->id)
             ->latest();
 
         if ($r->filled('q')) {
@@ -119,8 +193,7 @@ class BookingController extends Controller
         }
 
         $bookings = $query->paginate($perPage)->withQueryString();
-        $serverDrafts = session()->get("booking_drafts.{$r->user()->id}", []);
-        $view = $r->user()->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings';
+        $view = $user->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings';
 
         return view($view, compact('bookings', 'serverDrafts'));
     }
@@ -160,14 +233,35 @@ class BookingController extends Controller
             }
         }
 
+        $minBookingCarbon = $this->getMinimumBookingDate();
+        $minBookingDate = $minBookingCarbon->toDateString();
+        $minBookingDateFormatted = $minBookingCarbon->translatedFormat('d F Y');
+
+        $serverDrafts = $this->purgeExpiredDrafts($user->id);
         $draftId = (string) $r->query('draft_id', '');
-        $serverDrafts = session()->get("booking_drafts.{$user->id}", []);
-        $activeDraft = $draftId !== '' ? ($serverDrafts[$draftId] ?? null) : null;
+        $activeDraft = ($draftId !== '' && isset($serverDrafts[$draftId])) ? $serverDrafts[$draftId] : null;
+
+        if ($activeDraft === null && $draftId !== '') {
+            $draftId = '';
+        }
+
+        if (is_array($activeDraft) && !empty($activeDraft['booking_date']) && $activeDraft['booking_date'] < $minBookingDate) {
+            $activeDraft['booking_date'] = '';
+        }
 
         $view = $user->role === 'pegawai' ? 'pegawai.booking-form' : 'borrower.booking-form';
         $studentOrganizations = config('organization.student_organizations', []);
 
-        return view($view, compact('auditoriums', 'selected', 'profileComplete', 'studentOrganizations', 'activeDraft', 'draftId'));
+        return view($view, compact(
+            'auditoriums',
+            'selected',
+            'profileComplete',
+            'studentOrganizations',
+            'activeDraft',
+            'draftId',
+            'minBookingDate',
+            'minBookingDateFormatted'
+        ));
     }
 
     public function saveDraft(Request $r): JsonResponse
@@ -175,10 +269,14 @@ class BookingController extends Controller
         /** @var User $user */
         $user = $r->user();
 
+        $drafts = $this->purgeExpiredDrafts($user->id);
+
         $draftId = trim((string) $r->input('id', ''));
         if ($draftId === '') {
-            $draftId = 'draft_' . now()->timestamp;
+            $draftId = 'draft_' . Carbon::now('Asia/Jakarta')->valueOf();
         }
+
+        $minBookingDate = $this->getMinimumBookingDate()->toDateString();
 
         $allowedFields = [
             'auditorium_id',
@@ -192,15 +290,22 @@ class BookingController extends Controller
             'end_time',
         ];
 
+        $nowJakarta = Carbon::now('Asia/Jakarta');
+
         $payload = [
             'id' => $draftId,
             'draft_code' => 'DRAFT-' . strtoupper(substr($draftId, -4)),
-            'updated_at' => now()->toIso8601String(),
+            'updated_at' => $nowJakarta->toIso8601String(),
         ];
 
         $hasValue = false;
         foreach ($allowedFields as $field) {
             $val = trim((string) $r->input($field, ''));
+
+            if ($field === 'booking_date' && $val !== '' && $val < $minBookingDate) {
+                $val = '';
+            }
+
             $payload[$field] = $val;
             if ($val !== '') {
                 $hasValue = true;
@@ -209,7 +314,6 @@ class BookingController extends Controller
 
         if ($hasValue) {
             $sessionKey = "booking_drafts.{$user->id}";
-            $drafts = session()->get($sessionKey, []);
             $drafts[$draftId] = $payload;
             session()->put($sessionKey, $drafts);
         }
@@ -225,10 +329,13 @@ class BookingController extends Controller
         /** @var User $user */
         $user = $r->user();
 
+        $this->purgeExpiredDrafts($user->id);
         $sessionKey = "booking_drafts.{$user->id}";
         $drafts = session()->get($sessionKey, []);
-        unset($drafts[$draftKey]);
-        session()->put($sessionKey, $drafts);
+        if (is_array($drafts) && array_key_exists($draftKey, $drafts)) {
+            unset($drafts[$draftKey]);
+            session()->put($sessionKey, $drafts);
+        }
 
         return response()->json(['ok' => true]);
     }
@@ -242,6 +349,10 @@ class BookingController extends Controller
             return $this->redirectToIncompleteProfile($user);
         }
 
+        $minimumDate = $this->getMinimumBookingDate();
+        $minDateString = $minimumDate->toDateString();
+        $minDateFormatted = $minimumDate->translatedFormat('d F Y');
+
         $data = $r->validate([
             'auditorium_id' => 'required|exists:auditoriums,id',
             'event_name' => 'required|string|max:255',
@@ -249,25 +360,25 @@ class BookingController extends Controller
             'organization' => 'required|string|max:255',
             'surat_number' => 'required|string|max:100',
             'surat_date' => 'required|date',
-            'booking_date' => 'required|date',
+            'booking_date' => ['required', 'date', 'after_or_equal:' . $minDateString],
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'required|date_format:H:i|after:start_time',
             'surat' => 'required|file|mimes:pdf|max:5120',
             'proposal' => 'required|file|mimes:pdf|max:5120',
+        ], [
+            'booking_date.after_or_equal' => "Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan maksimal dilakukan 7 hari sebelum kegiatan",
         ]);
 
-        // Tolak tanggal acara yang kurang dari 7 hari kalender penuh dari tanggal pengajuan (WIB).
         $requestedBookingDate = Carbon::parse($data['booking_date'], 'Asia/Jakarta')->startOfDay();
-        $minimumDate = Carbon::now('Asia/Jakarta')->startOfDay()->addDays(7);
         if ($requestedBookingDate->lt($minimumDate)) {
             return back()->withInput()->withErrors([
-                'booking_date' => 'Tanggal acara wajib minimal 7 hari dari tanggal pengajuan (H-7). Silakan pilih tanggal ' . $minimumDate->toDateString() . ' atau setelahnya.',
+                'booking_date' => "Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan maksimal dilakukan 7 hari sebelum kegiatan.",
             ]);
         }
 
-        // Validasi waktu harus cocok dengan salah satu sesi pada konfigurasi pusat.
-        $sessionMatches = collect(config('booking_sessions.sessions'))->contains(function (array $session) use ($data) {
-            return $session['start'] === $data['start_time'] && $session['end'] === $data['end_time'];
+        $sessionMatches = collect(config('booking_sessions.sessions', []))->contains(function (array $session) use ($data) {
+            return ($session['start'] ?? '') === $data['start_time']
+                && ($session['end'] ?? '') === $data['end_time'];
         });
 
         if (!$sessionMatches) {
@@ -276,7 +387,6 @@ class BookingController extends Controller
             ]);
         }
 
-        // Pastikan auditorium masih aktif saat pengajuan dikirim
         $auditorium = Auditorium::findOrFail($data['auditorium_id']);
         if (!$auditorium->is_active) {
             $reason = trim((string) ($auditorium->deactivation_reason ?? ''));
@@ -287,7 +397,6 @@ class BookingController extends Controller
             ]);
         }
 
-        // Cek jadwal bentrok
         $conflict = Booking::where('auditorium_id', $data['auditorium_id'])
             ->whereDate('booking_date', $data['booking_date'])
             ->where('status', 'Disetujui')
@@ -301,15 +410,15 @@ class BookingController extends Controller
             ]);
         }
 
-        // Simpan surat peminjaman & proposal kegiatan PDF
         $suratPath = $r->file('surat')->store('surat-peminjaman', 'local');
         $proposalPath = $r->file('proposal')->store('proposal-kegiatan', 'local');
 
         unset($data['surat'], $data['proposal']);
 
+        $data['booking_date'] = $requestedBookingDate->toDateString();
         $data['surat_path'] = $suratPath;
-        $data['pic_name'] = '';
-        $data['pic_phone'] = '';
+        $data['pic_name'] = $data['pic_name'] ?? '';
+        $data['pic_phone'] = $data['pic_phone'] ?? '';
         $data['surat_number'] = trim($data['surat_number']);
         $data['proposal_path'] = $proposalPath;
         $data['user_id'] = $user->id;
@@ -321,25 +430,31 @@ class BookingController extends Controller
         $data['applicant_position'] = $user->position;
         $data['status'] = 'Pending';
 
-        DB::transaction(function () use ($data) {
-            $booking = Booking::create($data);
+        try {
+            DB::transaction(function () use ($data) {
+                $booking = Booking::create($data);
 
-            BookingHistory::create([
-                'booking_id' => $booking->id,
-                'admin_id' => null,
-                'from_status' => null,
-                'to_status' => 'Pending',
-                'note' => 'Pengajuan peminjaman dikirim oleh peminjam dan menunggu verifikasi admin.',
-            ]);
-        });
+                BookingHistory::create([
+                    'booking_id' => $booking->id,
+                    'admin_id' => null,
+                    'from_status' => null,
+                    'to_status' => 'Pending',
+                    'note' => 'Pengajuan peminjaman dikirim oleh peminjam dan menunggu verifikasi admin.',
+                ]);
+            });
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete([$suratPath, $proposalPath]);
+            throw $e;
+        }
 
-        // Bersihkan draft server jika pengajuan berasal dari draft
         $submittedDraftId = trim((string) $r->input('draft_id', ''));
         if ($submittedDraftId !== '') {
             $sessionKey = "booking_drafts.{$user->id}";
             $drafts = session()->get($sessionKey, []);
-            unset($drafts[$submittedDraftId]);
-            session()->put($sessionKey, $drafts);
+            if (is_array($drafts)) {
+                unset($drafts[$submittedDraftId]);
+                session()->put($sessionKey, $drafts);
+            }
         }
 
         return redirect()
@@ -352,32 +467,41 @@ class BookingController extends Controller
         abort_unless($booking->user_id === $r->user()->id, 403);
 
         Booking::cancelExpiredPendingBookings();
-        $booking->refresh();
-
-        if ($booking->status !== 'Pending') {
-            return back()->with('warning', 'Pengajuan ini sudah berstatus ' . $booking->status . ' dan tidak dapat dibatalkan.');
-        }
 
         $cancelNote = 'Pengajuan dibatalkan oleh pemohon.';
+        $resultStatus = 'cancelled';
+        $currentStatus = $booking->status;
 
-        DB::transaction(function () use ($booking, $cancelNote) {
-            $oldStatus = $booking->status;
+        DB::transaction(function () use ($booking, $cancelNote, &$resultStatus, &$currentStatus) {
+            $target = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            $currentStatus = $target->status;
 
-            $booking->update([
+            if ($target->status !== 'Pending') {
+                $resultStatus = 'not_pending';
+                return;
+            }
+
+            $oldStatus = $target->status;
+
+            $target->update([
                 'status' => 'Dibatalkan',
-                'admin_note' => filled($booking->admin_note)
-                    ? trim($booking->admin_note) . "\n\n" . $cancelNote
+                'admin_note' => filled($target->admin_note)
+                    ? trim($target->admin_note) . "\n\n" . $cancelNote
                     : $cancelNote,
             ]);
 
             BookingHistory::create([
-                'booking_id' => $booking->id,
+                'booking_id' => $target->id,
                 'admin_id' => null,
                 'from_status' => $oldStatus,
                 'to_status' => 'Dibatalkan',
                 'note' => $cancelNote,
             ]);
         });
+
+        if ($resultStatus === 'not_pending') {
+            return back()->with('warning', 'Pengajuan ini sudah berstatus ' . $currentStatus . ' dan tidak dapat dibatalkan.');
+        }
 
         return back()->with('success', 'Pengajuan berhasil dibatalkan.');
     }
@@ -391,7 +515,7 @@ class BookingController extends Controller
             ->latest();
 
         if ($request->filled('booking_id')) {
-            $query->where('id', $request->booking_id);
+            $query->where('id', (int) $request->booking_id);
         }
 
         if ($request->filled('q')) {
@@ -399,7 +523,7 @@ class BookingController extends Controller
         }
 
         if ($request->filled('auditorium')) {
-            $query->where('auditorium_id', $request->auditorium);
+            $query->where('auditorium_id', (int) $request->auditorium);
         }
 
         if ($request->filled('date')) {
@@ -537,22 +661,24 @@ class BookingController extends Controller
                 . ' – '
                 . ($endDate ? Carbon::parse($endDate)->format('d/m/Y') : 'Akhir'))
             : 'Semua Tanggal';
-        $generatedAt = now()->timezone('Asia/Jakarta');
+        $generatedAt = Carbon::now('Asia/Jakarta');
 
         $pdf = Pdf::loadView('admin.reports-pdf', compact('bookings', 'request', 'startDate', 'endDate', 'periodeLabel', 'generatedAt'))
             ->setPaper('a4', 'landscape');
 
-        return $pdf->download('Laporan-Riwayat-Peminjaman-' . now()->format('Ymd-His') . '.pdf');
+        return $pdf->download('Laporan-Riwayat-Peminjaman-' . $generatedAt->format('Ymd-His') . '.pdf');
     }
 
     public function adminPendingExport(Request $request): StreamedResponse
     {
+        abort_unless(Auth::check() && Auth::user()->role === 'admin', 403);
+
         $query = Booking::with(['user', 'auditorium'])
             ->where('status', 'Pending')
             ->latest();
 
         if ($request->filled('booking_id')) {
-            $query->where('id', $request->booking_id);
+            $query->where('id', (int) $request->booking_id);
         }
 
         if ($request->filled('q')) {
@@ -560,7 +686,7 @@ class BookingController extends Controller
         }
 
         if ($request->filled('auditorium')) {
-            $query->where('auditorium_id', $request->auditorium);
+            $query->where('auditorium_id', (int) $request->auditorium);
         }
 
         if ($request->filled('date')) {
@@ -577,7 +703,7 @@ class BookingController extends Controller
 
         return $this->streamBookingsCsv(
             $query->get(),
-            'Pengajuan-Pending-Auditorium-' . now()->format('Y-m-d_H-i') . '.csv'
+            'Pengajuan-Pending-Auditorium-' . Carbon::now('Asia/Jakarta')->format('Y-m-d_H-i') . '.csv'
         );
     }
 
@@ -600,7 +726,7 @@ class BookingController extends Controller
         $query->orderBy($sortBy, $sortDir);
 
         $bookings = $query->get();
-        $filename = 'Data-Riwayat-Peminjaman-Auditorium-' . now()->format('Y-m-d_H-i') . '.csv';
+        $filename = 'Data-Riwayat-Peminjaman-Auditorium-' . Carbon::now('Asia/Jakarta')->format('Y-m-d_H-i') . '.csv';
 
         return $this->streamBookingsCsv($bookings, $filename);
     }
@@ -639,9 +765,9 @@ class BookingController extends Controller
                     ? Carbon::parse($item->booking_date)->format('d/m/Y')
                     : '-';
                 $createdAt = $item->created_at
-                    ? $item->created_at->format('d/m/Y H:i')
+                    ? Carbon::parse($item->created_at)->timezone('Asia/Jakarta')->format('d/m/Y H:i')
                     : '-';
-                $bookingCode = 'SPD-' . str_pad((string) $item->id, 4, '0', STR_PAD_LEFT);
+                $bookingCode = $this->formatBookingCode($item);
 
                 fputcsv($file, [
                     $index + 1,
@@ -718,6 +844,8 @@ class BookingController extends Controller
 
     public function decide(Request $r, Booking $booking)
     {
+        abort_unless(Auth::check() && Auth::user()->role === 'admin', 403);
+
         $data = $r->validate([
             'status' => 'required|in:Disetujui,Ditolak,Perlu Revisi',
             'admin_note' => 'nullable|string|max:2000',
@@ -777,7 +905,7 @@ class BookingController extends Controller
 
                 foreach ($pendingConflicts as $conflict) {
                     $oldStatus = $conflict->status;
-                    $autoNote = '[Ditolak otomatis karena bentrok] ' . $data['conflict_rejection_reason'];
+                    $autoNote = '[Ditolak otomatis karena bentrok] ' . trim((string) $data['conflict_rejection_reason']);
                     $combinedNote = filled($conflict->admin_note)
                         ? trim($conflict->admin_note) . "\n\n" . $autoNote
                         : $autoNote;
@@ -816,7 +944,7 @@ class BookingController extends Controller
                 'admin_id' => $r->user()->id,
                 'from_status' => $oldStatus,
                 'to_status' => $data['status'],
-                'note' => $newNote,
+                'note' => filled($newNote) ? trim($newNote) : null,
             ]);
         });
 
@@ -832,9 +960,9 @@ class BookingController extends Controller
         $user = $request->user();
 
         $data = [
-            'tanggal_surat' => now()->translatedFormat('d F Y'),
+            'tanggal_surat' => Carbon::now('Asia/Jakarta')->translatedFormat('d F Y'),
             'nama_pemohon' => $user->name ?? '........................................',
-            'nomor_induk' => $user->nim ?? $user->nip ?? $user->nomor_identitas ?? '........................................',
+            'nomor_induk' => $user->nim ?? $user->nip ?? $user->nim_nip ?? '........................................',
             'no_telepon' => $user->phone ?? $user->no_telepon ?? '........................................',
         ];
 

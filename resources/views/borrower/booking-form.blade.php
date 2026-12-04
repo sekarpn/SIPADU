@@ -60,7 +60,43 @@
         ],
     ], fn ($item) => trim((string) ($item['text'] ?? '')) !== ''));
 
-    $activeDraftData = is_array($activeDraft ?? null) ? $activeDraft : [];
+    $draftExpirationCutoff = \Carbon\Carbon::now('Asia/Jakarta')->subDays(7);
+    $rawActiveDraft = is_array($activeDraft ?? null) ? $activeDraft : [];
+    $isServerDraftExpired = false;
+
+    if (!empty($rawActiveDraft)) {
+        $draftUpdatedRaw = $rawActiveDraft['updated_at'] ?? null;
+        if (!empty($draftUpdatedRaw)) {
+            try {
+                $draftUpdatedAt = \Carbon\Carbon::parse($draftUpdatedRaw, 'Asia/Jakarta');
+                if ($draftUpdatedAt->lt($draftExpirationCutoff)) {
+                    $isServerDraftExpired = true;
+                }
+            } catch (\Throwable $e) {
+                $isServerDraftExpired = true;
+            }
+        } elseif (!empty($rawActiveDraft['id']) && preg_match('/^draft_(\d+)$/', (string) $rawActiveDraft['id'], $draftIdMatch)) {
+            $rawTs = (int) $draftIdMatch[1];
+            $epochSec = $rawTs > 9999999999 ? (int) floor($rawTs / 1000) : $rawTs;
+            if (\Carbon\Carbon::createFromTimestamp($epochSec, 'Asia/Jakarta')->lt($draftExpirationCutoff)) {
+                $isServerDraftExpired = true;
+            }
+        }
+    }
+
+    if ($isServerDraftExpired && $user && !empty($draftId)) {
+        $sessionDraftKey = "booking_drafts.{$user->id}";
+        $storedSessionDrafts = session()->get($sessionDraftKey, []);
+        if (is_array($storedSessionDrafts) && isset($storedSessionDrafts[$draftId])) {
+            unset($storedSessionDrafts[$draftId]);
+            session()->put($sessionDraftKey, $storedSessionDrafts);
+        }
+        $activeDraftData = [];
+        $effectiveDraftId = '';
+    } else {
+        $activeDraftData = $rawActiveDraft;
+        $effectiveDraftId = (string) ($draftId ?? '');
+    }
 
     $selectedAuditoriumId = (string) old('auditorium_id', $activeDraftData['auditorium_id'] ?? ($selected ?? ''));
     $selectedAuditoriumModel = $auditoriums->firstWhere('id', (int) $selectedAuditoriumId)
@@ -202,7 +238,15 @@
 
     $selectedOrganization = (string) old('organization', $activeDraftData['organization'] ?? '');
 
-    $minBookingDate = \Carbon\Carbon::now('Asia/Jakarta')->addDays(7)->toDateString();
+    $todayJakarta = \Carbon\Carbon::now('Asia/Jakarta')->startOfDay();
+    $minBookingCarbon = $todayJakarta->copy()->addDays(7);
+    $minBookingDate = $minBookingCarbon->toDateString();
+    $minBookingDateFormatted = $minBookingCarbon->translatedFormat('d F Y');
+
+    $rawInitialBookingDate = (string) old('booking_date', $activeDraftData['booking_date'] ?? '');
+    $initialBookingDate = ($rawInitialBookingDate !== '' && $rawInitialBookingDate >= $minBookingDate)
+        ? $rawInitialBookingDate
+        : '';
 
     $initialWizardStep = $errors->hasAny(['auditorium_id', 'booking_date', 'start_time', 'end_time'])
         ? 1
@@ -248,7 +292,6 @@
         background-image: none !important;
     }
 
-    /* HEADER */
     .bp-page-head {
         margin: 0 0 clamp(18px, 2.4vw, 24px);
     }
@@ -269,7 +312,6 @@
         color: var(--bp-muted);
     }
 
-    /* LAYOUT 2 KOLOM */
     .booking-layout {
         display: flex;
         flex-direction: row;
@@ -285,7 +327,6 @@
         gap: clamp(18px, 2.2vw, 26px);
     }
 
-    /* LAYER 1: KONTAINER GLASS UTAMA */
     .booking-form-col {
         flex: 1 1 auto;
         min-width: 0;
@@ -301,7 +342,6 @@
         transition: all .42s var(--bp-ease);
     }
 
-    /* LAYER 2: GLASS PUTIH BERSIH */
     .bp-glass-white-layer {
         background-color: var(--bp-glass-top);
         backdrop-filter: blur(16px) saturate(155%);
@@ -313,7 +353,6 @@
         min-width: 0;
     }
 
-    /* AREA STEPS DENGAN JARAK SEIMBANG */
     .bp-stepper-container {
         padding: clamp(16px, 2vw, 22px);
         margin-bottom: clamp(16px, 2vw, 22px);
@@ -436,7 +475,6 @@
         transform: translateY(-1px);
     }
 
-    /* STEP STAGE & TRANSISI HALUS TANPA TERSENTAK */
     .wizard-steps-viewport {
         position: relative;
         width: 100%;
@@ -524,7 +562,6 @@
         flex-shrink: 0;
     }
 
-    /* GRID & JARAK ANTAR FIELD YANG LEGA (ANTI-DEMPET) */
     .form-grid-2 {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -610,7 +647,14 @@
         background-color: #ffffff;
     }
 
-    /* CUSTOM GLASSMORPHISM DROPDOWN (+ SEARCHABLE) */
+    .date-rule-hint {
+        margin: 6px 0 0;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--bp-subtle);
+        line-height: 1.45;
+    }
+
     .glass-select {
         position: relative;
         width: 100%;
@@ -841,7 +885,6 @@
         color: #2f7d58;
     }
 
-    /* KARTU DATA PEMINJAM */
     .applicant-card {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -942,7 +985,6 @@
         transform: translateY(-1px);
     }
 
-    /* PILIHAN SESI: RESPONSIVE AUTO-FIT GRID */
     .session-help {
         color: var(--bp-subtle);
         font-size: 12px;
@@ -1037,7 +1079,6 @@
         transform: scale(1);
     }
 
-    /* UPLOAD SURAT & PROPOSAL */
     .letter-upload {
         padding: 2px 0 0;
     }
@@ -1075,7 +1116,6 @@
         line-height: 1.5;
     }
 
-    /* Tombol unduh template disamakan dengan tombol Perbaiki Profil */
     .btn-template {
         display: inline-flex;
         align-items: center;
@@ -1134,7 +1174,6 @@
         margin: 0 !important;
     }
 
-    /* DROPZONE MIRIP HALAMAN DATA AUDITORIUM */
     .doc-aud-upload-zone {
         position: relative;
         display: flex;
@@ -1229,7 +1268,6 @@
         line-height: 1.45;
     }
 
-    /* TAMPILAN FILE TERUPLOAD DISAMAKAN DENGAN STEP RINGKASAN (TANPA PREVIEW DI STEP 4) */
     .doc-uploaded-inline {
         display: none;
         align-items: center;
@@ -1316,7 +1354,6 @@
         color: #ffffff;
     }
 
-    /* STEP 5: RINGKASAN PENGAJUAN LENGKAP */
     .review-sections-stack {
         display: flex;
         flex-direction: column;
@@ -1443,7 +1480,6 @@
         outline: none;
     }
 
-    /* Tombol dan nama file tetap satu baris, dengan elipsis pada layar sempit */
     .template-box,
     .applicant-profile-notice {
         min-width: 0;
@@ -1489,7 +1525,6 @@
         }
     }
 
-    /* MODAL PREVIEW FILE PDF */
     .doc-preview-backdrop {
         position: fixed;
         inset: 0;
@@ -1627,7 +1662,6 @@
         line-height: 1.45;
     }
 
-    /* FOOTER NAVIGASI STEP & TOMBOL RESPONSIF (TANPA WRAP TEKS DI DALAM TOMBOL) */
     .wizard-nav-footer {
         display: flex;
         align-items: center;
@@ -1725,7 +1759,6 @@
         transform: translateY(0);
     }
 
-    /* KOLOM KANAN: PREVIEW FOTO AUDITORIUM */
     .booking-summary-col {
         flex: 0 0 0;
         width: 0;
@@ -1796,7 +1829,6 @@
         }
     }
 
-    /* SLIDESHOW FOTO AUDITORIUM (AUTO 2 DETIK + CROSSFADE HALUS) */
     .preview-media {
         position: relative;
         width: 100%;
@@ -1988,7 +2020,6 @@
         overflow-wrap: anywhere;
     }
 
-    /* LAPTOP KECIL & TABLET BESAR (<= 1180px): SUSUNAN RAPI TANPA TERJEPIT */
     @media (max-width: 1180px) {
         .booking-layout,
         .booking-layout.has-sidebar {
@@ -2020,7 +2051,6 @@
         }
     }
 
-    /* TABLET & LAYAR MENENGAH (<= 768px) */
     @media (max-width: 768px) {
         .form-grid-2,
         .review-grid-rows {
@@ -2035,7 +2065,6 @@
         }
     }
 
-    /* PONSEL / LAYAR KECIL (<= 600px) */
     @media (max-width: 600px) {
         .booking-page-wrapper {
             padding: 2px 0 28px;
@@ -2164,7 +2193,6 @@
         }
     }
 
-    /* PONSEL SANGAT KECIL (<= 380px) */
     @media (max-width: 380px) {
         .wizard-step-item:not(:last-child)::after {
             display: none;
@@ -2193,7 +2221,6 @@
 
     <div class="booking-layout" id="bookingLayout">
 
-        {{-- KOLOM KIRI: LAYER 1 GLASS CONTAINER --}}
         <form class="booking-form booking-form-col"
               id="multiStepBookingForm"
               data-initial-wizard-step="{{ $initialWizardStep }}"
@@ -2205,9 +2232,8 @@
               action="{{ route($routePrefix . '.booking.store') }}"
               enctype="multipart/form-data">
             @csrf
-            <input type="hidden" name="draft_id" id="draftIdInput" value="{{ old('draft_id', $draftId ?? '') }}">
+            <input type="hidden" name="draft_id" id="draftIdInput" value="{{ old('draft_id', $effectiveDraftId) }}">
 
-            {{-- LAYER 2: GLASS PUTIH BERSIH (AREA STEPS DENGAN JARAK SEIMBANG) --}}
             <div class="bp-glass-white-layer bp-stepper-container">
                 <div class="wizard-stepper" id="wizardStepper" role="tablist" aria-label="Tahapan pengajuan peminjaman">
                     <button type="button" class="wizard-step-item is-active" data-step-target="1" aria-current="step">
@@ -2252,7 +2278,6 @@
                 </div>
             </div>
 
-            {{-- LAYER 2: GLASS PUTIH BERSIH (PANEL STEP & NAVIGASI) --}}
             <div class="bp-glass-white-layer">
 
                 <div class="wizard-steps-viewport" id="wizardStepsViewport">
@@ -2389,9 +2414,14 @@
                                     name="booking_date"
                                     id="bookingDateInput"
                                     min="{{ $minBookingDate }}"
-                                    value="{{ old('booking_date', $activeDraftData['booking_date'] ?? '') }}"
+                                    data-min-date="{{ $minBookingDate }}"
+                                    data-min-date-label="{{ $minBookingDateFormatted }}"
+                                    value="{{ $initialBookingDate }}"
                                     required
                                 >
+                                <p class="date-rule-hint">
+                                    Pengajuan wajib minimal H-7 sebelum kegiatan.
+                                </p>
                                 @error('booking_date')
                                     <p class="notice">{{ $message }}</p>
                                 @enderror
@@ -2399,7 +2429,7 @@
                         </div>
 
                         <p id="bookingDateWarning" class="notice" style="display:none;" role="alert">
-                            Tanggal acara harus minimal 7 hari dari tanggal pengajuan. Silakan pilih tanggal yang memenuhi batas H-7.
+                            Tanggal kegiatan tidak memenuhi batas H-7. Pengajuan wajib dilakukan minimal 7 hari sebelum tanggal kegiatan.
                         </p>
 
                         <div class="form-group form-section-block">
@@ -2407,7 +2437,7 @@
                             <p class="session-help">Pilih salah satu sesi waktu yang tersedia (minimal H-7 sebelum acara).</p>
 
                             <div class="session-grid">
-                                @foreach (config('booking_sessions.sessions') as $session)
+                                @foreach (config('booking_sessions.sessions', []) as $session)
                                     <button type="button"
                                             class="session-card"
                                             data-label="{{ $session['label'] }}"
@@ -2589,7 +2619,6 @@
                                 </a>
                             </div>
 
-                            {{-- BLOK 1: SURAT PEMINJAMAN --}}
                             <div class="upload-field-block">
                                 <div class="form-grid-2">
                                     <div class="form-group">
@@ -2649,7 +2678,6 @@
                                 @error('surat') <p class="notice">{{ $message }}</p> @enderror
                             </div>
 
-                            {{-- BLOK 2: PROPOSAL KEGIATAN --}}
                             <div class="upload-field-block">
                                 <div class="doc-upload-label-row">
                                     <label for="proposal">Upload Proposal Kegiatan (PDF) <span class="required-star">*</span></label>
@@ -2698,7 +2726,7 @@
                         </div>
                     </div>
 
-                    {{-- STEP 5: RINGKASAN PENGAJUAN (SEMUA DATA PENGAJUAN) --}}
+                    {{-- STEP 5: RINGKASAN PENGAJUAN --}}
                     <div class="form-step-panel" data-step-panel="5">
                         <div class="step-panel-header">
                             <h3>Ringkasan Pengajuan</h3>
@@ -2706,7 +2734,6 @@
                         </div>
 
                         <div class="review-sections-stack">
-                            {{-- BAGIAN 1: INFORMASI PEMINJAMAN --}}
                             <div class="review-group-card">
                                 <div class="review-group-title">
                                     <span>1. Informasi Peminjaman</span>
@@ -2736,7 +2763,6 @@
                                 </div>
                             </div>
 
-                            {{-- BAGIAN 2: DATA PEMINJAM --}}
                             <div class="review-group-card">
                                 <div class="review-group-title">
                                     <span>2. Data Pemohon</span>
@@ -2754,7 +2780,6 @@
                                 </div>
                             </div>
 
-                            {{-- BAGIAN 3: INFORMASI KEGIATAN --}}
                             <div class="review-group-card">
                                 <div class="review-group-title">
                                     <span>3. Informasi Kegiatan</span>
@@ -2784,7 +2809,6 @@
                                 </div>
                             </div>
 
-                            {{-- BAGIAN 4: DOKUMEN SURAT & PROPOSAL --}}
                             <div class="review-group-card">
                                 <div class="review-group-title">
                                     <span>4. Dokumen Surat &amp; Proposal</span>
@@ -2843,7 +2867,6 @@
 
                 </div>
 
-                {{-- FOOTER TOMBOL NAVIGASI STEP --}}
                 <div class="wizard-nav-footer is-first-step" id="wizardNavFooter">
                     <button type="button" class="btn-wizard-prev" id="btnPrevStep" style="display:none;">
                         <i data-lucide="arrow-left" style="width:15px;height:15px;"></i>
@@ -2864,51 +2887,49 @@
             </div>
         </form>
 
-        {{-- KOLOM KANAN: PREVIEW FOTO AUDITORIUM --}}
         <aside class="booking-summary-col" id="summarySidebar">
             <div class="summary-sidebar-inner">
 
-                {{-- KARTU FOTO & DETAIL AUDITORIUM DIPILIH --}}
                 <div class="auditorium-preview" id="auditoriumPreviewCard">
                     <div class="preview-media" id="previewMediaContainer">
                         <div class="preview-slides-track" id="previewSlidesTrack"></div>
                         <div class="preview-slide-dots" id="previewSlideDots" style="display:none;"></div>
                         <div class="preview-media-fallback" id="previewFallback" style="display:none;">
-                            <i data-lucide="building-2" style="width:28px;height:28px;"></i>
+                            <i data-lucide="image-off" style="width:22px;height:22px;"></i>
                             <span>Foto auditorium belum tersedia</span>
                         </div>
                         <div class="preview-media-overlay">
-                            <h4 id="previewName"></h4>
+                            <h4 id="previewAudName">-</h4>
                         </div>
                     </div>
 
                     <div class="preview-info">
                         <div class="preview-meta-row">
                             <span>Kapasitas Ruangan</span>
-                            <strong id="previewCapacity"></strong>
+                            <strong id="previewAudCapacity">-</strong>
                         </div>
 
                         <div class="preview-detail-list">
                             <div class="preview-detail-row">
                                 <span class="preview-detail-label">Lokasi Kampus</span>
-                                <span class="preview-detail-value" id="previewCampus"></span>
+                                <span class="preview-detail-value" id="previewAudCampus">-</span>
                             </div>
                             <div class="preview-detail-row">
                                 <span class="preview-detail-label">Lokasi Gedung</span>
-                                <span class="preview-detail-value" id="previewBuilding"></span>
+                                <span class="preview-detail-value" id="previewAudBuilding">-</span>
                             </div>
                             <div class="preview-detail-row">
                                 <span class="preview-detail-label">Jam Operasional</span>
-                                <span class="preview-detail-value" id="previewHours"></span>
+                                <span class="preview-detail-value" id="previewAudHours">-</span>
                             </div>
                             <div class="preview-detail-row">
                                 <span class="preview-detail-label">Deskripsi</span>
-                                <span class="preview-detail-value is-muted" id="previewDescription"></span>
+                                <span class="preview-detail-value" id="previewAudDescription">-</span>
                             </div>
                         </div>
 
                         <span class="preview-facilities-label">Fasilitas Tersedia</span>
-                        <div class="preview-facility-tags" id="previewFacilities"></div>
+                        <div class="preview-facility-tags" id="previewAudFacilities"></div>
                     </div>
                 </div>
 
@@ -2916,794 +2937,747 @@
         </aside>
 
     </div>
+</div>
 
-    {{-- MODAL PREVIEW DOKUMEN PDF --}}
-    <div class="doc-preview-backdrop" id="docPreviewModal" role="dialog" aria-modal="true" aria-labelledby="docPreviewModalTitle">
-        <div class="doc-preview-modal">
-            <div class="doc-preview-header">
-                <div class="doc-preview-title-wrap">
-                    <span class="doc-preview-badge">PDF</span>
-                    <h4 class="doc-preview-title" id="docPreviewModalTitle">Preview Dokumen</h4>
-                </div>
-                <button type="button" class="doc-preview-close" id="docPreviewCloseBtn" title="Tutup Preview">✕</button>
+<div class="doc-preview-backdrop" id="docPreviewModal" role="dialog" aria-modal="true" aria-labelledby="docPreviewTitle">
+    <div class="doc-preview-modal">
+        <div class="doc-preview-header">
+            <div class="doc-preview-title-wrap">
+                <span class="doc-preview-badge">PDF</span>
+                <h4 class="doc-preview-title" id="docPreviewTitle">Pratinjau Dokumen</h4>
             </div>
-            <div class="doc-preview-body">
-                <iframe class="doc-preview-frame" id="docPreviewFrame" title="Preview Dokumen PDF"></iframe>
-            </div>
+            <button type="button" class="doc-preview-close" id="docPreviewCloseBtn" aria-label="Tutup pratinjau dokumen">✕</button>
+        </div>
+        <div class="doc-preview-body">
+            <iframe class="doc-preview-frame" id="docPreviewFrame" title="Pratinjau Berkas PDF"></iframe>
         </div>
     </div>
-
-    @if(!$profileComplete)
-        <div class="profile-required-overlay" role="dialog" aria-modal="true" aria-labelledby="profileRequiredTitle">
-            <div class="profile-required-modal">
-                <div class="profile-required-icon">
-                    <i data-lucide="user-round-check"></i>
-                </div>
-                <h2 id="profileRequiredTitle">Lengkapi Profil Terlebih Dahulu</h2>
-                <p>
-                    Sebelum mengajukan peminjaman auditorium, lengkapi data identitas pada profil akun Anda terlebih dahulu.
-                </p>
-                <a href="{{ route($routePrefix . '.profile') }}" class="profile-required-button">
-                    Lengkapi Profil
-                </a>
-            </div>
-        </div>
-
-        <style>
-            html.profile-modal-open,
-            body.profile-modal-open {
-                overflow: hidden !important;
-                overscroll-behavior: none !important;
-            }
-
-            .profile-required-overlay {
-                position: fixed;
-                inset: 0;
-                z-index: 99999;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                padding: 16px;
-                background-color: rgba(15, 23, 42, .58);
-                -webkit-backdrop-filter: blur(3px);
-                backdrop-filter: blur(3px);
-                opacity: 0;
-                visibility: hidden;
-                pointer-events: none;
-                transition: opacity .28s ease, visibility .28s ease;
-            }
-
-            .profile-required-overlay.is-visible {
-                opacity: 1;
-                visibility: visible;
-                pointer-events: auto;
-            }
-
-            .profile-required-modal {
-                width: min(100%, 430px);
-                padding: 26px 22px;
-                border: 1px solid #e2e8f0;
-                border-radius: 18px;
-                background-color: #fff;
-                box-shadow: 0 24px 70px rgba(15, 23, 42, .20);
-                text-align: center;
-                opacity: 0;
-                transform: translate3d(0, 12px, 0) scale(.985);
-                transition: opacity .28s ease, transform .36s cubic-bezier(.2, .75, .25, 1);
-            }
-
-            .profile-required-overlay.is-visible .profile-required-modal {
-                opacity: 1;
-                transform: translate3d(0, 0, 0) scale(1);
-            }
-
-            .profile-required-icon {
-                display: grid;
-                place-items: center;
-                width: 54px;
-                height: 54px;
-                margin: 0 auto 15px;
-                border-radius: 50%;
-                background-color: #eaf5ee;
-                color: #16834a;
-            }
-
-            .profile-required-icon svg {
-                width: 26px;
-                height: 26px;
-            }
-
-            .profile-required-modal h2 {
-                margin: 0 0 8px;
-                color: #172b20;
-                font-size: clamp(18px, 4.5vw, 21px);
-                font-weight: 750;
-                line-height: 1.35;
-            }
-
-            .profile-required-modal p {
-                margin: 0 0 20px;
-                color: #64736a;
-                font-size: 13px;
-                line-height: 1.65;
-            }
-
-            .profile-required-button {
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                width: 100%;
-                min-height: 44px;
-                padding: 10px 18px;
-                border: 1px solid #11643a;
-                border-radius: 9px;
-                background-color: #16834a;
-                color: #fff !important;
-                font-size: 13px;
-                font-weight: 700;
-                white-space: nowrap;
-                text-decoration: none !important;
-                transition: background-color .2s ease, transform .2s ease;
-            }
-
-            .profile-required-button:hover {
-                background-color: #11643a;
-            }
-        </style>
-
-        <script>
-            (function () {
-                document.documentElement.classList.add('profile-modal-open');
-                document.body.classList.add('profile-modal-open');
-                const overlay = document.querySelector('.profile-required-overlay');
-                if (overlay) {
-                    requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add('is-visible')));
-                }
-            })();
-        </script>
-    @endif
 </div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const formEl = document.getElementById('multiStepBookingForm');
     const bookingLayout = document.getElementById('bookingLayout');
-    const auditoriumSelect = document.getElementById('auditoriumSelect');
-    const auditoriumSelectTrigger = document.getElementById('auditoriumSelectTrigger');
+    const summarySidebar = document.getElementById('summarySidebar');
+    const stepperEl = document.getElementById('wizardStepper');
+    const viewportEl = document.getElementById('wizardStepsViewport');
+    const stepItems = Array.from(document.querySelectorAll('.wizard-step-item'));
+    const stepPanels = Array.from(document.querySelectorAll('.form-step-panel'));
+    const btnPrevStep = document.getElementById('btnPrevStep');
+    const btnNextStep = document.getElementById('btnNextStep');
+    const btnSubmitBooking = document.getElementById('btnSubmitBooking');
+    const wizardNavFooter = document.getElementById('wizardNavFooter');
+
+    const dateInput = document.getElementById('bookingDateInput');
+    const dateWarning = document.getElementById('bookingDateWarning');
+    const auditoriumInput = document.getElementById('auditoriumSelect');
     const auditoriumError = document.getElementById('auditoriumError');
-    const bookingDateInput = document.getElementById('bookingDateInput');
-    const bookingDateWarning = document.getElementById('bookingDateWarning');
+    const startTimeInput = document.getElementById('start_time');
+    const endTimeInput = document.getElementById('end_time');
+    const sessionError = document.getElementById('sessionError');
+    const sessionCards = Array.from(document.querySelectorAll('.session-card'));
     const eventNameInput = document.getElementById('eventNameInput');
     const organizationInput = document.getElementById('organizationInput');
-    const organizationSelectTrigger = document.getElementById('organizationSelectTrigger');
     const organizationError = document.getElementById('organizationError');
     const eventDescriptionInput = document.getElementById('eventDescriptionInput');
     const suratNumberInput = document.getElementById('surat_number');
     const suratDateInput = document.getElementById('surat_date');
 
-    const summarySidebar = document.getElementById('summarySidebar');
-    const auditoriumPreviewCard = document.getElementById('auditoriumPreviewCard');
-
-    const reviewAuditorium = document.getElementById('reviewAuditorium');
-    const reviewBookingDate = document.getElementById('reviewBookingDate');
-    const reviewSession = document.getElementById('reviewSession');
-    const reviewEventName = document.getElementById('reviewEventName');
-    const reviewOrganization = document.getElementById('reviewOrganization');
-    const reviewEventDescription = document.getElementById('reviewEventDescription');
-    const reviewSuratNumber = document.getElementById('reviewSuratNumber');
-    const reviewSuratDate = document.getElementById('reviewSuratDate');
-    const reviewSuratPreviewBtn = document.getElementById('reviewSuratPreviewBtn');
-    const reviewSuratFileName = document.getElementById('reviewSuratFileName');
-    const reviewSuratFileSize = document.getElementById('reviewSuratFileSize');
-    const reviewSuratFileEmpty = document.getElementById('reviewSuratFileEmpty');
-    const reviewProposalPreviewBtn = document.getElementById('reviewProposalPreviewBtn');
-    const reviewProposalFileName = document.getElementById('reviewProposalFileName');
-    const reviewProposalFileSize = document.getElementById('reviewProposalFileSize');
-    const reviewProposalFileEmpty = document.getElementById('reviewProposalFileEmpty');
-
-    const previewSlidesTrack = document.getElementById('previewSlidesTrack');
-    const previewSlideDots = document.getElementById('previewSlideDots');
+    const previewCard = document.getElementById('auditoriumPreviewCard');
+    const slidesTrack = document.getElementById('previewSlidesTrack');
+    const slideDotsWrap = document.getElementById('previewSlideDots');
     const previewFallback = document.getElementById('previewFallback');
-    const previewName = document.getElementById('previewName');
-    const previewCapacity = document.getElementById('previewCapacity');
-    const previewCampus = document.getElementById('previewCampus');
-    const previewBuilding = document.getElementById('previewBuilding');
-    const previewHours = document.getElementById('previewHours');
-    const previewDescription = document.getElementById('previewDescription');
-    const previewFacilities = document.getElementById('previewFacilities');
+    const previewName = document.getElementById('previewAudName');
+    const previewCap = document.getElementById('previewAudCapacity');
+    const previewCampus = document.getElementById('previewAudCampus');
+    const previewBuilding = document.getElementById('previewAudBuilding');
+    const previewHours = document.getElementById('previewAudHours');
+    const previewDesc = document.getElementById('previewAudDescription');
+    const previewFacilities = document.getElementById('previewAudFacilities');
 
-    const sessionCards = document.querySelectorAll('.session-card');
-    const startTimeInput = document.getElementById('start_time');
-    const endTimeInput = document.getElementById('end_time');
-    const sessionError = document.getElementById('sessionError');
-    const bookingForm = document.getElementById('multiStepBookingForm');
+    const draftIdInput = document.getElementById('draftIdInput');
+    const USER_ID = formEl?.dataset.userId || 'guest';
+    const DRAFT_URL = formEl?.dataset.draftUrl || '';
+    const CSRF_TOKEN = formEl?.dataset.csrfToken || '';
+    const DRAFT_STORAGE_KEY = `sipadu_booking_drafts_user_${USER_ID}`;
+    const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-    let selectedSessionLabel = '';
-    let selectedAuditoriumOptionEl = null;
-    let slideshowTimer = null;
-    let activeSlideIndex = 0;
-    let currentStep = 1;
-    let suratPreviewMeta = { url: null, name: '', size: '' };
-    let proposalPreviewMeta = { url: null, name: '', size: '' };
-
-    function formatDisplayDate(rawDate) {
-        if (!rawDate) return '';
-        const parts = rawDate.split('-');
-        if (parts.length !== 3) return rawDate;
-        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    let serverDraftData = {};
+    try {
+        serverDraftData = JSON.parse(formEl?.dataset.serverDraft || '{}') || {};
+    } catch (e) {
+        serverDraftData = {};
     }
 
-    function stopAuditoriumSlideshow() {
-        if (slideshowTimer) {
-            clearInterval(slideshowTimer);
-            slideshowTimer = null;
+    const totalSteps = 5;
+    let currentStep = 1;
+    let isTransitioningStep = false;
+    let stepTransitionTimer = null;
+    let slideIntervalId = null;
+    let activeSlideIdx = 0;
+    let totalSlidesCount = 0;
+
+    function isDraftExpired(draftObj, nowMs = Date.now()) {
+        if (!draftObj || typeof draftObj !== 'object') return true;
+        let ts = draftObj.updated_at ? Date.parse(draftObj.updated_at) : NaN;
+        if (Number.isNaN(ts) && typeof draftObj.id === 'string') {
+            const m = draftObj.id.match(/^draft_(\d+)$/);
+            if (m) {
+                const raw = Number(m[1]);
+                ts = raw > 9999999999 ? raw : raw * 1000;
+            }
+        }
+        if (Number.isNaN(ts)) return true;
+        return (nowMs - ts) > DRAFT_TTL_MS;
+    }
+
+    function readDraftsFromStorage() {
+        try {
+            const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(parsed)) return [];
+            const nowMs = Date.now();
+            const valid = parsed.filter(d => !isDraftExpired(d, nowMs));
+            if (valid.length !== parsed.length) {
+                localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(valid));
+            }
+            return valid;
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function writeDraftsToStorage(list) {
+        try {
+            localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(list));
+        } catch (e) {}
+    }
+
+    function ensureDraftId() {
+        if (draftIdInput && !draftIdInput.value) {
+            draftIdInput.value = 'draft_' + Date.now();
+        }
+        return draftIdInput ? draftIdInput.value : '';
+    }
+
+    function getDraftNumberFromId(idStr) {
+        const match = String(idStr || '').match(/(\d+)$/);
+        if (match) {
+            const n = parseInt(match[1], 10);
+            if (Number.isFinite(n) && n > 0) return n;
+        }
+        return 1;
+    }
+
+    function collectCurrentDraftPayload() {
+        const id = ensureDraftId();
+        const existingList = readDraftsFromStorage();
+        const existingMatch = existingList.find(d => d.id === id);
+        const draftNum = existingMatch?.draft_code
+            ? getDraftNumberFromId(existingMatch.draft_code)
+            : getDraftNumberFromId(id);
+
+        return {
+            id: id,
+            draft_code: 'DRAFT-' + String(draftNum).padStart(4, '0'),
+            auditorium_id: auditoriumInput?.value || '',
+            event_name: eventNameInput?.value || '',
+            event_description: eventDescriptionInput?.value || '',
+            organization: organizationInput?.value || '',
+            surat_number: suratNumberInput?.value || '',
+            surat_date: suratDateInput?.value || '',
+            booking_date: dateInput?.value || '',
+            start_time: startTimeInput?.value || '',
+            end_time: endTimeInput?.value || '',
+            updated_at: new Date().toISOString()
+        };
+    }
+
+    let draftSaveTimer = null;
+    function saveBookingDraft(immediate = false) {
+        const payload = collectCurrentDraftPayload();
+        const hasAnyData = Boolean(
+            payload.auditorium_id ||
+            payload.event_name.trim() ||
+            payload.event_description.trim() ||
+            payload.organization.trim() ||
+            payload.surat_number.trim() ||
+            payload.surat_date ||
+            payload.booking_date ||
+            payload.start_time ||
+            payload.end_time
+        );
+
+        if (!hasAnyData) return;
+
+        const list = readDraftsFromStorage();
+        const idx = list.findIndex(item => item.id === payload.id);
+        if (idx >= 0) {
+            list[idx] = payload;
+        } else {
+            list.unshift(payload);
+        }
+        writeDraftsToStorage(list.slice(0, 20));
+
+        const persistServer = () => {
+            if (!DRAFT_URL || !navigator.onLine || !CSRF_TOKEN) return;
+            fetch(DRAFT_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': CSRF_TOKEN,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(payload),
+                keepalive: true
+            }).catch(() => {});
+        };
+
+        if (immediate) {
+            if (draftSaveTimer) clearTimeout(draftSaveTimer);
+            persistServer();
+        } else {
+            if (draftSaveTimer) clearTimeout(draftSaveTimer);
+            draftSaveTimer = setTimeout(persistServer, 450);
+        }
+    }
+
+    function removeCurrentDraftOnSubmit() {
+        if (draftSaveTimer) {
+            clearTimeout(draftSaveTimer);
+            draftSaveTimer = null;
+        }
+        const activeId = draftIdInput?.value || '';
+        if (!activeId) return;
+        const list = readDraftsFromStorage().filter(item => item.id !== activeId);
+        writeDraftsToStorage(list);
+    }
+
+    const allGlassSelects = Array.from(document.querySelectorAll('[data-glass-select]'));
+    const glassSelectControllers = {};
+
+    function closeAllGlassSelects(exceptEl = null) {
+        allGlassSelects.forEach(selectEl => {
+            if (selectEl !== exceptEl) {
+                selectEl.classList.remove('is-open');
+                const trigger = selectEl.querySelector('[data-glass-trigger]');
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+
+    allGlassSelects.forEach(selectEl => {
+        const key = selectEl.dataset.glassSelect;
+        const hiddenInput = selectEl.querySelector('[data-glass-input]');
+        const trigger = selectEl.querySelector('[data-glass-trigger]');
+        const labelSpan = selectEl.querySelector('[data-glass-label]');
+        const menu = selectEl.querySelector('[data-glass-menu]');
+        const options = Array.from(selectEl.querySelectorAll('.glass-select-option'));
+        const searchInput = selectEl.querySelector('[data-glass-search]');
+        const groupLabels = Array.from(selectEl.querySelectorAll('.glass-select-group-label'));
+        const emptyEl = selectEl.querySelector('[data-glass-empty]');
+        const placeholderText = trigger?.dataset.placeholder || '-- Pilih opsi --';
+
+        function applySearchFilter() {
+            if (!searchInput) return;
+            const query = searchInput.value.trim().toLowerCase();
+            let visibleCount = 0;
+
+            options.forEach(opt => {
+                const hay = (opt.dataset.searchText || opt.dataset.name || opt.textContent || '').toLowerCase();
+                const match = query === '' || hay.includes(query);
+                opt.style.display = match ? '' : 'none';
+                if (match) visibleCount++;
+            });
+
+            groupLabels.forEach(groupEl => {
+                let next = groupEl.nextElementSibling;
+                let hasVisibleOption = false;
+                while (next && !next.classList.contains('glass-select-group-label')) {
+                    if (next.classList.contains('glass-select-option') && next.style.display !== 'none') {
+                        hasVisibleOption = true;
+                        break;
+                    }
+                    next = next.nextElementSibling;
+                }
+                groupEl.style.display = hasVisibleOption ? '' : 'none';
+            });
+
+            if (emptyEl) {
+                emptyEl.style.display = visibleCount === 0 ? '' : 'none';
+            }
+        }
+
+        function setValue(val, silent = false) {
+            const matched = options.find(opt => opt.dataset.value === String(val));
+            if (hiddenInput) hiddenInput.value = matched ? matched.dataset.value : '';
+
+            options.forEach(opt => {
+                const isMatch = Boolean(matched && opt === matched);
+                opt.classList.toggle('is-selected', isMatch);
+                opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+                const existingCheck = opt.querySelector('.glass-check-svg');
+                if (existingCheck) existingCheck.remove();
+                if (isMatch) {
+                    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                    svg.setAttribute('viewBox', '0 0 24 24');
+                    svg.setAttribute('width', '14');
+                    svg.setAttribute('height', '14');
+                    svg.setAttribute('fill', 'none');
+                    svg.setAttribute('stroke', 'currentColor');
+                    svg.setAttribute('stroke-width', '2.5');
+                    svg.setAttribute('stroke-linecap', 'round');
+                    svg.setAttribute('stroke-linejoin', 'round');
+                    svg.classList.add('glass-check-svg');
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    path.setAttribute('d', 'M20 6 9 17l-5-5');
+                    svg.appendChild(path);
+                    opt.appendChild(svg);
+                }
+            });
+
+            if (labelSpan) {
+                labelSpan.textContent = matched ? (matched.dataset.name || matched.textContent.trim()) : placeholderText;
+            }
+            if (trigger) {
+                trigger.classList.toggle('is-placeholder', !matched);
+            }
+
+            if (!silent) {
+                if (key === 'auditorium') {
+                    if (auditoriumError) auditoriumError.style.display = 'none';
+                    updateAuditoriumPreview();
+                    saveBookingDraft();
+                } else if (key === 'organization') {
+                    if (organizationError) organizationError.style.display = 'none';
+                    saveBookingDraft();
+                }
+            }
+        }
+
+        trigger?.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const willOpen = !selectEl.classList.contains('is-open');
+            closeAllGlassSelects(willOpen ? selectEl : null);
+            selectEl.classList.toggle('is-open', willOpen);
+            trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            if (willOpen && searchInput) {
+                searchInput.value = '';
+                applySearchFilter();
+                setTimeout(() => searchInput.focus(), 40);
+            }
+        });
+
+        searchInput?.addEventListener('click', function (e) {
+            e.stopPropagation();
+        });
+
+        searchInput?.addEventListener('input', function () {
+            applySearchFilter();
+        });
+
+        options.forEach(opt => {
+            opt.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                setValue(opt.dataset.value, false);
+                selectEl.classList.remove('is-open');
+                trigger?.setAttribute('aria-expanded', 'false');
+            });
+        });
+
+        if (key) {
+            glassSelectControllers[key] = { setValue };
+        }
+    });
+
+    document.addEventListener('click', function () {
+        closeAllGlassSelects(null);
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeAllGlassSelects(null);
+        }
+    });
+
+    function clearSlideTimer() {
+        if (slideIntervalId) {
+            clearInterval(slideIntervalId);
+            slideIntervalId = null;
         }
     }
 
     function setActiveSlide(index) {
-        if (!previewSlidesTrack) return;
-        const slides = previewSlidesTrack.querySelectorAll('.preview-slide-img');
-        const dots = previewSlideDots ? previewSlideDots.querySelectorAll('.preview-slide-dot') : [];
-        if (slides.length === 0) return;
+        if (!slidesTrack || totalSlidesCount <= 0) return;
+        activeSlideIdx = ((index % totalSlidesCount) + totalSlidesCount) % totalSlidesCount;
 
-        activeSlideIndex = ((index % slides.length) + slides.length) % slides.length;
-
-        slides.forEach((img, idx) => {
-            img.classList.toggle('is-active', idx === activeSlideIndex);
+        const slideImgs = Array.from(slidesTrack.querySelectorAll('.preview-slide-img'));
+        slideImgs.forEach((img, i) => {
+            img.classList.toggle('is-active', i === activeSlideIdx);
         });
 
-        dots.forEach((dot, idx) => {
-            dot.classList.toggle('is-active', idx === activeSlideIndex);
-        });
-    }
-
-    function startAuditoriumSlideshow(totalSlides) {
-        stopAuditoriumSlideshow();
-        if (totalSlides <= 1) return;
-
-        slideshowTimer = setInterval(function () {
-            setActiveSlide(activeSlideIndex + 1);
-        }, 2000);
-    }
-
-    function renderAuditoriumSlideshow(images) {
-        stopAuditoriumSlideshow();
-        if (!previewSlidesTrack || !previewSlideDots || !previewFallback) return;
-
-        previewSlidesTrack.innerHTML = '';
-        previewSlideDots.innerHTML = '';
-        previewSlideDots.style.display = 'none';
-        activeSlideIndex = 0;
-
-        if (!Array.isArray(images) || images.length === 0) {
-            previewSlidesTrack.style.display = 'none';
-            previewFallback.style.display = 'flex';
-            return;
-        }
-
-        previewSlidesTrack.style.display = 'block';
-        previewFallback.style.display = 'none';
-
-        let validImages = [];
-
-        images.forEach((src, idx) => {
-            const img = document.createElement('img');
-            img.src = src;
-            img.alt = 'Foto auditorium ' + (idx + 1);
-            img.className = 'preview-slide-img' + (idx === 0 ? ' is-active' : '');
-            img.onerror = function () {
-                img.remove();
-                const remainingSlides = previewSlidesTrack.querySelectorAll('.preview-slide-img');
-                if (remainingSlides.length === 0) {
-                    stopAuditoriumSlideshow();
-                    previewSlidesTrack.style.display = 'none';
-                    previewSlideDots.style.display = 'none';
-                    previewFallback.style.display = 'flex';
-                } else {
-                    rebuildSlideDots(remainingSlides.length);
-                    setActiveSlide(0);
-                    startAuditoriumSlideshow(remainingSlides.length);
-                }
-            };
-            previewSlidesTrack.appendChild(img);
-            validImages.push(img);
-        });
-
-        function rebuildSlideDots(count) {
-            previewSlideDots.innerHTML = '';
-            if (count <= 1) {
-                previewSlideDots.style.display = 'none';
-                return;
-            }
-            previewSlideDots.style.display = 'flex';
-            for (let i = 0; i < count; i++) {
-                const dot = document.createElement('button');
-                dot.type = 'button';
-                dot.className = 'preview-slide-dot' + (i === 0 ? ' is-active' : '');
-                dot.setAttribute('aria-label', 'Lihat foto ' + (i + 1));
-                dot.addEventListener('click', function () {
-                    setActiveSlide(i);
-                    startAuditoriumSlideshow(count);
-                });
-                previewSlideDots.appendChild(dot);
-            }
-        }
-
-        rebuildSlideDots(validImages.length);
-        startAuditoriumSlideshow(validImages.length);
-    }
-
-    function filterGlassSelectOptions(menu, rawQuery) {
-        const query = (rawQuery || '').trim().toLowerCase();
-        const options = menu.querySelectorAll('.glass-select-option');
-        const groupLabels = menu.querySelectorAll('.glass-select-group-label');
-        const emptyState = menu.querySelector('[data-glass-empty]');
-        const visibleGroups = new Set();
-        let visibleCount = 0;
-
-        options.forEach(function (opt) {
-            const searchable = (opt.dataset.searchText || opt.textContent || '').toLowerCase();
-            const isMatch = query === '' || searchable.includes(query);
-            opt.style.display = isMatch ? 'flex' : 'none';
-            if (isMatch) {
-                visibleCount++;
-                if (opt.dataset.group) {
-                    visibleGroups.add(opt.dataset.group);
-                }
-            }
-        });
-
-        groupLabels.forEach(function (lbl) {
-            const groupName = lbl.dataset.groupLabel || '';
-            lbl.style.display = (query === '' || visibleGroups.has(groupName)) ? 'block' : 'none';
-        });
-
-        if (emptyState) {
-            emptyState.style.display = visibleCount === 0 ? 'block' : 'none';
-        }
-    }
-
-    function closeAllGlassSelects(exceptSelect) {
-        document.querySelectorAll('[data-glass-select].is-open').forEach(function (sel) {
-            if (exceptSelect && sel === exceptSelect) return;
-            sel.classList.remove('is-open');
-            const trig = sel.querySelector('[data-glass-trigger]');
-            if (trig) trig.setAttribute('aria-expanded', 'false');
-        });
-    }
-
-    function applyGlassSelectValue(selectRoot, newValue) {
-        if (!selectRoot) return;
-        const selectType = selectRoot.dataset.glassSelect || '';
-        const trigger = selectRoot.querySelector('[data-glass-trigger]');
-        const menu = selectRoot.querySelector('[data-glass-menu]');
-        const hiddenInput = selectRoot.querySelector('[data-glass-input]');
-        const labelEl = selectRoot.querySelector('[data-glass-label]');
-
-        if (!trigger || !menu) return;
-
-        const targetOption = newValue
-            ? menu.querySelector('.glass-select-option[data-value="' + CSS.escape(String(newValue)) + '"]')
-            : null;
-
-        const finalVal = targetOption ? (targetOption.dataset.value || '') : '';
-        const finalText = targetOption
-            ? (targetOption.dataset.name || targetOption.textContent.trim())
-            : (trigger.dataset.placeholder || '-- Pilih opsi --');
-
-        if (hiddenInput) hiddenInput.value = finalVal;
-        if (labelEl) {
-            labelEl.textContent = finalText;
-            trigger.classList.toggle('is-placeholder', !finalVal);
-        }
-
-        menu.querySelectorAll('.glass-select-option').forEach(function (opt) {
-            const isMatch = opt === targetOption;
-            opt.classList.toggle('is-selected', isMatch);
-            opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
-            const oldSvg = opt.querySelector('svg');
-            if (oldSvg) oldSvg.remove();
-            if (isMatch) {
-                const icon = document.createElement('i');
-                icon.setAttribute('data-lucide', 'check');
-                opt.appendChild(icon);
-            }
-        });
-
-        if (window.lucide) window.lucide.createIcons();
-
-        if (selectType === 'auditorium') {
-            selectedAuditoriumOptionEl = targetOption;
-            if (finalVal && auditoriumError) auditoriumError.style.display = 'none';
-            updateAuditoriumPreview();
-        } else if (selectType === 'organization') {
-            if (finalVal && organizationError) organizationError.style.display = 'none';
-            updateReviewPanel();
-        }
-    }
-
-    document.querySelectorAll('[data-glass-select]').forEach(function (selectRoot) {
-        const selectType = selectRoot.dataset.glassSelect || '';
-        const trigger = selectRoot.querySelector('[data-glass-trigger]');
-        const menu = selectRoot.querySelector('[data-glass-menu]');
-        const hiddenInput = selectRoot.querySelector('[data-glass-input]');
-        const searchInput = selectRoot.querySelector('[data-glass-search]');
-
-        if (!trigger || !menu) return;
-
-        const initialVal = hiddenInput ? hiddenInput.value : '';
-        if (initialVal && selectType === 'auditorium') {
-            const matched = menu.querySelector('.glass-select-option[data-value="' + CSS.escape(initialVal) + '"]');
-            if (matched) selectedAuditoriumOptionEl = matched;
-        }
-
-        if (searchInput) {
-            searchInput.addEventListener('click', function (e) {
-                e.stopPropagation();
-            });
-
-            searchInput.addEventListener('input', function () {
-                filterGlassSelectOptions(menu, this.value);
-            });
-
-            searchInput.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape') {
-                    closeAllGlassSelects();
-                    trigger.focus();
-                } else if (e.key === 'Enter') {
-                    e.preventDefault();
-                    const firstVisible = Array.from(menu.querySelectorAll('.glass-select-option')).find(
-                        opt => opt.style.display !== 'none'
-                    );
-                    if (firstVisible) firstVisible.click();
-                }
+        if (slideDotsWrap) {
+            const dots = Array.from(slideDotsWrap.querySelectorAll('.preview-slide-dot'));
+            dots.forEach((dot, i) => {
+                dot.classList.toggle('is-active', i === activeSlideIdx);
             });
         }
+    }
 
-        trigger.addEventListener('click', function (e) {
-            e.stopPropagation();
-            const willOpen = !selectRoot.classList.contains('is-open');
-            closeAllGlassSelects(selectRoot);
-            selectRoot.classList.toggle('is-open', willOpen);
-            trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-
-            if (willOpen && searchInput) {
-                searchInput.value = '';
-                filterGlassSelectOptions(menu, '');
-                requestAnimationFrame(() => searchInput.focus());
-            }
-        });
-
-        menu.addEventListener('click', function (e) {
-            const option = e.target.closest('.glass-select-option');
-            if (!option) return;
-
-            applyGlassSelectValue(selectRoot, option.dataset.value || '');
-            scheduleAutoSaveDraft();
-
-            closeAllGlassSelects();
-            trigger.focus();
-        });
-    });
-
-    document.addEventListener('click', function () {
-        closeAllGlassSelects();
-    });
-
-    function refreshSidebarVisibility() {
-        const hasAuditoriumPreview = auditoriumPreviewCard && auditoriumPreviewCard.style.display === 'block';
-        if (hasAuditoriumPreview) {
-            bookingLayout.classList.add('has-sidebar');
-            summarySidebar.classList.add('is-visible');
-        } else {
-            bookingLayout.classList.remove('has-sidebar');
-            summarySidebar.classList.remove('is-visible');
+    function startSlideShow() {
+        clearSlideTimer();
+        if (totalSlidesCount > 1) {
+            slideIntervalId = setInterval(() => {
+                setActiveSlide(activeSlideIdx + 1);
+            }, 3400);
         }
     }
 
-    function updateReviewPanel() {
-        const audName = (auditoriumSelect.value && selectedAuditoriumOptionEl)
-            ? (selectedAuditoriumOptionEl.dataset.name || '-')
-            : '-';
-        const formattedDate = formatDisplayDate(bookingDateInput ? bookingDateInput.value : '') || '-';
-        const start = startTimeInput ? startTimeInput.value : '';
-        const end = endTimeInput ? endTimeInput.value : '';
-        const sessionText = (start && end)
-            ? (selectedSessionLabel ? `${selectedSessionLabel} (${start} - ${end})` : `${start} - ${end}`)
-            : '-';
-
-        if (reviewAuditorium) reviewAuditorium.textContent = audName;
-        if (reviewBookingDate) reviewBookingDate.textContent = formattedDate;
-        if (reviewSession) reviewSession.textContent = sessionText;
-
-        const evName = eventNameInput ? eventNameInput.value.trim() : '';
-        const orgName = organizationInput ? organizationInput.value.trim() : '';
-        const evDesc = eventDescriptionInput ? eventDescriptionInput.value.trim() : '';
-        const suratNum = suratNumberInput ? suratNumberInput.value.trim() : '';
-        const suratDt = suratDateInput ? formatDisplayDate(suratDateInput.value) : '';
-
-        if (reviewEventName) reviewEventName.textContent = evName || '-';
-        if (reviewOrganization) reviewOrganization.textContent = orgName || '-';
-        if (reviewEventDescription) reviewEventDescription.textContent = evDesc || '-';
-        if (reviewSuratNumber) reviewSuratNumber.textContent = suratNum || '-';
-        if (reviewSuratDate) reviewSuratDate.textContent = suratDt || '-';
-
-        if (reviewSuratPreviewBtn && reviewSuratFileEmpty) {
-            if (suratPreviewMeta.url && suratPreviewMeta.name) {
-                reviewSuratFileName.textContent = suratPreviewMeta.name;
-                reviewSuratFileSize.textContent = suratPreviewMeta.size;
-                reviewSuratPreviewBtn.style.display = 'inline-flex';
-                reviewSuratFileEmpty.style.display = 'none';
-            } else {
-                reviewSuratPreviewBtn.style.display = 'none';
-                reviewSuratFileEmpty.style.display = 'inline-flex';
-            }
+    function parseAuditoriumImages(optionEl) {
+        const urls = [];
+        const rawList = optionEl?.dataset.images;
+        if (rawList) {
+            try {
+                const parsed = JSON.parse(rawList);
+                if (Array.isArray(parsed)) {
+                    parsed.forEach(u => {
+                        const clean = String(u || '').trim();
+                        if (clean && !urls.includes(clean)) urls.push(clean);
+                    });
+                }
+            } catch (e) {}
         }
-
-        if (reviewProposalPreviewBtn && reviewProposalFileEmpty) {
-            if (proposalPreviewMeta.url && proposalPreviewMeta.name) {
-                reviewProposalFileName.textContent = proposalPreviewMeta.name;
-                reviewProposalFileSize.textContent = proposalPreviewMeta.size;
-                reviewProposalPreviewBtn.style.display = 'inline-flex';
-                reviewProposalFileEmpty.style.display = 'none';
-            } else {
-                reviewProposalPreviewBtn.style.display = 'none';
-                reviewProposalFileEmpty.style.display = 'inline-flex';
-            }
+        const fallbackSingle = String(optionEl?.dataset.image || '').trim();
+        if (urls.length === 0 && fallbackSingle) {
+            urls.push(fallbackSingle);
         }
+        return urls;
     }
 
     function updateAuditoriumPreview() {
-        if (!auditoriumSelect.value || !selectedAuditoriumOptionEl) {
-            stopAuditoriumSlideshow();
-            auditoriumPreviewCard.style.display = 'none';
-            if (previewSlidesTrack) previewSlidesTrack.innerHTML = '';
+        const selectedVal = auditoriumInput?.value || '';
+        const selectedOption = Array.from(document.querySelectorAll('[data-glass-select="auditorium"] .glass-select-option'))
+            .find(opt => opt.dataset.value === selectedVal);
+
+        clearSlideTimer();
+        activeSlideIdx = 0;
+        totalSlidesCount = 0;
+
+        if (!selectedOption) {
+            if (previewCard) previewCard.style.display = 'none';
+            if (slidesTrack) slidesTrack.innerHTML = '';
+            if (slideDotsWrap) {
+                slideDotsWrap.innerHTML = '';
+                slideDotsWrap.style.display = 'none';
+            }
             if (previewFallback) previewFallback.style.display = 'none';
-            refreshSidebarVisibility();
-            updateReviewPanel();
             return;
         }
 
-        let imagesList = [];
-        try {
-            const parsed = JSON.parse(selectedAuditoriumOptionEl.dataset.images || '[]');
-            if (Array.isArray(parsed)) {
-                imagesList = parsed.filter(Boolean);
-            }
-        } catch (err) {
-            imagesList = [];
+        const name = selectedOption.dataset.name || '-';
+        const cap = selectedOption.dataset.capacity || '-';
+        const campus = selectedOption.dataset.campus || 'Belum diisi';
+        const building = selectedOption.dataset.building || 'Belum diisi';
+        const hours = selectedOption.dataset.hours || 'Belum diisi';
+        const desc = selectedOption.dataset.description || 'Belum ada deskripsi';
+        const facilitiesRaw = selectedOption.dataset.facilities || '';
+        const imageUrls = parseAuditoriumImages(selectedOption);
+
+        if (previewName) previewName.textContent = name;
+        if (previewCap) previewCap.textContent = `${cap} Orang`;
+        if (previewCampus) previewCampus.textContent = campus;
+        if (previewBuilding) previewBuilding.textContent = building;
+        if (previewHours) previewHours.textContent = hours;
+        if (previewDesc) previewDesc.textContent = desc;
+
+        if (slidesTrack) slidesTrack.innerHTML = '';
+        if (slideDotsWrap) {
+            slideDotsWrap.innerHTML = '';
+            slideDotsWrap.style.display = 'none';
         }
 
-        if (imagesList.length === 0 && selectedAuditoriumOptionEl.dataset.image) {
-            imagesList = [selectedAuditoriumOptionEl.dataset.image];
-        }
+        if (imageUrls.length > 0 && slidesTrack) {
+            if (previewFallback) previewFallback.style.display = 'none';
+            totalSlidesCount = imageUrls.length;
 
-        renderAuditoriumSlideshow(imagesList);
-
-        const audName = selectedAuditoriumOptionEl.dataset.name || '';
-        const capRaw = selectedAuditoriumOptionEl.dataset.capacity || '-';
-
-        previewName.textContent = audName;
-        previewCapacity.textContent = (/orang/i.test(capRaw) || capRaw === 'Belum ditentukan') ? capRaw : (capRaw + ' Orang');
-
-        if (previewCampus) previewCampus.textContent = selectedAuditoriumOptionEl.dataset.campus || 'Belum diisi';
-        if (previewBuilding) previewBuilding.textContent = selectedAuditoriumOptionEl.dataset.building || 'Belum diisi';
-        if (previewHours) previewHours.textContent = selectedAuditoriumOptionEl.dataset.hours || 'Belum diisi';
-        if (previewDescription) previewDescription.textContent = selectedAuditoriumOptionEl.dataset.description || 'Belum ada deskripsi';
-
-        const facilitiesRaw = (selectedAuditoriumOptionEl.dataset.facilities || '').split('|').filter(Boolean);
-        previewFacilities.innerHTML = '';
-        if (facilitiesRaw.length > 0) {
-            facilitiesRaw.forEach(item => {
-                const chip = document.createElement('span');
-                chip.className = 'preview-facility-tag';
-                chip.textContent = item;
-                previewFacilities.appendChild(chip);
+            imageUrls.forEach((url, idx) => {
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = `${name} - Foto ${idx + 1}`;
+                img.className = 'preview-slide-img' + (idx === 0 ? ' is-active' : '');
+                img.addEventListener('error', function () {
+                    this.remove();
+                    const remaining = Array.from(slidesTrack.querySelectorAll('.preview-slide-img'));
+                    totalSlidesCount = remaining.length;
+                    if (totalSlidesCount === 0) {
+                        clearSlideTimer();
+                        if (slideDotsWrap) slideDotsWrap.style.display = 'none';
+                        if (previewFallback) previewFallback.style.display = 'flex';
+                    } else {
+                        setActiveSlide(0);
+                        startSlideShow();
+                    }
+                });
+                slidesTrack.appendChild(img);
             });
+
+            if (totalSlidesCount > 1 && slideDotsWrap) {
+                slideDotsWrap.style.display = 'flex';
+                for (let i = 0; i < totalSlidesCount; i++) {
+                    const dot = document.createElement('button');
+                    dot.type = 'button';
+                    dot.className = 'preview-slide-dot' + (i === 0 ? ' is-active' : '');
+                    dot.setAttribute('aria-label', `Tampilkan foto ${i + 1}`);
+                    dot.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        setActiveSlide(i);
+                        startSlideShow();
+                    });
+                    slideDotsWrap.appendChild(dot);
+                }
+            }
+
+            startSlideShow();
         } else {
-            const emptyChip = document.createElement('span');
-            emptyChip.className = 'preview-facility-tag';
-            emptyChip.textContent = 'Fasilitas standar';
-            previewFacilities.appendChild(emptyChip);
+            if (previewFallback) previewFallback.style.display = 'flex';
         }
 
-        auditoriumPreviewCard.style.display = 'block';
-        refreshSidebarVisibility();
-        updateReviewPanel();
+        if (previewFacilities) {
+            previewFacilities.innerHTML = '';
+            const items = facilitiesRaw
+                .split('|')
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            if (items.length === 0) {
+                const emptyTag = document.createElement('span');
+                emptyTag.className = 'preview-facility-tag';
+                emptyTag.textContent = 'Fasilitas standar';
+                previewFacilities.appendChild(emptyTag);
+            } else {
+                items.forEach(fac => {
+                    const tag = document.createElement('span');
+                    tag.className = 'preview-facility-tag';
+                    tag.textContent = fac;
+                    previewFacilities.appendChild(tag);
+                });
+            }
+        }
+
+        if (previewCard) {
+            previewCard.style.display = 'block';
+        }
     }
 
-    function validateBookingDateSelection() {
-        const selectedDate = bookingDateInput.value;
-        const minimumDate = bookingDateInput.min;
-        if (selectedDate && minimumDate && selectedDate < minimumDate) {
-            bookingDateInput.value = '';
-            bookingDateWarning.style.display = 'block';
-            bookingDateWarning.textContent = 'Tanggal acara terlalu dekat. Pengajuan wajib dilakukan minimal H-7 dari tanggal acara. Pilih tanggal ' + minimumDate + ' atau setelahnya.';
-            updateReviewPanel();
-            syncStepsViewportHeight(false);
+    function syncSidebarVisibility() {
+        const hasSelectedAuditorium = Boolean(auditoriumInput && auditoriumInput.value);
+        if (summarySidebar) {
+            summarySidebar.classList.toggle('is-visible', hasSelectedAuditorium);
+        }
+        if (bookingLayout) {
+            bookingLayout.classList.toggle('has-sidebar', hasSelectedAuditorium);
+        }
+    }
+
+    function getMinBookingDateStr() {
+        return dateInput?.dataset.minDate || dateInput?.min || '';
+    }
+
+    function validateBookingDate() {
+        if (!dateInput) return true;
+        const val = dateInput.value;
+        const minDate = getMinBookingDateStr();
+
+        if (!val) {
+            if (dateWarning) dateWarning.style.display = 'none';
             return false;
         }
-        bookingDateWarning.style.display = 'none';
-        updateReviewPanel();
-        syncStepsViewportHeight(false);
+
+        if (minDate && val < minDate) {
+            if (dateWarning) dateWarning.style.display = 'block';
+            return false;
+        }
+
+        if (dateWarning) dateWarning.style.display = 'none';
         return true;
     }
 
-    bookingDateInput.addEventListener('change', validateBookingDateSelection);
-    bookingDateInput.addEventListener('input', validateBookingDateSelection);
-    eventNameInput.addEventListener('input', updateReviewPanel);
-    organizationInput.addEventListener('input', updateReviewPanel);
-    eventDescriptionInput?.addEventListener('input', updateReviewPanel);
-    suratNumberInput?.addEventListener('input', updateReviewPanel);
-    suratDateInput?.addEventListener('change', updateReviewPanel);
-    suratDateInput?.addEventListener('input', updateReviewPanel);
+    function syncActiveSessionCard() {
+        const currentStart = startTimeInput?.value || '';
+        const currentEnd = endTimeInput?.value || '';
 
-    /* STEP 4 & STEP 5: SINGLE-FILE PDF UPLOAD + PREVIEW MODAL DI STEP 5 */
-    const DOC_MAX_BYTES = 5 * 1024 * 1024;
-    const docPreviewModal = document.getElementById('docPreviewModal');
-    const docPreviewModalTitle = document.getElementById('docPreviewModalTitle');
-    const docPreviewFrame = document.getElementById('docPreviewFrame');
-    const docPreviewCloseBtn = document.getElementById('docPreviewCloseBtn');
-
-    if (docPreviewModal) {
-        document.body.appendChild(docPreviewModal);
+        sessionCards.forEach(card => {
+            const isMatch = currentStart !== ''
+                && currentEnd !== ''
+                && card.dataset.start === currentStart
+                && card.dataset.end === currentEnd;
+            card.classList.toggle('active', isMatch);
+        });
     }
 
-    function formatDocFileSize(bytes) {
-        if (!bytes || bytes <= 0) return '0 KB';
-        if (bytes < 1024 * 1024) {
-            return Math.max(1, Math.round(bytes / 1024)) + ' KB';
-        }
+    sessionCards.forEach(card => {
+        card.addEventListener('click', function () {
+            const isAlreadyActive = this.classList.contains('active');
+            sessionCards.forEach(c => c.classList.remove('active'));
+
+            if (isAlreadyActive) {
+                if (startTimeInput) startTimeInput.value = '';
+                if (endTimeInput) endTimeInput.value = '';
+            } else {
+                this.classList.add('active');
+                if (startTimeInput) startTimeInput.value = this.dataset.start || '';
+                if (endTimeInput) endTimeInput.value = this.dataset.end || '';
+                if (sessionError) sessionError.style.display = 'none';
+            }
+            saveBookingDraft();
+        });
+    });
+
+    function formatFileSize(bytes) {
+        if (!Number.isFinite(bytes) || bytes <= 0) return '0 KB';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
         return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
     }
 
-    function openDocPreviewModal(fileUrl, titleText) {
-        if (!docPreviewModal || !docPreviewFrame || !fileUrl) return;
-        if (docPreviewModalTitle) docPreviewModalTitle.textContent = titleText || 'Preview Dokumen PDF';
-        docPreviewFrame.src = fileUrl;
-        docPreviewModal.classList.add('is-open');
-    }
+    const MAX_PDF_BYTES = 5 * 1024 * 1024;
+    const docPreviewModal = document.getElementById('docPreviewModal');
+    const docPreviewTitle = document.getElementById('docPreviewTitle');
+    const docPreviewFrame = document.getElementById('docPreviewFrame');
+    const docPreviewCloseBtn = document.getElementById('docPreviewCloseBtn');
+    let activeDocObjectUrl = null;
 
-    function closeDocPreviewModal() {
-        if (!docPreviewModal) return;
-        docPreviewModal.classList.remove('is-open');
-        if (docPreviewFrame) {
-            setTimeout(() => {
-                if (!docPreviewModal.classList.contains('is-open')) {
-                    docPreviewFrame.src = 'about:blank';
-                }
-            }, 260);
+    function revokeActiveDocPreviewUrl() {
+        if (activeDocObjectUrl) {
+            URL.revokeObjectURL(activeDocObjectUrl);
+            activeDocObjectUrl = null;
         }
     }
 
-    docPreviewCloseBtn?.addEventListener('click', closeDocPreviewModal);
+    function openPdfFilePreview(file, labelText) {
+        if (!file || !docPreviewModal || !docPreviewFrame) return;
+        revokeActiveDocPreviewUrl();
+        activeDocObjectUrl = URL.createObjectURL(file);
+        if (docPreviewTitle) {
+            docPreviewTitle.textContent = labelText ? `${labelText} — ${file.name}` : file.name;
+        }
+        docPreviewFrame.src = activeDocObjectUrl;
+        docPreviewModal.classList.add('is-open');
+    }
+
+    function closePdfFilePreview() {
+        if (!docPreviewModal) return;
+        docPreviewModal.classList.remove('is-open');
+        setTimeout(() => {
+            if (!docPreviewModal.classList.contains('is-open') && docPreviewFrame) {
+                docPreviewFrame.src = 'about:blank';
+                revokeActiveDocPreviewUrl();
+            }
+        }, 260);
+    }
+
+    docPreviewCloseBtn?.addEventListener('click', closePdfFilePreview);
     docPreviewModal?.addEventListener('click', function (e) {
         if (e.target === docPreviewModal) {
-            closeDocPreviewModal();
+            closePdfFilePreview();
         }
     });
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && docPreviewModal?.classList.contains('is-open')) {
-            closeDocPreviewModal();
+            closePdfFilePreview();
         }
     });
 
-    reviewSuratPreviewBtn?.addEventListener('click', function () {
-        if (suratPreviewMeta.url) {
-            openDocPreviewModal(suratPreviewMeta.url, suratPreviewMeta.name || 'Berkas Surat (PDF)');
+    const suratInput = document.getElementById('surat');
+    const suratDropzone = document.getElementById('suratDropzone');
+    const suratUploadedCard = document.getElementById('suratUploadedCard');
+    const suratFileNameEl = document.getElementById('suratFileName');
+    const suratFileSizeEl = document.getElementById('suratFileSize');
+    const suratRemoveBtn = document.getElementById('suratRemoveBtn');
+    const suratWarningEl = document.getElementById('suratWarning');
+
+    const proposalInput = document.getElementById('proposal');
+    const proposalDropzone = document.getElementById('proposalDropzone');
+    const proposalUploadedCard = document.getElementById('proposalUploadedCard');
+    const proposalFileNameEl = document.getElementById('proposalFileName');
+    const proposalFileSizeEl = document.getElementById('proposalFileSize');
+    const proposalRemoveBtn = document.getElementById('proposalRemoveBtn');
+    const proposalWarningEl = document.getElementById('proposalWarning');
+
+    function hideWarning(warningEl) {
+        if (!warningEl) return;
+        warningEl.style.display = 'none';
+        warningEl.textContent = '';
+    }
+
+    function showWarning(warningEl, message) {
+        if (!warningEl) return;
+        warningEl.textContent = message;
+        warningEl.style.display = 'block';
+    }
+
+    function isPdfFile(file) {
+        if (!file) return false;
+        const nameLower = (file.name || '').toLowerCase();
+        return file.type === 'application/pdf' || nameLower.endsWith('.pdf');
+    }
+
+    function assignValidatedFile(inputEl, file, dropzoneEl, cardEl, nameEl, sizeEl, warningEl) {
+        if (!inputEl || !file) return false;
+        hideWarning(warningEl);
+
+        if (!isPdfFile(file)) {
+            inputEl.value = '';
+            if (cardEl) cardEl.classList.remove('is-visible');
+            if (dropzoneEl) dropzoneEl.style.display = 'flex';
+            showWarning(warningEl, 'Format berkas tidak sesuai. Hanya file PDF (.pdf) yang diperbolehkan.');
+            return false;
         }
-    });
 
-    reviewProposalPreviewBtn?.addEventListener('click', function () {
-        if (proposalPreviewMeta.url) {
-            openDocPreviewModal(proposalPreviewMeta.url, proposalPreviewMeta.name || 'Proposal Kegiatan (PDF)');
-        }
-    });
-
-    function setupSinglePdfUploader(config) {
-        const inputEl = document.getElementById(config.inputId);
-        const dropzoneEl = document.getElementById(config.dropzoneId);
-        const uploadedCardEl = document.getElementById(config.uploadedCardId);
-        const fileNameEl = document.getElementById(config.fileNameId);
-        const fileSizeEl = document.getElementById(config.fileSizeId);
-        const removeBtnEl = document.getElementById(config.removeBtnId);
-        const warningEl = document.getElementById(config.warningId);
-
-        if (!inputEl || !dropzoneEl || !uploadedCardEl) return;
-
-        let currentObjectUrl = null;
-        let currentFileName = '';
-
-        function revokeCurrentUrl() {
-            if (currentObjectUrl) {
-                URL.revokeObjectURL(currentObjectUrl);
-                currentObjectUrl = null;
-            }
+        if (file.size > MAX_PDF_BYTES) {
+            inputEl.value = '';
+            if (cardEl) cardEl.classList.remove('is-visible');
+            if (dropzoneEl) dropzoneEl.style.display = 'flex';
+            showWarning(warningEl, 'Ukuran berkas melebihi batas maksimal 5 MB. Silakan kompres atau pilih berkas yang lebih kecil.');
+            return false;
         }
 
-        function showWarning(msg) {
-            if (!warningEl) return;
-            if (msg) {
-                warningEl.style.display = 'block';
-                warningEl.textContent = msg;
-            } else {
-                warningEl.style.display = 'none';
-                warningEl.textContent = '';
-            }
-            syncStepsViewportHeight(false);
-        }
-
-        function setSingleFile(file) {
-            if (!file) return;
-
-            const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-            if (!isPdf) {
-                inputEl.value = '';
-                showWarning('Format file harus PDF (.pdf).');
-                return;
-            }
-
-            if (file.size > DOC_MAX_BYTES) {
-                inputEl.value = '';
-                showWarning('Ukuran file "' + file.name + '" melebihi batas maksimal 5 MB.');
-                return;
-            }
-
-            showWarning('');
-            revokeCurrentUrl();
-
+        try {
             const dt = new DataTransfer();
             dt.items.add(file);
             inputEl.files = dt.files;
+        } catch (e) {}
 
-            const formattedSize = '(' + formatDocFileSize(file.size) + ')';
-            currentFileName = file.name;
-            currentObjectUrl = URL.createObjectURL(file);
+        if (nameEl) nameEl.textContent = file.name;
+        if (sizeEl) sizeEl.textContent = formatFileSize(file.size);
+        if (dropzoneEl) dropzoneEl.style.display = 'none';
+        if (cardEl) cardEl.classList.add('is-visible');
+        return true;
+    }
 
-            if (config.docType === 'surat') {
-                suratPreviewMeta = { url: currentObjectUrl, name: currentFileName, size: formattedSize };
-            } else if (config.docType === 'proposal') {
-                proposalPreviewMeta = { url: currentObjectUrl, name: currentFileName, size: formattedSize };
-            }
+    function resetFileField(inputEl, dropzoneEl, cardEl, nameEl, sizeEl, warningEl) {
+        if (inputEl) inputEl.value = '';
+        if (nameEl) nameEl.textContent = '-';
+        if (sizeEl) sizeEl.textContent = '-';
+        if (cardEl) cardEl.classList.remove('is-visible');
+        if (dropzoneEl) dropzoneEl.style.display = 'flex';
+        hideWarning(warningEl);
+    }
 
-            if (fileNameEl) {
-                fileNameEl.textContent = file.name;
-                fileNameEl.title = file.name;
-            }
-            if (fileSizeEl) fileSizeEl.textContent = formattedSize;
+    function bindUploadZone({
+        inputEl,
+        dropzoneEl,
+        cardEl,
+        nameEl,
+        sizeEl,
+        removeBtnEl,
+        warningEl
+    }) {
+        if (!inputEl || !dropzoneEl) return;
 
-            dropzoneEl.style.display = 'none';
-            uploadedCardEl.classList.add('is-visible');
-
-            updateReviewPanel();
-            syncStepsViewportHeight(false);
-        }
-
-        function clearSingleFile() {
-            revokeCurrentUrl();
-            currentFileName = '';
-            inputEl.value = '';
-            showWarning('');
-
-            if (config.docType === 'surat') {
-                suratPreviewMeta = { url: null, name: '', size: '' };
-            } else if (config.docType === 'proposal') {
-                proposalPreviewMeta = { url: null, name: '', size: '' };
-            }
-
-            if (fileNameEl) {
-                fileNameEl.textContent = '-';
-                fileNameEl.removeAttribute('title');
-            }
-            if (fileSizeEl) fileSizeEl.textContent = '-';
-
-            uploadedCardEl.classList.remove('is-visible');
-            dropzoneEl.style.display = 'flex';
-
-            updateReviewPanel();
-            syncStepsViewportHeight(false);
-        }
-
-        dropzoneEl.addEventListener('click', function () {
+        dropzoneEl.addEventListener('click', function (e) {
+            e.preventDefault();
             inputEl.click();
         });
 
@@ -3714,6 +3688,15 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
+        inputEl.addEventListener('change', function () {
+            const file = this.files && this.files[0] ? this.files[0] : null;
+            if (!file) {
+                resetFileField(inputEl, dropzoneEl, cardEl, nameEl, sizeEl, warningEl);
+                return;
+            }
+            assignValidatedFile(inputEl, file, dropzoneEl, cardEl, nameEl, sizeEl, warningEl);
+        });
+
         ['dragenter', 'dragover'].forEach(evtName => {
             dropzoneEl.addEventListener(evtName, function (e) {
                 e.preventDefault();
@@ -3722,345 +3705,196 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
 
-        ['dragleave', 'dragend'].forEach(evtName => {
+        ['dragleave', 'drop'].forEach(evtName => {
             dropzoneEl.addEventListener(evtName, function (e) {
                 e.preventDefault();
                 e.stopPropagation();
-                if (!dropzoneEl.contains(e.relatedTarget)) {
-                    dropzoneEl.classList.remove('is-dragover');
-                }
+                dropzoneEl.classList.remove('is-dragover');
             });
         });
 
         dropzoneEl.addEventListener('drop', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            dropzoneEl.classList.remove('is-dragover');
-            const files = e.dataTransfer?.files;
-            if (files && files.length > 0) {
-                setSingleFile(files[0]);
-            }
-        });
-
-        inputEl.addEventListener('change', function () {
-            if (this.files && this.files[0]) {
-                setSingleFile(this.files[0]);
-            }
+            const files = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files : null;
+            if (!files || !files.length) return;
+            assignValidatedFile(inputEl, files[0], dropzoneEl, cardEl, nameEl, sizeEl, warningEl);
         });
 
         removeBtnEl?.addEventListener('click', function (e) {
+            e.preventDefault();
             e.stopPropagation();
-            clearSingleFile();
+            resetFileField(inputEl, dropzoneEl, cardEl, nameEl, sizeEl, warningEl);
         });
     }
 
-    setupSinglePdfUploader({
-        inputId: 'surat',
-        dropzoneId: 'suratDropzone',
-        uploadedCardId: 'suratUploadedCard',
-        fileNameId: 'suratFileName',
-        fileSizeId: 'suratFileSize',
-        removeBtnId: 'suratRemoveBtn',
-        warningId: 'suratWarning',
-        docType: 'surat',
+    bindUploadZone({
+        inputEl: suratInput,
+        dropzoneEl: suratDropzone,
+        cardEl: suratUploadedCard,
+        nameEl: suratFileNameEl,
+        sizeEl: suratFileSizeEl,
+        removeBtnEl: suratRemoveBtn,
+        warningEl: suratWarningEl
     });
 
-    setupSinglePdfUploader({
-        inputId: 'proposal',
-        dropzoneId: 'proposalDropzone',
-        uploadedCardId: 'proposalUploadedCard',
-        fileNameId: 'proposalFileName',
-        fileSizeId: 'proposalFileSize',
-        removeBtnId: 'proposalRemoveBtn',
-        warningId: 'proposalWarning',
-        docType: 'proposal',
+    bindUploadZone({
+        inputEl: proposalInput,
+        dropzoneEl: proposalDropzone,
+        cardEl: proposalUploadedCard,
+        nameEl: proposalFileNameEl,
+        sizeEl: proposalFileSizeEl,
+        removeBtnEl: proposalRemoveBtn,
+        warningEl: proposalWarningEl
     });
 
-    function selectSession(card) {
-        sessionCards.forEach(item => item.classList.remove('active'));
-        card.classList.add('active');
+    function populateReviewSummary() {
+        const selectedVal = auditoriumInput?.value || '';
+        const selectedOption = Array.from(document.querySelectorAll('[data-glass-select="auditorium"] .glass-select-option'))
+            .find(opt => opt.dataset.value === selectedVal);
 
-        startTimeInput.value = card.dataset.start;
-        endTimeInput.value = card.dataset.end;
-        selectedSessionLabel = card.dataset.label;
-
-        sessionError.style.display = 'none';
-        updateReviewPanel();
-        syncStepsViewportHeight(false);
-    }
-
-    sessionCards.forEach(card => {
-        card.addEventListener('click', function () {
-            selectSession(this);
-            scheduleAutoSaveDraft();
-        });
-    });
-
-    function syncSessionCardFromInputs() {
-        const startVal = startTimeInput.value;
-        const endVal = endTimeInput.value;
-        if (startVal && endVal) {
-            const matchedCard = Array.from(sessionCards).find(card =>
-                card.dataset.start === startVal && card.dataset.end === endVal
-            );
-            if (matchedCard) selectSession(matchedCard);
-        }
-    }
-
-    syncSessionCardFromInputs();
-
-    /* AUTO-SAVE DRAFT OFFLINE-FIRST (LOCALSTORAGE) + SYNC KE SERVER */
-    const userId = bookingForm?.dataset.userId || '';
-    const draftEndpoint = bookingForm?.dataset.draftUrl || '';
-    const csrfToken = bookingForm?.dataset.csrfToken || '';
-    const storageKey = `sipadu_booking_drafts_user_${userId}`;
-    const draftIdInput = document.getElementById('draftIdInput');
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const requestedDraftId = urlParams.get('draft_id') || (draftIdInput ? draftIdInput.value : '');
-    let currentDraftId = requestedDraftId || ('draft_' + Date.now());
-    let isSubmittingBooking = false;
-    let serverSyncTimer = null;
-
-    if (draftIdInput) {
-        draftIdInput.value = currentDraftId;
-    }
-
-    function readLocalDrafts() {
-        try {
-            const raw = localStorage.getItem(storageKey);
-            const parsed = raw ? JSON.parse(raw) : [];
-            return Array.isArray(parsed) ? parsed : [];
-        } catch (err) {
-            return [];
-        }
-    }
-
-    function writeLocalDrafts(list) {
-        try {
-            localStorage.setItem(storageKey, JSON.stringify(list));
-        } catch (err) {}
-    }
-
-    function restoreDraftFields(draftObj) {
-        if (!draftObj || typeof draftObj !== 'object') return;
-
-        if (draftObj.auditorium_id) {
-            const audSelectEl = document.querySelector('[data-glass-select="auditorium"]');
-            applyGlassSelectValue(audSelectEl, draftObj.auditorium_id);
+        const revAud = document.getElementById('reviewAuditorium');
+        if (revAud) {
+            revAud.textContent = selectedOption ? (selectedOption.dataset.name || '-') : '-';
         }
 
-        if (draftObj.booking_date && bookingDateInput) {
-            bookingDateInput.value = draftObj.booking_date;
-            validateBookingDateSelection();
+        const revDate = document.getElementById('reviewBookingDate');
+        if (revDate) {
+            revDate.textContent = dateInput?.value || '-';
         }
 
-        if (draftObj.start_time && draftObj.end_time && startTimeInput && endTimeInput) {
-            startTimeInput.value = draftObj.start_time;
-            endTimeInput.value = draftObj.end_time;
-            syncSessionCardFromInputs();
-        }
-
-        if (draftObj.event_name && eventNameInput) {
-            eventNameInput.value = draftObj.event_name;
-        }
-
-        if (draftObj.organization) {
-            const orgSelectEl = document.querySelector('[data-glass-select="organization"]');
-            applyGlassSelectValue(orgSelectEl, draftObj.organization);
-        }
-
-        if (draftObj.event_description && eventDescriptionInput) {
-            eventDescriptionInput.value = draftObj.event_description;
-        }
-
-        if (draftObj.surat_number && suratNumberInput) {
-            suratNumberInput.value = draftObj.surat_number;
-        }
-
-        if (draftObj.surat_date && suratDateInput) {
-            suratDateInput.value = draftObj.surat_date;
-        }
-
-        updateReviewPanel();
-    }
-
-    if (requestedDraftId) {
-        const localDraft = readLocalDrafts().find(item => item.id === requestedDraftId);
-        let serverDraft = null;
-        try {
-            const rawServer = bookingForm?.dataset.serverDraft || '{}';
-            const parsedServer = JSON.parse(rawServer);
-            if (parsedServer && typeof parsedServer === 'object' && Object.keys(parsedServer).length > 0) {
-                serverDraft = parsedServer;
-            }
-        } catch (err) {
-            serverDraft = null;
-        }
-
-        const chosenDraft = localDraft || serverDraft;
-        if (chosenDraft) {
-            restoreDraftFields(chosenDraft);
-        }
-    }
-
-    function buildDraftPayload() {
-        const audName = (auditoriumSelect?.value && selectedAuditoriumOptionEl)
-            ? (selectedAuditoriumOptionEl.dataset.name || '')
-            : '';
-
-        const payload = {
-            id: currentDraftId,
-            draft_code: 'DRAFT-' + currentDraftId.slice(-4).toUpperCase(),
-            auditorium_id: auditoriumSelect ? String(auditoriumSelect.value || '').trim() : '',
-            auditorium_name: audName,
-            booking_date: bookingDateInput ? String(bookingDateInput.value || '').trim() : '',
-            start_time: startTimeInput ? String(startTimeInput.value || '').trim() : '',
-            end_time: endTimeInput ? String(endTimeInput.value || '').trim() : '',
-            session_label: selectedSessionLabel || '',
-            event_name: eventNameInput ? String(eventNameInput.value || '').trim() : '',
-            organization: organizationInput ? String(organizationInput.value || '').trim() : '',
-            event_description: eventDescriptionInput ? String(eventDescriptionInput.value || '').trim() : '',
-            surat_number: suratNumberInput ? String(suratNumberInput.value || '').trim() : '',
-            surat_date: suratDateInput ? String(suratDateInput.value || '').trim() : '',
-            updated_at: new Date().toISOString()
-        };
-
-        const hasContent = [
-            payload.auditorium_id,
-            payload.booking_date,
-            payload.start_time,
-            payload.event_name,
-            payload.organization,
-            payload.event_description,
-            payload.surat_number,
-            payload.surat_date
-        ].some(val => val !== '');
-
-        return hasContent ? payload : null;
-    }
-
-    function saveDraftImmediately(syncServerNow) {
-        if (isSubmittingBooking || !userId) return;
-
-        const payload = buildDraftPayload();
-        if (!payload) return;
-
-        const drafts = readLocalDrafts();
-        const existingIdx = drafts.findIndex(item => item.id === currentDraftId);
-        if (existingIdx >= 0) {
-            drafts[existingIdx] = payload;
-        } else {
-            drafts.unshift(payload);
-        }
-        writeLocalDrafts(drafts);
-
-        if (navigator.onLine && draftEndpoint) {
-            const sendToServer = () => {
-                fetch(draftEndpoint, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken,
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify(payload),
-                    keepalive: true
-                }).catch(() => {});
-            };
-
-            if (syncServerNow) {
-                clearTimeout(serverSyncTimer);
-                sendToServer();
+        const revSession = document.getElementById('reviewSession');
+        if (revSession) {
+            const activeCard = sessionCards.find(c => c.classList.contains('active'));
+            if (activeCard) {
+                revSession.textContent = `${activeCard.dataset.label} (${activeCard.dataset.start} - ${activeCard.dataset.end})`;
+            } else if (startTimeInput?.value && endTimeInput?.value) {
+                revSession.textContent = `${startTimeInput.value} - ${endTimeInput.value}`;
             } else {
-                clearTimeout(serverSyncTimer);
-                serverSyncTimer = setTimeout(sendToServer, 700);
+                revSession.textContent = '-';
             }
         }
-    }
 
-    function scheduleAutoSaveDraft() {
-        saveDraftImmediately(false);
-    }
+        const revEvent = document.getElementById('reviewEventName');
+        if (revEvent) revEvent.textContent = (eventNameInput?.value || '').trim() || '-';
 
-    bookingForm?.addEventListener('input', scheduleAutoSaveDraft);
-    bookingForm?.addEventListener('change', scheduleAutoSaveDraft);
-    window.addEventListener('offline', () => saveDraftImmediately(false));
-    window.addEventListener('online', () => saveDraftImmediately(true));
-    window.addEventListener('beforeunload', () => saveDraftImmediately(true));
-    document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'hidden') {
-            saveDraftImmediately(true);
+        const revOrg = document.getElementById('reviewOrganization');
+        if (revOrg) revOrg.textContent = (organizationInput?.value || '').trim() || '-';
+
+        const revDesc = document.getElementById('reviewEventDescription');
+        if (revDesc) revDesc.textContent = (eventDescriptionInput?.value || '').trim() || '-';
+
+        const revSuratNum = document.getElementById('reviewSuratNumber');
+        if (revSuratNum) revSuratNum.textContent = (suratNumberInput?.value || '').trim() || '-';
+
+        const revSuratDate = document.getElementById('reviewSuratDate');
+        if (revSuratDate) revSuratDate.textContent = suratDateInput?.value || '-';
+
+        const suratFile = suratInput?.files && suratInput.files[0] ? suratInput.files[0] : null;
+        const revSuratBtn = document.getElementById('reviewSuratPreviewBtn');
+        const revSuratName = document.getElementById('reviewSuratFileName');
+        const revSuratSize = document.getElementById('reviewSuratFileSize');
+        const revSuratEmpty = document.getElementById('reviewSuratFileEmpty');
+
+        if (suratFile) {
+            if (revSuratName) revSuratName.textContent = suratFile.name;
+            if (revSuratSize) revSuratSize.textContent = `(${formatFileSize(suratFile.size)})`;
+            if (revSuratBtn) {
+                revSuratBtn.style.display = 'inline-flex';
+                revSuratBtn.onclick = () => openPdfFilePreview(suratFile, 'Surat Peminjaman');
+            }
+            if (revSuratEmpty) revSuratEmpty.style.display = 'none';
+        } else {
+            if (revSuratBtn) {
+                revSuratBtn.style.display = 'none';
+                revSuratBtn.onclick = null;
+            }
+            if (revSuratEmpty) revSuratEmpty.style.display = '';
         }
-    });
 
-    /* MULTI-STEP WIZARD DENGAN TRANSISI TINGGI & SLIDE HALUS */
-    const totalSteps = 5;
-    const stepsViewport = document.getElementById('wizardStepsViewport');
-    const stepItems = document.querySelectorAll('.wizard-step-item');
-    const stepPanels = document.querySelectorAll('.form-step-panel');
-    const wizardNavFooter = document.getElementById('wizardNavFooter');
-    const btnPrevStep = document.getElementById('btnPrevStep');
-    const btnNextStep = document.getElementById('btnNextStep');
-    const btnSubmitBooking = document.getElementById('btnSubmitBooking');
-    let viewportResetTimer = null;
+        const proposalFile = proposalInput?.files && proposalInput.files[0] ? proposalInput.files[0] : null;
+        const revProposalBtn = document.getElementById('reviewProposalPreviewBtn');
+        const revProposalName = document.getElementById('reviewProposalFileName');
+        const revProposalSize = document.getElementById('reviewProposalFileSize');
+        const revProposalEmpty = document.getElementById('reviewProposalFileEmpty');
 
-    function syncStepsViewportHeight(animate) {
-        if (!stepsViewport) return;
-        const activePanel = stepsViewport.querySelector('.form-step-panel.is-active');
-        if (!activePanel) return;
-
-        if (!animate) {
-            stepsViewport.style.height = 'auto';
-            return;
+        if (proposalFile) {
+            if (revProposalName) revProposalName.textContent = proposalFile.name;
+            if (revProposalSize) revProposalSize.textContent = `(${formatFileSize(proposalFile.size)})`;
+            if (revProposalBtn) {
+                revProposalBtn.style.display = 'inline-flex';
+                revProposalBtn.onclick = () => openPdfFilePreview(proposalFile, 'Proposal Kegiatan');
+            }
+            if (revProposalEmpty) revProposalEmpty.style.display = 'none';
+        } else {
+            if (revProposalBtn) {
+                revProposalBtn.style.display = 'none';
+                revProposalBtn.onclick = null;
+            }
+            if (revProposalEmpty) revProposalEmpty.style.display = '';
         }
-
-        const startHeight = stepsViewport.getBoundingClientRect().height;
-        stepsViewport.classList.add('is-animating');
-        stepsViewport.style.height = startHeight + 'px';
-
-        requestAnimationFrame(() => {
-            const targetHeight = activePanel.offsetHeight;
-            stepsViewport.style.height = targetHeight + 'px';
-
-            clearTimeout(viewportResetTimer);
-            viewportResetTimer = setTimeout(() => {
-                stepsViewport.style.height = 'auto';
-                stepsViewport.classList.remove('is-animating');
-            }, 390);
-        });
     }
 
-    function validateStep(step) {
-        if (step === 1) {
-            if (!auditoriumSelect.value) {
+    function validateStep(stepNum) {
+        if (stepNum === 1) {
+            const hasAud = Boolean(auditoriumInput && auditoriumInput.value);
+            if (!hasAud) {
                 if (auditoriumError) auditoriumError.style.display = 'block';
-                if (auditoriumSelectTrigger) auditoriumSelectTrigger.focus();
-                syncStepsViewportHeight(false);
                 return false;
             }
-            if (!validateBookingDateSelection() || !bookingDateInput.value) {
-                bookingDateInput.reportValidity();
+            if (auditoriumError) auditoriumError.style.display = 'none';
+
+            if (!dateInput || !dateInput.value) {
+                dateInput?.reportValidity();
                 return false;
             }
-            if (!startTimeInput.value || !endTimeInput.value) {
-                sessionError.style.display = 'block';
-                sessionError.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                syncStepsViewportHeight(false);
+
+            if (!validateBookingDate()) {
+                dateInput.focus();
                 return false;
             }
+
+            const hasSession = Boolean(startTimeInput?.value && endTimeInput?.value);
+            if (!hasSession) {
+                if (sessionError) sessionError.style.display = 'block';
+                return false;
+            }
+            if (sessionError) sessionError.style.display = 'none';
             return true;
         }
 
-        if (step === 3) {
-            if (!eventNameInput.value.trim()) {
-                eventNameInput.reportValidity();
+        if (stepNum === 3) {
+            if (!eventNameInput || !eventNameInput.value.trim()) {
+                eventNameInput?.reportValidity();
                 return false;
             }
-            if (!organizationInput.value.trim()) {
+
+            const hasOrg = Boolean(organizationInput && organizationInput.value.trim());
+            if (!hasOrg) {
                 if (organizationError) organizationError.style.display = 'block';
-                if (organizationSelectTrigger) organizationSelectTrigger.focus();
-                syncStepsViewportHeight(false);
+                return false;
+            }
+            if (organizationError) organizationError.style.display = 'none';
+            return true;
+        }
+
+        if (stepNum === 4) {
+            if (!suratNumberInput || !suratNumberInput.value.trim()) {
+                suratNumberInput?.reportValidity();
+                return false;
+            }
+            if (!suratDateInput || !suratDateInput.value) {
+                suratDateInput?.reportValidity();
+                return false;
+            }
+            const hasSurat = Boolean(suratInput && suratInput.files && suratInput.files.length > 0);
+            if (!hasSurat) {
+                showWarning(suratWarningEl, 'Silakan unggah berkas Surat Peminjaman berformat PDF terlebih dahulu.');
+                suratDropzone?.focus();
+                return false;
+            }
+            const hasProposal = Boolean(proposalInput && proposalInput.files && proposalInput.files.length > 0);
+            if (!hasProposal) {
+                showWarning(proposalWarningEl, 'Silakan unggah berkas Proposal Kegiatan berformat PDF terlebih dahulu.');
+                proposalDropzone?.focus();
                 return false;
             }
             return true;
@@ -4069,148 +3903,295 @@ document.addEventListener('DOMContentLoaded', function () {
         return true;
     }
 
-    function goToStep(targetStep, shouldAnimate = true) {
-        if (targetStep < 1 || targetStep > totalSteps) return;
-        closeAllGlassSelects();
-
-        if (targetStep === totalSteps) {
-            updateReviewPanel();
+    function updateNavigationButtons() {
+        if (btnPrevStep) {
+            btnPrevStep.style.display = currentStep > 1 ? 'inline-flex' : 'none';
         }
-
-        const direction = targetStep >= currentStep ? 'next' : 'prev';
-        const isStepChanged = targetStep !== currentStep;
-        currentStep = targetStep;
-
-        if (shouldAnimate && isStepChanged && stepsViewport) {
-            const startHeight = stepsViewport.getBoundingClientRect().height;
-            stepsViewport.classList.add('is-animating');
-            stepsViewport.style.height = startHeight + 'px';
+        if (btnNextStep) {
+            btnNextStep.style.display = currentStep < totalSteps ? 'inline-flex' : 'none';
         }
+        if (btnSubmitBooking) {
+            btnSubmitBooking.style.display = currentStep === totalSteps ? 'inline-flex' : 'none';
+        }
+        if (wizardNavFooter) {
+            wizardNavFooter.classList.toggle('is-first-step', currentStep === 1);
+        }
+    }
 
-        let nextActivePanel = null;
-
-        stepPanels.forEach(panel => {
-            const panelStep = parseInt(panel.dataset.stepPanel, 10);
-            const isTarget = panelStep === currentStep;
-            panel.classList.remove('is-active', 'is-entering-next', 'is-entering-prev');
-
-            if (isTarget) {
-                panel.classList.add('is-active');
-                if (shouldAnimate && isStepChanged) {
-                    void panel.offsetWidth;
-                    panel.classList.add(direction === 'next' ? 'is-entering-next' : 'is-entering-prev');
-                }
-                nextActivePanel = panel;
-            }
-        });
-
+    function syncStepperVisuals() {
         stepItems.forEach(item => {
-            const itemStep = parseInt(item.dataset.stepTarget, 10);
-            item.classList.toggle('is-active', itemStep === currentStep);
-            item.classList.toggle('is-completed', itemStep < currentStep);
-            if (itemStep === currentStep) {
+            const target = parseInt(item.dataset.stepTarget, 10);
+            const isActive = target === currentStep;
+            const isCompleted = target < currentStep;
+
+            item.classList.toggle('is-active', isActive);
+            item.classList.toggle('is-completed', isCompleted);
+
+            if (isActive) {
                 item.setAttribute('aria-current', 'step');
             } else {
                 item.removeAttribute('aria-current');
             }
         });
-
-        wizardNavFooter.classList.toggle('is-first-step', currentStep === 1);
-        btnPrevStep.style.display = currentStep > 1 ? 'inline-flex' : 'none';
-        btnNextStep.style.display = currentStep < totalSteps ? 'inline-flex' : 'none';
-        btnSubmitBooking.style.display = currentStep === totalSteps ? 'inline-flex' : 'none';
-
-        if (shouldAnimate && isStepChanged && stepsViewport && nextActivePanel) {
-            requestAnimationFrame(() => {
-                const targetHeight = nextActivePanel.offsetHeight;
-                stepsViewport.style.height = targetHeight + 'px';
-
-                clearTimeout(viewportResetTimer);
-                viewportResetTimer = setTimeout(() => {
-                    stepsViewport.style.height = 'auto';
-                    stepsViewport.classList.remove('is-animating');
-                    nextActivePanel.classList.remove('is-entering-next', 'is-entering-prev');
-                }, 390);
-            });
-        } else if (stepsViewport) {
-            stepsViewport.style.height = 'auto';
-            stepsViewport.classList.remove('is-animating');
-        }
     }
 
-    btnNextStep.addEventListener('click', function () {
-        if (validateStep(currentStep)) {
-            goToStep(currentStep + 1, true);
-            bookingForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    function measurePanelHeight(panelEl) {
+        if (!panelEl) return 0;
+        const prevDisplay = panelEl.style.display;
+        const prevVisibility = panelEl.style.visibility;
+        const prevPosition = panelEl.style.position;
+        const prevWidth = panelEl.style.width;
+
+        panelEl.style.position = 'absolute';
+        panelEl.style.visibility = 'hidden';
+        panelEl.style.display = 'block';
+        panelEl.style.width = viewportEl ? `${viewportEl.clientWidth}px` : '100%';
+
+        const height = panelEl.scrollHeight;
+
+        panelEl.style.position = prevPosition;
+        panelEl.style.visibility = prevVisibility;
+        panelEl.style.display = prevDisplay;
+        panelEl.style.width = prevWidth;
+
+        return height;
+    }
+
+    function goToStep(targetStep, options = {}) {
+        const { instant = false, direction = null } = options;
+        const clamped = Math.max(1, Math.min(totalSteps, parseInt(targetStep, 10) || 1));
+
+        if (clamped === currentStep && !instant) return;
+
+        if (clamped === 5) {
+            populateReviewSummary();
         }
+
+        const prevStep = currentStep;
+        const resolvedDirection = direction || (clamped >= prevStep ? 'next' : 'prev');
+        currentStep = clamped;
+
+        syncStepperVisuals();
+        updateNavigationButtons();
+
+        if (stepTransitionTimer) {
+            clearTimeout(stepTransitionTimer);
+            stepTransitionTimer = null;
+        }
+
+        const outgoingPanel = stepPanels.find(p => parseInt(p.dataset.stepPanel, 10) === prevStep);
+        const incomingPanel = stepPanels.find(p => parseInt(p.dataset.stepPanel, 10) === currentStep);
+
+        if (instant || !viewportEl || !outgoingPanel || !incomingPanel || prevStep === currentStep) {
+            stepPanels.forEach(panel => {
+                const panelStep = parseInt(panel.dataset.stepPanel, 10);
+                panel.classList.remove('is-active', 'is-entering-next', 'is-entering-prev');
+                if (panelStep === currentStep) {
+                    panel.classList.add('is-active');
+                }
+            });
+            if (viewportEl) {
+                viewportEl.style.height = 'auto';
+                viewportEl.classList.remove('is-animating');
+            }
+            isTransitioningStep = false;
+            return;
+        }
+
+        isTransitioningStep = true;
+        const startHeight = outgoingPanel.offsetHeight || measurePanelHeight(outgoingPanel);
+        const targetHeight = measurePanelHeight(incomingPanel);
+
+        viewportEl.classList.add('is-animating');
+        viewportEl.style.height = `${startHeight}px`;
+
+        stepPanels.forEach(panel => {
+            panel.classList.remove('is-active', 'is-entering-next', 'is-entering-prev');
+        });
+
+        incomingPanel.classList.add(
+            resolvedDirection === 'next' ? 'is-entering-next' : 'is-entering-prev'
+        );
+
+        requestAnimationFrame(() => {
+            viewportEl.style.height = `${targetHeight}px`;
+        });
+
+        stepTransitionTimer = setTimeout(() => {
+            stepPanels.forEach(panel => {
+                const panelStep = parseInt(panel.dataset.stepPanel, 10);
+                panel.classList.remove('is-entering-next', 'is-entering-prev');
+                panel.classList.toggle('is-active', panelStep === currentStep);
+            });
+            viewportEl.style.height = 'auto';
+            viewportEl.classList.remove('is-animating');
+            isTransitioningStep = false;
+            stepTransitionTimer = null;
+        }, 380);
+    }
+
+    btnNextStep?.addEventListener('click', function () {
+        if (isTransitioningStep) return;
+        if (!validateStep(currentStep)) return;
+        saveBookingDraft(true);
+        goToStep(currentStep + 1, { direction: 'next' });
     });
 
-    btnPrevStep.addEventListener('click', function () {
-        goToStep(currentStep - 1, true);
-        bookingForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    btnPrevStep?.addEventListener('click', function () {
+        if (isTransitioningStep) return;
+        goToStep(currentStep - 1, { direction: 'prev' });
     });
 
     stepItems.forEach(item => {
         item.addEventListener('click', function () {
+            if (isTransitioningStep) return;
             const targetStep = parseInt(this.dataset.stepTarget, 10);
-            if (targetStep === currentStep) return;
-            if (targetStep < currentStep) {
-                goToStep(targetStep, true);
-                return;
+            if (!targetStep || targetStep === currentStep) return;
+
+            if (targetStep > currentStep) {
+                for (let s = currentStep; s < targetStep; s++) {
+                    if (!validateStep(s)) {
+                        goToStep(s, { direction: 'prev' });
+                        return;
+                    }
+                }
             }
-            for (let s = currentStep; s < targetStep; s++) {
-                if (!validateStep(s)) return;
-            }
-            goToStep(targetStep, true);
+
+            goToStep(targetStep);
         });
     });
 
-    updateAuditoriumPreview();
-    updateReviewPanel();
-
-    const initialWizardStep = Number(bookingForm.dataset.initialWizardStep || 1);
-    goToStep(initialWizardStep, false);
-
-    bookingForm.addEventListener('submit', function (event) {
-        if (!auditoriumSelect.value) {
-            event.preventDefault();
-            goToStep(1, true);
-            if (auditoriumError) auditoriumError.style.display = 'block';
-            return;
+    dateInput?.addEventListener('click', function () {
+        if (typeof this.showPicker === 'function') {
+            try {
+                this.showPicker();
+            } catch (e) {}
         }
-        if (!validateBookingDateSelection() || !bookingDateInput.value) {
-            event.preventDefault();
-            goToStep(1, true);
-            bookingDateWarning.style.display = 'block';
-            bookingDateWarning.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            return;
-        }
-        if (!startTimeInput.value || !endTimeInput.value) {
-            event.preventDefault();
-            goToStep(1, true);
-            sessionError.style.display = 'block';
-            sessionError.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            return;
-        }
-        if (!organizationInput.value.trim()) {
-            event.preventDefault();
-            goToStep(3, true);
-            if (organizationError) organizationError.style.display = 'block';
-            if (organizationSelectTrigger) organizationSelectTrigger.focus();
-            return;
-        }
-
-        // Hapus draft dari localStorage saat form benar-benar dikirim
-        isSubmittingBooking = true;
-        clearTimeout(serverSyncTimer);
-        const remaining = readLocalDrafts().filter(item => item.id !== currentDraftId);
-        writeLocalDrafts(remaining);
     });
+
+    dateInput?.addEventListener('change', function () {
+        validateBookingDate();
+        saveBookingDraft();
+    });
+
+    suratDateInput?.addEventListener('click', function () {
+        if (typeof this.showPicker === 'function') {
+            try {
+                this.showPicker();
+            } catch (e) {}
+        }
+    });
+
+    suratDateInput?.addEventListener('change', function () {
+        saveBookingDraft();
+    });
+
+    [eventNameInput, eventDescriptionInput, suratNumberInput].forEach(el => {
+        el?.addEventListener('input', function () {
+            saveBookingDraft();
+        });
+    });
+
+    formEl?.addEventListener('submit', function (e) {
+        if (!validateStep(1)) {
+            e.preventDefault();
+            goToStep(1, { direction: 'prev' });
+            return;
+        }
+        if (!validateStep(3)) {
+            e.preventDefault();
+            goToStep(3, { direction: 'prev' });
+            return;
+        }
+        if (!validateStep(4)) {
+            e.preventDefault();
+            goToStep(4, { direction: 'prev' });
+            return;
+        }
+
+        removeCurrentDraftOnSubmit();
+    });
+
+    const urlDraftId = new URLSearchParams(window.location.search).get('draft_id') || '';
+    const storageDrafts = readDraftsFromStorage();
+    let hydratedDraft = null;
+
+    if (urlDraftId) {
+        hydratedDraft = storageDrafts.find(d => d.id === urlDraftId) || null;
+        if (!hydratedDraft && serverDraftData && serverDraftData.id === urlDraftId) {
+            hydratedDraft = serverDraftData;
+        }
+    }
+
+    if (hydratedDraft) {
+        if (draftIdInput) draftIdInput.value = hydratedDraft.id || urlDraftId;
+
+        if (!auditoriumInput?.value && hydratedDraft.auditorium_id) {
+            glassSelectControllers.auditorium?.setValue(hydratedDraft.auditorium_id, true);
+        }
+        if (!dateInput?.value && hydratedDraft.booking_date) {
+            const minDate = getMinBookingDateStr();
+            if (!minDate || hydratedDraft.booking_date >= minDate) {
+                dateInput.value = hydratedDraft.booking_date;
+            }
+        }
+        if (!startTimeInput?.value && hydratedDraft.start_time) {
+            startTimeInput.value = hydratedDraft.start_time;
+        }
+        if (!endTimeInput?.value && hydratedDraft.end_time) {
+            endTimeInput.value = hydratedDraft.end_time;
+        }
+        if (!eventNameInput?.value && hydratedDraft.event_name) {
+            eventNameInput.value = hydratedDraft.event_name;
+        }
+        if (!organizationInput?.value && hydratedDraft.organization) {
+            glassSelectControllers.organization?.setValue(hydratedDraft.organization, true);
+        }
+        if (!eventDescriptionInput?.value && hydratedDraft.event_description) {
+            eventDescriptionInput.value = hydratedDraft.event_description;
+        }
+        if (!suratNumberInput?.value && hydratedDraft.surat_number) {
+            suratNumberInput.value = hydratedDraft.surat_number;
+        }
+        if (!suratDateInput?.value && hydratedDraft.surat_date) {
+            suratDateInput.value = hydratedDraft.surat_date;
+        }
+    }
+
+    if (auditoriumInput?.value) {
+        glassSelectControllers.auditorium?.setValue(auditoriumInput.value, true);
+    }
+    if (organizationInput?.value) {
+        glassSelectControllers.organization?.setValue(organizationInput.value, true);
+    }
+
+    if (dateInput?.value) {
+        const minDate = getMinBookingDateStr();
+        if (minDate && dateInput.value < minDate) {
+            dateInput.value = '';
+        }
+    }
+
+    validateBookingDate();
+    syncActiveSessionCard();
+    updateAuditoriumPreview();
+    syncSidebarVisibility();
+
+    if (auditoriumInput) {
+        const observer = new MutationObserver(syncSidebarVisibility);
+        observer.observe(auditoriumInput, { attributes: true, attributeFilter: ['value'] });
+        auditoriumInput.addEventListener('change', syncSidebarVisibility);
+    }
+    document.addEventListener('click', function () {
+        setTimeout(syncSidebarVisibility, 0);
+    });
+
+    const initialStepAttr = parseInt(formEl?.dataset.initialWizardStep || '1', 10);
+    goToStep(initialStepAttr, { instant: true });
 
     if (window.lucide) {
         window.lucide.createIcons();
     }
 });
 </script>
-
 @endsection
