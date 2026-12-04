@@ -508,12 +508,15 @@
     }
 
     .step-counter-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 12px;
+        border: 1px solid rgba(217, 119, 6, .28);
+        border-radius: 999px;
+        background-color: #fef3c7;
+        color: #92400e;
         font-size: 11.5px;
         font-weight: 700;
-        color: var(--bp-green);
-        background-color: var(--bp-green-soft);
-        padding: 4px 12px;
-        border-radius: 999px;
         white-space: nowrap;
         flex-shrink: 0;
     }
@@ -1887,14 +1890,6 @@
         overflow-wrap: anywhere;
     }
 
-    .preview-media-overlay span {
-        display: block;
-        margin-top: 2px;
-        font-size: 11.5px;
-        color: rgba(255, 255, 255, .88);
-        overflow-wrap: anywhere;
-    }
-
     .preview-info {
         padding: 15px 16px 16px;
     }
@@ -2350,7 +2345,6 @@
                                                 $lokasiKampusFmt = $a->lokasi_kampus ?: ($a->location ?: 'Belum diisi');
                                                 $lokasiGedungFmt = $a->lokasi_gedung ?: 'Belum diisi';
                                                 $deskripsiFmt = $a->description ?: 'Belum ada deskripsi';
-                                                $overlayLocation = $a->location ?: ($a->lokasi_kampus ?: ($a->lokasi_gedung ?: 'Lokasi belum ditentukan'));
                                             @endphp
                                             <button type="button"
                                                     class="glass-select-option {{ $isSelectedAud ? 'is-selected' : '' }}"
@@ -2360,7 +2354,6 @@
                                                     data-name="{{ $a->name }}"
                                                     data-image="{{ $imgUrl }}"
                                                     data-images='@json($collectedImages)'
-                                                    data-location="{{ $overlayLocation }}"
                                                     data-campus="{{ $lokasiKampusFmt }}"
                                                     data-building="{{ $lokasiGedungFmt }}"
                                                     data-hours="{{ $jamOperasionalFmt }}"
@@ -2577,7 +2570,12 @@
                                     <strong>Belum punya format Surat Peminjaman?</strong>
                                     <span>Unduh template surat peminjaman resmi UPNVJ disini!</span>
                                 </div>
-                                <a href="{{ route('borrower.booking.template') }}" class="btn-template">
+                                <a
+                                    href="https://docs.google.com/document/d/16iRJXhMFEUNlwXjZ417tB1h7EGl6KCp3GBWgR7t_7Ts/edit?usp=sharing"
+                                    class="btn-template"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
                                     <i data-lucide="download" style="width:14px;height:14px;"></i>
                                     <span>Download Template Surat</span>
                                 </a>
@@ -2873,7 +2871,6 @@
                         </div>
                         <div class="preview-media-overlay">
                             <h4 id="previewName"></h4>
-                            <span id="previewLocation"></span>
                         </div>
                     </div>
 
@@ -3099,7 +3096,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const previewSlideDots = document.getElementById('previewSlideDots');
     const previewFallback = document.getElementById('previewFallback');
     const previewName = document.getElementById('previewName');
-    const previewLocation = document.getElementById('previewLocation');
     const previewCapacity = document.getElementById('previewCapacity');
     const previewCampus = document.getElementById('previewCampus');
     const previewBuilding = document.getElementById('previewBuilding');
@@ -3460,7 +3456,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const capRaw = selectedAuditoriumOptionEl.dataset.capacity || '-';
 
         previewName.textContent = audName;
-        previewLocation.textContent = selectedAuditoriumOptionEl.dataset.location || '';
         previewCapacity.textContent = (/orang/i.test(capRaw) || capRaw === 'Belum ditentukan') ? capRaw : (capRaw + ' Orang');
 
         if (previewCampus) previewCampus.textContent = selectedAuditoriumOptionEl.dataset.campus || 'Belum diisi';

@@ -37,7 +37,7 @@ class DatabaseSeeder extends Seeder
                 'lokasi_kampus' => 'UPNVJ - Kampus Pondok Labu',
             ],
             [
-                'name' => 'Auditorium MERCe',
+                'name' => 'Auditorium MERCe (Medical Education and Research Centre) UPNVJ',
                 'lokasi_kampus' => 'UPNVJ - Kampus Limo',
             ],
             [
