@@ -351,14 +351,24 @@
     {{-- DAFTAR KARTU AUDITORIUM --}}
     <div class="ap-grid" id="auditoriumGrid">
         @forelse($auditoriums as $aud)
-            @php
+        @php
+                $toText = function ($val, $fallback = '') {
+                    if (is_array($val)) {
+                        $flat = array_filter(array_map(fn ($v) => is_scalar($v) ? trim((string) $v) : '', $val));
+                        return count($flat) ? implode(', ', $flat) : $fallback;
+                    }
+                    $str = trim((string) ($val ?? ''));
+                    return $str !== '' ? $str : $fallback;
+                };
+
                 $isActive = isset($aud->is_active)
                     ? (bool) $aud->is_active
                     : (!isset($aud->status) || in_array(strtolower((string) $aud->status), ['aktif', 'active', 'tersedia', '1'], true));
 
-                $photoPath = $aud->image ?? $aud->photo ?? $aud->foto ?? $aud->image_path ?? null;
+                $rawPhoto = $aud->image ?? $aud->photo ?? $aud->foto ?? $aud->image_path ?? null;
+                $photoPath = is_array($rawPhoto) ? ($rawPhoto[0] ?? null) : $rawPhoto;
                 $photoUrl  = null;
-                if (!empty($photoPath)) {
+                if (!empty($photoPath) && is_string($photoPath)) {
                     if (\Illuminate\Support\Str::startsWith($photoPath, ['http://', 'https://', 'data:'])) {
                         $photoUrl = $photoPath;
                     } else {
@@ -367,15 +377,15 @@
                     }
                 }
 
-                $campusLocation   = $aud->campus_location ?? $aud->lokasi_kampus ?? $aud->location ?? 'UPN Veteran Jakarta';
-                $buildingLocation = $aud->building_location ?? $aud->lokasi_gedung ?? $aud->building ?? 'Belum diisi';
-                $hoursText        = $aud->operational_hours ?? $aud->jam_operasional ?? '07:00 - 17:00';
-                $capacityVal      = $aud->capacity ?? $aud->kapasitas ?? null;
-                $facilitiesText   = $aud->facilities ?? $aud->fasilitas ?? 'Informasi menyusul';
-                $descText         = $aud->description ?? $aud->deskripsi ?? 'Informasi kapasitas dan fasilitas menunggu konfirmasi pengelola.';
+                $campusLocation   = $toText($aud->campus_location ?? $aud->lokasi_kampus ?? $aud->location ?? null, 'UPN Veteran Jakarta');
+                $buildingLocation = $toText($aud->building_location ?? $aud->lokasi_gedung ?? $aud->building ?? null, 'Belum diisi');
+                $hoursText        = $toText($aud->operational_hours ?? $aud->jam_operasional ?? null, '07:00 - 17:00');
+                $capacityVal      = is_scalar($aud->capacity ?? $aud->kapasitas ?? null) ? ($aud->capacity ?? $aud->kapasitas) : null;
+                $facilitiesText   = $toText($aud->facilities ?? $aud->fasilitas ?? null, 'Informasi menyusul');
+                $descText         = $toText($aud->description ?? $aud->deskripsi ?? null, 'Informasi kapasitas dan fasilitas menunggu konfirmasi pengelola.');
 
                 $searchBlob = strtolower(implode(' ', [
-                    $aud->name ?? '',
+                    $toText($aud->name ?? ''),
                     $campusLocation,
                     $buildingLocation,
                     $facilitiesText,
