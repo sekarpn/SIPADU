@@ -34,6 +34,11 @@ class Auditorium extends Model
         'is_active' => 'boolean',
     ];
 
+    public function bookings()
+    {
+        return $this->hasMany(Booking::class);
+    }
+
     /* Mengambil seluruh path foto auditorium (kompatibel dengan data lama `image_path`) */
     public function getAllImagesAttribute(): array
     {

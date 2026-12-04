@@ -6,6 +6,7 @@ use App\Models\Auditorium;
 use App\Models\SiteContent;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -87,7 +88,14 @@ class AdminController extends Controller
     public function deleteContent(SiteContent $content)
     {
         $deletedTitle = $content->title;
-        $content->delete();
+
+        try {
+            $content->delete();
+        } catch (QueryException $e) {
+            report($e);
+
+            return back()->with('error', 'Konten tidak dapat dihapus karena masih digunakan oleh data lain.');
+        }
 
         $this->pushNotificationBroadcast(
             type: 'konten',
@@ -98,7 +106,7 @@ class AdminController extends Controller
             routeKey: 'guides'
         );
 
-        return back()->with('success', 'Konten dihapus.');
+        return back()->with('success', 'Konten berhasil dihapus.');
     }
 
     public function auditoriums()
@@ -289,26 +297,36 @@ class AdminController extends Controller
     {
         $auditoriumName = $auditorium->name;
 
-        $rawImages = $auditorium->images;
-        if (is_string($rawImages)) {
-            $decoded = json_decode($rawImages, true);
-            $rawImages = is_array($decoded) ? $decoded : [];
+        // Auditorium yang sudah pernah dipakai dalam pengajuan tidak boleh dihapus
+        // agar relasi dan riwayat peminjaman tetap utuh.
+        if ($auditorium->bookings()->exists()) {
+            return back()->with(
+                'error',
+                "Auditorium {$auditoriumName} tidak dapat dihapus karena masih memiliki riwayat atau pengajuan peminjaman. Nonaktifkan auditorium jika sudah tidak digunakan."
+            );
         }
 
-        $paths = array_values(array_filter(
-            is_array($rawImages) ? $rawImages : [],
-            fn ($p) => is_string($p) && trim($p) !== ''
-        ));
+        $paths = $auditorium->all_images;
+        if (filled($auditorium->image_path)) {
+            $paths[] = $auditorium->image_path;
+        }
+        $paths = array_values(array_unique(array_filter($paths, 'is_string')));
 
-        if (is_string($auditorium->image_path) && trim($auditorium->image_path) !== '') {
-            $paths[] = trim($auditorium->image_path);
+        try {
+            // Hapus record terlebih dahulu. File gambar baru dihapus jika database berhasil.
+            $auditorium->delete();
+        } catch (QueryException $e) {
+            report($e);
+
+            return back()->with(
+                'error',
+                "Auditorium {$auditoriumName} tidak dapat dihapus karena masih terhubung dengan data lain. Nonaktifkan auditorium jika sudah tidak digunakan."
+            );
         }
 
-        foreach (array_unique($paths) as $path) {
+        foreach ($paths as $path) {
             Storage::disk('public')->delete($path);
         }
-
-        $auditorium->delete();
 
         $this->pushNotificationBroadcast(
             type: 'auditorium',
@@ -319,7 +337,7 @@ class AdminController extends Controller
             routeKey: 'dashboard'
         );
 
-        return back()->with('success', 'Auditorium dihapus.');
+        return back()->with('success', 'Auditorium berhasil dihapus.');
     }
 
     public function users()
@@ -419,14 +437,23 @@ class AdminController extends Controller
     public function deleteUser(User $user)
     {
         if ((string) $user->getAuthIdentifier() === (string) Auth::id()) {
-            return back()->with('error', 'Akun admin yang sedang digunakan tidak dapat dihapus.');
+            return back()->with('error', 'Akun yang sedang digunakan tidak dapat dihapus.');
         }
 
         if ($user->bookings()->exists()) {
             return back()->with('error', 'Pengguna tidak dapat dihapus karena masih memiliki riwayat peminjaman.');
         }
 
-        $user->delete();
+        try {
+            $user->delete();
+        } catch (QueryException $e) {
+            report($e);
+
+            return back()->with(
+                'error',
+                'Pengguna tidak dapat dihapus karena masih terhubung dengan data lain. Periksa kembali riwayat dan relasi data pengguna tersebut.'
+            );
+        }
 
         return redirect()->route('admin.users')->with('success', 'Pengguna berhasil dihapus.');
     }
