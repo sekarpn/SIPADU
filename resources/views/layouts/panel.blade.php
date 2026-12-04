@@ -7,6 +7,16 @@
     try {
         var root = document.documentElement;
 
+        // Jangan pulihkan posisi scroll lama saat halaman dibuka atau dimuat ulang.
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+
+        window.addEventListener('pageshow', function () {
+            window.scrollTo(0, 0);
+        });
+        window.scrollTo(0, 0);
+
         if (window.matchMedia('(max-width: 640px)').matches) {
             root.classList.add('sipadu-mobile');
         } else if (localStorage.getItem('sipadu-sidebar-state') === 'closed' || window.innerWidth <= 1024) {
@@ -288,6 +298,15 @@ html.sipadu-sidebar-closed .app-layout > main > .topbar {
 .sipadu-notif-trigger svg {
     width: 18px;
     height: 18px;
+}
+
+.sipadu-notif-trigger.is-notification-disabled,
+.sipadu-notif-trigger.is-notification-disabled:hover {
+    color: #8a9690 !important;
+    background: rgba(226, 232, 228, .58) !important;
+    border-color: rgba(148, 163, 152, .35) !important;
+    cursor: not-allowed;
+    opacity: .82;
 }
 
 .sipadu-notif-badge {
@@ -805,12 +824,8 @@ html.sipadu-sidebar-closed .app-layout > main > .topbar {
     max-width: 1600px;
     margin: 16px auto 0;
     zoom: .97;
-    opacity: 0;
-    transition: opacity .22s ease;
-}
-
-html.page-ready .app-layout > main > .main-content {
     opacity: 1;
+    transition: none;
 }
 
 .app-layout > main > .main-content > div:first-of-type:not([class*="card"]):not([class*="panel"]),
@@ -1507,7 +1522,11 @@ a:hover svg.lucide {
                         $notifItems = collect($topbarNotifications ?? [])
                             ->reject(fn ($item) => in_array((string) ($item['id'] ?? ''), $deletedNotifIds, true))
                             ->values();
-                        $unreadNotifCount = $notifItems->where('is_read', false)->count();
+                        $systemNotificationsEnabled = (bool) (auth()->user()->system_notifications ?? true);
+                        if (!$systemNotificationsEnabled) {
+                            $notifItems = collect();
+                        }
+                        $unreadNotifCount = $systemNotificationsEnabled ? $notifItems->where('is_read', false)->count() : 0;
 
                         $resolveNotifVisual = function (array $notif) {
                             $slug = \Illuminate\Support\Str::slug($notif['type'] ?? 'info');
@@ -1549,14 +1568,15 @@ a:hover svg.lucide {
                     <div class="sipadu-notif-wrap" id="sipaduNotifWrap">
                         <button
                             type="button"
-                            class="sipadu-notif-trigger"
+                            class="sipadu-notif-trigger {{ !$systemNotificationsEnabled ? 'is-notification-disabled' : '' }}"
                             id="sipaduNotifBtn"
-                            aria-label="Notifikasi"
+                            aria-label="{{ $systemNotificationsEnabled ? 'Notifikasi' : 'Notifikasi sistem nonaktif' }}"
                             aria-expanded="false"
                             aria-controls="sipaduNotifDropdown"
-                            title="Notifikasi"
+                            title="{{ $systemNotificationsEnabled ? 'Notifikasi' : 'Notifikasi sistem nonaktif' }}"
+                            {{ !$systemNotificationsEnabled ? 'disabled' : '' }}
                         >
-                            <i data-lucide="bell"></i>
+                            <i data-lucide="{{ $systemNotificationsEnabled ? 'bell' : 'bell-off' }}"></i>
                             @if($unreadNotifCount > 0)
                                 <span class="sipadu-notif-badge" id="sipaduNotifBadge">
                                     {{ $unreadNotifCount > 9 ? '9+' : $unreadNotifCount }}
@@ -1569,7 +1589,7 @@ a:hover svg.lucide {
                                 <div>
                                     <strong>Notifikasi</strong>
                                     <span id="sipaduNotifSubtitle">
-                                        {{ $unreadNotifCount > 0 ? $unreadNotifCount . ' belum dibaca' : 'Semua sudah dibaca' }}
+                                        {{ !$systemNotificationsEnabled ? 'Notifikasi sistem sedang nonaktif' : ($unreadNotifCount > 0 ? $unreadNotifCount . ' belum dibaca' : 'Semua sudah dibaca') }}
                                     </span>
                                 </div>
 
@@ -1774,7 +1794,7 @@ document.addEventListener('DOMContentLoaded', function () {
     sync();
 
     requestAnimationFrame(function () {
-        document.documentElement.classList.add('sidebar-ready', 'page-ready');
+        document.documentElement.classList.add('sidebar-ready');
     });
 
     toggle.addEventListener('click', function () {

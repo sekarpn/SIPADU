@@ -1674,13 +1674,6 @@
             </div>
 
             <div class="settings-inner-card">
-                <div class="settings-card-top">
-                    <div>
-                        <h3>Ubah Password</h3>
-                        <p>Perbarui password secara berkala untuk menjaga keamanan akun.</p>
-                    </div>
-                </div>
-
                 <form method="POST" action="{{ $profilePasswordRoute }}">
                     @csrf
                     @method('PUT')
@@ -1763,28 +1756,9 @@
             </div>
 
             <div class="settings-inner-card">
-                <div class="settings-card-top">
-                    <div>
-                        <h3>Pengaturan Notifikasi</h3>
-                        <p>Atur saluran pemberitahuan yang ingin Anda terima dari SIPADU.</p>
-                    </div>
-                </div>
-
                 <form method="POST" action="{{ $profilePreferencesRoute }}">
                     @csrf
                     @method('PUT')
-
-                    <div class="notification-setting-row">
-                        <div class="notification-setting-copy">
-                            <strong>Notifikasi Email</strong>
-                            <span>Izinkan SIPADU mengirim pemberitahuan status pengajuan melalui email.</span>
-                        </div>
-                        <input type="hidden" name="email_notifications" value="0">
-                        <label class="setting-switch" aria-label="Nyalakan notifikasi email">
-                            <input type="checkbox" name="email_notifications" value="1" {{ old('email_notifications', $user->email_notifications ?? true) ? 'checked' : '' }}>
-                            <span class="setting-slider"></span>
-                        </label>
-                    </div>
 
                     <div class="notification-setting-row">
                         <div class="notification-setting-copy">

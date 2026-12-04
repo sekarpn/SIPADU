@@ -159,8 +159,9 @@ class BookingController extends Controller
         }
 
         $view = $user->role === 'pegawai' ? 'pegawai.booking-form' : 'borrower.booking-form';
+        $studentOrganizations = config('organization.student_organizations', []);
 
-        return view($view, compact('auditoriums', 'selected', 'profileComplete'));
+        return view($view, compact('auditoriums', 'selected', 'profileComplete', 'studentOrganizations'));
     }
 
     public function store(Request $r)

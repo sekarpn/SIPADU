@@ -801,7 +801,7 @@
         font-size: 12px;
         font-weight: 700;
         white-space: nowrap;
-        transition: gap 0.2s ease, color 0.2s ease;
+        transition: color 0.2s ease;
     }
 
     .section-head a svg {
@@ -811,7 +811,6 @@
 
     .section-head a:hover {
         color: #155a35;
-        gap: 7px;
         text-decoration: underline;
         text-underline-offset: 3px;
     }
@@ -1089,11 +1088,13 @@
     /* AUDITORIUM */
     .auditorium-section {
         margin-top: 0;
+        transform: translateZ(0);
     }
 
     .auditorium-carousel-wrap {
         position: relative;
         min-width: 0;
+        transform: translateZ(0);
     }
 
     .auditorium-carousel-controls {
@@ -1123,13 +1124,15 @@
         display: flex;
         gap: 16px;
         overflow-x: auto;
-        overflow-y: hidden;
+        overflow-y: visible;
         scroll-behavior: smooth;
-        scroll-snap-type: x mandatory;
         scrollbar-width: thin;
         scrollbar-color: rgba(22, 54, 38, 0.18) transparent;
-        padding: 3px 2px 12px;
+        padding: 6px 2px 14px;
         overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        transform: translateZ(0);
+        backface-visibility: hidden;
     }
     .auditorium-cards::-webkit-scrollbar {
         height: 5px;
@@ -1143,26 +1146,27 @@
     }
     .auditorium-cards > .auditorium-card {
         flex: 0 0 calc((100% - 32px) / 3);
-        scroll-snap-align: start;
     }
 
     .auditorium-card {
-        background: rgba(255, 255, 255, 0.42) !important;
-        border: 1px solid rgba(255, 255, 255, 0.35) !important;
+        background: rgba(255, 255, 255, 0.78) !important;
+        border: 1px solid rgba(255, 255, 255, 0.55) !important;
         border-radius: 14px !important;
         overflow: hidden !important;
         min-width: 0;
-        box-shadow: 0 4px 16px rgba(22, 54, 38, 0.04) !important;
+        box-shadow: 0 4px 16px rgba(22, 54, 38, 0.05) !important;
         display: flex;
         flex-direction: column;
         cursor: pointer;
         padding: 0 !important;
-        transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
+        transform: translateZ(0);
+        backface-visibility: hidden;
+        transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
     }
 
     .auditorium-card:hover {
-        transform: translateY(-5px);
-        background: rgba(255, 255, 255, 0.68) !important;
+        transform: translate3d(0, -4px, 0);
+        background: rgba(255, 255, 255, 0.92) !important;
         box-shadow: 0 12px 26px rgba(22, 54, 38, 0.1) !important;
     }
 
@@ -1172,8 +1176,8 @@
     }
 
     .auditorium-card.is-inactive-card {
-        background: rgba(255, 255, 255, 0.34) !important;
-        border-color: rgba(252, 165, 165, 0.55) !important;
+        background: rgba(255, 255, 255, 0.68) !important;
+        border-color: rgba(252, 165, 165, 0.65) !important;
     }
 
     .auditorium-image-wrap {
@@ -1185,6 +1189,7 @@
         margin: 0 !important;
         padding: 0 !important;
         background: #eaf4ee;
+        transform: translateZ(0);
     }
 
     .aud-slider {
@@ -1192,6 +1197,7 @@
         height: 175px;
         position: relative;
         overflow: hidden;
+        transform: translateZ(0);
     }
 
     .aud-slider.is-modal-slider {
@@ -1203,12 +1209,14 @@
         width: 100%;
         height: 100%;
         transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        transform: translateZ(0);
     }
 
     .aud-slide {
         flex: 0 0 100%;
         width: 100%;
         height: 100%;
+        backface-visibility: hidden;
     }
 
     .aud-slide img,
@@ -1220,11 +1228,12 @@
         display: block !important;
         border-radius: 0 !important;
         margin: 0 !important;
+        backface-visibility: hidden;
         transition: transform .2s ease;
     }
 
     .auditorium-card:hover .aud-slide img {
-        transform: scale(1.04);
+        transform: scale(1.03);
     }
 
     .aud-slider-btn {
@@ -2391,7 +2400,8 @@
                                             <img
                                                 src="{{ $item['url'] }}"
                                                 alt="Foto {{ $a->name }} ({{ $idx + 1 }})"
-                                                loading="lazy"
+                                                loading="eager"
+                                                decoding="async"
                                             >
                                         </div>
                                     @endforeach
@@ -2524,6 +2534,8 @@
                                             <img
                                                 src="{{ $item['url'] }}"
                                                 alt="Foto {{ $a->name }} ({{ $idx + 1 }})"
+                                                loading="eager"
+                                                decoding="async"
                                             >
                                         </div>
                                     @endforeach

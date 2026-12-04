@@ -12,6 +12,7 @@ class SipaduNotificationService
     public static function notifyContentUpdated(string $sectionTitle, ?int $actorId = null): void
     {
         $recipients = User::query()
+            ->where('system_notifications', true)
             ->when($actorId, fn ($q) => $q->where('id', '!=', $actorId))
             ->get();
 
@@ -31,6 +32,7 @@ class SipaduNotificationService
     public static function notifyAuditoriumUpdated(string $auditoriumName, string $action = 'diperbarui', ?int $actorId = null): void
     {
         $recipients = User::query()
+            ->where('system_notifications', true)
             ->when($actorId, fn ($q) => $q->where('id', '!=', $actorId))
             ->get();
 
@@ -62,6 +64,10 @@ class SipaduNotificationService
             $message .= " Catatan: {$note}";
         }
 
+        if (!$applicant->system_notifications) {
+            return;
+        }
+
         $applicant->notify(new SipaduActivityNotification(
             type: $type,
             title: "Status Pengajuan: {$status}",
@@ -73,7 +79,7 @@ class SipaduNotificationService
     /* Notifikasi ke seluruh Admin saat ada pengajuan baru masuk */
     public static function notifyAdminsNewBooking(string $applicantName, string $eventName, string $url = '/admin/pengajuan'): void
     {
-        $admins = User::where('role', 'admin')->get();
+        $admins = User::where('role', 'admin')->where('system_notifications', true)->get();
         if ($admins->isEmpty()) {
             return;
         }
@@ -89,6 +95,10 @@ class SipaduNotificationService
     /* Notifikasi ke pengguna saat profil atau role akun diubah oleh Admin */
     public static function notifyUserAccountUpdated(User $targetUser, string $detailMessage = 'Data akun atau hak akses Anda telah diperbarui oleh Admin.'): void
     {
+        if (!$targetUser->system_notifications) {
+            return;
+        }
+
         $targetUser->notify(new SipaduActivityNotification(
             type: 'user_updated',
             title: 'Pembaruan Data Akun',

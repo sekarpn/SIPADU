@@ -213,13 +213,17 @@ class DashboardController extends Controller
     public function updateNotificationPreferences(Request $r)
     {
         $data = $r->validate([
-            'email_notifications' => 'required|boolean',
             'system_notifications' => 'required|boolean',
         ]);
 
-        $r->user()->update([
-            'email_notifications' => (bool) $data['email_notifications'],
-            'system_notifications' => (bool) $data['system_notifications'],
+        $user = $r->user();
+        $enabled = (bool) $data['system_notifications'];
+
+        $user->update([
+            'system_notifications' => $enabled,
+            'system_notifications_enabled_at' => $enabled
+                ? ($user->system_notifications ? $user->system_notifications_enabled_at : now())
+                : null,
         ]);
 
         return back()->with('preferences_success', 'Pengaturan notifikasi berhasil diperbarui.');

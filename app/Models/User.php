@@ -22,7 +22,6 @@ class User extends Authenticatable
         'study_program',
         'employee_unit',
         'position',
-        'email_notifications',
         'system_notifications',
     ];
 
@@ -36,8 +35,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'email_notifications' => 'boolean',
             'system_notifications' => 'boolean',
+            'system_notifications_enabled_at' => 'datetime',
         ];
     }
 

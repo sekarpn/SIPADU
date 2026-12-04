@@ -30,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
                 return;
             }
 
+            $systemNotificationsEnabled = (bool) $user->system_notifications;
+            $notificationsEnabledAt = $user->system_notifications_enabled_at;
+
             $notificationStates = DB::table('user_notification_states')
                 ->where('user_id', $user->id)
                 ->get()
@@ -43,10 +46,11 @@ class AppServiceProvider extends ServiceProvider
 
             $notifications = collect();
 
-            if ($role === 'admin') {
+            if ($systemNotificationsEnabled && $notificationsEnabledAt && $role === 'admin') {
                 // Notifikasi Admin: Pengajuan baru berstatus Pending
                 $pendingBookings = Booking::with(['user', 'auditorium'])
                     ->where('status', 'Pending')
+                    ->when($notificationsEnabledAt, fn ($q) => $q->where('updated_at', '>=', $notificationsEnabledAt))
                     ->latest('updated_at')
                     ->take(10)
                     ->get();
@@ -66,7 +70,7 @@ class AppServiceProvider extends ServiceProvider
                         'is_read' => in_array($notifId, $readIds, true),
                     ]);
                 }
-            } else {
+            } elseif ($systemNotificationsEnabled && $notificationsEnabledAt) {
                 // Notifikasi Peminjam (Mahasiswa / Dosen & Tendik): Perubahan status & catatan admin
                 $bookingRoute = $role === 'pegawai'
                     ? 'pegawai.bookings'
@@ -74,6 +78,7 @@ class AppServiceProvider extends ServiceProvider
 
                 $histories = BookingHistory::with(['booking.auditorium'])
                     ->whereHas('booking', fn ($q) => $q->where('user_id', $user->id))
+                    ->when($notificationsEnabledAt, fn ($q) => $q->where('created_at', '>=', $notificationsEnabledAt))
                     ->latest('created_at')
                     ->take(12)
                     ->get();
@@ -121,9 +126,13 @@ class AppServiceProvider extends ServiceProvider
                 default => route('borrower.guides'),
             };
 
-            $broadcasts = collect(Cache::get('sipadu_admin_broadcasts', []))
-                ->filter(function ($item) use ($user, $role) {
+            $broadcasts = collect($systemNotificationsEnabled ? Cache::get('sipadu_admin_broadcasts', []) : [])
+                ->filter(function ($item) use ($user, $role, $notificationsEnabledAt) {
                     if (!is_array($item) || empty($item['id'])) {
+                        return false;
+                    }
+
+                    if (!$notificationsEnabledAt || empty($item['created_at']) || Carbon::parse($item['created_at'])->lt($notificationsEnabledAt)) {
                         return false;
                     }
 
