@@ -6,6 +6,206 @@
         $sop = $contents->get('sop');
         $faq = $contents->get('faq');
         $contact = $contents->get('contact');
+
+        $decodeStructured = function ($model) {
+            if (!$model || empty($model->body)) {
+                return ['decoded' => null, 'raw' => ''];
+            }
+            $raw = (string) $model->body;
+            $trimmed = trim($raw);
+            $decoded = null;
+            if (str_starts_with($trimmed, '{') || str_starts_with($trimmed, '[')) {
+                $temp = json_decode($trimmed, true);
+                if (json_last_error() === JSON_ERROR_NONE && is_array($temp)) {
+                    $decoded = $temp;
+                }
+            }
+            return ['decoded' => $decoded, 'raw' => $raw];
+        };
+
+        $alurData = $decodeStructured($alur);
+        $sopData = $decodeStructured($sop);
+        $faqData = $decodeStructured($faq);
+        $contactData = $decodeStructured($contact);
+
+        // Siapkan daftar langkah Alur (mendukung 1, 2, 3, 4, dst.)
+        $alurSteps = [];
+        if (is_array($alurData['decoded']) && !empty($alurData['decoded']['items']) && is_array($alurData['decoded']['items'])) {
+            foreach ($alurData['decoded']['items'] as $idx => $item) {
+                $alurSteps[] = [
+                    'num' => $idx + 1,
+                    'title' => $item['title'] ?? ('Langkah ' . ($idx + 1)),
+                    'desc' => $item['description'] ?? '',
+                ];
+            }
+        } elseif (!empty($alurData['raw']) && !$alurData['decoded']) {
+            $lines = preg_split('/\r?\n/', trim($alurData['raw']));
+            foreach ($lines as $idx => $line) {
+                $clean = trim(preg_replace('/^\d+[\.\)]\s*/', '', $line));
+                if ($clean !== '') {
+                    $alurSteps[] = [
+                        'num' => $idx + 1,
+                        'title' => 'Tahap ' . ($idx + 1),
+                        'desc' => $clean,
+                    ];
+                }
+            }
+        }
+        if (empty($alurSteps)) {
+            $alurSteps = [
+                ['num' => 1, 'title' => 'Peminjam Mengajukan', 'desc' => 'Peminjam mengisi dan mengirim formulir pengajuan peminjaman auditorium.'],
+                ['num' => 2, 'title' => 'Verifikasi Admin', 'desc' => 'Admin memeriksa pengajuan dan memberikan keputusan persetujuan.'],
+                ['num' => 3, 'title' => 'Auditorium Siap Digunakan', 'desc' => 'Auditorium dapat digunakan sesuai jadwal setelah pengajuan disetujui.'],
+            ];
+        }
+
+        // Siapkan daftar poin SOP
+        $sopItems = [];
+        if (is_array($sopData['decoded']) && !empty($sopData['decoded']['items']) && is_array($sopData['decoded']['items'])) {
+            foreach ($sopData['decoded']['items'] as $item) {
+                $title = trim((string) ($item['title'] ?? ''));
+                $desc = trim((string) ($item['description'] ?? ''));
+                if ($title !== '' || $desc !== '') {
+                    $sopItems[] = [
+                        'title' => $title,
+                        'desc' => $desc,
+                    ];
+                }
+            }
+        } elseif (!empty($sopData['raw']) && !$sopData['decoded']) {
+            $lines = preg_split('/\r?\n/', trim($sopData['raw']));
+            foreach ($lines as $line) {
+                $clean = trim(preg_replace('/^(\d+[\.\)]|-|\*)\s*/', '', $line));
+                if ($clean !== '') {
+                    $sopItems[] = ['title' => '', 'desc' => $clean];
+                }
+            }
+        }
+        if (empty($sopItems)) {
+            $sopItems = [
+                ['title' => '', 'desc' => 'UKM, BEM, atau Himpunan mengajukan proposal dan surat peminjaman kepada Koordinator Bidang Kemahasiswaan.'],
+                ['title' => '', 'desc' => 'Apabila terdapat jadwal bersamaan dengan kegiatan pihak rektorat, kegiatan rektorat diprioritaskan.'],
+                ['title' => '', 'desc' => 'Jika pengajuan BEM dan Himpunan memiliki jadwal yang sama, tingkat urgensi dan kepentingan kegiatan menjadi pertimbangan.'],
+                ['title' => '', 'desc' => 'Pengajuan kegiatan eksternal dan internal UPN dinilai berdasarkan tujuan kegiatan serta asal narasumber.'],
+                ['title' => '', 'desc' => 'Lihat panduan lengkap melalui tautan SOP peminjaman ruangan.'],
+            ];
+        }
+
+        // Siapkan daftar FAQ
+        $faqItems = [];
+        if (is_array($faqData['decoded']) && !empty($faqData['decoded']['items']) && is_array($faqData['decoded']['items'])) {
+            foreach ($faqData['decoded']['items'] as $item) {
+                $q = trim((string) ($item['question'] ?? ''));
+                $a = trim((string) ($item['answer'] ?? ''));
+                if ($q !== '' || $a !== '') {
+                    $faqItems[] = ['question' => $q, 'answer' => $a];
+                }
+            }
+        } elseif (!empty($faqData['raw']) && !$faqData['decoded']) {
+            $faqItems[] = ['question' => 'Informasi Umum', 'answer' => trim($faqData['raw'])];
+        }
+        if (empty($faqItems)) {
+            $faqItems = [
+                ['question' => 'Siapa saja yang dapat mengajukan peminjaman auditorium?', 'answer' => 'UKM, BEM, dan Himpunan dapat mengajukan peminjaman auditorium sesuai prosedur yang berlaku.'],
+                ['question' => 'Bagaimana cara mengajukan peminjaman auditorium?', 'answer' => 'Peminjam mengajukan proposal dan surat peminjaman kepada Admin Biro Umum & Keuangan sesuai prosedur peminjaman.'],
+                ['question' => 'Bagaimana jika terdapat jadwal peminjaman yang bersamaan?', 'answer' => 'Pengajuan akan dipertimbangkan berdasarkan prioritas, tingkat urgensi, dan kepentingan kegiatan.'],
+            ];
+        }
+
+        // Siapkan daftar Kontak terurut sesuai data halaman Contents
+        $contactEntries = [];
+        $contactLabels = [
+            'whatsapp'  => 'WhatsApp',
+            'email'     => 'Email',
+            'website'   => 'Website',
+            'phone'     => 'Telepon Kantor',
+            'instagram' => 'Instagram',
+            'address'   => 'Lokasi / Sekretariat',
+            'hours'     => 'Jam Layanan',
+        ];
+        $defaultContactOrder = ['whatsapp', 'email', 'website', 'phone', 'instagram', 'address', 'hours'];
+
+        if (is_array($contactData['decoded']) && (($contactData['decoded']['type'] ?? '') === 'contact')) {
+            $cBody = $contactData['decoded'];
+            $savedOrder = isset($cBody['order']) && is_array($cBody['order']) ? $cBody['order'] : [];
+            $orderedKeys = array_values(array_unique(array_merge($savedOrder, $defaultContactOrder)));
+
+            foreach ($orderedKeys as $cKey) {
+                $val = trim((string) ($cBody[$cKey] ?? ''));
+                if ($val !== '') {
+                    $href = null;
+                    $isExternal = false;
+                    if ($cKey === 'whatsapp') {
+                        $digits = preg_replace('/\D+/', '', $val);
+                        if ($digits !== '') {
+                            if (str_starts_with($digits, '0')) {
+                                $digits = '62' . substr($digits, 1);
+                            }
+                            $href = 'https://wa.me/' . $digits;
+                            $isExternal = true;
+                        }
+                    } elseif ($cKey === 'email') {
+                        $href = 'mailto:' . $val;
+                    } elseif ($cKey === 'phone') {
+                        $telClean = preg_replace('/[^\d+]/', '', $val);
+                        if ($telClean !== '') {
+                            $href = 'tel:' . $telClean;
+                        }
+                    } elseif ($cKey === 'website') {
+                        $href = preg_match('/^https?:\/\//i', $val) ? $val : 'https://' . $val;
+                        $isExternal = true;
+                    } elseif ($cKey === 'instagram') {
+                        $handle = ltrim(trim($val), '@');
+                        if ($handle !== '') {
+                            $href = preg_match('/^https?:\/\//i', $val) ? $val : 'https://instagram.com/' . $handle;
+                            $isExternal = true;
+                        }
+                    }
+
+                    $contactEntries[] = [
+                        'icon' => $cKey,
+                        'label' => $contactLabels[$cKey] ?? ucfirst($cKey),
+                        'value' => $val,
+                        'href' => $href,
+                        'external' => $isExternal,
+                    ];
+                }
+            }
+
+            if (!empty($cBody['others']) && is_array($cBody['others'])) {
+                foreach ($cBody['others'] as $other) {
+                    $oVal = trim((string) ($other['value'] ?? ''));
+                    $oLabel = trim((string) ($other['label'] ?? ''));
+                    if ($oVal !== '') {
+                        $oHref = null;
+                        $oExt = false;
+                        if (preg_match('/^https?:\/\//i', $oVal)) {
+                            $oHref = $oVal;
+                            $oExt = true;
+                        } elseif (filter_var($oVal, FILTER_VALIDATE_EMAIL)) {
+                            $oHref = 'mailto:' . $oVal;
+                        }
+                        $contactEntries[] = [
+                            'icon' => 'link',
+                            'label' => $oLabel !== '' ? $oLabel : 'Kontak Lainnya',
+                            'value' => $oVal,
+                            'href' => $oHref,
+                            'external' => $oExt,
+                        ];
+                    }
+                }
+            }
+        } elseif (!empty($contactData['raw']) && !$contactData['decoded']) {
+            $contactEntries[] = [
+                'icon' => 'link',
+                'label' => 'Informasi Kontak',
+                'value' => trim($contactData['raw']),
+                'href' => null,
+                'external' => false,
+            ];
+        }
+
+        $alurCount = count($alurSteps);
     @endphp
 
     <style>
@@ -15,26 +215,34 @@
             --lp-green: #2f7d58;
             --lp-mint: #eaf4ef;
             --lp-line: rgba(17, 47, 38, .10);
-            --nav-offset: clamp(78px, 9.5vh, 96px);
+            --nav-offset: clamp(74px, 9vh, 94px);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
         }
 
         html {
             scroll-behavior: smooth;
             scroll-padding-top: var(--nav-offset);
+            overflow-x: clip;
         }
 
         body {
             background: linear-gradient(135deg, #eef2ef, #e5ebe7) !important;
             color: var(--lp-ink);
             padding-top: var(--nav-offset);
-            overflow-x: hidden;
+            overflow-x: clip;
+            margin: 0;
         }
 
         .landing-shell {
-            width: min(1480px, calc(100% - clamp(24px, 4.5vw, 72px)));
-            margin: 6px auto 20px;
+            width: min(1480px, calc(100% - clamp(16px, 4vw, 72px)));
+            margin: 6px auto 24px;
             border-radius: clamp(16px, 1.8vw, 24px);
-            overflow: hidden;
+            overflow: clip;
             background: rgba(255, 255, 255, .80);
             border: 1px solid rgba(255, 255, 255, .92);
             box-shadow: 0 28px 70px rgba(18, 40, 32, .12);
@@ -43,50 +251,52 @@
 
         /* TOPBAR FLEKSIBEL */
         .lnav {
-            width: min(1360px, calc(100% - clamp(32px, 6.5vw, 110px)));
-            min-height: clamp(62px, 7.5vh, 72px);
-            padding: 0 clamp(18px, 3vw, 40px);
+            width: min(1360px, calc(100% - clamp(20px, 6vw, 110px)));
+            min-height: clamp(58px, 7.2vh, 70px);
+            padding: 8px clamp(14px, 3vw, 40px);
             margin: 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background: rgba(255, 255, 255, .72);
-            border: 1px solid rgba(255, 255, 255, .55);
-            border-radius: 18px;
-            box-shadow: 0 8px 28px rgba(22, 54, 38, .06);
+            gap: 10px;
+            background: rgba(255, 255, 255, .78);
+            border: 1px solid rgba(255, 255, 255, .65);
+            border-radius: 16px;
+            box-shadow: 0 8px 28px rgba(22, 54, 38, .08);
             backdrop-filter: blur(18px) saturate(150%);
             -webkit-backdrop-filter: blur(18px) saturate(150%);
             position: fixed;
-            top: 12px;
+            top: 10px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 9999;
             isolation: isolate;
-            box-sizing: border-box;
         }
 
         .brand {
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             text-decoration: none;
             color: var(--lp-ink);
             font-weight: 800;
+            flex-shrink: 0;
         }
 
         .brand img {
-            width: clamp(28px, 2.4vw, 34px);
-            height: clamp(28px, 2.4vw, 34px);
+            width: clamp(26px, 2.4vw, 34px);
+            height: clamp(26px, 2.4vw, 34px);
             object-fit: contain;
         }
 
         .brand span {
-            font-size: clamp(16px, 1.3vw, 18px);
+            font-size: clamp(15px, 1.3vw, 18px);
         }
 
         .lnav-links {
             display: flex;
-            gap: clamp(18px, 2.4vw, 32px);
+            align-items: center;
+            gap: clamp(16px, 2.4vw, 32px);
         }
 
         .lnav-links a {
@@ -94,6 +304,7 @@
             font-weight: 700;
             color: #31413c;
             text-decoration: none;
+            white-space: nowrap;
             transition: color .2s ease;
         }
 
@@ -105,7 +316,9 @@
 
         .lnav-actions {
             display: flex;
-            gap: 10px;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
         }
 
         .lbtn {
@@ -113,10 +326,11 @@
             align-items: center;
             justify-content: center;
             border-radius: 10px;
-            padding: 9px 18px;
+            padding: 8px 16px;
             text-decoration: none;
             font-size: 12px;
             font-weight: 800;
+            white-space: nowrap;
             transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease;
         }
 
@@ -126,7 +340,7 @@
 
         .login {
             border: 1px solid #dce5e1;
-            background: rgba(255, 255, 255, .78);
+            background: rgba(255, 255, 255, .82);
             color: var(--lp-ink);
         }
 
@@ -142,19 +356,18 @@
             box-shadow: none;
         }
 
-        /* HERO: PAS 1 LAYAR DI SEMUA RESOLUSI LAPTOP */
+        /* HERO */
         .hero {
             position: relative;
-            min-height: clamp(500px, calc(100svh - var(--nav-offset) - 24px), 740px);
+            min-height: clamp(480px, calc(100svh - var(--nav-offset) - 24px), 740px);
             margin: 10px;
-            padding: clamp(44px, 6vh, 72px) clamp(20px, 4vw, 48px);
+            padding: clamp(40px, 6vh, 72px) clamp(18px, 4vw, 48px);
             border-radius: 22px;
             overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
             text-align: center;
-            box-sizing: border-box;
             background: radial-gradient(
                 circle at 50% 42%,
                 #fff 0%,
@@ -176,22 +389,21 @@
             pointer-events: none;
         }
 
-        /* POSISI RELATIVE AGAR TIDAK PERNAH TERPOTONG DI LAYAR PENDEK */
         .hero-copy {
             position: relative;
             z-index: 5;
-            width: min(740px, 60vw);
+            width: min(740px, 100%);
             max-width: 740px;
             margin: 0 auto;
             text-align: center;
-            box-sizing: border-box;
         }
 
         .eyebrow {
             display: inline-flex;
-            padding: 7px 13px;
+            align-items: center;
+            padding: 6px 13px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, .82);
+            background: rgba(255, 255, 255, .86);
             border: 1px solid var(--lp-line);
             color: var(--lp-green);
             font-size: 10px;
@@ -202,9 +414,9 @@
 
         .hero h1 {
             text-align: center;
-            margin: clamp(16px, 2.2vh, 24px) auto clamp(14px, 2vh, 20px);
-            font-size: clamp(34px, 4.1vw, 62px);
-            line-height: 1.08;
+            margin: clamp(14px, 2.2vh, 24px) auto clamp(12px, 2vh, 20px);
+            font-size: clamp(28px, 4.1vw, 62px);
+            line-height: 1.1;
             letter-spacing: -0.03em;
             text-wrap: balance;
         }
@@ -217,7 +429,7 @@
         }
 
         .hero p {
-            max-width: min(560px, 92%);
+            max-width: min(560px, 100%);
             margin: 0 auto;
             color: var(--lp-muted);
             font-size: clamp(12.5px, 1.05vw, 14.5px);
@@ -227,15 +439,16 @@
         .hero-actions {
             display: flex;
             justify-content: center;
-            gap: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
             margin-top: clamp(20px, 3vh, 28px);
         }
 
         .hero-actions .lbtn {
-            padding: 12px 22px;
+            padding: 11px 20px;
         }
 
-        /* FLOATING CARDS: UKURAN & JARAK PROPORSIONAL DI SEMUA LAPTOP */
+        /* FLOATING CARDS */
         .float-card {
             position: absolute;
             z-index: 4;
@@ -354,82 +567,95 @@
 
         /* SECTIONS BAWAH */
         .section {
-            padding: clamp(56px, 7vw, 90px) clamp(24px, 5vw, 70px);
+            padding: clamp(44px, 6vw, 84px) clamp(16px, 5vw, 70px);
             scroll-margin-top: var(--nav-offset);
         }
 
         .section#alur {
-            padding-top: clamp(52px, 6vw, 76px);
-            padding-bottom: clamp(52px, 6vw, 76px);
+            padding-top: clamp(44px, 5.5vw, 72px);
+            padding-bottom: clamp(44px, 5.5vw, 72px);
         }
 
         .section-title {
             text-align: center;
             max-width: 760px;
-            margin: 0 auto 42px;
+            margin: 0 auto clamp(24px, 3.5vw, 40px);
         }
 
         .section-title h2 {
-            font-size: clamp(28px, 3.4vw, 48px);
-            line-height: 1.1;
-            letter-spacing: -.045em;
-            margin: 14px 0;
+            font-size: clamp(24px, 3.4vw, 48px);
+            line-height: 1.15;
+            letter-spacing: -.04em;
+            margin: 12px 0;
         }
 
         .section-title p {
-            font-size: 13px;
-            line-height: 1.8;
+            font-size: clamp(12px, 1.05vw, 13.5px);
+            line-height: 1.75;
             color: var(--lp-muted);
+            margin: 0;
         }
 
-        .feature-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 20px;
-            padding: 10px 0;
-        }
-
-        .feature {
-            min-height: 180px;
-            padding: 26px;
+        /* KOTAK STEP ALUR PENGAJUAN LANGSUNG TANPA KONTAINER GABUNGAN, UKURAN SAMA & BISA DIGESER JIKA > 4 TANPA SLIDERS */
+        .alur-step-node {
+            display: inline-flex;
+            flex-direction: column;
+            vertical-align: top;
+            width: clamp(210px, 23vw, 300px);
+            margin: 0 12px 8px 0;
+            padding: 20px;
             border-radius: 18px;
             background: #ffffff;
-            border: 1px solid rgba(17, 47, 38, .08);
+            border: 1px solid rgba(17, 47, 38, .09);
             box-shadow: 0 8px 24px #cbe0d5;
-            transition: transform .3s ease, box-shadow .3s ease;
+            text-align: left;
         }
 
-        .feature:hover {
-            transform: translateY(-9px);
-            box-shadow: 0 18px 35px rgba(18, 40, 32, .15);
+        .alur-step-node.is-equal-box {
+            width: calc((100% - 36px) / 4);
+            min-width: 240px;
+            flex: 0 0 auto;
         }
 
-        .feature .num {
-            display: block;
-            margin: 0 0 16px;
+        .alur-step-top {
+            display: flex;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .alur-step-node .num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--lp-mint);
             color: var(--lp-green);
-            font-size: 34px;
+            font-size: 15px;
             line-height: 1;
-            font-weight: 800;
+            font-weight: 850;
+            flex-shrink: 0;
         }
 
-        .feature h3 {
-            margin: 0 0 10px;
+        .alur-step-node h3 {
+            margin: 0 0 8px;
             color: var(--lp-ink);
-            font-size: 16px;
+            font-size: 15px;
+            font-weight: 800;
             letter-spacing: -.02em;
+            line-height: 1.35;
         }
 
-        .feature p {
-            max-width: 420px;
+        .alur-step-node p {
             margin: 0;
             color: var(--lp-muted);
             font-size: 12px;
-            line-height: 1.75;
+            line-height: 1.65;
         }
 
         .dark-section {
-            padding: clamp(56px, 6.5vw, 78px) clamp(24px, 5vw, 70px);
+            padding: clamp(48px, 6vw, 78px) clamp(16px, 5vw, 70px);
             background: linear-gradient(135deg, #0d3028, #153f34);
             color: #fff;
             scroll-margin-top: var(--nav-offset);
@@ -443,34 +669,36 @@
 
         .dark-section h2 {
             max-width: 680px;
-            font-size: clamp(28px, 3.5vw, 46px);
-            line-height: 1.1;
-            letter-spacing: -.045em;
-            margin: 16px 0 0;
+            font-size: clamp(24px, 3.5vw, 46px);
+            line-height: 1.15;
+            letter-spacing: -.04em;
+            margin: 14px 0 0;
         }
 
         .steps {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 16px;
-            margin-top: 36px;
+            margin-top: 28px;
         }
 
         .step {
-            padding: 28px;
+            padding: 24px;
             border-radius: 18px;
             background: rgba(255, 255, 255, .07);
             border: 1px solid rgba(255, 255, 255, .08);
         }
 
         .step b {
-            font-size: 42px;
+            font-size: 36px;
             color: rgba(255, 255, 255, .42);
+            line-height: 1;
+            display: block;
         }
 
         .step h3 {
-            margin: 14px 0 8px;
-            font-size: 16px;
+            margin: 12px 0 8px;
+            font-size: 15.5px;
         }
 
         .step p {
@@ -481,152 +709,222 @@
         }
 
         /* SOP dan FAQ */
-        .panduan-intro {
-            max-width: 700px;
-            margin: 0 auto 38px;
-            text-align: center;
-        }
-
-        .panduan-intro p {
-            color: var(--lp-muted);
-            font-size: 13px;
-            line-height: 1.8;
-        }
-
         .panduan-content {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 24px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
             align-items: start;
         }
 
         .panduan-content > div {
-            padding: clamp(20px, 2.4vw, 30px);
+            padding: clamp(16px, 2vw, 26px);
             background: #ffffff;
             border: 1px solid rgba(17, 47, 38, .09);
-            border-radius: 22px;
+            border-radius: 20px;
             box-shadow: 0 12px 35px rgba(18, 40, 32, .07);
+            min-width: 0;
         }
 
         .panduan-heading {
-            font-size: 22px;
-            margin: 0 0 24px;
-            padding-bottom: 16px;
+            font-size: clamp(17px, 1.5vw, 20px);
+            margin: 0 0 16px;
+            padding-bottom: 12px;
             border-bottom: 1px solid #edf1ee;
             color: var(--lp-ink);
         }
 
-        .sop-list,
-        .faq-list {
+        /* SOP COMPACT, TANDA PANAH DI TENGAH TINGGI BOX KONTEN, TANPA KEANGKAT SAAT HOVER */
+        .sop-list {
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 10px;
         }
 
         .sop-item {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
+            min-width: 0;
         }
 
         .sop-symbol {
-            width: 36px;
-            height: 36px;
-            min-width: 36px;
+            width: 28px;
+            height: 28px;
+            min-width: 28px;
             flex-shrink: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-sizing: border-box;
             padding: 0;
             line-height: 1;
             background: #dceee3;
             color: #438767;
             border: 1px solid #cce4d5;
-            border-radius: 10px;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 27px;
-            font-weight: 500;
+            border-radius: 8px;
         }
 
         .sop-detail {
             flex: 1;
-            padding: 18px 20px;
+            min-width: 0;
+            padding: 10px 13px;
             background: #f4f8f5;
             border: 1px solid #e7eee9;
-            border-radius: 14px;
-            transition: transform .3s ease, background-color .3s ease, box-shadow .3s ease;
+            border-radius: 11px;
+            transition: background-color .2s ease, border-color .2s ease;
         }
 
         .sop-detail:hover {
-            transform: translateY(-5px);
-            background: #ffffff;
-            box-shadow: 0 10px 24px rgba(18, 40, 32, .10);
+            background: #eef5f0;
+            border-color: #d4e3d9;
+        }
+
+        .sop-detail .sop-item-title {
+            display: block;
+            margin: 0 0 2px;
+            color: var(--lp-ink);
+            font-size: 12px;
+            font-weight: 800;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
         }
 
         .sop-detail p {
             margin: 0;
             color: var(--lp-muted);
-            font-size: 12px;
-            line-height: 1.8;
+            font-size: 11.5px;
+            line-height: 1.55;
+            overflow-wrap: anywhere;
+        }
+
+        /* FAQ DROPDOWN / ACCORDION TANPA KEANGKAT SAAT HOVER */
+        .faq-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
         }
 
         .faq-item {
-            padding: 22px 24px;
             background: #f4f8f5;
             border: 1px solid #e7eee9;
-            border-radius: 16px;
-            transition: transform .3s ease, background-color .3s ease, box-shadow .3s ease;
+            border-radius: 13px;
+            overflow: hidden;
+            transition: background-color .2s ease, border-color .2s ease;
         }
 
         .faq-item:hover {
-            transform: translateY(-5px);
+            background: #eef5f0;
+            border-color: #d4e3d9;
+        }
+
+        .faq-item.is-open {
             background: #ffffff;
-            box-shadow: 0 10px 24px rgba(18, 40, 32, .10);
+            border-color: rgba(47, 125, 88, .28);
         }
 
-        .faq-question {
-            color: var(--lp-ink);
-            font-size: 13px;
-            font-weight: 800;
-            margin-bottom: 8px;
-        }
-
-        .faq-answer {
-            color: var(--lp-muted);
-            font-size: 12px;
-            line-height: 1.8;
-        }
-
-        .faq-answer b {
-            color: var(--lp-green);
-        }
-
-        .cta {
-            margin: 0 clamp(24px, 5vw, 70px) 60px;
-            padding: clamp(32px, 4vw, 52px);
-            border-radius: 24px;
-            background: linear-gradient(135deg, #0d3028, #1c5947);
-            color: #fff;
+        .faq-trigger {
+            width: 100%;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 28px;
+            gap: 12px;
+            padding: 13px 15px;
+            background: transparent;
+            border: 0;
+            text-align: left;
+            cursor: pointer;
+            color: var(--lp-ink);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 800;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+
+        .faq-chevron {
+            width: 24px;
+            height: 24px;
+            min-width: 24px;
+            border-radius: 8px;
+            background: #e3efe8;
+            color: var(--lp-green);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: transform .22s ease, background-color .2s ease;
+        }
+
+        .faq-item.is-open .faq-chevron {
+            transform: rotate(180deg);
+            background: #d2e6da;
+        }
+
+        .faq-chevron svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .faq-panel {
+            display: none;
+            padding: 0 15px 14px;
+            color: var(--lp-muted);
+            font-size: 12px;
+            line-height: 1.65;
+            overflow-wrap: anywhere;
+        }
+
+        .faq-panel-inner {
+            padding-top: 10px;
+            border-top: 1px dashed #dde7e0;
+        }
+
+        .faq-item.is-open .faq-panel {
+            display: block;
+        }
+
+        .faq-panel b {
+            color: var(--lp-green);
+        }
+
+        /* CTA & KONTAK DARI HALAMAN CONTENTS */
+        .cta {
+            margin: 0 clamp(16px, 5vw, 70px) clamp(28px, 5vw, 60px);
+            padding: clamp(24px, 4vw, 52px);
+            border-radius: 22px;
+            background: linear-gradient(135deg, #0d3028, #1c5947);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
             scroll-margin-top: var(--nav-offset);
         }
 
+        .cta-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .cta-copy {
+            flex: 1 1 320px;
+            min-width: 0;
+        }
+
         .cta h2 {
-            font-size: clamp(26px, 2.8vw, 40px);
-            line-height: 1.1;
-            letter-spacing: -.045em;
-            margin: 12px 0;
+            font-size: clamp(22px, 2.8vw, 40px);
+            line-height: 1.15;
+            letter-spacing: -.04em;
+            margin: 12px 0 8px;
         }
 
         .cta p {
             max-width: 600px;
+            margin: 0;
             color: #c6d6d1;
-            font-size: 12px;
-            line-height: 1.8;
+            font-size: 12.5px;
+            line-height: 1.75;
         }
 
         .cta .login {
@@ -635,28 +933,99 @@
             background: rgba(255, 255, 255, .06);
         }
 
+        .cta-contact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, .14);
+        }
+
+        .cta-contact-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 15px;
+            background: rgba(255, 255, 255, .08);
+            border: 1px solid rgba(255, 255, 255, .12);
+            color: #fff;
+            text-decoration: none;
+            min-width: 0;
+            transition: background-color .2s ease, transform .2s ease, border-color .2s ease;
+        }
+
+        a.cta-contact-card:hover {
+            background: rgba(255, 255, 255, .15);
+            border-color: rgba(167, 229, 198, .45);
+            transform: translateY(-2px);
+        }
+
+        .cta-contact-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: rgba(167, 229, 198, .16);
+            color: #a7e5c6;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .cta-contact-icon svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        .cta-contact-meta {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .cta-contact-meta small {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #a7e5c6;
+            letter-spacing: .02em;
+            line-height: 1.2;
+        }
+
+        .cta-contact-meta span {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-top: 3px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* FOOTER */
         .footer {
-            padding: 52px clamp(24px, 5vw, 70px) 25px;
+            padding: clamp(36px, 5vw, 52px) clamp(18px, 5vw, 70px) 22px;
             background: #edf3ef;
             border-top: 1px solid var(--lp-line);
         }
 
         .footer-grid {
             display: grid;
-            grid-template-columns: 1.6fr repeat(3, 1fr);
-            gap: 32px;
+            grid-template-columns: 1.6fr repeat(3, minmax(0, 1fr));
+            gap: 28px;
         }
 
         .footer h4 {
             font-size: 12px;
-            margin: 0 0 12px;
+            margin: 0 0 10px;
         }
 
         .footer p,
         .footer a {
             font-size: 11px;
             color: var(--lp-muted);
-            line-height: 1.8;
+            line-height: 1.75;
             text-decoration: none;
         }
 
@@ -680,24 +1049,60 @@
         }
 
         .footer .brand img {
-            width: 34px;
-            height: 34px;
+            width: 32px;
+            height: 32px;
             object-fit: contain;
+        }
+
+        .footer-contact-list {
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .footer-contact-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: var(--lp-muted);
+            min-width: 0;
+        }
+
+        .footer-contact-row svg {
+            width: 13px;
+            height: 13px;
+            color: var(--lp-green);
+            flex-shrink: 0;
+        }
+
+        .footer-contact-row span,
+        .footer-contact-row a {
+            display: inline;
+            margin: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .footer-contact-row a:hover {
+            color: var(--lp-green);
         }
 
         .footer-bottom {
             text-align: center;
             border-top: 1px solid var(--lp-line);
-            padding-top: 20px;
-            margin-top: 34px;
+            padding-top: 18px;
+            margin-top: 28px;
             font-size: 10px;
             color: var(--lp-muted);
         }
 
         .reveal {
             opacity: 0;
-            transform: translateY(26px);
-            transition: opacity .6s ease, transform .6s cubic-bezier(.2, .75, .2, 1);
+            transform: translateY(20px);
+            transition: opacity .55s ease, transform .55s cubic-bezier(.2, .75, .2, 1);
         }
 
         .reveal.in-view {
@@ -705,10 +1110,9 @@
             transform: none;
         }
 
-        /* PENYESUAIAN LAPTOP LAYAR KECIL / SPLIT WINDOW (<= 1160px) */
         @media (max-width: 1160px) {
             .hero-copy {
-                width: min(640px, 66vw);
+                width: min(640px, 68vw);
             }
 
             .note,
@@ -720,12 +1124,11 @@
             }
         }
 
-        /* TABLET & WINDOW SEMPIT (<= 940px) */
         @media (max-width: 940px) {
             .lnav {
-                width: calc(100% - 24px);
-                min-height: 64px;
-                padding: 0 20px;
+                width: calc(100% - 20px);
+                min-height: 58px;
+                padding: 6px 14px;
                 top: 8px;
             }
 
@@ -734,10 +1137,10 @@
             }
 
             .hero {
-                margin: 8px 0 0;
+                margin: 8px;
                 min-height: auto;
-                padding: 56px 24px;
-                border-radius: 0;
+                padding: 44px 18px;
+                border-radius: 18px;
             }
 
             .hero-copy {
@@ -753,27 +1156,31 @@
 
             .section,
             .dark-section {
-                padding: 64px 24px;
+                padding: 48px 18px;
             }
 
-            .feature-grid,
+            .alur-step-node.is-equal-box {
+                width: calc((100% - 24px) / 3);
+                min-width: 220px;
+            }
+
             .steps,
             .panduan-content {
                 grid-template-columns: 1fr;
             }
 
             .cta {
-                margin: 0 18px 36px;
-                padding: 36px;
-                display: block;
+                margin: 0 14px 28px;
+                padding: 28px 20px;
             }
 
             .footer {
-                padding: 44px 24px 24px;
+                padding: 36px 18px 20px;
             }
 
             .footer-grid {
                 grid-template-columns: 1fr 1fr;
+                gap: 20px;
             }
 
             .footer-grid > div:first-child {
@@ -781,62 +1188,122 @@
             }
         }
 
-        @media (max-width: 560px) {
+        @media (max-width: 600px) {
+            :root {
+                --nav-offset: 68px;
+            }
+
             .landing-shell {
-                width: 100%;
-                margin: 0;
-                border-radius: 0;
+                width: calc(100% - 12px);
+                margin: 4px auto 16px;
+                border-radius: 16px;
+            }
+
+            .lnav {
+                width: calc(100% - 12px);
+                top: 6px;
+                padding: 6px 10px;
+                border-radius: 14px;
+                gap: 6px;
+            }
+
+            .brand span {
+                font-size: 14px;
+            }
+
+            .lbtn {
+                padding: 7px 11px;
+                font-size: 11px;
+                border-radius: 8px;
             }
 
             .hero {
-                padding: 44px 18px;
+                margin: 6px;
+                padding: 34px 14px;
+                border-radius: 14px;
             }
 
             .hero h1 {
-                font-size: clamp(28px, 8vw, 40px);
-                line-height: 1.12;
+                font-size: clamp(24px, 7.2vw, 32px);
+                line-height: 1.15;
+            }
+
+            .hero p {
+                font-size: 12px;
+                line-height: 1.65;
             }
 
             .hero-actions {
                 flex-direction: column;
+                width: 100%;
+                gap: 8px;
             }
 
             .hero-actions .lbtn {
                 width: 100%;
+                padding: 10px 16px;
             }
 
             .section,
             .dark-section {
-                padding: 48px 18px;
+                padding: 36px 14px;
             }
 
-            .section#alur .feature {
-                min-height: 0;
+            .alur-step-node {
+                width: 215px;
+                margin: 0 10px 8px 0;
+                padding: 16px;
+                border-radius: 14px;
             }
 
-            .panduan-content > div {
-                padding: 20px;
-            }
-
-            .cta {
-                margin: 0 18px 30px;
-                padding: 28px 22px;
+            .alur-step-node.is-equal-box {
+                width: 225px;
+                min-width: 225px;
             }
 
             .step {
-                padding: 22px;
+                padding: 18px;
+                border-radius: 14px;
+            }
+
+            .panduan-content > div {
+                padding: 14px;
+                border-radius: 16px;
+            }
+
+            .sop-detail {
+                padding: 9px 11px;
+            }
+
+            .faq-trigger {
+                padding: 12px;
+                font-size: 12px;
+            }
+
+            .cta {
+                margin: 0 10px 20px;
+                padding: 22px 16px;
+                border-radius: 16px;
+                gap: 18px;
+            }
+
+            .cta-contact-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+                padding-top: 16px;
+            }
+
+            .footer {
+                padding: 28px 14px 18px;
             }
 
             .footer-grid {
                 grid-template-columns: 1fr;
+                gap: 18px;
             }
 
             .footer-grid > div:first-child {
                 grid-column: auto;
-            }
-
-            .brand span {
-                font-size: 16px;
             }
         }
     </style>
@@ -932,42 +1399,27 @@
             </div>
         </section>
 
-        <section class="section reveal" id="alur">
-            <div class="section-title">
+        <section class="section reveal" id="alur" style="white-space: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; -ms-overflow-style: none;">
+            <style>#alur::-webkit-scrollbar { display: none; }</style>
+            <div class="section-title" style="white-space: normal;">
                 <span class="eyebrow">Alur Pengajuan</span>
 
                 <h2>{{ $alur?->title ?: 'Alur peminjaman auditorium yang mudah dan terarah.' }}</h2>
 
                 <p>
-                    {{ $alur?->body ?: 'Peminjam mengajukan permohonan peminjaman auditorium, kemudian admin melakukan verifikasi. Setelah pengajuan disetujui, auditorium siap digunakan sesuai jadwal.' }}
+                    Peminjam mengajukan permohonan peminjaman auditorium, kemudian admin melakukan verifikasi. Setelah pengajuan disetujui, auditorium siap digunakan sesuai jadwal.
                 </p>
             </div>
 
-            <div class="feature-grid">
-                <article class="feature">
-                    <div class="num">1</div>
-                    <h3>Peminjam Mengajukan</h3>
-                    <p>
-                        Peminjam mengisi dan mengirim formulir pengajuan peminjaman auditorium.
-                    </p>
+            @foreach($alurSteps as $step)
+                <article class="alur-step-node is-equal-box" style="white-space: normal;">
+                    <div class="alur-step-top">
+                        <div class="num">{{ $step['num'] }}</div>
+                    </div>
+                    <h3>{{ $step['title'] }}</h3>
+                    <p>{{ $step['desc'] }}</p>
                 </article>
-
-                <article class="feature">
-                    <div class="num">2</div>
-                    <h3>Verifikasi Admin</h3>
-                    <p>
-                        Admin memeriksa pengajuan dan memberikan keputusan persetujuan.
-                    </p>
-                </article>
-
-                <article class="feature">
-                    <div class="num">3</div>
-                    <h3>Auditorium Siap Digunakan</h3>
-                    <p>
-                        Auditorium dapat digunakan sesuai jadwal setelah pengajuan disetujui.
-                    </p>
-                </article>
-            </div>
+            @endforeach
         </section>
 
         <section class="dark-section reveal" id="informasi">
@@ -1006,7 +1458,7 @@
             <div class="section-title">
                 <span class="eyebrow">Panduan</span>
 
-                <h2>SOP dan FAQ Peminjaman Auditorium SIPADU</h2>
+                <h2>{{ $sop?->title ?: 'SOP dan FAQ Peminjaman Auditorium SIPADU' }}</h2>
 
                 <p>
                     Pelajari prosedur peminjaman dan temukan jawaban
@@ -1018,154 +1470,61 @@
 
                 {{-- SOP --}}
                 <div>
-                    <h3 class="panduan-heading">SOP Peminjaman</h3>
+                    <h3 class="panduan-heading">{{ $sop?->title ?: 'SOP Peminjaman' }}</h3>
 
                     <div class="sop-list">
-
-                        <div class="sop-item">
-                            <div class="sop-symbol">
-                                <svg xmlns="http://www.w3.org/2000/svg"
-                                    width="16"
-                                    height="16"
-                                    fill="currentColor"
-                                    class="bi bi-caret-right-fill"
-                                    viewBox="0 0 16 16">
-                                    <path d="m12.14 8.753-5.482 4.796c-.646.566-1.658.106-1.658-.753V3.204a1 1 0 0 1 1.659-.753l5.48 4.796a1 1 0 0 1 0 1.506z"/>
-                                </svg>
+                        @foreach($sopItems as $sItem)
+                            <div class="sop-item">
+                                <div class="sop-symbol">
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                        width="13"
+                                        height="13"
+                                        fill="currentColor"
+                                        viewBox="0 0 16 16"
+                                        aria-hidden="true">
+                                        <path d="m12.14 8.753-5.482 4.796c-.646.566-1.658.106-1.658-.753V3.204a1 1 0 0 1 1.659-.753l5.48 4.796a1 1 0 0 1 0 1.506z"/>
+                                    </svg>
+                                </div>
+                                <div class="sop-detail">
+                                    @if(!empty($sItem['title']))
+                                        <span class="sop-item-title">{{ $sItem['title'] }}</span>
+                                    @endif
+                                    <p>{{ $sItem['desc'] }}</p>
+                                </div>
                             </div>
-                            <div class="sop-detail">
-                                <p>
-                                    UKM, BEM, atau Himpunan mengajukan proposal
-                                    dan surat peminjaman kepada Koordinator
-                                    Bidang Kemahasiswaan.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="sop-item">
-                            <div class="sop-symbol">
-                                <svg xmlns="http://www.w3.org/2000/svg"
-                                    width="16"
-                                    height="16"
-                                    fill="currentColor"
-                                    class="bi bi-caret-right-fill"
-                                    viewBox="0 0 16 16">
-                                    <path d="m12.14 8.753-5.482 4.796c-.646.566-1.658.106-1.658-.753V3.204a1 1 0 0 1 1.659-.753l5.48 4.796a1 1 0 0 1 0 1.506z"/>
-                                </svg>
-                            </div>
-                            <div class="sop-detail">
-                                <p>
-                                    Apabila terdapat jadwal bersamaan dengan
-                                    kegiatan pihak rektorat, kegiatan rektorat
-                                    diprioritaskan.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="sop-item">
-                            <div class="sop-symbol">
-                                <svg xmlns="http://www.w3.org/2000/svg"
-                                    width="16"
-                                    height="16"
-                                    fill="currentColor"
-                                    class="bi bi-caret-right-fill"
-                                    viewBox="0 0 16 16">
-                                    <path d="m12.14 8.753-5.482 4.796c-.646.566-1.658.106-1.658-.753V3.204a1 1 0 0 1 1.659-.753l5.48 4.796a1 1 0 0 1 0 1.506z"/>
-                                </svg>
-                            </div>
-                            <div class="sop-detail">
-                                <p>
-                                    Jika pengajuan BEM dan Himpunan memiliki
-                                    jadwal yang sama, tingkat urgensi dan
-                                    kepentingan kegiatan menjadi pertimbangan.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="sop-item">
-                            <div class="sop-symbol">
-                                <svg xmlns="http://www.w3.org/2000/svg"
-                                    width="16"
-                                    height="16"
-                                    fill="currentColor"
-                                    class="bi bi-caret-right-fill"
-                                    viewBox="0 0 16 16">
-                                    <path d="m12.14 8.753-5.482 4.796c-.646.566-1.658.106-1.658-.753V3.204a1 1 0 0 1 1.659-.753l5.48 4.796a1 1 0 0 1 0 1.506z"/>
-                                </svg>
-                            </div>
-                            <div class="sop-detail">
-                                <p>
-                                    Pengajuan kegiatan eksternal dan internal
-                                    UPN dinilai berdasarkan tujuan kegiatan
-                                    serta asal narasumber.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="sop-item">
-                            <div class="sop-symbol">
-                                <svg xmlns="http://www.w3.org/2000/svg"
-                                    width="16"
-                                    height="16"
-                                    fill="currentColor"
-                                    class="bi bi-caret-right-fill"
-                                    viewBox="0 0 16 16">
-                                    <path d="m12.14 8.753-5.482 4.796c-.646.566-1.658.106-1.658-.753V3.204a1 1 0 0 1 1.659-.753l5.48 4.796a1 1 0 0 1 0 1.506z"/>
-                                </svg>
-                            </div>
-                            <div class="sop-detail">
-                                <p>
-                                    Lihat panduan lengkap melalui
-                                    <a href="http://bit.ly/AlurPeminjamanRuanganPerFakultas"
-                                       target="_blank"
-                                       rel="noopener noreferrer"
-                                       style="color: var(--lp-green); font-weight: 700;">
-                                        tautan SOP peminjaman ruangan
-                                    </a>.
-                                </p>
-                            </div>
-                        </div>
-
+                        @endforeach
                     </div>
                 </div>
 
-                {{-- FAQ --}}
+                {{-- FAQ DROPDOWN --}}
                 <div>
-                    <h3 class="panduan-heading">Frequently Asked Questions (FAQ)</h3>
+                    <h3 class="panduan-heading">{{ $faq?->title ?: 'Frequently Asked Questions (FAQ)' }}</h3>
 
                     <div class="faq-list">
-
-                        <article class="faq-item">
-                            <div class="faq-question">
-                                Q: Siapa saja yang dapat mengajukan peminjaman auditorium?
-                            </div>
-                            <div class="faq-answer">
-                                <b>A:</b> UKM, BEM, dan Himpunan dapat mengajukan
-                                peminjaman auditorium sesuai prosedur yang berlaku.
-                            </div>
-                        </article>
-
-                        <article class="faq-item">
-                            <div class="faq-question">
-                                Q: Bagaimana cara mengajukan peminjaman auditorium?
-                            </div>
-                            <div class="faq-answer">
-                                <b>A:</b> Peminjam mengajukan proposal dan surat
-                                peminjaman kepada Admin Biro Umum & Keuangan sesuai
-                                prosedur peminjaman.
-                            </div>
-                        </article>
-
-                        <article class="faq-item">
-                            <div class="faq-question">
-                                Q: Bagaimana jika terdapat jadwal peminjaman yang bersamaan?
-                            </div>
-                            <div class="faq-answer">
-                                <b>A:</b> Pengajuan akan dipertimbangkan berdasarkan
-                                prioritas, tingkat urgensi, dan kepentingan kegiatan.
-                            </div>
-                        </article>
-
+                        @foreach($faqItems as $fIdx => $fItem)
+                            @php $panelId = 'faqPanel-' . $fIdx; @endphp
+                            <article class="faq-item">
+                                <button
+                                    type="button"
+                                    class="faq-trigger"
+                                    aria-expanded="false"
+                                    aria-controls="{{ $panelId }}"
+                                    onclick="toggleFaqDropdown(this)"
+                                >
+                                    <span>Q: {{ $fItem['question'] }}</span>
+                                    <span class="faq-chevron" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                    </span>
+                                </button>
+                                <div class="faq-panel" id="{{ $panelId }}">
+                                    <div class="faq-panel-inner">
+                                        <b>A:</b> {{ $fItem['answer'] }}
+                                    </div>
+                                </div>
+                            </article>
+                        @endforeach
                     </div>
                 </div>
 
@@ -1173,25 +1532,65 @@
         </section>
 
         <section class="cta reveal" id="contact">
-            <div>
-                <span class="eyebrow">Mulai Sekarang</span>
+            <div class="cta-top">
+                <div class="cta-copy">
+                    <span class="eyebrow">Kontak & Layanan</span>
 
-                <h2>{{ $contact?->title ?: 'Siap mengajukan peminjaman auditorium?' }}</h2>
+                    <h2>{{ $contact?->title ?: 'Siap mengajukan peminjaman auditorium?' }}</h2>
 
-                <p>
-                    {{ $contact?->body ?? 'Masuk ke SIPADU untuk memulai pengajuan dan memantau proses peminjaman.' }}
-                </p>
+                    <p>
+                        Masuk ke SIPADU untuk memulai pengajuan atau hubungi layanan informasi auditorium di bawah ini.
+                    </p>
+                </div>
+
+                <div class="hero-actions" style="margin-top: 0;">
+                    <a class="lbtn primary" href="{{ route('login') }}">
+                        Ajukan Sekarang
+                    </a>
+
+                    <a class="lbtn login" href="{{ route('register') }}">
+                        Daftar Akun
+                    </a>
+                </div>
             </div>
 
-            <div class="hero-actions">
-                <a class="lbtn primary" href="{{ route('login') }}">
-                    Ajukan Sekarang
-                </a>
-
-                <a class="lbtn login" href="{{ route('register') }}">
-                    Daftar Akun
-                </a>
-            </div>
+            @if(count($contactEntries) > 0)
+                <div class="cta-contact-grid">
+                    @foreach($contactEntries as $entry)
+                        @php
+                            $tag = !empty($entry['href']) ? 'a' : 'div';
+                            $attrs = !empty($entry['href'])
+                                ? 'href="' . e($entry['href']) . '"' . ($entry['external'] ? ' target="_blank" rel="noopener noreferrer"' : '')
+                                : '';
+                        @endphp
+                        <{{ $tag }} {!! $attrs !!} class="cta-contact-card">
+                            <span class="cta-contact-icon">
+                                @if($entry['icon'] === 'whatsapp')
+                                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.26-5.04-4.46-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.59-.37.79-.37.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.02.96.3.15.49.22.56.34.07.12.07.71-.17 1.39z"/></svg>
+                                @elseif($entry['icon'] === 'email')
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                @elseif($entry['icon'] === 'website')
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                                @elseif($entry['icon'] === 'phone')
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                @elseif($entry['icon'] === 'instagram')
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                                @elseif($entry['icon'] === 'address')
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                @elseif($entry['icon'] === 'hours')
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                @else
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                                @endif
+                            </span>
+                            <div class="cta-contact-meta">
+                                <small>{{ $entry['label'] }}</small>
+                                <span>{{ $entry['value'] }}</span>
+                            </div>
+                        </{{ $tag }}>
+                    @endforeach
+                </div>
+            @endif
         </section>
 
         <footer class="footer">
@@ -1206,6 +1605,38 @@
                         Sistem informasi untuk mendukung proses peminjaman auditorium
                         UPN Veteran Jakarta.
                     </p>
+
+                    @if(count($contactEntries) > 0)
+                        <div class="footer-contact-list">
+                            @foreach($contactEntries as $entry)
+                                <div class="footer-contact-row">
+                                    @if($entry['icon'] === 'whatsapp')
+                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.26-5.04-4.46-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.59-.37.79-.37.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.02.96.3.15.49.22.56.34.07.12.07.71-.17 1.39z"/></svg>
+                                    @elseif($entry['icon'] === 'email')
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                    @elseif($entry['icon'] === 'website')
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                                    @elseif($entry['icon'] === 'phone')
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                    @elseif($entry['icon'] === 'instagram')
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                                    @elseif($entry['icon'] === 'address')
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    @elseif($entry['icon'] === 'hours')
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    @else
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                                    @endif
+
+                                    @if(!empty($entry['href']))
+                                        <a href="{{ $entry['href'] }}" @if($entry['external']) target="_blank" rel="noopener noreferrer" @endif>{{ $entry['value'] }}</a>
+                                    @else
+                                        <span>{{ $entry['value'] }}</span>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
 
                 <div>
@@ -1230,13 +1661,69 @@
             </div>
 
             <div class="footer-bottom">
-                © {{ date('Y') }} SIPADU · Sistem Peminjaman Auditorium
+                © {{ date('Y') }} SIPADU
             </div>
         </footer>
     </main>
 
     <script>
+        function toggleFaqDropdown(btn) {
+            var item = btn ? btn.closest('.faq-item') : null;
+            if (!item) return;
+
+            var willOpen = !item.classList.contains('is-open');
+            item.classList.toggle('is-open', willOpen);
+            btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
+            function normalizeAlurStepBoxes() {
+                var nodes = Array.from(document.querySelectorAll('#alur .alur-step-node'));
+                if (!nodes.length) return;
+
+                nodes.forEach(function (node) {
+                    node.style.height = 'auto';
+                });
+
+                var maxHeight = 0;
+                nodes.forEach(function (node) {
+                    maxHeight = Math.max(maxHeight, node.offsetHeight);
+                });
+
+                nodes.forEach(function (node) {
+                    node.style.height = maxHeight + 'px';
+                });
+            }
+
+            var alurSection = document.getElementById('alur');
+            if (alurSection) {
+                var isDragging = false;
+                var startX = 0;
+                var scrollStart = 0;
+
+                alurSection.addEventListener('mousedown', function (e) {
+                    if (e.button !== 0 || e.target.closest('a, button')) return;
+                    isDragging = true;
+                    startX = e.pageX - alurSection.offsetLeft;
+                    scrollStart = alurSection.scrollLeft;
+                    alurSection.style.cursor = 'grabbing';
+                });
+
+                window.addEventListener('mouseup', function () {
+                    if (!isDragging) return;
+                    isDragging = false;
+                    alurSection.style.cursor = '';
+                });
+
+                alurSection.addEventListener('mousemove', function (e) {
+                    if (!isDragging) return;
+                    e.preventDefault();
+                    var x = e.pageX - alurSection.offsetLeft;
+                    var walk = (x - startX) * 1.15;
+                    alurSection.scrollLeft = scrollStart - walk;
+                });
+            }
+
             var navLinks = Array.from(
                 document.querySelectorAll('.lnav-links a[href^="#"]')
             );
@@ -1250,7 +1737,6 @@
             var isNavScrolling = false;
             var navScrollTimer = null;
 
-            // Mengatur menu yang sedang aktif
             function setActiveNav(sectionId) {
                 navLinks.forEach(function (link) {
                     var isActive =
@@ -1266,7 +1752,6 @@
                 });
             }
 
-            // Mendeteksi section berdasarkan posisi scroll
             function updateActiveNav() {
                 if (isNavScrolling) return;
 
@@ -1276,14 +1761,11 @@
                 var pageHeight =
                     document.documentElement.scrollHeight;
 
-                // Prioritaskan Kontak ketika sudah mencapai bagian bawah halaman
                 if (scrollPosition >= pageHeight - 5) {
                     setActiveNav('contact');
                     return;
                 }
 
-                // Marker dibuat lebih rendah agar section Kontak
-                // bisa aktif sebelum mencapai footer.
                 var marker = Math.min(
                     300,
                     Math.max(160, window.innerHeight * 0.4)
@@ -1310,7 +1792,6 @@
                 }
             }
 
-            // Navigasi saat menu topbar diklik
             navLinks.forEach(function (link) {
                 link.addEventListener('click', function (e) {
                     e.preventDefault();
@@ -1321,8 +1802,6 @@
                     if (!target) return;
 
                     isNavScrolling = true;
-
-                    // Langsung aktifkan warna hijau pada menu yang diklik
                     setActiveNav(target.id);
 
                     clearTimeout(navScrollTimer);
@@ -1338,7 +1817,6 @@
 
                     history.replaceState(null, '', targetId);
 
-                    // Aktifkan kembali pendeteksian scroll setelah animasi
                     navScrollTimer = setTimeout(function () {
                         isNavScrolling = false;
                         updateActiveNav();
@@ -1346,19 +1824,23 @@
                 });
             });
 
-            // Deteksi posisi scroll manual
             window.addEventListener('scroll', updateActiveNav, {
                 passive: true
             });
 
-            window.addEventListener('resize', updateActiveNav);
+            window.addEventListener('resize', function () {
+                updateActiveNav();
+                normalizeAlurStepBoxes();
+            });
 
-            window.addEventListener('load', updateActiveNav);
+            window.addEventListener('load', function () {
+                updateActiveNav();
+                normalizeAlurStepBoxes();
+            });
 
-            // Jalankan saat halaman pertama kali dibuka
             updateActiveNav();
+            normalizeAlurStepBoxes();
 
-            // Animasi tampilan section
             var items = document.querySelectorAll('.reveal');
 
             if ('IntersectionObserver' in window) {
@@ -1366,6 +1848,7 @@
                     entries.forEach(function (entry) {
                         if (entry.isIntersecting) {
                             entry.target.classList.add('in-view');
+                            normalizeAlurStepBoxes();
                             io.unobserve(entry.target);
                         }
                     });
@@ -1380,6 +1863,7 @@
                 items.forEach(function (el) {
                     el.classList.add('in-view');
                 });
+                normalizeAlurStepBoxes();
             }
         });
     </script>
