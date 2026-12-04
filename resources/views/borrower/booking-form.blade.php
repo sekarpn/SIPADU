@@ -2765,7 +2765,7 @@
 
                             <div class="review-group-card">
                                 <div class="review-group-title">
-                                    <span>2. Data Pemohon</span>
+                                    <span>2. Data Peminjam</span>
                                 </div>
                                 <div class="review-grid-rows">
                                     @foreach($applicantSummaryRows as $row)
@@ -2895,7 +2895,7 @@
                         <div class="preview-slides-track" id="previewSlidesTrack"></div>
                         <div class="preview-slide-dots" id="previewSlideDots" style="display:none;"></div>
                         <div class="preview-media-fallback" id="previewFallback" style="display:none;">
-                            <i data-lucide="image-off" style="width:22px;height:22px;"></i>
+                            <i data-lucide="building-2" style="width:28px;height:28px;"></i>
                             <span>Foto auditorium belum tersedia</span>
                         </div>
                         <div class="preview-media-overlay">

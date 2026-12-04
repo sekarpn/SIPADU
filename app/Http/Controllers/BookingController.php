@@ -468,7 +468,7 @@ class BookingController extends Controller
 
         Booking::cancelExpiredPendingBookings();
 
-        $cancelNote = 'Pengajuan dibatalkan oleh pemohon.';
+        $cancelNote = 'Pengajuan dibatalkan oleh peminjam.';
         $resultStatus = 'cancelled';
         $currentStatus = $booking->status;
 
@@ -961,7 +961,7 @@ class BookingController extends Controller
 
         $data = [
             'tanggal_surat' => Carbon::now('Asia/Jakarta')->translatedFormat('d F Y'),
-            'nama_pemohon' => $user->name ?? '........................................',
+            'nama_peminjam' => $user->name ?? '........................................',
             'nomor_induk' => $user->nim ?? $user->nip ?? $user->nim_nip ?? '........................................',
             'no_telepon' => $user->phone ?? $user->no_telepon ?? '........................................',
         ];

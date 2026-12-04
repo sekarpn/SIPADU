@@ -1118,7 +1118,7 @@
                                 ? str_replace(':', '.', substr($b->start_time, 0, 5)) . ' WIB'
                                   . (!empty($b->end_time) ? ' - ' . str_replace(':', '.', substr($b->end_time, 0, 5)) . ' WIB' : '')
                                 : 'Waktu menyesuaikan';
-                            $bOrg = trim((string) ($b->organization ?? $b->organizer ?? optional($b->user)->name ?? 'Pemohon'));
+                            $bOrg = trim((string) ($b->organization ?? $b->organizer ?? optional($b->user)->name ?? 'Peminjam'));
                             $bVenue = optional($b->auditorium)->name ?? $b->event_name;
                             $hasDistinctEvent = !empty(optional($b->auditorium)->name) && !empty($b->event_name);
                         @endphp

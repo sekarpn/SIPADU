@@ -1638,6 +1638,45 @@
         padding: 4px 14px 14px;
     }
 }
+    /* Draft: tampilkan maksimal enam kartu, sisanya melalui scroll vertikal */
+    .booking-page .bp-draft-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        max-height: 360px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 2px 6px 2px 0;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(146, 64, 14, .28) transparent;
+        overscroll-behavior-y: contain;
+    }
+
+    .booking-page .bp-draft-list::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .booking-page .bp-draft-list::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .booking-page .bp-draft-list::-webkit-scrollbar-thumb {
+        background: rgba(146, 64, 14, .28);
+        border-radius: 999px;
+    }
+
+    @media (max-width: 900px) {
+        .booking-page .bp-draft-list {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            max-height: 540px;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .booking-page .bp-draft-list {
+            grid-template-columns: minmax(0, 1fr);
+            max-height: 720px;
+        }
+    }
+
 </style>
 
 <div class="booking-page"
@@ -1661,58 +1700,6 @@
             <i data-lucide="plus"></i>
             <span>Ajukan Peminjaman</span>
         </a>
-    </div>
-
-    <div class="bp-stats">
-        <div class="bp-stat" onclick="setBorrowerStatusTab('Pending')">
-            <div class="bp-stat-icon is-warning">
-                <i data-lucide="clock"></i>
-            </div>
-            <div>
-                <small>Pending</small>
-                <strong>{{ $stats['pending'] }}</strong>
-            </div>
-        </div>
-
-        <div class="bp-stat" onclick="setBorrowerStatusTab('Disetujui')">
-            <div class="bp-stat-icon">
-                <i data-lucide="check-circle-2"></i>
-            </div>
-            <div>
-                <small>Disetujui</small>
-                <strong>{{ $stats['approved'] }}</strong>
-            </div>
-        </div>
-
-        <div class="bp-stat" onclick="setBorrowerStatusTab('Ditolak')">
-            <div class="bp-stat-icon is-danger">
-                <i data-lucide="x-circle"></i>
-            </div>
-            <div>
-                <small>Ditolak</small>
-                <strong>{{ $stats['rejected'] }}</strong>
-            </div>
-        </div>
-
-        <div class="bp-stat" onclick="setBorrowerStatusTab('')">
-            <div class="bp-stat-icon">
-                <i data-lucide="clipboard-list"></i>
-            </div>
-            <div>
-                <small>Total Pengajuan</small>
-                <strong>{{ $stats['total'] }}</strong>
-            </div>
-        </div>
-
-        <div class="bp-stat" onclick="setBorrowerStatusTab('Perlu Revisi')">
-            <div class="bp-stat-icon is-warning">
-                <i data-lucide="rotate-ccw"></i>
-            </div>
-            <div>
-                <small>Perlu Revisi</small>
-                <strong>{{ $stats['revision'] }}</strong>
-            </div>
-        </div>
     </div>
 
     <section class="bp-draft-box" id="borrowerDraftBox" aria-label="Kotak Draft Pengajuan">

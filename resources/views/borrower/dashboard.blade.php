@@ -1327,17 +1327,24 @@
         width: 100% !important;
         height: 175px !important;
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
+        gap: 6px;
         background: linear-gradient(135deg, #dff0e5, #eef7f1);
         color: #237c4d;
         border-radius: 0 !important;
         margin: 0 !important;
+        padding: 12px;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 700;
     }
 
     .auditorium-no-image svg {
-        width: 32px;
-        height: 32px;
+        width: 28px;
+        height: 28px;
+        flex-shrink: 0;
     }
 
     .auditorium-card-content {
@@ -2433,6 +2440,7 @@
                         @else
                             <div class="auditorium-no-image">
                                 <i data-lucide="building-2"></i>
+                                <span>Foto auditorium belum tersedia</span>
                             </div>
                         @endif
                     </div>

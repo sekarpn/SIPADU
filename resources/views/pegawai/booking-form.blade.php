@@ -860,7 +860,7 @@
                     <span class="wizard-step-circle">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-3.2 2.8-5 6.5-5s5.9 1.8 6.5 5"/></svg>
                     </span>
-                    <span class="wizard-step-label">Data Pemohon</span>
+                    <span class="wizard-step-label">Data Peminjam</span>
                 </button>
 
                 <button type="button" class="wizard-step-item" data-step-target="3">
@@ -965,7 +965,7 @@
             {{-- STEP 2: DATA PEMINJAM (DOSEN & TENDIK) --}}
             <div class="form-step-panel" data-step-panel="2">
                 <div class="step-panel-header">
-                    <h3>Data Pemohon</h3>
+                    <h3>Data Peminjam</h3>
                     <span class="step-counter-pill">Langkah 2 dari 4</span>
                 </div>
 

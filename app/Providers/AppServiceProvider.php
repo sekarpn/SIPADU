@@ -64,7 +64,7 @@ class AppServiceProvider extends ServiceProvider
                         'type' => 'pengajuan',
                         'icon' => 'calendar-plus',
                         'title' => "Pengajuan Baru ({$code})",
-                        'message' => ($booking->user->name ?? 'Pemohon') . " mengajukan {$booking->event_name} di " . ($booking->auditorium->name ?? 'Auditorium') . '.',
+                        'message' => ($booking->user->name ?? 'Peminjam') . " mengajukan {$booking->event_name} di " . ($booking->auditorium->name ?? 'Auditorium') . '.',
                         'time' => $booking->updated_at,
                         'url' => route('admin.bookings', ['q' => $code]),
                         'is_read' => in_array($notifId, $readIds, true),
