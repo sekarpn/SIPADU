@@ -59,7 +59,7 @@
         margin: 0;
     }
 
-    /* TOMBOL */
+    /* TOMBOL (TANPA BAYANGAN) */
     .content-btn {
         display: inline-flex;
         align-items: center;
@@ -76,7 +76,13 @@
         flex-shrink: 0;
         cursor: pointer;
         box-shadow: none !important;
-        transition: background .18s ease, transform .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
+        transition: background .18s ease, transform .18s ease, border-color .18s ease, color .18s ease;
+    }
+
+    .content-btn:hover,
+    .content-btn:focus,
+    .content-btn:active {
+        box-shadow: none !important;
     }
 
     .content-btn:hover {
@@ -90,13 +96,14 @@
         padding: 11px 18px;
         font-size: 12.5px;
         border-radius: 11px;
-        box-shadow: 0 4px 14px rgba(35, 124, 77, 0.25) !important;
+        box-shadow: none !important;
     }
 
     .content-btn-primary:hover {
         background: #1a633c !important;
         border-color: #1a633c !important;
         transform: translateY(-2px);
+        box-shadow: none !important;
     }
 
     .content-btn-primary svg {
@@ -111,32 +118,38 @@
         padding: 10px 16px;
         font-size: 12.5px;
         border-radius: 11px;
+        box-shadow: none !important;
     }
 
     .content-btn-secondary:hover {
         background: #e8efe9 !important;
         border-color: #c5d6cc !important;
         color: #163626 !important;
+        box-shadow: none !important;
     }
 
     .content-btn-edit {
         background: #fef3c7 !important;
         color: #854d0e !important;
         border-color: rgba(217, 119, 6, 0.24) !important;
+        box-shadow: none !important;
     }
 
     .content-btn-edit:hover {
         background: #fde68a !important;
+        box-shadow: none !important;
     }
 
     .content-btn-delete {
         background: #fee2e2 !important;
         color: #b91c1c !important;
         border-color: rgba(220, 38, 38, 0.22) !important;
+        box-shadow: none !important;
     }
 
     .content-btn-delete:hover {
         background: #fecaca !important;
+        box-shadow: none !important;
     }
 
     .content-btn-danger-solid {
@@ -146,11 +159,13 @@
         padding: 10px 18px;
         font-size: 12.5px;
         border-radius: 11px;
+        box-shadow: none !important;
     }
 
     .content-btn-danger-solid:hover {
         background: #b91c1c !important;
         border-color: #b91c1c !important;
+        box-shadow: none !important;
     }
 
     /* ==========================================================================
@@ -216,6 +231,7 @@
         white-space: nowrap;
         flex-shrink: 0;
         cursor: pointer;
+        box-shadow: none !important;
         transition: color .15s ease;
     }
 
@@ -823,6 +839,7 @@
     .sipadu-content-panel-close:hover {
         background: #e9f0ec;
         color: #163626;
+        box-shadow: none !important;
     }
 
     .sipadu-content-panel-body {
@@ -1056,6 +1073,7 @@
 
     .repeater-remove-btn:hover {
         background: #fecaca;
+        box-shadow: none !important;
     }
 
     .repeater-field-group {
@@ -1094,6 +1112,7 @@
     .btn-add-field:hover {
         background: #e4f4eb;
         border-color: #1a633c;
+        box-shadow: none !important;
     }
 
     /* FIELD CONTACT PERSON DENGAN IKON & DRAG HANDLE */
@@ -1161,19 +1180,21 @@
         border: 1px solid #dbe7df;
     }
 
+    /* NOTES INFORMASI PUBLIKASI (KUNING PALET SIPADU) */
     .content-drawer-hint {
         margin-top: 14px;
-        padding: 12px 13px;
+        padding: 12px 14px;
         border-radius: 12px;
-        background: #f2f9f5;
-        border: 1px solid rgba(35, 124, 77, .14);
+        background: #fef3c7;
+        border: 1px solid rgba(217, 119, 6, 0.24);
         font-size: 11.5px;
-        line-height: 1.5;
-        color: #294735;
+        line-height: 1.55;
+        color: #854d0e;
     }
 
     .content-drawer-hint strong {
-        color: #163626;
+        color: #713f12;
+        font-weight: 800;
     }
 
     /* FOOTER POPUP */
@@ -1196,6 +1217,7 @@
         min-height: 40px;
         border-radius: 11px;
         font-size: 12.5px;
+        box-shadow: none !important;
     }
 
     /* ==========================================================================
@@ -1291,6 +1313,7 @@
     .sipadu-delete-actions .content-btn {
         width: 100%;
         min-height: 40px;
+        box-shadow: none !important;
     }
 
     /* ==========================================================================
@@ -1457,7 +1480,7 @@
                             $isStructured && $parsedBody['type'] === 'sop'     => count($items) . ' Ketentuan',
                             $isStructured && $parsedBody['type'] === 'faq'     => count($items) . ' Pertanyaan',
                             $isStructured && $parsedBody['type'] === 'contact' => $contactCount . ' Kontak Aktif',
-                            default                                            => 'Teks Informasi',
+                            default                                            => 'Informasi Kontak',
                         };
 
                         $updatedText = !empty($c->updated_at)
@@ -1810,7 +1833,7 @@
                                     <span class="contact-icon-wrap">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                                     </span>
-                                    Lokasi / Sekretariat
+                                    Lokasi Ruang / Gedung
                                 </label>
                                 <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>

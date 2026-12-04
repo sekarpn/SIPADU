@@ -215,7 +215,7 @@
             --lp-green: #2f7d58;
             --lp-mint: #eaf4ef;
             --lp-line: rgba(17, 47, 38, .10);
-            --nav-offset: clamp(74px, 9vh, 94px);
+            --nav-offset: clamp(84px, 10vh, 104px);
         }
 
         *,
@@ -249,7 +249,7 @@
             backdrop-filter: blur(18px);
         }
 
-        /* TOPBAR FLEKSIBEL */
+        /* TOPBAR GLASSMORPHISM DENGAN PEMISAH VISUAL AGAR TIDAK NYARU */
         .lnav {
             width: min(1360px, calc(100% - clamp(20px, 6vw, 110px)));
             min-height: clamp(58px, 7.2vh, 70px);
@@ -259,14 +259,22 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            background: rgba(255, 255, 255, .78);
-            border: 1px solid rgba(255, 255, 255, .65);
-            border-radius: 16px;
-            box-shadow: 0 8px 28px rgba(22, 54, 38, .08);
-            backdrop-filter: blur(18px) saturate(150%);
-            -webkit-backdrop-filter: blur(18px) saturate(150%);
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.72) 0%,
+                rgba(244, 249, 246, 0.58) 100%
+            ) !important;
+            border: 1px solid rgba(16, 37, 31, 0.12) !important;
+            border-radius: 18px !important;
+            box-shadow:
+                0 14px 34px rgba(16, 37, 31, 0.12),
+                0 2px 8px rgba(16, 37, 31, 0.05),
+                inset 0 1px 0 rgba(255, 255, 255, 0.95),
+                inset 0 -1px 0 rgba(16, 37, 31, 0.04) !important;
+            backdrop-filter: blur(24px) saturate(190%) !important;
+            -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
             position: fixed;
-            top: 10px;
+            top: 20px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 9999;
@@ -331,7 +339,7 @@
             font-size: 12px;
             font-weight: 800;
             white-space: nowrap;
-            transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease;
+            transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease, border-color .2s ease;
         }
 
         .lbtn:hover {
@@ -339,9 +347,16 @@
         }
 
         .login {
-            border: 1px solid #dce5e1;
-            background: rgba(255, 255, 255, .82);
+            border: 1px solid rgba(16, 37, 31, 0.14) !important;
+            background: rgba(255, 255, 255, 0.72) !important;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             color: var(--lp-ink);
+        }
+
+        .login:hover {
+            background: rgba(255, 255, 255, 0.95) !important;
+            border-color: rgba(47, 125, 88, 0.35) !important;
         }
 
         .primary {
@@ -596,25 +611,45 @@
             margin: 0;
         }
 
-        /* KOTAK STEP ALUR PENGAJUAN LANGSUNG TANPA KONTAINER GABUNGAN, UKURAN SAMA & BISA DIGESER JIKA > 4 TANPA SLIDERS */
+        /* Alur pengajuan: 4 kartu utuh di laptop, sisanya dapat digeser */
+        .alur-steps-track {
+            display: flex;
+            align-items: stretch;
+            gap: 16px;
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-x: contain;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            padding: 4px 2px 12px;
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            cursor: grab;
+        }
+        .alur-steps-track::-webkit-scrollbar { display: none; }
+        .alur-steps-track:active { cursor: grabbing; }
         .alur-step-node {
-            display: inline-flex;
+            display: flex;
             flex-direction: column;
-            vertical-align: top;
-            width: clamp(210px, 23vw, 300px);
-            margin: 0 12px 8px 0;
+            flex: 0 0 calc((100% - 48px) / 4);
+            min-width: 0;
+            margin: 0;
             padding: 20px;
             border-radius: 18px;
             background: #ffffff;
             border: 1px solid rgba(17, 47, 38, .09);
-            box-shadow: 0 8px 24px #cbe0d5;
+            box-shadow: 0 6px 18px rgba(17, 47, 38, .07);
             text-align: left;
         }
 
         .alur-step-node.is-equal-box {
-            width: calc((100% - 36px) / 4);
-            min-width: 240px;
-            flex: 0 0 auto;
+            width: auto;
+            min-width: 0;
+            flex: 0 0 calc((100% - 48px) / 4);
         }
 
         .alur-step-top {
@@ -733,7 +768,6 @@
             color: var(--lp-ink);
         }
 
-        /* SOP COMPACT, TANDA PANAH DI TENGAH TINGGI BOX KONTEN, TANPA KEANGKAT SAAT HOVER */
         .sop-list {
             display: flex;
             flex-direction: column;
@@ -796,97 +830,112 @@
             overflow-wrap: anywhere;
         }
 
-        /* FAQ DROPDOWN / ACCORDION TANPA KEANGKAT SAAT HOVER */
-        .faq-list {
+        /* FAQ */
+        .faq-pill-stack {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 11px;
         }
 
-        .faq-item {
-            background: #f4f8f5;
-            border: 1px solid #e7eee9;
-            border-radius: 13px;
-            overflow: hidden;
-            transition: background-color .2s ease, border-color .2s ease;
-        }
-
-        .faq-item:hover {
-            background: #eef5f0;
-            border-color: #d4e3d9;
-        }
-
-        .faq-item.is-open {
-            background: #ffffff;
-            border-color: rgba(47, 125, 88, .28);
-        }
-
-        .faq-trigger {
+        .faq-pill-card {
             width: 100%;
+            display: block;
+            text-align: left;
+            padding: 17px 20px;
+            border-radius: 15px;
+            background: rgba(255, 255, 255, .90);
+            border: 1px solid rgba(22, 54, 38, .07);
+            box-shadow: 0 3px 12px rgba(22, 54, 38, .03);
+            cursor: pointer;
+            font-family: inherit;
+            transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
+        }
+
+        .faq-pill-card:hover:not(.is-pinned) {
+            background: rgba(255, 255, 255, .98);
+            border-color: rgba(35, 124, 77, .22);
+        }
+
+        .faq-pill-card.is-pinned {
+            background: #fff;
+            border-color: rgba(35, 124, 77, .34);
+            box-shadow: 0 10px 24px rgba(22, 54, 38, .07);
+        }
+
+        .faq-pill-card:focus-visible {
+            outline: 2px solid var(--lp-green);
+            outline-offset: 2px;
+        }
+
+        .faq-pill-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            padding: 13px 15px;
-            background: transparent;
-            border: 0;
-            text-align: left;
-            cursor: pointer;
-            color: var(--lp-ink);
-            font-family: inherit;
-            font-size: 12.5px;
-            font-weight: 800;
-            line-height: 1.45;
-            overflow-wrap: anywhere;
+            gap: 16px;
         }
 
-        .faq-chevron {
+        .faq-pill-question {
+            font-size: 13px;
+            font-weight: 750;
+            color: var(--lp-ink);
+            line-height: 1.45;
+        }
+
+        .faq-pill-symbol {
             width: 24px;
             height: 24px;
-            min-width: 24px;
-            border-radius: 8px;
-            background: #e3efe8;
-            color: var(--lp-green);
+            flex-shrink: 0;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            flex-shrink: 0;
-            transition: transform .22s ease, background-color .2s ease;
+            color: var(--lp-green);
+            background: transparent !important;
+            transition: transform .24s ease, color .2s ease;
         }
 
-        .faq-item.is-open .faq-chevron {
+        .faq-pill-symbol svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        .faq-pill-card.is-pinned .faq-pill-symbol {
             transform: rotate(180deg);
-            background: #d2e6da;
-        }
-
-        .faq-chevron svg {
-            width: 14px;
-            height: 14px;
-        }
-
-        .faq-panel {
-            display: none;
-            padding: 0 15px 14px;
-            color: var(--lp-muted);
-            font-size: 12px;
-            line-height: 1.65;
-            overflow-wrap: anywhere;
-        }
-
-        .faq-panel-inner {
-            padding-top: 10px;
-            border-top: 1px dashed #dde7e0;
-        }
-
-        .faq-item.is-open .faq-panel {
-            display: block;
-        }
-
-        .faq-panel b {
             color: var(--lp-green);
         }
 
-        /* CTA & KONTAK DARI HALAMAN CONTENTS */
+        .faq-pill-reveal {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            margin-top: 0;
+            transition: grid-template-rows .28s cubic-bezier(.22, 1, .36, 1), opacity .22s ease, margin-top .25s ease;
+        }
+
+        .faq-pill-card.is-pinned .faq-pill-reveal {
+            grid-template-rows: 1fr;
+            opacity: 1;
+            margin-top: 10px;
+        }
+
+        .faq-pill-reveal-inner {
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .faq-pill-card.is-pinned .faq-pill-reveal-inner {
+            padding-top: 10px;
+            border-top: 1px solid rgba(22, 54, 38, .08);
+        }
+
+        .faq-pill-answer {
+            margin: 0;
+            font-size: 12px;
+            line-height: 1.65;
+            color: var(--lp-muted);
+            overflow-wrap: anywhere;
+        }
+
+        /* CTA & KONTAK */
         .cta {
             margin: 0 clamp(16px, 5vw, 70px) clamp(28px, 5vw, 60px);
             padding: clamp(24px, 4vw, 52px);
@@ -928,9 +977,14 @@
         }
 
         .cta .login {
-            color: #fff;
-            border-color: rgba(255, 255, 255, .2);
-            background: rgba(255, 255, 255, .06);
+            color: #fff !important;
+            border-color: rgba(255, 255, 255, .25) !important;
+            background: rgba(255, 255, 255, .08) !important;
+        }
+
+        .cta .login:hover {
+            background: rgba(255, 255, 255, .16) !important;
+            border-color: rgba(255, 255, 255, .45) !important;
         }
 
         .cta-contact-grid {
@@ -1125,11 +1179,15 @@
         }
 
         @media (max-width: 940px) {
+            :root {
+                --nav-offset: 82px;
+            }
+
             .lnav {
                 width: calc(100% - 20px);
                 min-height: 58px;
                 padding: 6px 14px;
-                top: 8px;
+                top: 16px;
             }
 
             .lnav-links {
@@ -1159,9 +1217,11 @@
                 padding: 48px 18px;
             }
 
+            .alur-step-node,
             .alur-step-node.is-equal-box {
-                width: calc((100% - 24px) / 3);
-                min-width: 220px;
+                width: auto;
+                min-width: 0;
+                flex: 0 0 calc((100% - 24px) / 2.5);
             }
 
             .steps,
@@ -1190,7 +1250,7 @@
 
         @media (max-width: 600px) {
             :root {
-                --nav-offset: 68px;
+                --nav-offset: 76px;
             }
 
             .landing-shell {
@@ -1201,7 +1261,7 @@
 
             .lnav {
                 width: calc(100% - 12px);
-                top: 6px;
+                top: 14px;
                 padding: 6px 10px;
                 border-radius: 14px;
                 gap: 6px;
@@ -1249,16 +1309,19 @@
                 padding: 36px 14px;
             }
 
-            .alur-step-node {
-                width: 215px;
-                margin: 0 10px 8px 0;
-                padding: 16px;
-                border-radius: 14px;
+            .alur-steps-track {
+                gap: 12px;
+                padding: 4px 1px 12px;
             }
 
+            .alur-step-node,
             .alur-step-node.is-equal-box {
-                width: 225px;
-                min-width: 225px;
+                width: auto;
+                min-width: 0;
+                flex: 0 0 min(82%, 310px);
+                margin: 0;
+                padding: 16px;
+                border-radius: 14px;
             }
 
             .step {
@@ -1275,9 +1338,18 @@
                 padding: 9px 11px;
             }
 
-            .faq-trigger {
-                padding: 12px;
+            .faq-pill-card {
+                padding: 14px 15px;
+                border-radius: 14px;
+            }
+
+            .faq-pill-question {
+                font-size: 12.5px;
+            }
+
+            .faq-pill-answer {
                 font-size: 12px;
+                padding-right: 8px;
             }
 
             .cta {
@@ -1399,8 +1471,7 @@
             </div>
         </section>
 
-        <section class="section reveal" id="alur" style="white-space: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; -ms-overflow-style: none;">
-            <style>#alur::-webkit-scrollbar { display: none; }</style>
+        <section class="section reveal" id="alur">
             <div class="section-title" style="white-space: normal;">
                 <span class="eyebrow">Alur Pengajuan</span>
 
@@ -1411,15 +1482,17 @@
                 </p>
             </div>
 
-            @foreach($alurSteps as $step)
-                <article class="alur-step-node is-equal-box" style="white-space: normal;">
-                    <div class="alur-step-top">
-                        <div class="num">{{ $step['num'] }}</div>
-                    </div>
-                    <h3>{{ $step['title'] }}</h3>
-                    <p>{{ $step['desc'] }}</p>
-                </article>
-            @endforeach
+            <div class="alur-steps-track" aria-label="Tahapan pengajuan peminjaman" tabindex="0">
+                @foreach($alurSteps as $step)
+                    <article class="alur-step-node is-equal-box">
+                        <div class="alur-step-top">
+                            <div class="num">{{ $step['num'] }}</div>
+                        </div>
+                        <h3>{{ $step['title'] }}</h3>
+                        <p>{{ $step['desc'] }}</p>
+                    </article>
+                @endforeach
+            </div>
         </section>
 
         <section class="dark-section reveal" id="informasi">
@@ -1496,34 +1569,27 @@
                     </div>
                 </div>
 
-                {{-- FAQ DROPDOWN --}}
+                {{-- FAQ: single-open accordion seperti halaman SOP & FAQ mahasiswa --}}
                 <div>
                     <h3 class="panduan-heading">{{ $faq?->title ?: 'Frequently Asked Questions (FAQ)' }}</h3>
 
-                    <div class="faq-list">
-                        @foreach($faqItems as $fIdx => $fItem)
-                            @php $panelId = 'faqPanel-' . $fIdx; @endphp
-                            <article class="faq-item">
-                                <button
-                                    type="button"
-                                    class="faq-trigger"
-                                    aria-expanded="false"
-                                    aria-controls="{{ $panelId }}"
-                                    onclick="toggleFaqDropdown(this)"
-                                >
-                                    <span>Q: {{ $fItem['question'] }}</span>
-                                    <span class="faq-chevron" aria-hidden="true">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                                            <polyline points="6 9 12 15 18 9"></polyline>
+                    <div class="faq-pill-stack" id="landingFaqList">
+                        @foreach($faqItems as $fItem)
+                            <button type="button" class="faq-pill-card" aria-expanded="false">
+                                <div class="faq-pill-header">
+                                    <span class="faq-pill-question">{{ $fItem['question'] }}</span>
+                                    <span class="faq-pill-symbol" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
                                         </svg>
                                     </span>
-                                </button>
-                                <div class="faq-panel" id="{{ $panelId }}">
-                                    <div class="faq-panel-inner">
-                                        <b>A:</b> {{ $fItem['answer'] }}
+                                </div>
+                                <div class="faq-pill-reveal">
+                                    <div class="faq-pill-reveal-inner">
+                                        <p class="faq-pill-answer">{{ $fItem['answer'] }}</p>
                                     </div>
                                 </div>
-                            </article>
+                            </button>
                         @endforeach
                     </div>
                 </div>
@@ -1667,16 +1733,24 @@
     </main>
 
     <script>
-        function toggleFaqDropdown(btn) {
-            var item = btn ? btn.closest('.faq-item') : null;
-            if (!item) return;
-
-            var willOpen = !item.classList.contains('is-open');
-            item.classList.toggle('is-open', willOpen);
-            btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-        }
-
         document.addEventListener('DOMContentLoaded', function () {
+            var landingFaqCards = document.querySelectorAll('#landingFaqList .faq-pill-card');
+            landingFaqCards.forEach(function (card) {
+                card.addEventListener('click', function () {
+                    var willOpen = !this.classList.contains('is-pinned');
+
+                    landingFaqCards.forEach(function (otherCard) {
+                        otherCard.classList.remove('is-pinned');
+                        otherCard.setAttribute('aria-expanded', 'false');
+                    });
+
+                    if (willOpen) {
+                        this.classList.add('is-pinned');
+                        this.setAttribute('aria-expanded', 'true');
+                    }
+                });
+            });
+
             function normalizeAlurStepBoxes() {
                 var nodes = Array.from(document.querySelectorAll('#alur .alur-step-node'));
                 if (!nodes.length) return;
@@ -1695,32 +1769,28 @@
                 });
             }
 
-            var alurSection = document.getElementById('alur');
-            if (alurSection) {
+            var alurTrack = document.querySelector('#alur .alur-steps-track');
+            if (alurTrack) {
                 var isDragging = false;
                 var startX = 0;
                 var scrollStart = 0;
 
-                alurSection.addEventListener('mousedown', function (e) {
+                alurTrack.addEventListener('mousedown', function (e) {
                     if (e.button !== 0 || e.target.closest('a, button')) return;
                     isDragging = true;
-                    startX = e.pageX - alurSection.offsetLeft;
-                    scrollStart = alurSection.scrollLeft;
-                    alurSection.style.cursor = 'grabbing';
+                    startX = e.pageX;
+                    scrollStart = alurTrack.scrollLeft;
                 });
 
                 window.addEventListener('mouseup', function () {
                     if (!isDragging) return;
                     isDragging = false;
-                    alurSection.style.cursor = '';
                 });
 
-                alurSection.addEventListener('mousemove', function (e) {
+                alurTrack.addEventListener('mousemove', function (e) {
                     if (!isDragging) return;
                     e.preventDefault();
-                    var x = e.pageX - alurSection.offsetLeft;
-                    var walk = (x - startX) * 1.15;
-                    alurSection.scrollLeft = scrollStart - walk;
+                    alurTrack.scrollLeft = scrollStart - ((e.pageX - startX) * 1.15);
                 });
             }
 
@@ -1806,9 +1876,11 @@
 
                     clearTimeout(navScrollTimer);
 
+                    var navEl = document.querySelector('.lnav');
+                    var navClearance = navEl ? (navEl.offsetTop + navEl.offsetHeight + 16) : 120;
                     var targetPosition =
                         target.getBoundingClientRect().top +
-                        window.pageYOffset - 110;
+                        window.pageYOffset - navClearance;
 
                     window.scrollTo({
                         top: targetPosition,

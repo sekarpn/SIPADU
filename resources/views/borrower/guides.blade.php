@@ -6,36 +6,18 @@
     $isPegawai = request()->routeIs('pegawai.*');
     $createRoute = $isPegawai ? route('pegawai.booking.create') : route('borrower.booking.create');
 
-    // Ambil data Konten Informasi yang dikelola Admin (/admin/konten)
-    $dbContents = collect();
-    foreach ([\App\Models\GuideContent::class, \App\Models\Content::class, \App\Models\InformationContent::class] as $modelClass) {
-        if (class_exists($modelClass)) {
-            try {
-                $dbContents = $modelClass::all();
-                break;
-            } catch (\Throwable $e) {
-                $dbContents = collect();
-            }
-        }
-    }
+    // Gunakan sumber data yang sama dengan landing page dan Konten Informasi Admin.
+    $dbContents = \App\Models\SiteContent::orderBy('sort_order')->get()->keyBy('key');
+    $alurRow = $dbContents->get('alur');
+    $sopRow = $dbContents->get('sop');
+    $faqRow = $dbContents->get('faq');
+    $contactRow = $dbContents->get('contact');
 
-    $findContentByType = function (array $keywords) use ($dbContents) {
-        return $dbContents->first(function ($item) use ($keywords) {
-            $type  = strtolower(trim((string) ($item->type ?? $item->category ?? $item->section ?? $item->key ?? '')));
-            $title = strtolower(trim((string) ($item->title ?? '')));
-            foreach ($keywords as $kw) {
-                if ($type === $kw || str_contains($type, $kw) || str_contains($title, $kw)) {
-                    return true;
-                }
-            }
-            return false;
-        });
+    $decodeContent = function ($row) {
+        $raw = trim((string) ($row->body ?? ''));
+        $decoded = $raw !== '' ? json_decode($raw, true) : null;
+        return is_array($decoded) ? $decoded : null;
     };
-
-    $alurRow    = $findContentByType(['alur']);
-    $sopRow     = $findContentByType(['sop']);
-    $faqRow     = $findContentByType(['faq']);
-    $contactRow = $findContentByType(['contact', 'kontak']);
 
     // 1. PARSING ALUR PENGAJUAN (Memecah "1. ... 2. ... 3. ... 4. ...")
     $defaultFlows = [
@@ -66,8 +48,19 @@
     ];
 
     $flowSteps = $defaultFlows;
-    $alurRaw = trim((string) ($alurRow->content ?? $alurRow->body ?? $alurRow->description ?? ''));
-    if ($alurRaw !== '') {
+    $alurStructured = $decodeContent($alurRow);
+    $alurRaw = trim((string) ($alurRow->body ?? ''));
+    if (is_array($alurStructured) && !empty($alurStructured['items']) && is_array($alurStructured['items'])) {
+        $flowSteps = [];
+        foreach ($alurStructured['items'] as $idx => $item) {
+            $flowSteps[] = [
+                'code' => 'TAHAP ' . str_pad($idx + 1, 2, '0', STR_PAD_LEFT),
+                'title' => $item['title'] ?? ('Tahap ' . ($idx + 1)),
+                'desc' => $item['description'] ?? '',
+                'actor' => $defaultFlows[$idx]['actor'] ?? 'Peminjam / Pengelola',
+            ];
+        }
+    } elseif ($alurRaw !== '') {
         $parsedSteps = preg_split('/(?:^|\s+)(?=\d+\.\s)/', $alurRaw, -1, PREG_SPLIT_NO_EMPTY);
         $parsedSteps = array_values(array_filter(array_map('trim', $parsedSteps)));
 
@@ -127,8 +120,27 @@
     $ukmTrackDesc = 'UKM tingkat universitas dapat mengajukan proposal dan surat peminjaman ruangan langsung ke KoorBid Kemahasiswaan.';
     $sopRules = $defaultSopRules;
 
-    $sopRaw = trim((string) ($sopRow->content ?? $sopRow->body ?? $sopRow->description ?? ''));
-    if ($sopRaw !== '') {
+    $sopStructured = $decodeContent($sopRow);
+    $sopRaw = trim((string) ($sopRow->body ?? ''));
+    if (is_array($sopStructured) && !empty($sopStructured['items']) && is_array($sopStructured['items'])) {
+        $sopRules = [];
+        foreach ($sopStructured['items'] as $idx => $item) {
+            $title = trim((string) ($item['title'] ?? ''));
+            $desc = trim((string) ($item['description'] ?? ''));
+            if ($title === 'Pengajuan UKM' || (stripos($desc, 'ukm') !== false && stripos($desc, 'koorbid') !== false)) {
+                $ukmTrackDesc = $desc;
+                continue;
+            }
+            if ($desc !== '') {
+                $sopRules[] = [
+                    'title' => $title !== '' ? $title : 'Ketentuan Prioritas ' . str_pad($idx + 1, 2, '0', STR_PAD_LEFT),
+                    'badge' => count($sopRules) === 0 ? 'Prioritas Utama' : 'Ketentuan SOP',
+                    'is_solid' => count($sopRules) === 0,
+                    'desc' => $desc,
+                ];
+            }
+        }
+    } elseif ($sopRaw !== '') {
         // Pisahkan kalimat jika diawali nomor (1., 2.) atau per baris / titik
         $rawItems = preg_match('/(?:^|\s)\d+\.\s/', $sopRaw)
             ? preg_split('/(?:^|\s+)(?=\d+\.\s)/', $sopRaw, -1, PREG_SPLIT_NO_EMPTY)
@@ -208,8 +220,18 @@
     ];
 
     $faqItems = $defaultFaqs;
-    $faqRaw = trim((string) ($faqRow->content ?? $faqRow->body ?? $faqRow->description ?? ''));
-    if ($faqRaw !== '') {
+    $faqStructured = $decodeContent($faqRow);
+    $faqRaw = trim((string) ($faqRow->body ?? ''));
+    if (is_array($faqStructured) && !empty($faqStructured['items']) && is_array($faqStructured['items'])) {
+        $faqItems = [];
+        foreach ($faqStructured['items'] as $item) {
+            $question = trim((string) ($item['question'] ?? ''));
+            $answer = trim((string) ($item['answer'] ?? ''));
+            if ($question !== '' && $answer !== '') {
+                $faqItems[] = ['question' => $question, 'answer' => $answer];
+            }
+        }
+    } elseif ($faqRaw !== '') {
         // Deteksi pola "Kalimat tanya? Kalimat jawaban."
         preg_match_all('/([^?]+\?)\s*([^?]+(?=(?:\s+[^?]+\?|$)))/u', $faqRaw, $matches, PREG_SET_ORDER);
         if (count($matches) > 0) {
@@ -231,7 +253,7 @@
     }
 
     // 4. CONTACT PERSON DARI DATABASE ADMIN
-    $contactText = trim((string) ($contactRow->content ?? $contactRow->body ?? $contactRow->description ?? ''));
+    $contactText = trim((string) ($contactRow->body ?? ''));
     if ($contactText === '') {
         $contactText = 'Narahubung gedung diperbarui oleh Admin';
     }

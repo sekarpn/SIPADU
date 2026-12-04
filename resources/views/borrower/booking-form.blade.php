@@ -6,6 +6,7 @@
     $user = auth()->user();
     $role = strtolower((string) data_get($user, 'role', 'mahasiswa'));
     $isEmployee = $role === 'pegawai';
+    $routePrefix = $isEmployee ? 'pegawai' : 'borrower';
 
     $applicantName = data_get($user, 'name') ?: '-';
     $applicantIdLabel = $isEmployee ? 'NIP' : 'NIM';
@@ -59,7 +60,9 @@
         ],
     ], fn ($item) => trim((string) ($item['text'] ?? '')) !== ''));
 
-    $selectedAuditoriumId = (string) old('auditorium_id', $selected ?? '');
+    $activeDraftData = is_array($activeDraft ?? null) ? $activeDraft : [];
+
+    $selectedAuditoriumId = (string) old('auditorium_id', $activeDraftData['auditorium_id'] ?? ($selected ?? ''));
     $selectedAuditoriumModel = $auditoriums->firstWhere('id', (int) $selectedAuditoriumId)
         ?: $auditoriums->first(fn ($item) => (string) $item->id === $selectedAuditoriumId);
     $selectedAuditoriumLabel = $selectedAuditoriumModel ? $selectedAuditoriumModel->name : '';
@@ -197,7 +200,7 @@
         ? $configuredStudentOrgs
         : $defaultOrmawaGroups;
 
-    $selectedOrganization = (string) old('organization', '');
+    $selectedOrganization = (string) old('organization', $activeDraftData['organization'] ?? '');
 
     $minBookingDate = \Carbon\Carbon::now('Asia/Jakarta')->addDays(7)->toDateString();
 
@@ -2194,10 +2197,15 @@
         <form class="booking-form booking-form-col"
               id="multiStepBookingForm"
               data-initial-wizard-step="{{ $initialWizardStep }}"
+              data-user-id="{{ auth()->id() }}"
+              data-draft-url="{{ route($routePrefix . '.booking.draft') }}"
+              data-csrf-token="{{ csrf_token() }}"
+              data-server-draft='@json($activeDraftData)'
               method="POST"
-              action="{{ route('borrower.booking.store') }}"
+              action="{{ route($routePrefix . '.booking.store') }}"
               enctype="multipart/form-data">
             @csrf
+            <input type="hidden" name="draft_id" id="draftIdInput" value="{{ old('draft_id', $draftId ?? '') }}">
 
             {{-- LAYER 2: GLASS PUTIH BERSIH (AREA STEPS DENGAN JARAK SEIMBANG) --}}
             <div class="bp-glass-white-layer bp-stepper-container">
@@ -2381,7 +2389,7 @@
                                     name="booking_date"
                                     id="bookingDateInput"
                                     min="{{ $minBookingDate }}"
-                                    value="{{ old('booking_date') }}"
+                                    value="{{ old('booking_date', $activeDraftData['booking_date'] ?? '') }}"
                                     required
                                 >
                                 @error('booking_date')
@@ -2412,8 +2420,8 @@
                                 @endforeach
                             </div>
 
-                            <input type="hidden" name="start_time" id="start_time" value="{{ old('start_time') }}">
-                            <input type="hidden" name="end_time" id="end_time" value="{{ old('end_time') }}">
+                            <input type="hidden" name="start_time" id="start_time" value="{{ old('start_time', $activeDraftData['start_time'] ?? '') }}">
+                            <input type="hidden" name="end_time" id="end_time" value="{{ old('end_time', $activeDraftData['end_time'] ?? '') }}">
 
                             <p id="sessionError" class="notice" style="display:none;">
                                 Silakan pilih salah satu sesi peminjaman.
@@ -2463,7 +2471,7 @@
                                 <strong>Data peminjam belum sesuai?</strong>
                                 <span>Jika terdapat kesalahan pada data diri diatas, silakan perbaiki di halaman profil.</span>
                             </div>
-                            <a href="{{ route('borrower.profile') }}" class="btn-edit-profile-link">
+                            <a href="{{ route($routePrefix . '.profile') }}" class="btn-edit-profile-link">
                                 <i data-lucide="user-pen" style="width:14px;height:14px;"></i>
                                 <span>Perbaiki Profil</span>
                             </a>
@@ -2480,14 +2488,14 @@
                         <div class="form-grid-2">
                             <div class="form-group">
                                 <label for="eventNameInput">Nama Kegiatan <span class="required-star">*</span></label>
-                                <input type="text" name="event_name" id="eventNameInput" value="{{ old('event_name') }}" placeholder="Contoh: Seminar Nasional Teknologi" required>
+                                <input type="text" name="event_name" id="eventNameInput" value="{{ old('event_name', $activeDraftData['event_name'] ?? '') }}" placeholder="Contoh: Seminar Nasional Teknologi" required>
                                 @error('event_name')
                                     <p class="notice">{{ $message }}</p>
                                 @enderror
                             </div>
 
                             <div class="form-group">
-                                <label id="labelOrganizationSelect">Organisasi Mahasiswa (Ormawa) <span class="required-star">*</span></label>
+                                <label id="labelOrganizationSelect">{{ $isEmployee ? 'Unit Kerja / Organisasi' : 'Organisasi Mahasiswa (Ormawa)' }} <span class="required-star">*</span></label>
                                 <div class="glass-select" data-glass-select="organization">
                                     <input type="hidden" name="organization" id="organizationInput" value="{{ $selectedOrganization }}" data-glass-input>
                                     <button type="button"
@@ -2550,7 +2558,7 @@
 
                         <div class="form-group">
                             <label for="eventDescriptionInput">Deskripsi Kegiatan</label>
-                            <textarea name="event_description" id="eventDescriptionInput" rows="4" placeholder="Jelaskan secara singkat tujuan dan rangkaian kegiatan...">{{ old('event_description') }}</textarea>
+                            <textarea name="event_description" id="eventDescriptionInput" rows="4" placeholder="Jelaskan secara singkat tujuan dan rangkaian kegiatan...">{{ old('event_description', $activeDraftData['event_description'] ?? '') }}</textarea>
                             @error('event_description')
                                 <p class="notice">{{ $message }}</p>
                             @enderror
@@ -2586,12 +2594,12 @@
                                 <div class="form-grid-2">
                                     <div class="form-group">
                                         <label for="surat_number">Nomor Surat <span class="required-star">*</span></label>
-                                        <input type="text" name="surat_number" id="surat_number" value="{{ old('surat_number') }}" placeholder="Nomor surat resmi" required>
+                                        <input type="text" name="surat_number" id="surat_number" value="{{ old('surat_number', $activeDraftData['surat_number'] ?? '') }}" placeholder="Nomor surat resmi" required>
                                         @error('surat_number') <p class="notice">{{ $message }}</p> @enderror
                                     </div>
                                     <div class="form-group">
                                         <label for="surat_date">Tanggal Surat <span class="required-star">*</span></label>
-                                        <input type="date" name="surat_date" id="surat_date" value="{{ old('surat_date') }}" required>
+                                        <input type="date" name="surat_date" id="surat_date" value="{{ old('surat_date', $activeDraftData['surat_date'] ?? '') }}" required>
                                         @error('surat_date') <p class="notice">{{ $message }}</p> @enderror
                                     </div>
                                 </div>
@@ -2760,7 +2768,7 @@
                                         </span>
                                     </div>
                                     <div class="review-field-item">
-                                        <span class="review-field-label">Organisasi Mahasiswa (Ormawa)</span>
+                                        <span class="review-field-label">{{ $isEmployee ? 'Unit Kerja / Organisasi' : 'Organisasi Mahasiswa (Ormawa)' }}</span>
                                         <span class="review-field-value">
                                             <i data-lucide="users"></i>
                                             <span id="reviewOrganization">-</span>
@@ -2935,7 +2943,7 @@
                 <p>
                     Sebelum mengajukan peminjaman auditorium, lengkapi data identitas pada profil akun Anda terlebih dahulu.
                 </p>
-                <a href="{{ route('borrower.profile') }}" class="profile-required-button">
+                <a href="{{ route($routePrefix . '.profile') }}" class="profile-required-button">
                     Lengkapi Profil
                 </a>
             </div>
@@ -3263,12 +3271,61 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    document.querySelectorAll('[data-glass-select]').forEach(function (selectRoot) {
+    function applyGlassSelectValue(selectRoot, newValue) {
+        if (!selectRoot) return;
         const selectType = selectRoot.dataset.glassSelect || '';
         const trigger = selectRoot.querySelector('[data-glass-trigger]');
         const menu = selectRoot.querySelector('[data-glass-menu]');
         const hiddenInput = selectRoot.querySelector('[data-glass-input]');
         const labelEl = selectRoot.querySelector('[data-glass-label]');
+
+        if (!trigger || !menu) return;
+
+        const targetOption = newValue
+            ? menu.querySelector('.glass-select-option[data-value="' + CSS.escape(String(newValue)) + '"]')
+            : null;
+
+        const finalVal = targetOption ? (targetOption.dataset.value || '') : '';
+        const finalText = targetOption
+            ? (targetOption.dataset.name || targetOption.textContent.trim())
+            : (trigger.dataset.placeholder || '-- Pilih opsi --');
+
+        if (hiddenInput) hiddenInput.value = finalVal;
+        if (labelEl) {
+            labelEl.textContent = finalText;
+            trigger.classList.toggle('is-placeholder', !finalVal);
+        }
+
+        menu.querySelectorAll('.glass-select-option').forEach(function (opt) {
+            const isMatch = opt === targetOption;
+            opt.classList.toggle('is-selected', isMatch);
+            opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+            const oldSvg = opt.querySelector('svg');
+            if (oldSvg) oldSvg.remove();
+            if (isMatch) {
+                const icon = document.createElement('i');
+                icon.setAttribute('data-lucide', 'check');
+                opt.appendChild(icon);
+            }
+        });
+
+        if (window.lucide) window.lucide.createIcons();
+
+        if (selectType === 'auditorium') {
+            selectedAuditoriumOptionEl = targetOption;
+            if (finalVal && auditoriumError) auditoriumError.style.display = 'none';
+            updateAuditoriumPreview();
+        } else if (selectType === 'organization') {
+            if (finalVal && organizationError) organizationError.style.display = 'none';
+            updateReviewPanel();
+        }
+    }
+
+    document.querySelectorAll('[data-glass-select]').forEach(function (selectRoot) {
+        const selectType = selectRoot.dataset.glassSelect || '';
+        const trigger = selectRoot.querySelector('[data-glass-trigger]');
+        const menu = selectRoot.querySelector('[data-glass-menu]');
+        const hiddenInput = selectRoot.querySelector('[data-glass-input]');
         const searchInput = selectRoot.querySelector('[data-glass-search]');
 
         if (!trigger || !menu) return;
@@ -3320,38 +3377,8 @@ document.addEventListener('DOMContentLoaded', function () {
             const option = e.target.closest('.glass-select-option');
             if (!option) return;
 
-            const newValue = option.dataset.value || '';
-            const newText = option.dataset.name || option.textContent.trim();
-
-            if (hiddenInput) hiddenInput.value = newValue;
-            if (labelEl) {
-                labelEl.textContent = newValue ? newText : (trigger.dataset.placeholder || '-- Pilih opsi --');
-                trigger.classList.toggle('is-placeholder', !newValue);
-            }
-
-            menu.querySelectorAll('.glass-select-option').forEach(function (opt) {
-                const isMatch = opt === option;
-                opt.classList.toggle('is-selected', isMatch);
-                opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
-                const oldSvg = opt.querySelector('svg');
-                if (oldSvg) oldSvg.remove();
-                if (isMatch) {
-                    const icon = document.createElement('i');
-                    icon.setAttribute('data-lucide', 'check');
-                    opt.appendChild(icon);
-                }
-            });
-
-            if (window.lucide) window.lucide.createIcons();
-
-            if (selectType === 'auditorium') {
-                selectedAuditoriumOptionEl = option;
-                if (auditoriumError) auditoriumError.style.display = 'none';
-                updateAuditoriumPreview();
-            } else if (selectType === 'organization') {
-                if (organizationError) organizationError.style.display = 'none';
-                updateReviewPanel();
-            }
+            applyGlassSelectValue(selectRoot, option.dataset.value || '');
+            scheduleAutoSaveDraft();
 
             closeAllGlassSelects();
             trigger.focus();
@@ -3765,17 +3792,207 @@ document.addEventListener('DOMContentLoaded', function () {
     sessionCards.forEach(card => {
         card.addEventListener('click', function () {
             selectSession(this);
+            scheduleAutoSaveDraft();
         });
     });
 
-    const oldStart = startTimeInput.value;
-    const oldEnd = endTimeInput.value;
-    if (oldStart && oldEnd) {
-        const oldCard = Array.from(sessionCards).find(card =>
-            card.dataset.start === oldStart && card.dataset.end === oldEnd
-        );
-        if (oldCard) selectSession(oldCard);
+    function syncSessionCardFromInputs() {
+        const startVal = startTimeInput.value;
+        const endVal = endTimeInput.value;
+        if (startVal && endVal) {
+            const matchedCard = Array.from(sessionCards).find(card =>
+                card.dataset.start === startVal && card.dataset.end === endVal
+            );
+            if (matchedCard) selectSession(matchedCard);
+        }
     }
+
+    syncSessionCardFromInputs();
+
+    /* AUTO-SAVE DRAFT OFFLINE-FIRST (LOCALSTORAGE) + SYNC KE SERVER */
+    const userId = bookingForm?.dataset.userId || '';
+    const draftEndpoint = bookingForm?.dataset.draftUrl || '';
+    const csrfToken = bookingForm?.dataset.csrfToken || '';
+    const storageKey = `sipadu_booking_drafts_user_${userId}`;
+    const draftIdInput = document.getElementById('draftIdInput');
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const requestedDraftId = urlParams.get('draft_id') || (draftIdInput ? draftIdInput.value : '');
+    let currentDraftId = requestedDraftId || ('draft_' + Date.now());
+    let isSubmittingBooking = false;
+    let serverSyncTimer = null;
+
+    if (draftIdInput) {
+        draftIdInput.value = currentDraftId;
+    }
+
+    function readLocalDrafts() {
+        try {
+            const raw = localStorage.getItem(storageKey);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+            return [];
+        }
+    }
+
+    function writeLocalDrafts(list) {
+        try {
+            localStorage.setItem(storageKey, JSON.stringify(list));
+        } catch (err) {}
+    }
+
+    function restoreDraftFields(draftObj) {
+        if (!draftObj || typeof draftObj !== 'object') return;
+
+        if (draftObj.auditorium_id) {
+            const audSelectEl = document.querySelector('[data-glass-select="auditorium"]');
+            applyGlassSelectValue(audSelectEl, draftObj.auditorium_id);
+        }
+
+        if (draftObj.booking_date && bookingDateInput) {
+            bookingDateInput.value = draftObj.booking_date;
+            validateBookingDateSelection();
+        }
+
+        if (draftObj.start_time && draftObj.end_time && startTimeInput && endTimeInput) {
+            startTimeInput.value = draftObj.start_time;
+            endTimeInput.value = draftObj.end_time;
+            syncSessionCardFromInputs();
+        }
+
+        if (draftObj.event_name && eventNameInput) {
+            eventNameInput.value = draftObj.event_name;
+        }
+
+        if (draftObj.organization) {
+            const orgSelectEl = document.querySelector('[data-glass-select="organization"]');
+            applyGlassSelectValue(orgSelectEl, draftObj.organization);
+        }
+
+        if (draftObj.event_description && eventDescriptionInput) {
+            eventDescriptionInput.value = draftObj.event_description;
+        }
+
+        if (draftObj.surat_number && suratNumberInput) {
+            suratNumberInput.value = draftObj.surat_number;
+        }
+
+        if (draftObj.surat_date && suratDateInput) {
+            suratDateInput.value = draftObj.surat_date;
+        }
+
+        updateReviewPanel();
+    }
+
+    if (requestedDraftId) {
+        const localDraft = readLocalDrafts().find(item => item.id === requestedDraftId);
+        let serverDraft = null;
+        try {
+            const rawServer = bookingForm?.dataset.serverDraft || '{}';
+            const parsedServer = JSON.parse(rawServer);
+            if (parsedServer && typeof parsedServer === 'object' && Object.keys(parsedServer).length > 0) {
+                serverDraft = parsedServer;
+            }
+        } catch (err) {
+            serverDraft = null;
+        }
+
+        const chosenDraft = localDraft || serverDraft;
+        if (chosenDraft) {
+            restoreDraftFields(chosenDraft);
+        }
+    }
+
+    function buildDraftPayload() {
+        const audName = (auditoriumSelect?.value && selectedAuditoriumOptionEl)
+            ? (selectedAuditoriumOptionEl.dataset.name || '')
+            : '';
+
+        const payload = {
+            id: currentDraftId,
+            draft_code: 'DRAFT-' + currentDraftId.slice(-4).toUpperCase(),
+            auditorium_id: auditoriumSelect ? String(auditoriumSelect.value || '').trim() : '',
+            auditorium_name: audName,
+            booking_date: bookingDateInput ? String(bookingDateInput.value || '').trim() : '',
+            start_time: startTimeInput ? String(startTimeInput.value || '').trim() : '',
+            end_time: endTimeInput ? String(endTimeInput.value || '').trim() : '',
+            session_label: selectedSessionLabel || '',
+            event_name: eventNameInput ? String(eventNameInput.value || '').trim() : '',
+            organization: organizationInput ? String(organizationInput.value || '').trim() : '',
+            event_description: eventDescriptionInput ? String(eventDescriptionInput.value || '').trim() : '',
+            surat_number: suratNumberInput ? String(suratNumberInput.value || '').trim() : '',
+            surat_date: suratDateInput ? String(suratDateInput.value || '').trim() : '',
+            updated_at: new Date().toISOString()
+        };
+
+        const hasContent = [
+            payload.auditorium_id,
+            payload.booking_date,
+            payload.start_time,
+            payload.event_name,
+            payload.organization,
+            payload.event_description,
+            payload.surat_number,
+            payload.surat_date
+        ].some(val => val !== '');
+
+        return hasContent ? payload : null;
+    }
+
+    function saveDraftImmediately(syncServerNow) {
+        if (isSubmittingBooking || !userId) return;
+
+        const payload = buildDraftPayload();
+        if (!payload) return;
+
+        const drafts = readLocalDrafts();
+        const existingIdx = drafts.findIndex(item => item.id === currentDraftId);
+        if (existingIdx >= 0) {
+            drafts[existingIdx] = payload;
+        } else {
+            drafts.unshift(payload);
+        }
+        writeLocalDrafts(drafts);
+
+        if (navigator.onLine && draftEndpoint) {
+            const sendToServer = () => {
+                fetch(draftEndpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(payload),
+                    keepalive: true
+                }).catch(() => {});
+            };
+
+            if (syncServerNow) {
+                clearTimeout(serverSyncTimer);
+                sendToServer();
+            } else {
+                clearTimeout(serverSyncTimer);
+                serverSyncTimer = setTimeout(sendToServer, 700);
+            }
+        }
+    }
+
+    function scheduleAutoSaveDraft() {
+        saveDraftImmediately(false);
+    }
+
+    bookingForm?.addEventListener('input', scheduleAutoSaveDraft);
+    bookingForm?.addEventListener('change', scheduleAutoSaveDraft);
+    window.addEventListener('offline', () => saveDraftImmediately(false));
+    window.addEventListener('online', () => saveDraftImmediately(true));
+    window.addEventListener('beforeunload', () => saveDraftImmediately(true));
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') {
+            saveDraftImmediately(true);
+        }
+    });
 
     /* MULTI-STEP WIZARD DENGAN TRANSISI TINGGI & SLIDE HALUS */
     const totalSteps = 5;
@@ -3980,7 +4197,14 @@ document.addEventListener('DOMContentLoaded', function () {
             goToStep(3, true);
             if (organizationError) organizationError.style.display = 'block';
             if (organizationSelectTrigger) organizationSelectTrigger.focus();
+            return;
         }
+
+        // Hapus draft dari localStorage saat form benar-benar dikirim
+        isSubmittingBooking = true;
+        clearTimeout(serverSyncTimer);
+        const remaining = readLocalDrafts().filter(item => item.id !== currentDraftId);
+        writeLocalDrafts(remaining);
     });
 
     if (window.lucide) {

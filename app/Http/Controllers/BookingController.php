@@ -10,6 +10,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -118,9 +119,10 @@ class BookingController extends Controller
         }
 
         $bookings = $query->paginate($perPage)->withQueryString();
+        $serverDrafts = session()->get("booking_drafts.{$r->user()->id}", []);
         $view = $r->user()->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings';
 
-        return view($view, compact('bookings'));
+        return view($view, compact('bookings', 'serverDrafts'));
     }
 
     private function profileIsComplete(User $user): bool
@@ -158,10 +160,77 @@ class BookingController extends Controller
             }
         }
 
+        $draftId = (string) $r->query('draft_id', '');
+        $serverDrafts = session()->get("booking_drafts.{$user->id}", []);
+        $activeDraft = $draftId !== '' ? ($serverDrafts[$draftId] ?? null) : null;
+
         $view = $user->role === 'pegawai' ? 'pegawai.booking-form' : 'borrower.booking-form';
         $studentOrganizations = config('organization.student_organizations', []);
 
-        return view($view, compact('auditoriums', 'selected', 'profileComplete', 'studentOrganizations'));
+        return view($view, compact('auditoriums', 'selected', 'profileComplete', 'studentOrganizations', 'activeDraft', 'draftId'));
+    }
+
+    public function saveDraft(Request $r): JsonResponse
+    {
+        /** @var User $user */
+        $user = $r->user();
+
+        $draftId = trim((string) $r->input('id', ''));
+        if ($draftId === '') {
+            $draftId = 'draft_' . now()->timestamp;
+        }
+
+        $allowedFields = [
+            'auditorium_id',
+            'event_name',
+            'event_description',
+            'organization',
+            'surat_number',
+            'surat_date',
+            'booking_date',
+            'start_time',
+            'end_time',
+        ];
+
+        $payload = [
+            'id' => $draftId,
+            'draft_code' => 'DRAFT-' . strtoupper(substr($draftId, -4)),
+            'updated_at' => now()->toIso8601String(),
+        ];
+
+        $hasValue = false;
+        foreach ($allowedFields as $field) {
+            $val = trim((string) $r->input($field, ''));
+            $payload[$field] = $val;
+            if ($val !== '') {
+                $hasValue = true;
+            }
+        }
+
+        if ($hasValue) {
+            $sessionKey = "booking_drafts.{$user->id}";
+            $drafts = session()->get($sessionKey, []);
+            $drafts[$draftId] = $payload;
+            session()->put($sessionKey, $drafts);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'draft' => $payload,
+        ]);
+    }
+
+    public function deleteDraft(Request $r, string $draftKey): JsonResponse
+    {
+        /** @var User $user */
+        $user = $r->user();
+
+        $sessionKey = "booking_drafts.{$user->id}";
+        $drafts = session()->get($sessionKey, []);
+        unset($drafts[$draftKey]);
+        session()->put($sessionKey, $drafts);
+
+        return response()->json(['ok' => true]);
     }
 
     public function store(Request $r)
@@ -263,6 +332,15 @@ class BookingController extends Controller
                 'note' => 'Pengajuan peminjaman dikirim oleh peminjam dan menunggu verifikasi admin.',
             ]);
         });
+
+        // Bersihkan draft server jika pengajuan berasal dari draft
+        $submittedDraftId = trim((string) $r->input('draft_id', ''));
+        if ($submittedDraftId !== '') {
+            $sessionKey = "booking_drafts.{$user->id}";
+            $drafts = session()->get($sessionKey, []);
+            unset($drafts[$submittedDraftId]);
+            session()->put($sessionKey, $drafts);
+        }
 
         return redirect()
             ->route($user->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings')
