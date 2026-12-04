@@ -7,11 +7,57 @@
     $role = strtolower((string) data_get($user, 'role', 'mahasiswa'));
     $isEmployee = $role === 'pegawai';
 
+    $applicantName = data_get($user, 'name') ?: '-';
+    $applicantIdLabel = $isEmployee ? 'NIP' : 'NIM';
+    $applicantIdValue = data_get($user, 'nim_nip') ?: '-';
     $applicantEmail = data_get($user, 'email') ?: 'Belum diisi pada profil';
     $applicantPhone = data_get($user, 'phone')
         ?: (data_get($user, 'phone_number')
         ?: (data_get($user, 'no_telepon')
         ?: (data_get($user, 'no_hp') ?: 'Belum diisi pada profil')));
+
+    $applicantAffiliationLabel = $isEmployee ? 'Unit / Biro' : 'Fakultas';
+    $applicantAffiliationValue = $isEmployee
+        ? (data_get($user, 'employee_unit') ?: 'Belum diisi pada profil')
+        : (data_get($user, 'faculty') ?: 'Belum diisi pada profil');
+
+    $applicantRoleDetailLabel = $isEmployee ? 'Jabatan' : 'Program Studi';
+    $applicantRoleDetailValue = $isEmployee
+        ? (data_get($user, 'position') ?: 'Belum diisi pada profil')
+        : (data_get($user, 'study_program') ?: 'Belum diisi pada profil');
+
+    $applicantSummaryRows = array_values(array_filter([
+        [
+            'label' => 'Nama Lengkap',
+            'icon' => 'user',
+            'text' => $applicantName,
+        ],
+        [
+            'label' => $applicantIdLabel,
+            'icon' => 'id-card',
+            'text' => $applicantIdValue,
+        ],
+        [
+            'label' => 'Email',
+            'icon' => 'mail',
+            'text' => $applicantEmail,
+        ],
+        [
+            'label' => 'Nomor Telepon',
+            'icon' => 'phone',
+            'text' => $applicantPhone,
+        ],
+        [
+            'label' => $applicantAffiliationLabel,
+            'icon' => 'building',
+            'text' => $applicantAffiliationValue,
+        ],
+        [
+            'label' => $applicantRoleDetailLabel,
+            'icon' => 'graduation-cap',
+            'text' => $applicantRoleDetailValue,
+        ],
+    ], fn ($item) => trim((string) ($item['text'] ?? '')) !== ''));
 
     $selectedAuditoriumId = (string) old('auditorium_id', $selected ?? '');
     $selectedAuditoriumModel = $auditoriums->firstWhere('id', (int) $selectedAuditoriumId)
@@ -179,7 +225,7 @@
         --bp-ease: cubic-bezier(.22, 1, .36, 1);
         width: 100%;
         max-width: 100%;
-        padding-bottom: 36px;
+        padding: clamp(4px, 1vw, 10px) clamp(2px, 0.8vw, 6px) clamp(28px, 4vw, 44px);
         box-sizing: border-box;
         overflow-x: clip;
         color: var(--bp-ink);
@@ -201,7 +247,7 @@
 
     /* HEADER */
     .bp-page-head {
-        margin: 0 0 20px;
+        margin: 0 0 clamp(18px, 2.4vw, 24px);
     }
 
     .bp-page-head h1 {
@@ -209,14 +255,14 @@
         font-size: clamp(20px, 2.4vw, 25px);
         font-weight: 800;
         letter-spacing: -.03em;
-        line-height: 1.2;
+        line-height: 1.25;
         color: var(--bp-ink);
     }
 
     .bp-page-head p {
-        margin: 5px 0 0;
-        font-size: 13px;
-        line-height: 1.45;
+        margin: 6px 0 0;
+        font-size: clamp(12.5px, 1.4vw, 13.5px);
+        line-height: 1.55;
         color: var(--bp-muted);
     }
 
@@ -233,7 +279,7 @@
     }
 
     .booking-layout.has-sidebar {
-        gap: 22px;
+        gap: clamp(18px, 2.2vw, 26px);
     }
 
     /* LAYER 1: KONTAINER GLASS UTAMA */
@@ -242,7 +288,7 @@
         min-width: 0;
         width: 100%;
         margin: 0;
-        padding: 22px;
+        padding: clamp(16px, 2.2vw, 26px);
         border-radius: 20px;
         background-color: var(--bp-glass-base);
         backdrop-filter: blur(18px) saturate(150%);
@@ -259,22 +305,22 @@
         -webkit-backdrop-filter: blur(16px) saturate(155%);
         border: 1px solid rgba(255, 255, 255, .90);
         border-radius: 16px;
-        padding: 20px 22px;
+        padding: clamp(18px, 2.4vw, 26px);
         box-shadow: 0 4px 16px rgba(15, 23, 42, .04), inset 0 1px 0 rgba(255, 255, 255, .95);
         min-width: 0;
     }
 
-    /* AREA STEPS DENGAN JARAK ATAS-BAWAH-KIRI-KANAN SEIMBANG */
+    /* AREA STEPS DENGAN JARAK SEIMBANG */
     .bp-stepper-container {
-        padding: 18px;
-        margin-bottom: 18px;
+        padding: clamp(16px, 2vw, 22px);
+        margin-bottom: clamp(16px, 2vw, 22px);
     }
 
     .wizard-stepper {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         align-items: start;
-        gap: 8px;
+        gap: 6px;
         padding: 2px;
         width: 100%;
     }
@@ -289,7 +335,7 @@
         text-align: center;
         background-color: transparent;
         border: 0;
-        padding: 4px 6px;
+        padding: 4px 4px;
         cursor: pointer;
         font-family: inherit;
     }
@@ -298,8 +344,8 @@
         content: "";
         position: absolute;
         top: 21px;
-        left: calc(50% + 22px);
-        width: calc(100% - 44px);
+        left: calc(50% + 20px);
+        width: calc(100% - 40px);
         border-top: 2px dashed rgba(22, 54, 38, .18);
         pointer-events: none;
         transition: border-color .35s var(--bp-ease);
@@ -349,9 +395,9 @@
 
     .wizard-step-label {
         margin-top: 8px;
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 600;
-        line-height: 1.3;
+        line-height: 1.32;
         color: var(--bp-subtle);
         max-width: 100%;
         overflow-wrap: anywhere;
@@ -447,15 +493,15 @@
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
-        gap: 8px 12px;
-        margin-bottom: 18px;
-        padding-bottom: 12px;
+        gap: 10px 14px;
+        margin-bottom: 22px;
+        padding-bottom: 14px;
         border-bottom: 1px solid var(--bp-line);
     }
 
     .step-panel-header h3 {
         margin: 0;
-        font-size: clamp(15px, 1.8vw, 16.5px);
+        font-size: clamp(15.5px, 1.8vw, 17px);
         font-weight: 800;
         color: var(--bp-ink);
         letter-spacing: -.015em;
@@ -466,33 +512,48 @@
         font-weight: 700;
         color: var(--bp-green);
         background-color: var(--bp-green-soft);
-        padding: 4px 11px;
+        padding: 4px 12px;
         border-radius: 999px;
         white-space: nowrap;
+        flex-shrink: 0;
     }
 
-    /* GRID & INPUT */
+    /* GRID & JARAK ANTAR FIELD YANG LEGA (ANTI-DEMPET) */
     .form-grid-2 {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px 18px;
+        gap: 18px 22px;
+        margin-bottom: 18px;
+    }
+
+    .form-grid-2:last-child {
+        margin-bottom: 0;
+    }
+
+    .form-grid-2 .form-group {
+        margin-bottom: 0;
     }
 
     .form-group {
         min-width: 0;
-        margin-bottom: 14px;
+        margin-bottom: 18px;
     }
 
     .form-group:last-child {
         margin-bottom: 0;
     }
 
+    .form-section-block {
+        margin-top: 22px;
+    }
+
     .booking-form label {
         display: block;
-        margin: 0 0 7px;
-        font-size: 12px;
+        margin: 0 0 8px;
+        font-size: 12.5px;
         font-weight: 700;
         color: #20372a;
+        line-height: 1.35;
     }
 
     .required-star {
@@ -506,9 +567,9 @@
         width: 100%;
         max-width: 100%;
         min-width: 0;
-        padding: 0 13px;
+        padding: 0 14px;
         border: 1px solid #dce5e0;
-        border-radius: 8px;
+        border-radius: 9px;
         background-color: #ffffff;
         color: var(--bp-ink);
         font-family: inherit;
@@ -520,14 +581,14 @@
 
     .booking-form input[type="text"],
     .booking-form input[type="date"] {
-        height: 44px;
+        height: 46px;
     }
 
     .booking-form textarea {
-        min-height: 104px;
-        padding: 11px 13px;
+        min-height: 112px;
+        padding: 12px 14px;
         resize: vertical;
-        line-height: 1.5;
+        line-height: 1.55;
     }
 
     .booking-form input::placeholder,
@@ -553,14 +614,14 @@
     .glass-select-trigger {
         width: 100%;
         min-width: 0;
-        height: 44px;
-        padding: 0 38px 0 13px;
-        border-radius: 8px;
+        height: 46px;
+        padding: 0 38px 0 14px;
+        border-radius: 9px;
         border: 1px solid #dce5e0;
         background-color: #ffffff;
         color: #172b20;
         font-family: inherit;
-        font-size: 13px;
+        font-size: 13.5px;
         font-weight: 400;
         text-align: left;
         display: flex;
@@ -599,7 +660,7 @@
 
     .glass-select-chevron {
         position: absolute;
-        right: 12px;
+        right: 13px;
         top: 50%;
         transform: translateY(-50%);
         width: 16px;
@@ -778,11 +839,11 @@
     .applicant-card {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px 18px;
-        padding: 16px 18px;
+        gap: 18px 22px;
+        padding: 20px 22px;
         background-color: rgba(244, 249, 246, .90);
         border: 1px solid #dce5e0;
-        border-radius: 12px;
+        border-radius: 14px;
     }
 
     .applicant-item {
@@ -794,7 +855,7 @@
         font-size: 11px;
         font-weight: 600;
         color: var(--bp-subtle);
-        margin-bottom: 3px;
+        margin-bottom: 4px;
     }
 
     .applicant-item strong {
@@ -802,6 +863,7 @@
         font-size: 13.5px;
         font-weight: 700;
         color: var(--bp-ink);
+        line-height: 1.4;
         overflow-wrap: anywhere;
     }
 
@@ -809,17 +871,17 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 14px;
+        gap: 14px 18px;
         flex-wrap: wrap;
-        margin-top: 14px;
-        padding: 13px 16px;
+        margin-top: 18px;
+        padding: 15px 18px;
         border-radius: 12px;
         background-color: rgba(47, 125, 88, .08);
         border: 1px solid rgba(47, 125, 88, .24);
     }
 
     .applicant-profile-notice-text {
-        flex: 1 1 230px;
+        flex: 1 1 240px;
         min-width: 0;
     }
 
@@ -828,14 +890,14 @@
         font-size: 12.5px;
         font-weight: 700;
         color: var(--bp-ink);
-        margin-bottom: 2px;
+        margin-bottom: 3px;
     }
 
     .applicant-profile-notice-text span {
         display: block;
         font-size: 12px;
         color: var(--bp-muted);
-        line-height: 1.45;
+        line-height: 1.5;
     }
 
     .btn-edit-profile-link {
@@ -843,8 +905,8 @@
         align-items: center;
         justify-content: center;
         gap: 7px;
-        min-height: 38px;
-        padding: 7px 14px;
+        min-height: 40px;
+        padding: 8px 16px;
         border-radius: 8px;
         border: 1px solid rgba(47, 125, 88, .35);
         background-color: #ffffff;
@@ -861,6 +923,12 @@
             transform .22s var(--bp-ease);
     }
 
+    .btn-edit-profile-link span,
+    .btn-edit-profile-link svg {
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
     .btn-edit-profile-link:hover {
         background-color: var(--bp-green-mid);
         border-color: var(--bp-green-mid);
@@ -868,28 +936,28 @@
         transform: translateY(-1px);
     }
 
-    /* PILIHAN SESI: BOX BISA DIPILIH + TITIK HIJAU DI KANAN ATAS SAAT AKTIF */
+    /* PILIHAN SESI: RESPONSIVE AUTO-FIT GRID */
     .session-help {
         color: var(--bp-subtle);
         font-size: 12px;
-        margin: -2px 0 12px;
-        line-height: 1.45;
+        margin: 0 0 14px;
+        line-height: 1.5;
     }
 
     .session-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
+        gap: 14px;
     }
 
     .session-card {
         position: relative;
         min-width: 0;
-        min-height: 76px;
+        min-height: 82px;
         border: 1.5px solid #dce5e0;
         border-radius: 12px;
         background-color: #ffffff;
-        padding: 14px 12px;
+        padding: 15px 14px;
         cursor: pointer;
         text-align: center;
         font-family: inherit;
@@ -898,6 +966,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
+        gap: 4px;
         transition:
             border-color .24s var(--bp-ease),
             background-color .24s var(--bp-ease),
@@ -923,8 +992,8 @@
         display: block;
         font-size: 13.5px;
         font-weight: 800;
-        margin-bottom: 4px;
         color: var(--bp-ink);
+        white-space: nowrap;
         transition: color .22s var(--bp-ease);
     }
 
@@ -933,6 +1002,7 @@
         font-size: 12px;
         font-weight: 600;
         color: var(--bp-muted);
+        white-space: nowrap;
         transition: color .22s var(--bp-ease);
     }
 
@@ -944,8 +1014,8 @@
     .session-card .session-check {
         display: block;
         position: absolute;
-        top: 9px;
-        right: 9px;
+        top: 10px;
+        right: 10px;
         width: 10px;
         height: 10px;
         border-radius: 50%;
@@ -970,9 +1040,9 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 14px;
-        padding: 14px 16px;
-        margin-bottom: 18px;
+        gap: 14px 18px;
+        padding: 16px 18px;
+        margin-bottom: 22px;
         background-color: rgba(47, 125, 88, .08);
         border: 1px solid rgba(47, 125, 88, .24);
         border-radius: 12px;
@@ -980,7 +1050,7 @@
     }
 
     .template-box-text {
-        flex: 1 1 220px;
+        flex: 1 1 240px;
         min-width: 0;
     }
 
@@ -989,14 +1059,14 @@
         font-size: 13px;
         font-weight: 700;
         color: var(--bp-ink);
-        margin-bottom: 2px;
+        margin-bottom: 3px;
     }
 
     .template-box-text span {
         display: block;
         font-size: 12px;
         color: var(--bp-muted);
-        line-height: 1.45;
+        line-height: 1.5;
     }
 
     .btn-template {
@@ -1005,7 +1075,7 @@
         justify-content: center;
         gap: 7px;
         min-height: 40px;
-        padding: 8px 15px;
+        padding: 8px 16px;
         background-color: var(--bp-green-mid);
         color: #ffffff !important;
         text-decoration: none;
@@ -1017,14 +1087,20 @@
         transition: background-color .22s var(--bp-ease), transform .22s var(--bp-ease);
     }
 
+    .btn-template span,
+    .btn-template svg {
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
     .btn-template:hover {
         background-color: var(--bp-green-dark);
         transform: translateY(-1px);
     }
 
     .upload-field-block + .upload-field-block {
-        margin-top: 18px;
-        padding-top: 18px;
+        margin-top: 22px;
+        padding-top: 22px;
         border-top: 1px solid var(--bp-line);
     }
 
@@ -1032,147 +1108,450 @@
         display: none;
     }
 
-    .document-upload-zone {
+    .doc-upload-label-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 14px;
-        padding: 15px 16px;
-        border: 1.5px dashed rgba(47, 125, 88, .45);
-        border-radius: 12px;
-        background-color: #f8fbf9;
-        color: var(--bp-ink);
+        gap: 8px;
+        margin: 0 0 10px;
+    }
+
+    .doc-upload-label-row label {
+        margin: 0 !important;
+    }
+
+    /* DROPZONE MIRIP HALAMAN DATA AUDITORIUM */
+    .doc-aud-upload-zone {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 24px 20px;
+        border: 1.5px dashed #3e9b6b !important;
+        border-radius: 16px;
+        background-color: #f2f8f4;
+        color: #163626;
         cursor: pointer;
+        user-select: none;
         width: 100%;
         min-width: 0;
-        transition: background-color .22s var(--bp-ease), border-color .22s var(--bp-ease), transform .22s var(--bp-ease);
+        transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .15s ease;
     }
 
-    .document-upload-zone:hover {
-        background-color: #edf6f1;
-        border-color: var(--bp-green-mid);
+    .doc-aud-upload-zone:hover,
+    .doc-aud-upload-zone:focus-visible {
+        background-color: #e7f3ec;
+        border-color: #237c4d !important;
+        box-shadow: 0 4px 16px rgba(35, 124, 77, 0.08);
+        outline: none;
     }
 
-    .upload-zone-left {
-        display: flex;
+    .doc-aud-upload-zone.is-dragover {
+        background-color: #dff1e7;
+        border-color: #1b663f !important;
+        box-shadow: 0 0 0 3px rgba(35, 124, 77, 0.18);
+        transform: scale(0.995);
+    }
+
+    .doc-aud-upload-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        background-color: #dcefe4;
+        color: #237c4d;
+        display: inline-flex;
         align-items: center;
-        gap: 12px;
+        justify-content: center;
+        margin-bottom: 11px;
+        flex-shrink: 0;
+        transition: transform .2s ease, background-color .2s ease;
+    }
+
+    .doc-aud-upload-zone:hover .doc-aud-upload-icon {
+        background-color: #cde7d8;
+        transform: translateY(-2px);
+    }
+
+    .doc-aud-upload-text-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+    }
+
+    .doc-aud-upload-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #163626;
+        line-height: 1.45;
+    }
+
+    .doc-aud-upload-title span {
+        color: #237c4d;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .doc-aud-upload-sub {
+        margin-top: 5px;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: #566e60;
+        line-height: 1.5;
+    }
+
+    .doc-upload-warning {
+        display: none;
+        margin-top: 10px;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background-color: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #991b1b;
+        font-size: 11.5px;
+        font-weight: 600;
+        line-height: 1.45;
+    }
+
+    /* TAMPILAN FILE TERUPLOAD DISAMAKAN DENGAN STEP RINGKASAN (TANPA PREVIEW DI STEP 4) */
+    .doc-uploaded-inline {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        max-width: 100%;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background-color: #ffffff;
+        border: 1px solid #dce5e0;
+        animation: cardRevealSmooth .24s var(--bp-ease);
+    }
+
+    .doc-uploaded-inline.is-visible {
+        display: flex;
+    }
+
+    .doc-uploaded-meta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
         min-width: 0;
         flex: 1 1 auto;
     }
 
-    .document-upload-zone .upload-symbol {
-        width: 40px;
-        height: 40px;
-        border-radius: 10px;
-        background-color: rgba(47, 125, 88, .14);
-        color: var(--bp-green);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-    }
-
-    .upload-zone-copy {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        text-align: left;
-        gap: 2px;
-        min-width: 0;
-    }
-
-    .document-upload-zone strong {
-        font-size: 13px;
-        font-weight: 700;
-        line-height: 1.35;
-        color: var(--bp-ink);
-        overflow-wrap: anywhere;
-    }
-
-    .document-upload-zone small {
-        margin: 0;
-        font-size: 11.5px;
-        color: var(--bp-subtle);
-        line-height: 1.35;
-    }
-
-    .upload-zone-meta {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 5px;
-        flex-shrink: 0;
-        max-width: 230px;
-    }
-
-    .upload-choose-chip {
+    .doc-uploaded-pdf-icon {
+        width: 18px;
+        height: 18px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 32px;
-        padding: 5px 12px;
-        border-radius: 7px;
-        background-color: #ffffff;
-        border: 1px solid #cfe0d7;
+        flex-shrink: 0;
         color: var(--bp-green);
-        font-size: 11.5px;
+    }
+
+    .doc-uploaded-name {
+        font-size: 13px;
         font-weight: 700;
-        white-space: nowrap;
-        transition: background-color .22s var(--bp-ease), border-color .22s var(--bp-ease), color .22s var(--bp-ease);
-    }
-
-    .document-upload-zone:hover .upload-choose-chip {
-        background-color: var(--bp-green-mid);
-        border-color: var(--bp-green-mid);
-        color: #ffffff;
-    }
-
-    .document-upload-zone .selected-file {
-        font-size: 11.5px;
-        color: var(--bp-muted);
-        font-weight: 600;
-        text-align: right;
-        max-width: 100%;
+        color: var(--bp-ink);
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        transition: color .2s var(--bp-ease);
     }
 
-    .document-upload-zone .selected-file.has-file {
-        color: var(--bp-green);
+    .doc-uploaded-size {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--bp-subtle);
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .doc-uploaded-remove {
+        height: 30px;
+        padding: 0 11px;
+        border: 1px solid #fecaca;
+        border-radius: 7px;
+        background-color: #fef2f2;
+        color: #b91c1c;
+        font-family: inherit;
+        font-size: 11.5px;
         font-weight: 700;
+        white-space: nowrap;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        cursor: pointer;
+        transition: background-color .18s ease, color .18s ease, border-color .18s ease;
+    }
+
+    .doc-uploaded-remove span,
+    .doc-uploaded-remove svg {
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .doc-uploaded-remove:hover {
+        background-color: #dc2626;
+        border-color: #dc2626;
+        color: #ffffff;
+    }
+
+    /* STEP 5: RINGKASAN PENGAJUAN LENGKAP */
+    .review-sections-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .review-group-card {
+        padding: 16px 18px;
+        border-radius: 13px;
+        background-color: rgba(244, 249, 246, .85);
+        border: 1px solid #dce5e0;
+    }
+
+    .review-group-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 0 0 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px dashed var(--bp-line);
+        font-size: 12.5px;
+        font-weight: 800;
+        color: var(--bp-green);
+        text-transform: uppercase;
+        letter-spacing: .04em;
+    }
+
+    .review-grid-rows {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 20px;
+    }
+
+    .review-field-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .review-field-item.is-full {
+        grid-column: 1 / -1;
+    }
+
+    .review-field-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--bp-subtle);
+    }
+
+    .review-field-value {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--bp-ink);
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+
+    .review-field-value svg {
+        width: 14px;
+        height: 14px;
+        color: var(--bp-green);
+        flex-shrink: 0;
+    }
+
+    .review-preview-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(47, 125, 88, .35);
+        background-color: #ffffff;
+        color: var(--bp-green);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        text-align: left;
+        transition: background-color .18s ease, color .18s ease, border-color .18s ease;
+    }
+
+    .review-preview-btn span,
+    .review-preview-btn svg {
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .review-preview-btn:hover,
+    .review-preview-btn:focus-visible {
+        background-color: var(--bp-green-mid);
+        border-color: var(--bp-green-mid);
+        color: #ffffff;
+        outline: none;
+    }
+
+    /* MODAL PREVIEW FILE PDF */
+    .doc-preview-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        background-color: rgba(12, 28, 19, 0.45);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity .26s ease, visibility .26s ease;
+    }
+
+    .doc-preview-backdrop.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    .doc-preview-modal {
+        width: min(860px, 100%);
+        height: min(86vh, 760px);
+        background-color: #ffffff;
+        border: 1px solid #e2ebe5;
+        border-radius: 18px;
+        box-shadow: 0 24px 64px rgba(15, 23, 42, 0.24);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transform: translateY(10px) scale(0.98);
+        opacity: 0;
+        transition: transform .28s var(--bp-ease), opacity .24s ease;
+    }
+
+    .doc-preview-backdrop.is-open .doc-preview-modal {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+
+    .doc-preview-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 15px 20px;
+        border-bottom: 1px solid #ebf0ed;
+        background-color: #ffffff;
+        flex-shrink: 0;
+    }
+
+    .doc-preview-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .doc-preview-badge {
+        padding: 3px 8px;
+        border-radius: 6px;
+        background-color: #fee2e2;
+        color: #b91c1c;
+        font-size: 10.5px;
+        font-weight: 800;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .doc-preview-title {
+        margin: 0;
+        font-size: 14.5px;
+        font-weight: 800;
+        color: #163626;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .doc-preview-close {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        border: 1px solid #dce5df;
+        background-color: #f6f9f7;
+        color: #163626;
+        font-size: 14px;
+        font-weight: 700;
+        white-space: nowrap;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color .18s ease;
+    }
+
+    .doc-preview-close:hover {
+        background-color: #e9f0ec;
+    }
+
+    .doc-preview-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        background-color: #f1f5f3;
+        position: relative;
+    }
+
+    .doc-preview-frame {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
     }
 
     .submit-note-banner {
         margin: 18px 0 0;
-        padding: 12px 14px;
-        border-radius: 10px;
+        padding: 14px 16px;
+        border-radius: 11px;
         background-color: rgba(244, 249, 246, .92);
         border: 1px solid #dce5e0;
         font-size: 12px;
         color: var(--bp-muted);
-        line-height: 1.5;
+        line-height: 1.55;
     }
 
     .notice {
-        margin: 6px 0 0;
+        margin: 8px 0 0;
         font-size: 11.5px;
         font-weight: 600;
         color: #b32e2e;
-        line-height: 1.4;
+        line-height: 1.45;
     }
 
-    /* FOOTER NAVIGASI STEP & TOMBOL RESPONSIF */
+    /* FOOTER NAVIGASI STEP & TOMBOL RESPONSIF (TANPA WRAP TEKS DI DALAM TOMBOL) */
     .wizard-nav-footer {
         display: flex;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
-        gap: 10px 12px;
-        margin-top: 20px;
-        padding-top: 16px;
+        gap: 12px 14px;
+        margin-top: 24px;
+        padding-top: 18px;
         border-top: 1px solid var(--bp-line);
     }
 
@@ -1184,10 +1563,10 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
-        min-height: 42px;
-        padding: 0 16px;
-        border-radius: 8px;
+        gap: 7px;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 9px;
         border: 1px solid #dce5e0;
         background-color: #ffffff;
         color: var(--bp-muted);
@@ -1195,12 +1574,19 @@
         font-size: 13px;
         font-weight: 700;
         white-space: nowrap;
+        flex-shrink: 0;
         cursor: pointer;
         transition:
             background-color .22s var(--bp-ease),
             color .22s var(--bp-ease),
             border-color .22s var(--bp-ease),
             transform .22s var(--bp-ease);
+    }
+
+    .btn-wizard-prev span,
+    .btn-wizard-prev svg {
+        white-space: nowrap;
+        flex-shrink: 0;
     }
 
     .btn-wizard-prev:hover {
@@ -1215,10 +1601,10 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
-        min-height: 42px;
-        padding: 0 20px;
-        border-radius: 8px;
+        gap: 7px;
+        min-height: 44px;
+        padding: 0 22px;
+        border-radius: 9px;
         border: 1px solid var(--bp-green-dark);
         background-color: var(--bp-green-mid);
         color: #ffffff;
@@ -1226,11 +1612,20 @@
         font-size: 13px;
         font-weight: 700;
         white-space: nowrap;
+        flex-shrink: 0;
         cursor: pointer;
         transition:
             background-color .22s var(--bp-ease),
             transform .22s var(--bp-ease),
             box-shadow .22s var(--bp-ease);
+    }
+
+    .btn-wizard-next span,
+    .btn-wizard-next svg,
+    .btn-submit-booking span,
+    .btn-submit-booking svg {
+        white-space: nowrap;
+        flex-shrink: 0;
     }
 
     .btn-wizard-next:hover,
@@ -1246,7 +1641,7 @@
         transform: translateY(0);
     }
 
-    /* KOLOM KANAN: GLASS CONTAINER + LAYER GLASS PUTIH */
+    /* KOLOM KANAN: PREVIEW FOTO AUDITORIUM */
     .booking-summary-col {
         flex: 0 0 0;
         width: 0;
@@ -1268,8 +1663,8 @@
     }
 
     .booking-summary-col.is-visible {
-        flex: 0 0 350px;
-        width: 350px;
+        flex: 0 0 clamp(300px, 29vw, 360px);
+        width: clamp(300px, 29vw, 360px);
         max-width: 38%;
         opacity: 1;
         overflow: visible;
@@ -1280,7 +1675,7 @@
     .summary-sidebar-inner {
         width: 100%;
         min-width: 0;
-        padding: 16px;
+        padding: clamp(14px, 1.6vw, 18px);
         border-radius: 20px;
         background-color: var(--bp-glass-base);
         backdrop-filter: blur(18px) saturate(150%);
@@ -1289,11 +1684,10 @@
         box-shadow: var(--bp-shadow);
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 16px;
     }
 
-    .auditorium-preview,
-    .summary-card {
+    .auditorium-preview {
         width: 100%;
         min-width: 0;
         background-color: var(--bp-glass-top);
@@ -1424,7 +1818,7 @@
     }
 
     .preview-info {
-        padding: 14px 15px 15px;
+        padding: 15px 16px 16px;
     }
 
     .preview-meta-row {
@@ -1433,8 +1827,8 @@
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 6px 8px;
-        padding-bottom: 10px;
-        margin-bottom: 10px;
+        padding-bottom: 11px;
+        margin-bottom: 11px;
         border-bottom: 1px dashed var(--bp-line);
         font-size: 12px;
     }
@@ -1456,9 +1850,9 @@
     .preview-detail-list {
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        padding-bottom: 10px;
-        margin-bottom: 10px;
+        gap: 9px;
+        padding-bottom: 11px;
+        margin-bottom: 11px;
         border-bottom: 1px dashed var(--bp-line);
         font-size: 12px;
     }
@@ -1498,7 +1892,7 @@
         text-transform: uppercase;
         letter-spacing: .04em;
         color: var(--bp-subtle);
-        margin-bottom: 7px;
+        margin-bottom: 8px;
     }
 
     .preview-facility-tags {
@@ -1518,86 +1912,13 @@
         overflow-wrap: anywhere;
     }
 
-    .summary-card {
-        padding: 15px 16px;
-    }
-
-    .summary-card-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding-bottom: 10px;
-        margin-bottom: 12px;
-        border-bottom: 1px solid var(--bp-line);
-    }
-
-    .summary-card-header h3 {
-        margin: 0;
-        font-size: 14.5px;
-        font-weight: 800;
-        color: var(--bp-ink);
-    }
-
-    .summary-badge {
-        background-color: var(--bp-green-soft);
-        color: var(--bp-green);
-        font-size: 10.5px;
-        font-weight: 800;
-        padding: 3px 9px;
-        border-radius: 999px;
-        white-space: nowrap;
-    }
-
-    .summary-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        font-size: 12.5px;
-    }
-
-    .summary-item {
-        display: none;
-        flex-direction: column;
-        gap: 2px;
-        padding-bottom: 8px;
-        border-bottom: 1px dashed var(--bp-line);
-        min-width: 0;
-        animation: summaryItemFade .26s var(--bp-ease);
-    }
-
-    @keyframes summaryItemFade {
-        from {
-            opacity: 0;
-            transform: translateY(4px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    .summary-label {
-        font-size: 10.5px;
-        font-weight: 700;
-        color: var(--bp-subtle);
-        text-transform: uppercase;
-        letter-spacing: .04em;
-    }
-
-    .summary-value {
-        font-weight: 700;
-        color: var(--bp-ink);
-        overflow-wrap: anywhere;
-    }
-
-    /* TABLET & LAYAR MENENGAH (<= 1024px) */
-    @media (max-width: 1024px) {
+    /* LAPTOP KECIL & TABLET BESAR (<= 1180px): SUSUNAN RAPI TANPA TERJEPIT */
+    @media (max-width: 1180px) {
         .booking-layout,
         .booking-layout.has-sidebar {
             flex-direction: column;
             flex-wrap: wrap;
-            gap: 18px;
+            gap: 20px;
         }
 
         .booking-form-col {
@@ -1623,43 +1944,29 @@
         }
     }
 
-    /* PONSEL BESAR / PHABLET (<= 680px) */
-    @media (max-width: 680px) {
-        .document-upload-zone {
-            flex-direction: column;
-            align-items: stretch;
+    /* TABLET & LAYAR MENENGAH (<= 768px) */
+    @media (max-width: 768px) {
+        .form-grid-2,
+        .review-grid-rows {
+            grid-template-columns: 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .session-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 12px;
-            padding: 14px;
-        }
-
-        .upload-zone-meta {
-            flex-direction: row;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 8px;
-            max-width: 100%;
-            padding-top: 10px;
-            border-top: 1px dashed var(--bp-line);
-        }
-
-        .document-upload-zone .selected-file {
-            text-align: left;
-            flex: 1 1 auto;
-            min-width: 0;
-            white-space: normal;
-            overflow-wrap: anywhere;
         }
     }
 
     /* PONSEL / LAYAR KECIL (<= 600px) */
     @media (max-width: 600px) {
         .booking-page-wrapper {
-            padding-bottom: 24px;
+            padding: 2px 0 28px;
         }
 
         .bp-page-head {
-            margin-bottom: 14px;
+            margin-bottom: 16px;
         }
 
         .booking-form-col {
@@ -1668,18 +1975,23 @@
         }
 
         .bp-stepper-container {
-            padding: 14px;
-            margin-bottom: 14px;
+            padding: 14px 8px;
+            margin-bottom: 16px;
             border-radius: 14px;
         }
 
         .bp-glass-white-layer {
-            padding: 14px;
+            padding: 15px;
             border-radius: 14px;
         }
 
+        .step-panel-header {
+            margin-bottom: 18px;
+            padding-bottom: 12px;
+        }
+
         .wizard-stepper {
-            gap: 4px;
+            gap: 2px;
         }
 
         .wizard-step-item {
@@ -1687,29 +1999,28 @@
         }
 
         .wizard-step-item:not(:last-child)::after {
-            top: 17px;
-            left: calc(50% + 16px);
-            width: calc(100% - 28px);
+            top: 15px;
+            left: calc(50% + 14px);
+            width: calc(100% - 26px);
         }
 
         .wizard-step-circle {
-            width: 28px;
-            height: 28px;
-            font-size: 11.5px;
+            width: 26px;
+            height: 26px;
+            font-size: 11px;
         }
 
         .wizard-step-circle .step-check-icon {
-            width: 14px;
-            height: 14px;
+            width: 13px;
+            height: 13px;
         }
 
         .wizard-step-label {
-            margin-top: 6px;
-            font-size: 10px;
-            line-height: 1.25;
+            margin-top: 5px;
+            font-size: 9px;
+            line-height: 1.2;
         }
 
-        .form-grid-2,
         .applicant-card,
         .session-grid {
             grid-template-columns: 1fr;
@@ -1717,36 +2028,59 @@
         }
 
         .applicant-card {
-            padding: 13px 14px;
+            padding: 15px 16px;
         }
 
         .template-box,
         .applicant-profile-notice {
-            padding: 12px 13px;
-            gap: 10px;
+            padding: 14px 15px;
+            gap: 12px;
         }
 
         .btn-template,
         .btn-edit-profile-link {
-            width: 100%;
+            width: auto;
+            max-width: 100%;
+            align-self: flex-start;
+        }
+
+        .doc-aud-upload-zone {
+            padding: 20px 14px;
+        }
+
+        .doc-uploaded-inline {
+            gap: 8px;
+            padding: 10px 12px;
+        }
+
+        .doc-preview-backdrop {
+            padding: 10px;
+        }
+
+        .doc-preview-modal {
+            height: 88vh;
         }
 
         .wizard-nav-footer {
-            flex-direction: column-reverse;
-            align-items: stretch;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
             gap: 10px;
-            margin-top: 16px;
-            padding-top: 14px;
+            margin-top: 20px;
+            padding-top: 16px;
         }
 
         .wizard-nav-footer.is-first-step {
-            justify-content: stretch;
+            justify-content: flex-end;
         }
 
         .btn-wizard-prev,
         .btn-wizard-next,
         .btn-submit-booking {
-            width: 100%;
+            min-height: 40px;
+            padding: 0 14px;
+            font-size: 12px;
         }
 
         .preview-media {
@@ -1761,7 +2095,14 @@
         }
 
         .wizard-step-label {
-            font-size: 9.5px;
+            font-size: 8.5px;
+        }
+
+        .btn-wizard-prev,
+        .btn-wizard-next,
+        .btn-submit-booking {
+            padding: 0 11px;
+            font-size: 11.5px;
         }
     }
 </style>
@@ -1819,6 +2160,14 @@
                         </span>
                         <span class="wizard-step-label">PJ &amp; Dokumen</span>
                     </button>
+
+                    <button type="button" class="wizard-step-item" data-step-target="5">
+                        <span class="wizard-step-circle">
+                            <span class="step-number">5</span>
+                            <i data-lucide="check" class="step-check-icon"></i>
+                        </span>
+                        <span class="wizard-step-label">Ringkasan Pengajuan</span>
+                    </button>
                 </div>
             </div>
 
@@ -1831,7 +2180,7 @@
                     <div class="form-step-panel is-active" data-step-panel="1">
                         <div class="step-panel-header">
                             <h3>Informasi Peminjaman</h3>
-                            <span class="step-counter-pill">Langkah 1 dari 4</span>
+                            <span class="step-counter-pill">Langkah 1 dari 5</span>
                         </div>
 
                         <div class="form-grid-2">
@@ -1955,7 +2304,7 @@
                             </div>
 
                             <div class="form-group">
-                                <label for="bookingDateInput">Tanggal Peminjaman <span class="required-star">*</span></label>
+                                <label for="bookingDateInput">Tanggal Kegiatan <span class="required-star">*</span></label>
                                 <input
                                     type="date"
                                     name="booking_date"
@@ -1974,7 +2323,7 @@
                             Tanggal acara harus minimal 7 hari dari tanggal pengajuan. Silakan pilih tanggal yang memenuhi batas H-7.
                         </p>
 
-                        <div class="form-group" style="margin-top:16px;">
+                        <div class="form-group form-section-block">
                             <label>Pilih Sesi Peminjaman <span class="required-star">*</span></label>
                             <p class="session-help">Pilih salah satu sesi waktu yang tersedia (minimal H-7 sebelum acara).</p>
 
@@ -2008,17 +2357,17 @@
                     <div class="form-step-panel" data-step-panel="2">
                         <div class="step-panel-header">
                             <h3>Data Pemohon</h3>
-                            <span class="step-counter-pill">Langkah 2 dari 4</span>
+                            <span class="step-counter-pill">Langkah 2 dari 5</span>
                         </div>
 
                         <div class="applicant-card">
                             <div class="applicant-item">
                                 <small>Nama Lengkap</small>
-                                <strong>{{ data_get($user, 'name') }}</strong>
+                                <strong>{{ $applicantName }}</strong>
                             </div>
                             <div class="applicant-item">
-                                <small>Jenis Akun &amp; {{ $isEmployee ? 'NIP' : 'NIM' }}</small>
-                                <strong>{{ $isEmployee ? 'Dosen & Tendik' : 'Mahasiswa' }} · {{ data_get($user, 'nim_nip') }}</strong>
+                                <small>{{ $applicantIdLabel }}</small>
+                                <strong>{{ $applicantIdValue }}</strong>
                             </div>
                             <div class="applicant-item">
                                 <small>Email</small>
@@ -2028,25 +2377,14 @@
                                 <small>Nomor Telepon</small>
                                 <strong>{{ $applicantPhone }}</strong>
                             </div>
-                            @if($isEmployee)
-                                <div class="applicant-item">
-                                    <small>Unit / Biro</small>
-                                    <strong>{{ data_get($user, 'employee_unit') ?: 'Belum diisi pada profil' }}</strong>
-                                </div>
-                                <div class="applicant-item">
-                                    <small>Jabatan</small>
-                                    <strong>{{ data_get($user, 'position') ?: 'Belum diisi pada profil' }}</strong>
-                                </div>
-                            @else
-                                <div class="applicant-item">
-                                    <small>Fakultas</small>
-                                    <strong>{{ data_get($user, 'faculty') ?: 'Belum diisi pada profil' }}</strong>
-                                </div>
-                                <div class="applicant-item">
-                                    <small>Program Studi</small>
-                                    <strong>{{ data_get($user, 'study_program') ?: 'Belum diisi pada profil' }}</strong>
-                                </div>
-                            @endif
+                            <div class="applicant-item">
+                                <small>{{ $applicantAffiliationLabel }}</small>
+                                <strong>{{ $applicantAffiliationValue }}</strong>
+                            </div>
+                            <div class="applicant-item">
+                                <small>{{ $applicantRoleDetailLabel }}</small>
+                                <strong>{{ $applicantRoleDetailValue }}</strong>
+                            </div>
                         </div>
 
                         <div class="applicant-profile-notice">
@@ -2065,7 +2403,7 @@
                     <div class="form-step-panel" data-step-panel="3">
                         <div class="step-panel-header">
                             <h3>Informasi Kegiatan</h3>
-                            <span class="step-counter-pill">Langkah 3 dari 4</span>
+                            <span class="step-counter-pill">Langkah 3 dari 5</span>
                         </div>
 
                         <div class="form-grid-2">
@@ -2152,7 +2490,7 @@
                     <div class="form-step-panel" data-step-panel="4">
                         <div class="step-panel-header">
                             <h3>Upload Dokumen Surat &amp; Proposal</h3>
-                            <span class="step-counter-pill">Langkah 4 dari 4</span>
+                            <span class="step-counter-pill">Langkah 4 dari 5</span>
                         </div>
 
                         <div class="letter-upload">
@@ -2167,8 +2505,9 @@
                                 </a>
                             </div>
 
+                            {{-- BLOK 1: SURAT PEMINJAMAN --}}
                             <div class="upload-field-block">
-                                <div class="form-grid-2" style="margin-bottom:14px;">
+                                <div class="form-grid-2">
                                     <div class="form-group">
                                         <label for="surat_number">Nomor Surat <span class="required-star">*</span></label>
                                         <input type="text" name="surat_number" id="surat_number" value="{{ old('surat_number') }}" placeholder="Nomor surat resmi" required>
@@ -2181,45 +2520,235 @@
                                     </div>
                                 </div>
 
-                                <label for="surat">Upload Surat Peminjaman (PDF) <span class="required-star">*</span></label>
-                                <label class="document-upload-zone" for="surat">
-                                    <div class="upload-zone-left">
-                                        <span class="upload-symbol" aria-hidden="true">
-                                            <i data-lucide="file-up" style="width:18px;height:18px;"></i>
-                                        </span>
-                                        <div class="upload-zone-copy">
-                                            <strong>Surat Peminjaman Auditorium</strong>
-                                            <small>Format PDF · Maksimal 5 MB</small>
-                                        </div>
-                                    </div>
-                                    <div class="upload-zone-meta">
-                                        <span class="upload-choose-chip">Pilih File PDF</span>
-                                        <span class="selected-file" id="suratFileName">Belum ada file dipilih</span>
-                                    </div>
-                                </label>
+                                <div class="doc-upload-label-row">
+                                    <label for="surat">Upload Surat Peminjaman (PDF) <span class="required-star">*</span></label>
+                                </div>
+
                                 <input type="file" name="surat" id="surat" accept=".pdf,application/pdf" required>
+
+                                <div class="doc-aud-upload-zone"
+                                     id="suratDropzone"
+                                     role="button"
+                                     tabindex="0"
+                                     aria-label="Unggah Surat Peminjaman PDF">
+                                    <div class="doc-aud-upload-icon" aria-hidden="true">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                            <polyline points="17 8 12 3 7 8"/>
+                                            <line x1="12" y1="3" x2="12" y2="15"/>
+                                        </svg>
+                                    </div>
+                                    <div class="doc-aud-upload-text-wrap">
+                                        <div class="doc-aud-upload-title">Seret &amp; lepas surat di sini, atau <span>pilih file</span></div>
+                                        <div class="doc-aud-upload-sub">Unggah 1 file surat peminjaman resmi, maksimal 5 MB (PDF)</div>
+                                    </div>
+                                </div>
+
+                                <div class="doc-uploaded-inline" id="suratUploadedCard">
+                                    <div class="doc-uploaded-meta">
+                                        <span class="doc-uploaded-pdf-icon" aria-hidden="true">
+                                            <i data-lucide="file-text" style="width:16px;height:16px;"></i>
+                                        </span>
+                                        <span class="doc-uploaded-name" id="suratFileName">-</span>
+                                        <span class="doc-uploaded-size" id="suratFileSize">-</span>
+                                    </div>
+                                    <button type="button"
+                                            class="doc-uploaded-remove"
+                                            id="suratRemoveBtn"
+                                            title="Hapus file surat"
+                                            aria-label="Hapus file surat">
+                                        <span>Hapus</span>
+                                    </button>
+                                </div>
+
+                                <div class="doc-upload-warning" id="suratWarning"></div>
                                 @error('surat') <p class="notice">{{ $message }}</p> @enderror
                             </div>
 
+                            {{-- BLOK 2: PROPOSAL KEGIATAN --}}
                             <div class="upload-field-block">
-                                <label for="proposal">Upload Proposal Kegiatan (PDF) <span class="required-star">*</span></label>
-                                <label class="document-upload-zone" for="proposal">
-                                    <div class="upload-zone-left">
-                                        <span class="upload-symbol" aria-hidden="true">
-                                            <i data-lucide="file-up" style="width:18px;height:18px;"></i>
+                                <div class="doc-upload-label-row">
+                                    <label for="proposal">Upload Proposal Kegiatan (PDF) <span class="required-star">*</span></label>
+                                </div>
+
+                                <input type="file" name="proposal" id="proposal" accept=".pdf,application/pdf" required>
+
+                                <div class="doc-aud-upload-zone"
+                                     id="proposalDropzone"
+                                     role="button"
+                                     tabindex="0"
+                                     aria-label="Unggah Proposal Kegiatan PDF">
+                                    <div class="doc-aud-upload-icon" aria-hidden="true">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                            <polyline points="17 8 12 3 7 8"/>
+                                            <line x1="12" y1="3" x2="12" y2="15"/>
+                                        </svg>
+                                    </div>
+                                    <div class="doc-aud-upload-text-wrap">
+                                        <div class="doc-aud-upload-title">Seret &amp; lepas proposal di sini, atau <span>pilih file</span></div>
+                                        <div class="doc-aud-upload-sub">Unggah 1 file proposal kegiatan, maksimal 5 MB (PDF)</div>
+                                    </div>
+                                </div>
+
+                                <div class="doc-uploaded-inline" id="proposalUploadedCard">
+                                    <div class="doc-uploaded-meta">
+                                        <span class="doc-uploaded-pdf-icon" aria-hidden="true">
+                                            <i data-lucide="file-text" style="width:16px;height:16px;"></i>
                                         </span>
-                                        <div class="upload-zone-copy">
-                                            <strong>Proposal Kegiatan</strong>
-                                            <small>Format PDF · Maksimal 5 MB</small>
+                                        <span class="doc-uploaded-name" id="proposalFileName">-</span>
+                                        <span class="doc-uploaded-size" id="proposalFileSize">-</span>
+                                    </div>
+                                    <button type="button"
+                                            class="doc-uploaded-remove"
+                                            id="proposalRemoveBtn"
+                                            title="Hapus file proposal"
+                                            aria-label="Hapus file proposal">
+                                        <span>Hapus</span>
+                                    </button>
+                                </div>
+
+                                <div class="doc-upload-warning" id="proposalWarning"></div>
+                                @error('proposal') <p class="notice">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- STEP 5: RINGKASAN PENGAJUAN (SEMUA DATA PENGAJUAN) --}}
+                    <div class="form-step-panel" data-step-panel="5">
+                        <div class="step-panel-header">
+                            <h3>Ringkasan Pengajuan</h3>
+                            <span class="step-counter-pill">Langkah 5 dari 5</span>
+                        </div>
+
+                        <div class="review-sections-stack">
+                            {{-- BAGIAN 1: INFORMASI PEMINJAMAN --}}
+                            <div class="review-group-card">
+                                <div class="review-group-title">
+                                    <span>1. Informasi Peminjaman</span>
+                                </div>
+                                <div class="review-grid-rows">
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Auditorium</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="building-2"></i>
+                                            <span id="reviewAuditorium">-</span>
+                                        </span>
+                                    </div>
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Tanggal Kegiatan</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="calendar"></i>
+                                            <span id="reviewBookingDate">-</span>
+                                        </span>
+                                    </div>
+                                    <div class="review-field-item is-full">
+                                        <span class="review-field-label">Sesi Peminjaman</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="clock"></i>
+                                            <span id="reviewSession">-</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {{-- BAGIAN 2: DATA PEMOHON --}}
+                            <div class="review-group-card">
+                                <div class="review-group-title">
+                                    <span>2. Data Pemohon</span>
+                                </div>
+                                <div class="review-grid-rows">
+                                    @foreach($applicantSummaryRows as $row)
+                                        <div class="review-field-item">
+                                            <span class="review-field-label">{{ $row['label'] }}</span>
+                                            <span class="review-field-value">
+                                                <i data-lucide="{{ $row['icon'] }}"></i>
+                                                <span>{{ $row['text'] }}</span>
+                                            </span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            {{-- BAGIAN 3: INFORMASI KEGIATAN --}}
+                            <div class="review-group-card">
+                                <div class="review-group-title">
+                                    <span>3. Informasi Kegiatan</span>
+                                </div>
+                                <div class="review-grid-rows">
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Nama Kegiatan</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="sparkles"></i>
+                                            <span id="reviewEventName">-</span>
+                                        </span>
+                                    </div>
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Organisasi Mahasiswa (Ormawa)</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="users"></i>
+                                            <span id="reviewOrganization">-</span>
+                                        </span>
+                                    </div>
+                                    <div class="review-field-item is-full">
+                                        <span class="review-field-label">Deskripsi Kegiatan</span>
+                                        <span class="review-field-value" style="font-weight:600;">
+                                            <i data-lucide="align-left"></i>
+                                            <span id="reviewEventDescription">-</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {{-- BAGIAN 4: DOKUMEN SURAT & PROPOSAL --}}
+                            <div class="review-group-card">
+                                <div class="review-group-title">
+                                    <span>4. Dokumen Surat &amp; Proposal</span>
+                                </div>
+                                <div class="review-grid-rows">
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Nomor Surat</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="hash"></i>
+                                            <span id="reviewSuratNumber">-</span>
+                                        </span>
+                                    </div>
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Tanggal Surat</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="calendar-check"></i>
+                                            <span id="reviewSuratDate">-</span>
+                                        </span>
+                                    </div>
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Berkas Surat (PDF)</span>
+                                        <div id="reviewSuratFileWrap">
+                                            <button type="button"
+                                                    class="review-preview-btn"
+                                                    id="reviewSuratPreviewBtn"
+                                                    style="display:none;">
+                                                <i data-lucide="file-text" style="width:14px;height:14px;"></i>
+                                                <span id="reviewSuratFileName">-</span>
+                                                <span id="reviewSuratFileSize" style="font-size:11.5px;opacity:.8;"></span>
+                                            </button>
+                                            <span class="review-field-value" id="reviewSuratFileEmpty">Belum diunggah</span>
                                         </div>
                                     </div>
-                                    <div class="upload-zone-meta">
-                                        <span class="upload-choose-chip">Pilih File PDF</span>
-                                        <span class="selected-file" id="proposalFileName">Belum ada file dipilih</span>
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Proposal Kegiatan (PDF)</span>
+                                        <div id="reviewProposalFileWrap">
+                                            <button type="button"
+                                                    class="review-preview-btn"
+                                                    id="reviewProposalPreviewBtn"
+                                                    style="display:none;">
+                                                <i data-lucide="file-text" style="width:14px;height:14px;"></i>
+                                                <span id="reviewProposalFileName">-</span>
+                                                <span id="reviewProposalFileSize" style="font-size:11.5px;opacity:.8;"></span>
+                                            </button>
+                                            <span class="review-field-value" id="reviewProposalFileEmpty">Belum diunggah</span>
+                                        </div>
                                     </div>
-                                </label>
-                                <input type="file" name="proposal" id="proposal" accept=".pdf,application/pdf" required>
-                                @error('proposal') <p class="notice">{{ $message }}</p> @enderror
+                                </div>
                             </div>
                         </div>
 
@@ -2251,11 +2780,11 @@
             </div>
         </form>
 
-        {{-- KOLOM KANAN: PREVIEW FOTO AUDITORIUM & RINGKASAN LIVE --}}
+        {{-- KOLOM KANAN: PREVIEW FOTO AUDITORIUM --}}
         <aside class="booking-summary-col" id="summarySidebar">
             <div class="summary-sidebar-inner">
 
-                {{-- KARTU 1: FOTO & DETAIL AUDITORIUM DIPILIH --}}
+                {{-- KARTU FOTO & DETAIL AUDITORIUM DIPILIH --}}
                 <div class="auditorium-preview" id="auditoriumPreviewCard">
                     <div class="preview-media" id="previewMediaContainer">
                         <div class="preview-slides-track" id="previewSlidesTrack"></div>
@@ -2300,44 +2829,25 @@
                     </div>
                 </div>
 
-                {{-- KARTU 2: RINGKASAN PEMINJAMAN (LIVE) --}}
-                <div class="summary-card" id="summaryCard">
-                    <div class="summary-card-header">
-                        <h3>Ringkasan Peminjaman</h3>
-                        <span class="summary-badge">Draft</span>
-                    </div>
-
-                    <div class="summary-list">
-                        <div class="summary-item" id="rowAuditorium">
-                            <span class="summary-label">Auditorium</span>
-                            <span class="summary-value" id="sumAuditorium"></span>
-                        </div>
-                        <div class="summary-item" id="rowDateTime">
-                            <span class="summary-label">Tanggal &amp; Sesi</span>
-                            <span class="summary-value" id="sumDateTime"></span>
-                        </div>
-                        <div class="summary-item" id="rowEventName">
-                            <span class="summary-label">Nama Kegiatan</span>
-                            <span class="summary-value" id="sumEventName"></span>
-                        </div>
-                        <div class="summary-item" id="rowOrganization">
-                            <span class="summary-label">Ormawa</span>
-                            <span class="summary-value" id="sumOrganization"></span>
-                        </div>
-                        <div class="summary-item" id="rowFile">
-                            <span class="summary-label">Berkas Surat (PDF)</span>
-                            <span class="summary-value" id="sumFile"></span>
-                        </div>
-                        <div class="summary-item" id="rowProposal">
-                            <span class="summary-label">Proposal Kegiatan (PDF)</span>
-                            <span class="summary-value" id="sumProposal"></span>
-                        </div>
-                    </div>
-                </div>
-
             </div>
         </aside>
 
+    </div>
+
+    {{-- MODAL PREVIEW DOKUMEN PDF --}}
+    <div class="doc-preview-backdrop" id="docPreviewModal" role="dialog" aria-modal="true" aria-labelledby="docPreviewModalTitle">
+        <div class="doc-preview-modal">
+            <div class="doc-preview-header">
+                <div class="doc-preview-title-wrap">
+                    <span class="doc-preview-badge">PDF</span>
+                    <h4 class="doc-preview-title" id="docPreviewModalTitle">Preview Dokumen</h4>
+                </div>
+                <button type="button" class="doc-preview-close" id="docPreviewCloseBtn" title="Tutup Preview">✕</button>
+            </div>
+            <div class="doc-preview-body">
+                <iframe class="doc-preview-frame" id="docPreviewFrame" title="Preview Dokumen PDF"></iframe>
+            </div>
+        </div>
     </div>
 
     @if(!$profileComplete)
@@ -2448,6 +2958,7 @@
                 color: #fff !important;
                 font-size: 13px;
                 font-weight: 700;
+                white-space: nowrap;
                 text-decoration: none !important;
                 transition: background-color .2s ease, transform .2s ease;
             }
@@ -2482,21 +2993,29 @@ document.addEventListener('DOMContentLoaded', function () {
     const organizationInput = document.getElementById('organizationInput');
     const organizationSelectTrigger = document.getElementById('organizationSelectTrigger');
     const organizationError = document.getElementById('organizationError');
-    const suratInput = document.getElementById('surat');
-    const proposalInput = document.getElementById('proposal');
-    const suratFileName = document.getElementById('suratFileName');
-    const proposalFileName = document.getElementById('proposalFileName');
+    const eventDescriptionInput = document.getElementById('eventDescriptionInput');
+    const suratNumberInput = document.getElementById('surat_number');
+    const suratDateInput = document.getElementById('surat_date');
 
     const summarySidebar = document.getElementById('summarySidebar');
-    const summaryCard = document.getElementById('summaryCard');
     const auditoriumPreviewCard = document.getElementById('auditoriumPreviewCard');
 
-    const sumAuditorium = document.getElementById('sumAuditorium');
-    const sumDateTime = document.getElementById('sumDateTime');
-    const sumEventName = document.getElementById('sumEventName');
-    const sumOrganization = document.getElementById('sumOrganization');
-    const sumFile = document.getElementById('sumFile');
-    const sumProposal = document.getElementById('sumProposal');
+    const reviewAuditorium = document.getElementById('reviewAuditorium');
+    const reviewBookingDate = document.getElementById('reviewBookingDate');
+    const reviewSession = document.getElementById('reviewSession');
+    const reviewEventName = document.getElementById('reviewEventName');
+    const reviewOrganization = document.getElementById('reviewOrganization');
+    const reviewEventDescription = document.getElementById('reviewEventDescription');
+    const reviewSuratNumber = document.getElementById('reviewSuratNumber');
+    const reviewSuratDate = document.getElementById('reviewSuratDate');
+    const reviewSuratPreviewBtn = document.getElementById('reviewSuratPreviewBtn');
+    const reviewSuratFileName = document.getElementById('reviewSuratFileName');
+    const reviewSuratFileSize = document.getElementById('reviewSuratFileSize');
+    const reviewSuratFileEmpty = document.getElementById('reviewSuratFileEmpty');
+    const reviewProposalPreviewBtn = document.getElementById('reviewProposalPreviewBtn');
+    const reviewProposalFileName = document.getElementById('reviewProposalFileName');
+    const reviewProposalFileSize = document.getElementById('reviewProposalFileSize');
+    const reviewProposalFileEmpty = document.getElementById('reviewProposalFileEmpty');
 
     const previewSlidesTrack = document.getElementById('previewSlidesTrack');
     const previewSlideDots = document.getElementById('previewSlideDots');
@@ -2520,6 +3039,16 @@ document.addEventListener('DOMContentLoaded', function () {
     let selectedAuditoriumOptionEl = null;
     let slideshowTimer = null;
     let activeSlideIndex = 0;
+    let currentStep = 1;
+    let suratPreviewMeta = { url: null, name: '', size: '' };
+    let proposalPreviewMeta = { url: null, name: '', size: '' };
+
+    function formatDisplayDate(rawDate) {
+        if (!rawDate) return '';
+        const parts = rawDate.split('-');
+        if (parts.length !== 3) return rawDate;
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
 
     function stopAuditoriumSlideshow() {
         if (slideshowTimer) {
@@ -2747,7 +3276,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 updateAuditoriumPreview();
             } else if (selectType === 'organization') {
                 if (organizationError) organizationError.style.display = 'none';
-                updateSummaryInputs();
+                updateReviewPanel();
             }
 
             closeAllGlassSelects();
@@ -2759,66 +3288,67 @@ document.addEventListener('DOMContentLoaded', function () {
         closeAllGlassSelects();
     });
 
-    function toggleSummaryItem(rowId, valueEl, text) {
-        const row = document.getElementById(rowId);
-        if (!row || !valueEl) return;
-        if (text && text.trim() !== '') {
-            valueEl.textContent = text;
-            row.style.display = 'flex';
-            row.classList.add('visible');
-        } else {
-            valueEl.textContent = '';
-            row.style.display = 'none';
-            row.classList.remove('visible');
-        }
-        refreshSidebarVisibility();
-    }
-
     function refreshSidebarVisibility() {
-        const visibleItems = document.querySelectorAll('#summaryCard .summary-item.visible');
-        const hasSummaryItems = visibleItems.length > 0;
         const hasAuditoriumPreview = auditoriumPreviewCard && auditoriumPreviewCard.style.display === 'block';
-        const shouldShow = hasSummaryItems || hasAuditoriumPreview;
-
-        if (summaryCard) summaryCard.style.display = hasSummaryItems ? 'block' : 'none';
-
-        if (shouldShow) {
+        if (hasAuditoriumPreview) {
             bookingLayout.classList.add('has-sidebar');
             summarySidebar.classList.add('is-visible');
         } else {
             bookingLayout.classList.remove('has-sidebar');
             summarySidebar.classList.remove('is-visible');
         }
-
-        visibleItems.forEach((item, index) => {
-            item.style.borderBottom = (index === visibleItems.length - 1) ? 'none' : '1px dashed rgba(22, 54, 38, .10)';
-            item.style.paddingBottom = (index === visibleItems.length - 1) ? '0' : '8px';
-        });
     }
 
-    function updateSummarySchedule() {
-        const rawDate = bookingDateInput.value;
-        let formattedDate = '';
-        if (rawDate) {
-            const parts = rawDate.split('-');
-            if (parts.length === 3) {
-                formattedDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
+    function updateReviewPanel() {
+        const audName = (auditoriumSelect.value && selectedAuditoriumOptionEl)
+            ? (selectedAuditoriumOptionEl.dataset.name || '-')
+            : '-';
+        const formattedDate = formatDisplayDate(bookingDateInput ? bookingDateInput.value : '') || '-';
+        const start = startTimeInput ? startTimeInput.value : '';
+        const end = endTimeInput ? endTimeInput.value : '';
+        const sessionText = (start && end)
+            ? (selectedSessionLabel ? `${selectedSessionLabel} (${start} - ${end})` : `${start} - ${end}`)
+            : '-';
+
+        if (reviewAuditorium) reviewAuditorium.textContent = audName;
+        if (reviewBookingDate) reviewBookingDate.textContent = formattedDate;
+        if (reviewSession) reviewSession.textContent = sessionText;
+
+        const evName = eventNameInput ? eventNameInput.value.trim() : '';
+        const orgName = organizationInput ? organizationInput.value.trim() : '';
+        const evDesc = eventDescriptionInput ? eventDescriptionInput.value.trim() : '';
+        const suratNum = suratNumberInput ? suratNumberInput.value.trim() : '';
+        const suratDt = suratDateInput ? formatDisplayDate(suratDateInput.value) : '';
+
+        if (reviewEventName) reviewEventName.textContent = evName || '-';
+        if (reviewOrganization) reviewOrganization.textContent = orgName || '-';
+        if (reviewEventDescription) reviewEventDescription.textContent = evDesc || '-';
+        if (reviewSuratNumber) reviewSuratNumber.textContent = suratNum || '-';
+        if (reviewSuratDate) reviewSuratDate.textContent = suratDt || '-';
+
+        if (reviewSuratPreviewBtn && reviewSuratFileEmpty) {
+            if (suratPreviewMeta.url && suratPreviewMeta.name) {
+                reviewSuratFileName.textContent = suratPreviewMeta.name;
+                reviewSuratFileSize.textContent = suratPreviewMeta.size;
+                reviewSuratPreviewBtn.style.display = 'inline-flex';
+                reviewSuratFileEmpty.style.display = 'none';
+            } else {
+                reviewSuratPreviewBtn.style.display = 'none';
+                reviewSuratFileEmpty.style.display = 'inline-flex';
             }
         }
 
-        const start = startTimeInput.value;
-        const end = endTimeInput.value;
-        const sessionText = (start && end)
-            ? (selectedSessionLabel ? `${selectedSessionLabel} (${start} - ${end})` : `${start} - ${end}`)
-            : '';
-
-        const combined = [formattedDate, sessionText].filter(Boolean).join(' · ');
-        toggleSummaryItem('rowDateTime', sumDateTime, combined);
-    }
-
-    function updateSummaryInputs() {
-        toggleSummaryItem('rowEventName', sumEventName, eventNameInput.value);
-        toggleSummaryItem('rowOrganization', sumOrganization, organizationInput.value);
+        if (reviewProposalPreviewBtn && reviewProposalFileEmpty) {
+            if (proposalPreviewMeta.url && proposalPreviewMeta.name) {
+                reviewProposalFileName.textContent = proposalPreviewMeta.name;
+                reviewProposalFileSize.textContent = proposalPreviewMeta.size;
+                reviewProposalPreviewBtn.style.display = 'inline-flex';
+                reviewProposalFileEmpty.style.display = 'none';
+            } else {
+                reviewProposalPreviewBtn.style.display = 'none';
+                reviewProposalFileEmpty.style.display = 'inline-flex';
+            }
+        }
     }
 
     function updateAuditoriumPreview() {
@@ -2827,7 +3357,8 @@ document.addEventListener('DOMContentLoaded', function () {
             auditoriumPreviewCard.style.display = 'none';
             if (previewSlidesTrack) previewSlidesTrack.innerHTML = '';
             if (previewFallback) previewFallback.style.display = 'none';
-            toggleSummaryItem('rowAuditorium', sumAuditorium, '');
+            refreshSidebarVisibility();
+            updateReviewPanel();
             return;
         }
 
@@ -2876,7 +3407,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         auditoriumPreviewCard.style.display = 'block';
-        toggleSummaryItem('rowAuditorium', sumAuditorium, audName);
+        refreshSidebarVisibility();
+        updateReviewPanel();
     }
 
     function validateBookingDateSelection() {
@@ -2886,37 +3418,262 @@ document.addEventListener('DOMContentLoaded', function () {
             bookingDateInput.value = '';
             bookingDateWarning.style.display = 'block';
             bookingDateWarning.textContent = 'Tanggal acara terlalu dekat. Pengajuan wajib dilakukan minimal H-7 dari tanggal acara. Pilih tanggal ' + minimumDate + ' atau setelahnya.';
-            updateSummarySchedule();
+            updateReviewPanel();
             syncStepsViewportHeight(false);
             return false;
         }
         bookingDateWarning.style.display = 'none';
-        updateSummarySchedule();
+        updateReviewPanel();
         syncStepsViewportHeight(false);
         return true;
     }
 
     bookingDateInput.addEventListener('change', validateBookingDateSelection);
     bookingDateInput.addEventListener('input', validateBookingDateSelection);
-    eventNameInput.addEventListener('input', updateSummaryInputs);
-    organizationInput.addEventListener('input', updateSummaryInputs);
+    eventNameInput.addEventListener('input', updateReviewPanel);
+    organizationInput.addEventListener('input', updateReviewPanel);
+    eventDescriptionInput?.addEventListener('input', updateReviewPanel);
+    suratNumberInput?.addEventListener('input', updateReviewPanel);
+    suratDateInput?.addEventListener('change', updateReviewPanel);
+    suratDateInput?.addEventListener('input', updateReviewPanel);
 
-    suratInput.addEventListener('change', function () {
-        const fileName = this.files && this.files[0] ? this.files[0].name : '';
-        if (suratFileName) {
-            suratFileName.textContent = fileName || 'Belum ada file dipilih';
-            suratFileName.classList.toggle('has-file', Boolean(fileName));
+    /* STEP 4 & STEP 5: SINGLE-FILE PDF UPLOAD + PREVIEW MODAL DI STEP 5 */
+    const DOC_MAX_BYTES = 5 * 1024 * 1024;
+    const docPreviewModal = document.getElementById('docPreviewModal');
+    const docPreviewModalTitle = document.getElementById('docPreviewModalTitle');
+    const docPreviewFrame = document.getElementById('docPreviewFrame');
+    const docPreviewCloseBtn = document.getElementById('docPreviewCloseBtn');
+
+    if (docPreviewModal) {
+        document.body.appendChild(docPreviewModal);
+    }
+
+    function formatDocFileSize(bytes) {
+        if (!bytes || bytes <= 0) return '0 KB';
+        if (bytes < 1024 * 1024) {
+            return Math.max(1, Math.round(bytes / 1024)) + ' KB';
         }
-        toggleSummaryItem('rowFile', sumFile, fileName);
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function openDocPreviewModal(fileUrl, titleText) {
+        if (!docPreviewModal || !docPreviewFrame || !fileUrl) return;
+        if (docPreviewModalTitle) docPreviewModalTitle.textContent = titleText || 'Preview Dokumen PDF';
+        docPreviewFrame.src = fileUrl;
+        docPreviewModal.classList.add('is-open');
+    }
+
+    function closeDocPreviewModal() {
+        if (!docPreviewModal) return;
+        docPreviewModal.classList.remove('is-open');
+        if (docPreviewFrame) {
+            setTimeout(() => {
+                if (!docPreviewModal.classList.contains('is-open')) {
+                    docPreviewFrame.src = 'about:blank';
+                }
+            }, 260);
+        }
+    }
+
+    docPreviewCloseBtn?.addEventListener('click', closeDocPreviewModal);
+    docPreviewModal?.addEventListener('click', function (e) {
+        if (e.target === docPreviewModal) {
+            closeDocPreviewModal();
+        }
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && docPreviewModal?.classList.contains('is-open')) {
+            closeDocPreviewModal();
+        }
     });
 
-    proposalInput.addEventListener('change', function () {
-        const fileName = this.files && this.files[0] ? this.files[0].name : '';
-        if (proposalFileName) {
-            proposalFileName.textContent = fileName || 'Belum ada file dipilih';
-            proposalFileName.classList.toggle('has-file', Boolean(fileName));
+    reviewSuratPreviewBtn?.addEventListener('click', function () {
+        if (suratPreviewMeta.url) {
+            openDocPreviewModal(suratPreviewMeta.url, suratPreviewMeta.name || 'Berkas Surat (PDF)');
         }
-        toggleSummaryItem('rowProposal', sumProposal, fileName);
+    });
+
+    reviewProposalPreviewBtn?.addEventListener('click', function () {
+        if (proposalPreviewMeta.url) {
+            openDocPreviewModal(proposalPreviewMeta.url, proposalPreviewMeta.name || 'Proposal Kegiatan (PDF)');
+        }
+    });
+
+    function setupSinglePdfUploader(config) {
+        const inputEl = document.getElementById(config.inputId);
+        const dropzoneEl = document.getElementById(config.dropzoneId);
+        const uploadedCardEl = document.getElementById(config.uploadedCardId);
+        const fileNameEl = document.getElementById(config.fileNameId);
+        const fileSizeEl = document.getElementById(config.fileSizeId);
+        const removeBtnEl = document.getElementById(config.removeBtnId);
+        const warningEl = document.getElementById(config.warningId);
+
+        if (!inputEl || !dropzoneEl || !uploadedCardEl) return;
+
+        let currentObjectUrl = null;
+        let currentFileName = '';
+
+        function revokeCurrentUrl() {
+            if (currentObjectUrl) {
+                URL.revokeObjectURL(currentObjectUrl);
+                currentObjectUrl = null;
+            }
+        }
+
+        function showWarning(msg) {
+            if (!warningEl) return;
+            if (msg) {
+                warningEl.style.display = 'block';
+                warningEl.textContent = msg;
+            } else {
+                warningEl.style.display = 'none';
+                warningEl.textContent = '';
+            }
+            syncStepsViewportHeight(false);
+        }
+
+        function setSingleFile(file) {
+            if (!file) return;
+
+            const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+            if (!isPdf) {
+                inputEl.value = '';
+                showWarning('Format file harus PDF (.pdf).');
+                return;
+            }
+
+            if (file.size > DOC_MAX_BYTES) {
+                inputEl.value = '';
+                showWarning('Ukuran file "' + file.name + '" melebihi batas maksimal 5 MB.');
+                return;
+            }
+
+            showWarning('');
+            revokeCurrentUrl();
+
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            inputEl.files = dt.files;
+
+            const formattedSize = '(' + formatDocFileSize(file.size) + ')';
+            currentFileName = file.name;
+            currentObjectUrl = URL.createObjectURL(file);
+
+            if (config.docType === 'surat') {
+                suratPreviewMeta = { url: currentObjectUrl, name: currentFileName, size: formattedSize };
+            } else if (config.docType === 'proposal') {
+                proposalPreviewMeta = { url: currentObjectUrl, name: currentFileName, size: formattedSize };
+            }
+
+            if (fileNameEl) {
+                fileNameEl.textContent = file.name;
+                fileNameEl.title = file.name;
+            }
+            if (fileSizeEl) fileSizeEl.textContent = formattedSize;
+
+            dropzoneEl.style.display = 'none';
+            uploadedCardEl.classList.add('is-visible');
+
+            updateReviewPanel();
+            syncStepsViewportHeight(false);
+        }
+
+        function clearSingleFile() {
+            revokeCurrentUrl();
+            currentFileName = '';
+            inputEl.value = '';
+            showWarning('');
+
+            if (config.docType === 'surat') {
+                suratPreviewMeta = { url: null, name: '', size: '' };
+            } else if (config.docType === 'proposal') {
+                proposalPreviewMeta = { url: null, name: '', size: '' };
+            }
+
+            if (fileNameEl) {
+                fileNameEl.textContent = '-';
+                fileNameEl.removeAttribute('title');
+            }
+            if (fileSizeEl) fileSizeEl.textContent = '-';
+
+            uploadedCardEl.classList.remove('is-visible');
+            dropzoneEl.style.display = 'flex';
+
+            updateReviewPanel();
+            syncStepsViewportHeight(false);
+        }
+
+        dropzoneEl.addEventListener('click', function () {
+            inputEl.click();
+        });
+
+        dropzoneEl.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                inputEl.click();
+            }
+        });
+
+        ['dragenter', 'dragover'].forEach(evtName => {
+            dropzoneEl.addEventListener(evtName, function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzoneEl.classList.add('is-dragover');
+            });
+        });
+
+        ['dragleave', 'dragend'].forEach(evtName => {
+            dropzoneEl.addEventListener(evtName, function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!dropzoneEl.contains(e.relatedTarget)) {
+                    dropzoneEl.classList.remove('is-dragover');
+                }
+            });
+        });
+
+        dropzoneEl.addEventListener('drop', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzoneEl.classList.remove('is-dragover');
+            const files = e.dataTransfer?.files;
+            if (files && files.length > 0) {
+                setSingleFile(files[0]);
+            }
+        });
+
+        inputEl.addEventListener('change', function () {
+            if (this.files && this.files[0]) {
+                setSingleFile(this.files[0]);
+            }
+        });
+
+        removeBtnEl?.addEventListener('click', function (e) {
+            e.stopPropagation();
+            clearSingleFile();
+        });
+    }
+
+    setupSinglePdfUploader({
+        inputId: 'surat',
+        dropzoneId: 'suratDropzone',
+        uploadedCardId: 'suratUploadedCard',
+        fileNameId: 'suratFileName',
+        fileSizeId: 'suratFileSize',
+        removeBtnId: 'suratRemoveBtn',
+        warningId: 'suratWarning',
+        docType: 'surat',
+    });
+
+    setupSinglePdfUploader({
+        inputId: 'proposal',
+        dropzoneId: 'proposalDropzone',
+        uploadedCardId: 'proposalUploadedCard',
+        fileNameId: 'proposalFileName',
+        fileSizeId: 'proposalFileSize',
+        removeBtnId: 'proposalRemoveBtn',
+        warningId: 'proposalWarning',
+        docType: 'proposal',
     });
 
     function selectSession(card) {
@@ -2928,7 +3685,7 @@ document.addEventListener('DOMContentLoaded', function () {
         selectedSessionLabel = card.dataset.label;
 
         sessionError.style.display = 'none';
-        updateSummarySchedule();
+        updateReviewPanel();
         syncStepsViewportHeight(false);
     }
 
@@ -2948,8 +3705,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     /* MULTI-STEP WIZARD DENGAN TRANSISI TINGGI & SLIDE HALUS */
-    let currentStep = 1;
-    const totalSteps = 4;
+    const totalSteps = 5;
     const stepsViewport = document.getElementById('wizardStepsViewport');
     const stepItems = document.querySelectorAll('.wizard-step-item');
     const stepPanels = document.querySelectorAll('.form-step-panel');
@@ -3027,6 +3783,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (targetStep < 1 || targetStep > totalSteps) return;
         closeAllGlassSelects();
 
+        if (targetStep === totalSteps) {
+            updateReviewPanel();
+        }
+
         const direction = targetStep >= currentStep ? 'next' : 'prev';
         const isStepChanged = targetStep !== currentStep;
         currentStep = targetStep;
@@ -3086,10 +3846,6 @@ document.addEventListener('DOMContentLoaded', function () {
             stepsViewport.style.height = 'auto';
             stepsViewport.classList.remove('is-animating');
         }
-
-        if (currentStep === 4) {
-            updateSummaryInputs();
-        }
     }
 
     btnNextStep.addEventListener('click', function () {
@@ -3120,8 +3876,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     updateAuditoriumPreview();
-    updateSummarySchedule();
-    updateSummaryInputs();
+    updateReviewPanel();
 
     const initialWizardStep = Number(bookingForm.dataset.initialWizardStep || 1);
     goToStep(initialWizardStep, false);
