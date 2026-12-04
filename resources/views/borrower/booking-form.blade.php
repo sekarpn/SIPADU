@@ -835,7 +835,7 @@
         color: #2f7d58;
     }
 
-    /* KARTU DATA PEMOHON */
+    /* KARTU DATA PEMINJAM */
     .applicant-card {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -876,8 +876,8 @@
         margin-top: 18px;
         padding: 15px 18px;
         border-radius: 12px;
-        background-color: rgba(47, 125, 88, .08);
-        border: 1px solid rgba(47, 125, 88, .24);
+        background-color: rgba(254, 243, 199, .72);
+        border: 1px solid rgba(217, 119, 6, .28);
     }
 
     .applicant-profile-notice-text {
@@ -1043,8 +1043,8 @@
         gap: 14px 18px;
         padding: 16px 18px;
         margin-bottom: 22px;
-        background-color: rgba(47, 125, 88, .08);
-        border: 1px solid rgba(47, 125, 88, .24);
+        background-color: rgba(254, 243, 199, .72);
+        border: 1px solid rgba(217, 119, 6, .28);
         border-radius: 12px;
         flex-wrap: wrap;
     }
@@ -1069,6 +1069,7 @@
         line-height: 1.5;
     }
 
+    /* Tombol unduh template disamakan dengan tombol Perbaiki Profil */
     .btn-template {
         display: inline-flex;
         align-items: center;
@@ -1076,15 +1077,20 @@
         gap: 7px;
         min-height: 40px;
         padding: 8px 16px;
-        background-color: var(--bp-green-mid);
-        color: #ffffff !important;
-        text-decoration: none;
+        border-radius: 8px;
+        border: 1px solid rgba(47, 125, 88, .35);
+        background-color: #ffffff;
+        color: var(--bp-green) !important;
+        text-decoration: none !important;
         font-size: 12px;
         font-weight: 700;
-        border-radius: 8px;
         white-space: nowrap;
         flex-shrink: 0;
-        transition: background-color .22s var(--bp-ease), transform .22s var(--bp-ease);
+        transition:
+            background-color .22s var(--bp-ease),
+            color .22s var(--bp-ease),
+            border-color .22s var(--bp-ease),
+            transform .22s var(--bp-ease);
     }
 
     .btn-template span,
@@ -1094,7 +1100,9 @@
     }
 
     .btn-template:hover {
-        background-color: var(--bp-green-dark);
+        background-color: var(--bp-green-mid);
+        border-color: var(--bp-green-mid);
+        color: #ffffff !important;
         transform: translateY(-1px);
     }
 
@@ -1376,7 +1384,10 @@
         display: inline-flex;
         align-items: center;
         gap: 7px;
-        padding: 6px 12px;
+        width: fit-content;
+        max-width: 100%;
+        min-width: 0;
+        padding: 7px 12px;
         border-radius: 8px;
         border: 1px solid rgba(47, 125, 88, .35);
         background-color: #ffffff;
@@ -1385,16 +1396,37 @@
         font-size: 12.5px;
         font-weight: 700;
         white-space: nowrap;
-        flex-shrink: 0;
+        flex-wrap: nowrap;
+        overflow: hidden;
         cursor: pointer;
         text-align: left;
         transition: background-color .18s ease, color .18s ease, border-color .18s ease;
     }
 
-    .review-preview-btn span,
-    .review-preview-btn svg {
+    .review-preview-btn span:first-of-type {
+        display: block;
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
         white-space: nowrap;
-        flex-shrink: 0;
+    }
+
+    .review-preview-btn svg {
+        flex: 0 0 auto;
+    }
+
+    .review-preview-btn span:last-child {
+        flex: 0 0 auto;
+        font-size: 11.5px;
+        white-space: nowrap;
+    }
+
+    #reviewSuratFileWrap,
+    #reviewProposalFileWrap {
+        min-width: 0;
+        max-width: 100%;
     }
 
     .review-preview-btn:hover,
@@ -1403,6 +1435,52 @@
         border-color: var(--bp-green-mid);
         color: #ffffff;
         outline: none;
+    }
+
+    /* Tombol dan nama file tetap satu baris, dengan elipsis pada layar sempit */
+    .template-box,
+    .applicant-profile-notice {
+        min-width: 0;
+    }
+
+    .template-box-text,
+    .applicant-profile-notice-text {
+        min-width: 0;
+    }
+
+    @media (max-width: 600px) {
+        .template-box,
+        .applicant-profile-notice {
+            align-items: flex-start;
+        }
+
+        .btn-template,
+        .btn-edit-profile-link {
+            max-width: 100%;
+        }
+
+        .review-preview-btn {
+            max-width: 100%;
+            padding: 7px 9px;
+            gap: 5px;
+            font-size: 11.5px;
+        }
+
+        .review-preview-btn span:last-child {
+            font-size: 10px !important;
+        }
+    }
+
+    @media (max-width: 380px) {
+        .review-preview-btn {
+            gap: 4px;
+            padding: 6px 8px;
+            font-size: 10.5px;
+        }
+
+        .review-preview-btn span:last-child {
+            font-size: 9.5px !important;
+        }
     }
 
     /* MODAL PREVIEW FILE PDF */
@@ -1528,10 +1606,10 @@
         margin: 18px 0 0;
         padding: 14px 16px;
         border-radius: 11px;
-        background-color: rgba(244, 249, 246, .92);
-        border: 1px solid #dce5e0;
+        background-color: #fef3c7;
+        border: 1px solid rgba(217, 119, 6, .28);
         font-size: 12px;
-        color: var(--bp-muted);
+        color: #92400e;
         line-height: 1.55;
     }
 
@@ -2142,7 +2220,7 @@
                             <span class="step-number">2</span>
                             <i data-lucide="check" class="step-check-icon"></i>
                         </span>
-                        <span class="wizard-step-label">Data Pemohon</span>
+                        <span class="wizard-step-label">Data Peminjam</span>
                     </button>
 
                     <button type="button" class="wizard-step-item" data-step-target="3">
@@ -2158,7 +2236,7 @@
                             <span class="step-number">4</span>
                             <i data-lucide="check" class="step-check-icon"></i>
                         </span>
-                        <span class="wizard-step-label">PJ &amp; Dokumen</span>
+                        <span class="wizard-step-label">Upload Dokumen</span>
                     </button>
 
                     <button type="button" class="wizard-step-item" data-step-target="5">
@@ -2353,10 +2431,10 @@
                         </div>
                     </div>
 
-                    {{-- STEP 2: DATA PEMOHON --}}
+                    {{-- STEP 2: DATA PEMINJAM --}}
                     <div class="form-step-panel" data-step-panel="2">
                         <div class="step-panel-header">
-                            <h3>Data Pemohon</h3>
+                            <h3>Data Peminjam</h3>
                             <span class="step-counter-pill">Langkah 2 dari 5</span>
                         </div>
 
@@ -2389,12 +2467,12 @@
 
                         <div class="applicant-profile-notice">
                             <div class="applicant-profile-notice-text">
-                                <strong>Data pemohon tidak sesuai atau belum lengkap?</strong>
-                                <span>Jika terdapat kesalahan pada data identitas, nomor telepon, atau prodi, silakan perbaiki terlebih dahulu di halaman profil.</span>
+                                <strong>Data peminjam belum sesuai?</strong>
+                                <span>Jika terdapat kesalahan pada data diri diatas, silakan perbaiki di halaman profil.</span>
                             </div>
                             <a href="{{ route('borrower.profile') }}" class="btn-edit-profile-link">
                                 <i data-lucide="user-pen" style="width:14px;height:14px;"></i>
-                                <span>Perbaiki di Halaman Profil</span>
+                                <span>Perbaiki Profil</span>
                             </a>
                         </div>
                     </div>
@@ -2497,7 +2575,7 @@
                             <div class="template-box">
                                 <div class="template-box-text">
                                     <strong>Belum punya format Surat Peminjaman?</strong>
-                                    <span>Unduh template resmi UPNVJ, isi detail acara, dan mintakan tanda tangan sebelum diunggah.</span>
+                                    <span>Unduh template surat peminjaman resmi UPNVJ disini!</span>
                                 </div>
                                 <a href="{{ route('borrower.booking.template') }}" class="btn-template">
                                     <i data-lucide="download" style="width:14px;height:14px;"></i>
@@ -2652,7 +2730,7 @@
                                 </div>
                             </div>
 
-                            {{-- BAGIAN 2: DATA PEMOHON --}}
+                            {{-- BAGIAN 2: DATA PEMINJAM --}}
                             <div class="review-group-card">
                                 <div class="review-group-title">
                                     <span>2. Data Pemohon</span>

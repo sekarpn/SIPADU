@@ -2,40 +2,40 @@
 
 $organization = [
     'faculties' => [
-        'Fakultas Ilmu Sosial dan Ilmu Politik',
-        'Fakultas Ekonomi dan Bisnis',
-        'Fakultas Ilmu Komputer',
-        'Fakultas Kedokteran',
-        'Fakultas Ilmu Kesehatan',
-        'Fakultas Hukum',
-        'Fakultas Teknik',
+        'Fakultas Ilmu Sosial dan Ilmu Politik (FISIP)',
+        'Fakultas Ekonomi dan Bisnis (FEB)',
+        'Fakultas Ilmu Komputer (FIK)',
+        'Fakultas Kedokteran (FK)',
+        'Fakultas Ilmu Kesehatan (FIKES)',
+        'Fakultas Hukum (FH)',
+        'Fakultas Teknik (FT)',
     ],
 
     // Program studi dikelompokkan berdasarkan fakultas agar pilihan mahasiswa saling terkait.
     'study_programs' => [
-        'Fakultas Ilmu Sosial dan Ilmu Politik' => [
+        'Fakultas Ilmu Sosial dan Ilmu Politik (FISIP)' => [
             'S1 Ilmu Komunikasi', 'S1 Hubungan Internasional', 'S1 Ilmu Politik',
             'S1 Sains Informasi', 'S1 Kajian Film, Televisi, dan Media',
             'S2 Ilmu Komunikasi', 'S2 Hubungan Internasional', 'S2 Ilmu Politik',
         ],
-        'Fakultas Ekonomi dan Bisnis' => [
+        'Fakultas Ekonomi dan Bisnis (FEB)' => [
             'D3 Perbankan dan Keuangan', 'D3 Akuntansi', 'S1 Manajemen', 'S1 Akuntansi',
             'S1 Ekonomi Pembangunan', 'S1 Ekonomi Syariah', 'S2 Manajemen', 'S2 Akuntansi',
         ],
-        'Fakultas Ilmu Komputer' => [
-            'D3 Sistem Informasi', 'S1 Informatika', 'S1 Sistem Informasi', 'S1 Sains Data',
+        'Fakultas Ilmu Komputer (FIK)' => [
+            'D3 Sistem Informasi', 'S1 Informatika', 'S1 Sistem Informasi', 'S1 Sains Data', 'S2 Sistem Informasi',
         ],
-        'Fakultas Kedokteran' => [
+        'Fakultas Kedokteran (FK)' => [
             'S1 Kedokteran', 'S1 Farmasi', 'S1 Biologi', 'Profesi Pendidikan Profesi Dokter',
             'Profesi Pendidikan Profesi Apoteker', 'S2 Sains Biomedis', 'Spesialis Radiologi',
         ],
-        'Fakultas Ilmu Kesehatan' => [
+        'Fakultas Ilmu Kesehatan (FIKES)' => [
             'D3 Keperawatan', 'D3 Fisioterapi', 'S1 Keperawatan', 'S1 Kesehatan Masyarakat',
             'S1 Gizi', 'S1 Fisioterapi', 'Profesi Pendidikan Profesi Ners',
             'S2 Kesehatan Masyarakat', 'S2 Keperawatan',
         ],
-        'Fakultas Hukum' => ['S1 Hukum', 'S1 Hukum Bisnis', 'S2 Hukum', 'S3 Hukum'],
-        'Fakultas Teknik' => [
+        'Fakultas Hukum (FH)' => ['S1 Hukum', 'S1 Hukum Bisnis', 'S2 Hukum', 'S3 Hukum'],
+        'Fakultas Teknik (FT)' => [
             'S1 Teknik Mesin', 'S1 Teknik Industri', 'S1 Teknik Perkapalan',
             'S1 Teknik Elektro', 'S1 Teknik Logistik',
         ],
@@ -43,8 +43,12 @@ $organization = [
 
     // Daftar organisasi mahasiswa berdasarkan file LIST ORMAWA_UKM_KSM UPNVJ 2025.
     'student_organizations' => [
+        'ORMAWA Tingkat Universitas' => [
+            'Badan Eksekutif Mahasiswa (BEM) UPNVJ',
+            'Majelis Permusyawaratan Mahasiswa (MPM) UPNVJ',
+        ],
         'UKM Universitas' => [
-            'USWAH',
+            'LDK UKM USWAH',
             'Hindu Dharma',
             'Keluarga Mahasiswa Katolik (KMK)',
             'Persekutuan Mahasiswa Kristen (PMK) AGAPE',
@@ -52,7 +56,7 @@ $organization = [
             'Paduan Suara Mahasiswa Gita Advayatva',
             'Teater Hijau 51',
             'UPN Band Veteran (UBV)',
-            'ASPIRASI',
+            'LPM ASPIRASI',
             'Master Of Ceremony (MC)',
             'Fotografi dan Videografi (UFO)',
             'Bulu Tangkis',
@@ -78,7 +82,7 @@ $organization = [
             'Veteran Consulting Club (VCC)',
             'Society Of Renewable Energy',
         ],
-        'Fakultas Teknik' => [
+        'Fakultas Teknik (FT)' => [
             'HMTM',
             'HMTI',
             'HMTP',
@@ -90,7 +94,7 @@ $organization = [
             'KSM MEKATRONIK',
             'KSM REKSA TEAM',
             'KSMI IRON',
-            'KSM Skuadronnusantara',
+            'KSM Skuadron Nusantara',
         ],
         'Fakultas Ilmu Sosial dan Ilmu Politik' => [
             'SM FISIP',
@@ -133,10 +137,10 @@ $organization = [
             'BEM FEB',
             'HIMA S1 Manajemen',
             'HIMA S1 Akuntansi',
-            'HIMA DIII Perbankan',
+            'HIMA D3 Perbankan',
             'HIMA Eksyar',
             'HIMA EP',
-            'HIMA DIII Akuntansi',
+            'HIMA D3 Akuntansi',
             'Tax Center',
             'EDC',
             'BI Corner',
@@ -148,8 +152,8 @@ $organization = [
             'BEM FIK',
             'SENAT FIK',
             'HIMA Informatika',
-            'HIMA S-1 Sistem Informasi',
-            'HIMA D-3 Sistem Informasi',
+            'HIMA S1 Sistem Informasi',
+            'HIMA D3 Sistem Informasi',
             'KSM Ar-Risalah',
             'KSM Android',
             'KSM Multimedia',
@@ -159,12 +163,12 @@ $organization = [
         'Fakultas Ilmu Kesehatan' => [
             'BEM FIKES',
             'SENAT FIKES',
-            'HIMA S-1 Keperawatan',
-            'HIMA D-3 Keperawatan',
-            'HIMA S-1 Fisioterapi',
-            'HIMA D-3 Fisioterapi',
-            'HIMA S-1 Gizi',
-            'HIMA S-1 Kesehatan Masyarakat',
+            'HIMA S1 Keperawatan',
+            'HIMA D3 Keperawatan',
+            'HIMA S1 Fisioterapi',
+            'HIMA D3 Fisioterapi',
+            'HIMA S1 Gizi',
+            'HIMA S1 Kesehatan Masyarakat',
             'KSM An-Nahl',
             'KSM Batavia',
         ],

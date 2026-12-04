@@ -280,7 +280,7 @@
         cursor: pointer;
     }
 
-    /* KARTU DATA PEMOHON (COMPACT GRID) */
+    /* KARTU DATA PEMINJAM (COMPACT GRID) */
     .applicant-card {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -962,7 +962,7 @@
                 </div>
             </div>
 
-            {{-- STEP 2: DATA PEMOHON (DOSEN & TENDIK) --}}
+            {{-- STEP 2: DATA PEMINJAM (DOSEN & TENDIK) --}}
             <div class="form-step-panel" data-step-panel="2">
                 <div class="step-panel-header">
                     <h3>Data Pemohon</h3>

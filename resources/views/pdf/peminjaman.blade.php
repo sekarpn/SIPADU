@@ -122,7 +122,7 @@
         <tr>
             <td>Penanggung Jawab</td>
             <td>:</td>
-            <td>{{ $nama_pemohon }} ({{ $nomor_induk }})</td>
+            <td>{{ $nama_peminjam }} ({{ $nomor_induk }})</td>
         </tr>
         <tr>
             <td>No. Handphone / WA</td>
@@ -150,7 +150,7 @@
                 Hormat kami,<br>
                 <strong>Ketua Pelaksana / Penanggung Jawab</strong>
                 <div class="ttd-space"></div>
-                <u><strong>{{ $nama_pemohon }}</strong></u><br>
+                <u><strong>{{ $nama_peminjam }}</strong></u><br>
                 NIM/NIP. {{ $nomor_induk }}
             </td>
         </tr>

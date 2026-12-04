@@ -48,7 +48,7 @@ class SipaduNotificationService
         ));
     }
 
-    /* Notifikasi keputusan peminjaman ke pemohon */
+    /* Notifikasi keputusan peminjaman ke peminjam */
     public static function notifyBookingDecision(User $applicant, string $eventName, string $status, ?string $note = null, string $url = '/riwayat'): void
     {
         $type = match ($status) {

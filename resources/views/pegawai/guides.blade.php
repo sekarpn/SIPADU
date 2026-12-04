@@ -78,7 +78,7 @@
                 $preset = $defaultFlows[$idx] ?? [
                     'code'  => 'TAHAP ' . str_pad($idx + 1, 2, '0', STR_PAD_LEFT),
                     'title' => 'Tahap ' . ($idx + 1),
-                    'actor' => 'Pemohon / Pengelola',
+                    'actor' => 'Peminjam / Pengelola',
                 ];
 
                 $stepTitle = $preset['title'];
@@ -1090,7 +1090,7 @@
         </div>
     </section>
 
-    {{-- 2. UNIFIED POLICY LEDGER: SOP PRIORITAS & SWITCHER JALUR PEMOHON --}}
+    {{-- 2. UNIFIED POLICY LEDGER: SOP PRIORITAS & SWITCHER JALUR PEMINJAM --}}
     <section class="glass-surface policy-ledger-shell">
         <div class="policy-ledger-grid">
 

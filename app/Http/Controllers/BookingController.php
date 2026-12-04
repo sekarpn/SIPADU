@@ -260,7 +260,7 @@ class BookingController extends Controller
                 'admin_id' => null,
                 'from_status' => null,
                 'to_status' => 'Pending',
-                'note' => 'Pengajuan peminjaman dikirim oleh pemohon dan menunggu verifikasi admin.',
+                'note' => 'Pengajuan peminjaman dikirim oleh peminjam dan menunggu verifikasi admin.',
             ]);
         });
 
