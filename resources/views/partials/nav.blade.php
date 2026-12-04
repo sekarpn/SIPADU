@@ -501,6 +501,17 @@
             <span>Beranda</span>
         </a>
 
+        @if (!$isEmployee)
+            <a
+                class="nav-link {{ request()->routeIs('borrower.auditoriums*') ? 'active' : '' }}"
+                href="{{ route('borrower.auditoriums') }}"
+                title="Data Auditorium"
+            >
+                <i data-lucide="building-2"></i>
+                <span>Data Auditorium</span>
+            </a>
+        @endif
+
         <a
             class="nav-link {{ request()->routeIs($userRoutePrefix . 'booking.create') ? 'active' : '' }}"
             href="{{ route($userRoutePrefix . 'booking.create') }}"
