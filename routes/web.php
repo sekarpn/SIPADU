@@ -63,7 +63,6 @@ Route::middleware('auth')->group(function () {
 });
 
 // ROUTE MAHASISWA
-// ROUTE MAHASISWA
 Route::middleware(['auth', 'role:mahasiswa'])
     ->prefix('mahasiswa')
     ->name('borrower.')
@@ -71,7 +70,7 @@ Route::middleware(['auth', 'role:mahasiswa'])
         Route::get('/', [DashboardController::class, 'borrower'])->name('dashboard');
         Route::get('/auditorium', function () {
             $auditoriums = \App\Models\Auditorium::orderBy('name')->get();
-            return view('borrower.auditoriums.index', compact('auditoriums'));
+            return view('borrower.index', compact('auditoriums'));
         })->name('auditoriums');
         Route::get('/pengajuan', [BookingController::class, 'index'])->name('bookings');
         Route::get('/ajukan', [BookingController::class, 'create'])->name('booking.create');
