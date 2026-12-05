@@ -1623,17 +1623,25 @@
 
     .modal-no-image {
         width: 100%;
-        height: 200px;
+        min-height: 200px;
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
+        gap: 8px;
+        padding: 16px;
+        box-sizing: border-box;
         background: linear-gradient(135deg, #eaf5ed, #f4f8f5);
         color: #237c4d;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 700;
     }
 
     .modal-no-image svg {
         width: 48px;
         height: 48px;
+        flex-shrink: 0;
     }
 
     .modal-content {
@@ -2575,6 +2583,7 @@
                         @else
                             <div class="modal-no-image">
                                 <i data-lucide="building-2"></i>
+                                <span>Foto auditorium belum tersedia</span>
                             </div>
                         @endif
 

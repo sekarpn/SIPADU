@@ -1893,6 +1893,9 @@
     }
 
     .preview-media-fallback {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
         width: 100%;
         height: 100%;
         display: flex;
@@ -2209,6 +2212,36 @@
             font-size: 11.5px;
         }
     }
+
+    /* Perapihan field form agar konsisten dan tidak overflow di berbagai layar */
+    .booking-form-col, .booking-form-col * { box-sizing:border-box; }
+    .booking-form .form-grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+    .booking-form .form-group { min-width:0; width:100%; }
+    .booking-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    .booking-form select,
+    .booking-form textarea,
+    .booking-form .glass-select,
+    .booking-form .glass-select-trigger { width:100%; max-width:100%; min-width:0; }
+    .booking-form input[type="file"] { display:block; width:100%; max-width:100%; min-width:0; }
+    .booking-form .glass-select-menu { max-width:min(100%,520px); }
+    .booking-form .form-group label { overflow-wrap:anywhere; }
+    .booking-form .field-hint, .booking-form .date-rule-hint, .booking-form .error-message { max-width:100%; overflow-wrap:anywhere; }
+    .booking-form .upload-field-block, .booking-form .doc-uploaded-inline, .booking-form .doc-aud-upload-zone { min-width:0; max-width:100%; }
+    .booking-form .doc-uploaded-inline > * { min-width:0; overflow-wrap:anywhere; }
+    @media(max-width:768px) {
+        .booking-form .form-grid-2 { grid-template-columns:minmax(0,1fr); gap:14px; }
+        .booking-form .form-group { margin-bottom:14px; }
+        .booking-form .form-grid-2 .form-group { margin-bottom:0; }
+        .booking-form .session-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+    @media(max-width:480px) {
+        .booking-form .session-grid { grid-template-columns:minmax(0,1fr); }
+        .booking-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        .booking-form select, .booking-form textarea { font-size:13px; }
+        .booking-form .glass-select-trigger { min-height:44px; padding-left:11px; padding-right:11px; }
+        .booking-form .doc-uploaded-inline { align-items:flex-start; flex-wrap:wrap; }
+    }
+
 </style>
 
 <div class="booking-page-wrapper">
@@ -2390,7 +2423,7 @@
                                                     data-campus="{{ $lokasiKampusFmt }}"
                                                     data-building="{{ $lokasiGedungFmt }}"
                                                     data-hours="{{ $jamOperasionalFmt }}"
-                                                    data-capacity="{{ $a->capacity ?: 'Belum ditentukan' }}"
+                                                    data-capacity="{{ !empty($a->capacity) ? $a->capacity : 'Belum Tersedia' }}"
                                                     data-facilities="{{ implode('|', $facilitiesArray) }}"
                                                     data-description="{{ $deskripsiFmt }}">
                                                 <span>{{ $a->name }}</span>
@@ -3038,7 +3071,13 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!Array.isArray(parsed)) return [];
             const nowMs = Date.now();
             const valid = parsed.filter(d => !isDraftExpired(d, nowMs));
-            if (valid.length !== parsed.length) {
+            let changed = valid.length !== parsed.length;
+            valid.forEach((draft, index) => {
+                const expectedCode = 'DRAFT-' + String(index + 1).padStart(4, '0');
+                if (draft.draft_code !== expectedCode) changed = true;
+                draft.draft_code = expectedCode;
+            });
+            if (changed) {
                 localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(valid));
             }
             return valid;
@@ -3072,10 +3111,8 @@ document.addEventListener('DOMContentLoaded', function () {
     function collectCurrentDraftPayload() {
         const id = ensureDraftId();
         const existingList = readDraftsFromStorage();
-        const existingMatch = existingList.find(d => d.id === id);
-        const draftNum = existingMatch?.draft_code
-            ? getDraftNumberFromId(existingMatch.draft_code)
-            : getDraftNumberFromId(id);
+        const existingIndex = existingList.findIndex(d => d.id === id);
+        const draftNum = existingIndex >= 0 ? existingIndex + 1 : existingList.length + 1;
 
         return {
             id: id,
@@ -3377,7 +3414,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const name = selectedOption.dataset.name || '-';
-        const cap = selectedOption.dataset.capacity || '-';
+        const cap = selectedOption.dataset.capacity || 'Belum Tersedia';
         const campus = selectedOption.dataset.campus || 'Belum diisi';
         const building = selectedOption.dataset.building || 'Belum diisi';
         const hours = selectedOption.dataset.hours || 'Belum diisi';
@@ -3386,7 +3423,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const imageUrls = parseAuditoriumImages(selectedOption);
 
         if (previewName) previewName.textContent = name;
-        if (previewCap) previewCap.textContent = `${cap} Orang`;
+        if (previewCap) previewCap.textContent = cap === 'Belum Tersedia' ? cap : `${cap} Orang`;
         if (previewCampus) previewCampus.textContent = campus;
         if (previewBuilding) previewBuilding.textContent = building;
         if (previewHours) previewHours.textContent = hours;
@@ -3398,8 +3435,11 @@ document.addEventListener('DOMContentLoaded', function () {
             slideDotsWrap.style.display = 'none';
         }
 
+        // Tampilkan fallback terlebih dahulu. Fallback baru disembunyikan
+        // setelah browser berhasil memuat foto, bukan hanya karena URL tersedia.
+        if (previewFallback) previewFallback.style.display = 'flex';
+
         if (imageUrls.length > 0 && slidesTrack) {
-            if (previewFallback) previewFallback.style.display = 'none';
             totalSlidesCount = imageUrls.length;
 
             imageUrls.forEach((url, idx) => {
@@ -3407,6 +3447,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 img.src = url;
                 img.alt = `${name} - Foto ${idx + 1}`;
                 img.className = 'preview-slide-img' + (idx === 0 ? ' is-active' : '');
+                img.addEventListener('load', function () {
+                    if (this.naturalWidth > 0 && previewFallback) {
+                        previewFallback.style.display = 'none';
+                    }
+                });
                 img.addEventListener('error', function () {
                     this.remove();
                     const remaining = Array.from(slidesTrack.querySelectorAll('.preview-slide-img'));
@@ -3421,6 +3466,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 });
                 slidesTrack.appendChild(img);
+                // Tangani gambar dari cache yang mungkin selesai dimuat sebelum listener.
+                if (img.complete && img.naturalWidth > 0 && previewFallback) {
+                    previewFallback.style.display = 'none';
+                }
             });
 
             if (totalSlidesCount > 1 && slideDotsWrap) {

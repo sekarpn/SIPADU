@@ -78,6 +78,7 @@ Route::middleware(['auth', 'role:mahasiswa'])
         Route::post('/ajukan/draft', [BookingController::class, 'saveDraft'])->name('booking.draft');
         Route::delete('/ajukan/draft/{draftKey}', [BookingController::class, 'deleteDraft'])->name('booking.draft.delete');
         Route::patch('/pengajuan/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
+        Route::get('/pengajuan/{booking}/surat', [BookingController::class, 'previewBorrowerLetter'])->name('booking.letter');
         Route::get('/template-surat', [BookingController::class, 'downloadTemplateSurat'])->name('booking.template');
         Route::get('/panduan', [DashboardController::class, 'guides'])->name('guides');
         Route::get('/profil', [DashboardController::class, 'profile'])->name('profile');
@@ -98,6 +99,7 @@ Route::middleware(['auth', 'role:pegawai'])
         Route::post('/ajukan/draft', [BookingController::class, 'saveDraft'])->name('booking.draft');
         Route::delete('/ajukan/draft/{draftKey}', [BookingController::class, 'deleteDraft'])->name('booking.draft.delete');
         Route::patch('/pengajuan/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
+        Route::get('/pengajuan/{booking}/surat', [BookingController::class, 'previewBorrowerLetter'])->name('booking.letter');
         Route::get('/template-surat', [BookingController::class, 'downloadTemplateSurat'])->name('booking.template');
         Route::get('/panduan', [DashboardController::class, 'guides'])->name('guides');
         Route::get('/profil', [DashboardController::class, 'profile'])->name('profile');

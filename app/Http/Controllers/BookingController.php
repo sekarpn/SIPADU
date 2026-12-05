@@ -10,6 +10,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -65,6 +66,8 @@ class BookingController extends Controller
         $cutoff = Carbon::now('Asia/Jakarta')->subDays(self::DRAFT_TTL_DAYS);
         $validDrafts = [];
         $hasExpired = false;
+        $draftNumber = 1;
+        $hasRenumbered = false;
 
         foreach ($drafts as $key => $draft) {
             if ($this->isDraftExpired($draft, $cutoff)) {
@@ -72,10 +75,19 @@ class BookingController extends Controller
                 continue;
             }
 
+            if (is_array($draft)) {
+                $expectedCode = 'DRAFT-' . str_pad((string) $draftNumber, 4, '0', STR_PAD_LEFT);
+                if (($draft['draft_code'] ?? '') !== $expectedCode) {
+                    $hasRenumbered = true;
+                }
+                $draft['draft_code'] = $expectedCode;
+                $draftNumber++;
+            }
+
             $validDrafts[$key] = $draft;
         }
 
-        if ($hasExpired) {
+        if ($hasExpired || $hasRenumbered) {
             session()->put($sessionKey, $validDrafts);
         }
 
@@ -276,6 +288,21 @@ class BookingController extends Controller
             $draftId = 'draft_' . Carbon::now('Asia/Jakarta')->valueOf();
         }
 
+        // Rapikan nomor draft berdasarkan urutan penyimpanan agar selalu berurutan.
+        $draftNumber = 1;
+        foreach ($drafts as $savedId => $savedDraft) {
+            if (!is_array($savedDraft)) {
+                continue;
+            }
+            $drafts[$savedId]['draft_code'] = 'DRAFT-' . str_pad((string) $draftNumber, 4, '0', STR_PAD_LEFT);
+            $draftNumber++;
+        }
+
+        $existingDraft = $drafts[$draftId] ?? null;
+        $draftCode = is_array($existingDraft)
+            ? (string) ($existingDraft['draft_code'] ?? 'DRAFT-' . str_pad((string) $draftNumber, 4, '0', STR_PAD_LEFT))
+            : 'DRAFT-' . str_pad((string) $draftNumber, 4, '0', STR_PAD_LEFT);
+
         $minBookingDate = $this->getMinimumBookingDate()->toDateString();
 
         $allowedFields = [
@@ -294,7 +321,7 @@ class BookingController extends Controller
 
         $payload = [
             'id' => $draftId,
-            'draft_code' => 'DRAFT-' . strtoupper(substr($draftId, -4)),
+            'draft_code' => $draftCode,
             'updated_at' => $nowJakarta->toIso8601String(),
         ];
 
@@ -351,7 +378,6 @@ class BookingController extends Controller
 
         $minimumDate = $this->getMinimumBookingDate();
         $minDateString = $minimumDate->toDateString();
-        $minDateFormatted = $minimumDate->translatedFormat('d F Y');
 
         $data = $r->validate([
             'auditorium_id' => 'required|exists:auditoriums,id',
@@ -792,6 +818,28 @@ class BookingController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
+    public function previewBorrowerLetter(Booking $booking)
+    {
+        abort_unless(Auth::check(), 403);
+        abort_unless(in_array(Auth::user()->role, ['mahasiswa', 'pegawai'], true), 403);
+        abort_unless((int) $booking->user_id === (int) Auth::id(), 403);
+        abort_unless($booking->surat_path && Storage::disk('local')->exists($booking->surat_path), 404, 'File surat peminjaman tidak ditemukan.');
+
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('local');
+
+        return $disk->response(
+            $booking->surat_path,
+            'Surat-Peminjaman-' . $booking->id . '.pdf',
+            [
+                'Content-Type' => 'application/pdf',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, max-age=0, must-revalidate',
+            ],
+            'inline'
+        );
+    }
+
     public function downloadLetter(Booking $booking)
     {
         abort_unless(Auth::check() && Auth::user()->role === 'admin', 403);
@@ -802,7 +850,7 @@ class BookingController extends Controller
             'File surat peminjaman tidak ditemukan.'
         );
 
-        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+        /** @var FilesystemAdapter $disk */
         $disk = Storage::disk('local');
 
         return $disk->response(
@@ -827,7 +875,7 @@ class BookingController extends Controller
             'File proposal kegiatan tidak ditemukan.'
         );
 
-        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+        /** @var FilesystemAdapter $disk */
         $disk = Storage::disk('local');
 
         return $disk->response(
