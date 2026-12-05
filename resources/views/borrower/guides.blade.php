@@ -181,7 +181,7 @@
     }
 
     // =========================================================================
-    // 4. PARSING CONTACT PERSON (100% DARI KONTEN ADMIN: MULTI-ITEM / JSON / TEKS)
+    // 4. PARSING INFORMASI KONTAK DAN LAYANAN (100% DARI KONTEN ADMIN: MULTI-ITEM / JSON / TEKS)
     // =========================================================================
     $contactItems = [];
     $contactJson  = $decodeJson($contactRow);
@@ -598,7 +598,7 @@
         font-weight: 700;
     }
 
-    /* 2. BARIS SOP & CONTACT PERSON */
+    /* 2. BARIS SOP & INFORMASI KONTAK DAN LAYANAN */
     .sop-contact-row {
         display: grid;
         grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
@@ -690,7 +690,7 @@
         color: var(--gd-text);
     }
 
-    /* KONTAINER CONTACT PERSON */
+    /* KONTAINER INFORMASI KONTAK DAN LAYANAN */
     .cp-list {
         display: flex;
         flex-direction: column;
@@ -1041,7 +1041,7 @@
             @endif
         </section>
 
-        {{-- 2. BARIS SOP & CONTACT PERSON --}}
+        {{-- 2. BARIS SOP & INFORMASI KONTAK DAN LAYANAN --}}
         <div class="sop-contact-row">
 
             {{-- KONTAINER SOP --}}
@@ -1089,7 +1089,7 @@
                 </div>
             </section>
 
-            {{-- KONTAINER CONTACT PERSON --}}
+            {{-- KONTAINER INFORMASI KONTAK DAN LAYANAN --}}
             <section class="guides-surface">
                 <div class="guides-section-head">
                     <div class="guides-title-group">
@@ -1097,7 +1097,7 @@
                             <i data-lucide="headset"></i>
                         </div>
                         <div>
-                            <h2>{{ data_get($contactRow, 'title') ?: 'Contact Person' }}</h2>
+                            <h2>{{ data_get($contactRow, 'title') ?: 'Informasi Kontak dan Layanan' }}</h2>
                             <p>Narahubung pengelola ruang</p>
                         </div>
                     </div>

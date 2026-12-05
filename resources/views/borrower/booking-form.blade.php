@@ -74,13 +74,7 @@
         }
     }
 
-    if ($isServerDraftExpired && $user && !empty($draftId)) {
-        $sessionDraftKey = "booking_drafts.{$user->id}";
-        $storedSessionDrafts = session()->get($sessionDraftKey, []);
-        if (is_array($storedSessionDrafts) && isset($storedSessionDrafts[$draftId])) {
-            unset($storedSessionDrafts[$draftId]);
-            session()->put($sessionDraftKey, $storedSessionDrafts);
-        }
+    if ($isServerDraftExpired) {
         $activeDraftData = [];
         $effectiveDraftId = '';
     } else {
@@ -1057,7 +1051,13 @@
         inset: auto 0 0 0;
         z-index: 2;
         padding: 26px 15px 11px;
-        background-color: rgba(13, 35, 24, .76);
+        background-image: linear-gradient(
+            180deg,
+            rgba(12, 48, 29, .20) 0%,
+            rgba(12, 48, 29, .35) 40%,
+            rgba(12, 48, 29, .88) 100%
+        );
+        background-color: transparent;
         color: #ffffff;
     }
     .preview-media-overlay h4 { margin: 0; font-size: 15px; font-weight: 800; color: #ffffff; }
@@ -1981,11 +1981,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const previewFacilities = document.getElementById('previewAudFacilities');
 
     const draftIdInput = document.getElementById('draftIdInput');
-    const USER_ID = formEl?.dataset.userId || 'guest';
     const DRAFT_URL = formEl?.dataset.draftUrl || '';
     const CSRF_TOKEN = formEl?.dataset.csrfToken || '';
-    const DRAFT_STORAGE_KEY = `sipadu_booking_drafts_user_${USER_ID}`;
-    const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
     let serverDraftData = {};
     try { serverDraftData = JSON.parse(formEl?.dataset.serverDraft || '{}') || {}; } catch (e) { serverDraftData = {}; }
@@ -1998,41 +1995,6 @@ document.addEventListener('DOMContentLoaded', function () {
     let activeSlideIdx = 0;
     let totalSlidesCount = 0;
 
-    function isDraftExpired(draftObj, nowMs = Date.now()) {
-        if (!draftObj || typeof draftObj !== 'object') return true;
-        let ts = draftObj.updated_at ? Date.parse(draftObj.updated_at) : NaN;
-        if (Number.isNaN(ts) && typeof draftObj.id === 'string') {
-            const m = draftObj.id.match(/^draft_(\d+)$/);
-            if (m) {
-                const raw = Number(m[1]);
-                ts = raw > 9999999999 ? raw : raw * 1000;
-            }
-        }
-        return Number.isNaN(ts) || (nowMs - ts) > DRAFT_TTL_MS;
-    }
-
-    function readDraftsFromStorage() {
-        try {
-            const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
-            const parsed = raw ? JSON.parse(raw) : [];
-            if (!Array.isArray(parsed)) return [];
-            const nowMs = Date.now();
-            const valid = parsed.filter(d => !isDraftExpired(d, nowMs));
-            let changed = valid.length !== parsed.length;
-            valid.forEach((draft, index) => {
-                const expectedCode = 'DRAFT-' + String(index + 1).padStart(4, '0');
-                if (draft.draft_code !== expectedCode) changed = true;
-                draft.draft_code = expectedCode;
-            });
-            if (changed) localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(valid));
-            return valid;
-        } catch (e) { return []; }
-    }
-
-    function writeDraftsToStorage(list) {
-        try { localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
-    }
-
     function ensureDraftId() {
         if (draftIdInput && !draftIdInput.value) draftIdInput.value = 'draft_' + Date.now();
         return draftIdInput ? draftIdInput.value : '';
@@ -2040,13 +2002,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function collectCurrentDraftPayload() {
         const id = ensureDraftId();
-        const existingList = readDraftsFromStorage();
-        const existingIndex = existingList.findIndex(d => d.id === id);
-        const draftNum = existingIndex >= 0 ? existingIndex + 1 : existingList.length + 1;
 
         return {
             id,
-            draft_code: 'DRAFT-' + String(draftNum).padStart(4, '0'),
             auditorium_id: auditoriumInput?.value || '',
             event_name: eventNameInput?.value || '',
             event_description: eventDescriptionInput?.value || '',
@@ -2055,8 +2013,7 @@ document.addEventListener('DOMContentLoaded', function () {
             surat_date: suratDateInput?.value || '',
             booking_date: dateInput?.value || '',
             start_time: startTimeInput?.value || '',
-            end_time: endTimeInput?.value || '',
-            updated_at: new Date().toISOString()
+            end_time: endTimeInput?.value || ''
         };
     }
 
@@ -2068,22 +2025,21 @@ document.addEventListener('DOMContentLoaded', function () {
             payload.organization.trim() || payload.surat_number.trim() || payload.surat_date ||
             payload.booking_date || payload.start_time || payload.end_time
         );
-        if (!hasAnyData) return;
-
-        const list = readDraftsFromStorage();
-        const idx = list.findIndex(item => item.id === payload.id);
-        if (idx >= 0) list[idx] = payload;
-        else list.unshift(payload);
-        writeDraftsToStorage(list.slice(0, 20));
+        if (!hasAnyData || !DRAFT_URL || !navigator.onLine || !CSRF_TOKEN) return;
 
         const persistServer = () => {
-            if (!DRAFT_URL || !navigator.onLine || !CSRF_TOKEN) return;
             fetch(DRAFT_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
                 body: JSON.stringify(payload),
                 keepalive: true
-            }).catch(() => {});
+            }).then(response => response.json())
+              .then(result => {
+                  if (result?.ok && result?.draft?.draft_code) {
+                      serverDraftData = result.draft;
+                  }
+              })
+              .catch(() => {});
         };
 
         if (draftSaveTimer) clearTimeout(draftSaveTimer);
@@ -2093,9 +2049,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function removeCurrentDraftOnSubmit() {
         if (draftSaveTimer) { clearTimeout(draftSaveTimer); draftSaveTimer = null; }
-        const activeId = draftIdInput?.value || '';
-        if (!activeId) return;
-        writeDraftsToStorage(readDraftsFromStorage().filter(item => item.id !== activeId));
     }
 
     const allGlassSelects = Array.from(document.querySelectorAll('[data-glass-select]'));
@@ -2768,11 +2721,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     const urlDraftId = new URLSearchParams(window.location.search).get('draft_id') || '';
-    const storageDrafts = readDraftsFromStorage();
-    let hydratedDraft = null;
-    if (urlDraftId) {
-        hydratedDraft = storageDrafts.find(d => d.id === urlDraftId) || (serverDraftData?.id === urlDraftId ? serverDraftData : null);
-    }
+    const hydratedDraft = urlDraftId && serverDraftData?.id === urlDraftId ? serverDraftData : null;
 
     if (hydratedDraft) {
         if (draftIdInput) draftIdInput.value = hydratedDraft.id || urlDraftId;

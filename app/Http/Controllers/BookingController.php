@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Auditorium;
 use App\Models\Booking;
 use App\Models\BookingHistory;
+use App\Models\BookingDraft;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -45,69 +46,30 @@ class BookingController extends Controller
         return 'SPD-' . str_pad((string) max(1, $sequenceNumber), 4, '0', STR_PAD_LEFT);
     }
 
-    private function isDraftExpired(mixed $draft, Carbon $cutoff): bool
-    {
-        if (!is_array($draft)) {
-            return true;
-        }
-
-        if (!empty($draft['updated_at'])) {
-            try {
-                return Carbon::parse((string) $draft['updated_at'], 'Asia/Jakarta')->lt($cutoff);
-            } catch (\Throwable) {
-                return true;
-            }
-        }
-
-        $id = (string) ($draft['id'] ?? '');
-        if (preg_match('/^draft_(\d+)$/', $id, $matches)) {
-            $rawTs = (int) $matches[1];
-            $epochSec = $rawTs > 9999999999 ? (int) floor($rawTs / 1000) : $rawTs;
-
-            return Carbon::createFromTimestamp($epochSec, 'Asia/Jakarta')->lt($cutoff);
-        }
-
-        return true;
-    }
-
     private function purgeExpiredDrafts(int $userId): array
     {
-        $sessionKey = "booking_drafts.{$userId}";
-        $drafts = session()->get($sessionKey, []);
-
-        if (!is_array($drafts) || empty($drafts)) {
-            return [];
-        }
-
         $cutoff = Carbon::now('Asia/Jakarta')->subDays(self::DRAFT_TTL_DAYS);
-        $validDrafts = [];
-        $hasExpired = false;
-        $draftNumber = 1;
-        $hasRenumbered = false;
 
-        foreach ($drafts as $key => $draft) {
-            if ($this->isDraftExpired($draft, $cutoff)) {
-                $hasExpired = true;
-                continue;
-            }
+        BookingDraft::where('user_id', $userId)
+            ->where('updated_at', '<', $cutoff)
+            ->delete();
 
-            if (is_array($draft)) {
-                $expectedCode = 'DRAFT-' . str_pad((string) $draftNumber, 4, '0', STR_PAD_LEFT);
-                if (($draft['draft_code'] ?? '') !== $expectedCode) {
-                    $hasRenumbered = true;
-                }
-                $draft['draft_code'] = $expectedCode;
-                $draftNumber++;
-            }
+        $records = BookingDraft::where('user_id', $userId)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
 
-            $validDrafts[$key] = $draft;
+        $drafts = [];
+        foreach ($records as $index => $record) {
+            $payload = is_array($record->payload) ? $record->payload : [];
+            $payload['id'] = $record->draft_key;
+            $payload['draft_code'] = 'DRAFT-' . str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT);
+            $payload['created_at'] = $record->created_at?->toIso8601String();
+            $payload['updated_at'] = $record->updated_at?->toIso8601String();
+            $drafts[$record->draft_key] = $payload;
         }
 
-        if ($hasExpired || $hasRenumbered) {
-            session()->put($sessionKey, $validDrafts);
-        }
-
-        return $validDrafts;
+        return $drafts;
     }
 
     private function formatBookingCode(Booking $booking): string
@@ -303,29 +265,14 @@ class BookingController extends Controller
         /** @var User $user */
         $user = $r->user();
 
-        $drafts = $this->purgeExpiredDrafts($user->id);
+        $this->purgeExpiredDrafts($user->id);
 
         $draftId = trim((string) $r->input('id', ''));
         if ($draftId === '') {
             $draftId = 'draft_' . Carbon::now('Asia/Jakarta')->valueOf();
         }
 
-        $draftNumber = 1;
-        foreach ($drafts as $savedId => $savedDraft) {
-            if (!is_array($savedDraft)) {
-                continue;
-            }
-            $drafts[$savedId]['draft_code'] = 'DRAFT-' . str_pad((string) $draftNumber, 4, '0', STR_PAD_LEFT);
-            $draftNumber++;
-        }
-
-        $existingDraft = $drafts[$draftId] ?? null;
-        $draftCode = is_array($existingDraft)
-            ? (string) ($existingDraft['draft_code'] ?? 'DRAFT-' . str_pad((string) $draftNumber, 4, '0', STR_PAD_LEFT))
-            : 'DRAFT-' . str_pad((string) $draftNumber, 4, '0', STR_PAD_LEFT);
-
         $minBookingDate = $this->getMinimumBookingDate()->toDateString();
-
         $allowedFields = [
             'auditorium_id',
             'event_name',
@@ -338,37 +285,37 @@ class BookingController extends Controller
             'end_time',
         ];
 
-        $nowJakarta = Carbon::now('Asia/Jakarta');
-
-        $payload = [
-            'id' => $draftId,
-            'draft_code' => $draftCode,
-            'updated_at' => $nowJakarta->toIso8601String(),
-        ];
-
+        $payload = [];
         $hasValue = false;
         foreach ($allowedFields as $field) {
             $val = trim((string) $r->input($field, ''));
-
             if ($field === 'booking_date' && $val !== '' && $val < $minBookingDate) {
                 $val = '';
             }
-
             $payload[$field] = $val;
             if ($val !== '') {
                 $hasValue = true;
             }
         }
 
-        if ($hasValue) {
-            $sessionKey = "booking_drafts.{$user->id}";
-            $drafts[$draftId] = $payload;
-            session()->put($sessionKey, $drafts);
+        if (!$hasValue) {
+            return response()->json(['ok' => true, 'draft' => null]);
         }
+
+        $draft = BookingDraft::firstOrNew([
+            'user_id' => $user->id,
+            'draft_key' => $draftId,
+        ]);
+        $draft->payload = $payload;
+        $draft->save();
+
+        // Kode draft dihitung ulang berdasarkan waktu pertama kali draft masuk.
+        $allDrafts = $this->purgeExpiredDrafts($user->id);
+        $savedPayload = $allDrafts[$draftId] ?? null;
 
         return response()->json([
             'ok' => true,
-            'draft' => $payload,
+            'draft' => $savedPayload,
         ]);
     }
 
@@ -377,13 +324,9 @@ class BookingController extends Controller
         /** @var User $user */
         $user = $r->user();
 
-        $this->purgeExpiredDrafts($user->id);
-        $sessionKey = "booking_drafts.{$user->id}";
-        $drafts = session()->get($sessionKey, []);
-        if (is_array($drafts) && array_key_exists($draftKey, $drafts)) {
-            unset($drafts[$draftKey]);
-            session()->put($sessionKey, $drafts);
-        }
+        BookingDraft::where('user_id', $user->id)
+            ->where('draft_key', $draftKey)
+            ->delete();
 
         return response()->json(['ok' => true]);
     }
@@ -509,12 +452,9 @@ class BookingController extends Controller
 
         $submittedDraftId = trim((string) $r->input('draft_id', ''));
         if ($submittedDraftId !== '') {
-            $sessionKey = "booking_drafts.{$user->id}";
-            $drafts = session()->get($sessionKey, []);
-            if (is_array($drafts)) {
-                unset($drafts[$submittedDraftId]);
-                session()->put($sessionKey, $drafts);
-            }
+            BookingDraft::where('user_id', $user->id)
+                ->where('draft_key', $submittedDraftId)
+                ->delete();
         }
 
         return redirect()

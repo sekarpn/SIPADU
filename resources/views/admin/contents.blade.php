@@ -582,7 +582,7 @@
         flex: 1;
     }
 
-    /* CONTACT PERSON MODE VIEW */
+    /* Informasi Kontak dan Layanan MODE VIEW */
     .content-view-contact-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1115,7 +1115,7 @@
         box-shadow: none !important;
     }
 
-    /* FIELD CONTACT PERSON DENGAN IKON & DRAG HANDLE */
+    /* FIELD Informasi Kontak dan Layanan DENGAN IKON & DRAG HANDLE */
     .contact-fields-stack {
         display: flex;
         flex-direction: column;
@@ -1422,7 +1422,7 @@
     <div class="content-heading">
         <div>
             <h1>Konten Informasi</h1>
-            <p>Kelola alur pengajuan, SOP, FAQ, dan contact person pada landing page dan area peminjam.</p>
+            <p>Kelola alur pengajuan, SOP, FAQ, dan Informasi Kontak dan Layanan pada landing page dan area peminjam.</p>
         </div>
 
         <button type="button" class="content-btn content-btn-primary" onclick="openAddContentForm(this)">
@@ -1441,7 +1441,7 @@
                             'alur'    => 'ALUR PENGAJUAN',
                             'sop'     => 'SOP',
                             'faq'     => 'FAQ',
-                            'contact' => 'CONTACT PERSON',
+                            'contact' => 'INFORMASI KONTAK DAN LAYANAN',
                             default   => strtoupper($keyLower),
                         };
                         $badgeClass = match($keyLower) {
@@ -1698,7 +1698,7 @@
                     <option value="alur" @selected(old('key', 'alur') === 'alur')>Alur Pengajuan</option>
                     <option value="sop" @selected(old('key') === 'sop')>SOP</option>
                     <option value="faq" @selected(old('key') === 'faq')>FAQ</option>
-                    <option value="contact" @selected(old('key') === 'contact')>Contact Person</option>
+                    <option value="contact" @selected(old('key') === 'contact')>Informasi Kontak dan Layanan</option>
                 </select>
 
                 <label for="contentTitle">Judul <span class="req">*</span></label>
@@ -1743,7 +1743,7 @@
                     </button>
                 </div>
 
-                {{-- 4. FIELD CONTACT PERSON --}}
+                {{-- 4. FIELD INFORMASI KONTAK DAN LAYANAN --}}
                 <div id="builder-contact" class="content-type-builder" style="display:none;">
                     <div class="dynamic-section-header">
                         <label>Saluran Kontak & Informasi Layanan <span class="req">*</span></label>

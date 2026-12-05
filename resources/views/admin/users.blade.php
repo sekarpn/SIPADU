@@ -8,6 +8,7 @@
     $countPegawai = $roleCounts['pegawai'] ?? $userCollection->where('role', 'pegawai')->count();
     $countAdmin = $roleCounts['admin'] ?? $userCollection->where('role', 'admin')->count();
     $activeRole = request('role', '');
+    $hasUsers = $userCollection->count() > 0;
 @endphp
 
 <style>
@@ -44,6 +45,10 @@
 .sipadu-user-panel button,
 .sipadu-user-delete-modal button {
     box-shadow: none !important;
+}
+
+.user-page .is-hidden {
+    display: none !important;
 }
 
 /* PAGE HEADER */
@@ -634,12 +639,22 @@
     color: var(--up-green);
 }
 
-.user-page .up-empty-sub {
-    margin-top: 5px;
+.user-page .up-empty-icon svg {
+    width: 20px;
+    height: 20px;
 }
 
-.user-page .up-hidden-row {
-    display: none;
+.user-page .up-empty strong {
+    display: block;
+    color: var(--up-ink);
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.user-page .up-empty-sub {
+    margin-top: 5px;
+    color: var(--up-muted);
+    font-size: 12.5px;
 }
 
 .user-page .up-pagination {
@@ -1195,7 +1210,7 @@
     <div class="up-heading">
         <div>
             <h1>Data Pengguna</h1>
-            <p>Kelola akun Mahasiswa, Dosen & Tendik, dan Administrator.</p>
+            <p>Kelola akun Mahasiswa, Dosen &amp; Tendik, dan Administrator.</p>
         </div>
         <button class="up-btn primary" type="button" id="openAddUserDrawer">
             <i data-lucide="user-plus"></i>
@@ -1216,7 +1231,7 @@
                 Mahasiswa <span id="roleCountMahasiswa">{{ $countMahasiswa }}</span>
             </button>
             <button type="button" class="up-tab {{ $activeRole === 'pegawai' ? 'active' : '' }}" data-role-tab="pegawai">
-                Dosen & Tendik <span id="roleCountPegawai">{{ $countPegawai }}</span>
+                Dosen &amp; Tendik <span id="roleCountPegawai">{{ $countPegawai }}</span>
             </button>
             <button type="button" class="up-tab {{ $activeRole === 'admin' ? 'active' : '' }}" data-role-tab="admin">
                 Admin <span id="roleCountAdmin">{{ $countAdmin }}</span>
@@ -1225,19 +1240,17 @@
         </div>
 
         <div class="up-table-top-controls" id="userTableTopControls">
-            @if($userCollection->count() > 0)
-                <div class="up-per-page">
-                    <label for="userPerPageSelect">Tampilkan</label>
-                    <select id="userPerPageSelect" name="per_page" aria-label="Jumlah data per halaman">
-                        @foreach([5, 10, 15, 25, 50, 100] as $opt)
-                            <option value="{{ $opt }}" {{ (int) request('per_page', 10) === $opt ? 'selected' : '' }}>
-                                {{ $opt }}
-                            </option>
-                        @endforeach
-                    </select>
-                    <span>data</span>
-                </div>
-            @endif
+            <div class="up-per-page {{ $hasUsers ? '' : 'is-hidden' }}" id="userPerPageWrap">
+                <label for="userPerPageSelect">Tampilkan</label>
+                <select id="userPerPageSelect" name="per_page" aria-label="Jumlah data per halaman">
+                    @foreach([5, 10, 15, 25, 50, 100] as $opt)
+                        <option value="{{ $opt }}" {{ (int) request('per_page', 10) === $opt ? 'selected' : '' }}>
+                            {{ $opt }}
+                        </option>
+                    @endforeach
+                </select>
+                <span>data</span>
+            </div>
 
             <form method="GET" action="{{ route('admin.users') }}" class="up-toolbar" id="userFilterForm">
                 <div class="up-search">
@@ -1284,114 +1297,102 @@
                     </tr>
                 </thead>
                 <tbody id="usersTableBody">
-                    @if($users->count() > 0)
-                        @foreach($users as $u)
-                            @php
-                                $roleLower = strtolower($u->role);
-                                $roleLabel = match($roleLower) {
-                                    'mahasiswa' => 'Mahasiswa',
-                                    'pegawai'   => 'Dosen & Tendik',
-                                    'admin'     => 'Admin',
-                                    default     => ucfirst($u->role),
-                                };
-                                $joinedDate = optional($u->created_at)->format('d M Y') ?: '-';
-                                $joinedDateTranslated = optional($u->created_at)->translatedFormat('d M Y') ?: '-';
-                                $searchIndex = strtolower(trim(
-                                    ($u->name ?? '') . ' ' .
-                                    ($u->email ?? '') . ' ' .
-                                    ($u->phone ?? '') . ' ' .
-                                    ($u->nim_nip ?? '') . ' ' .
-                                    $joinedDate . ' ' .
-                                    $joinedDateTranslated
-                                ));
-                                $isSelf = (string) $u->getAuthIdentifier() === (string) auth()->id();
-                                $initials = collect(explode(' ', trim($u->name)))
-                                    ->filter()
-                                    ->take(2)
-                                    ->map(fn($part) => strtoupper(mb_substr($part, 0, 1)))
-                                    ->implode('') ?: 'U';
-                            @endphp
-                            <tr class="user-data-row" data-role="{{ $roleLower }}" data-search="{{ $searchIndex }}">
-                                <td>
-                                    <span class="up-primary">{{ $u->name }}</span>
-                                    <span class="up-sub">{{ $u->email }}</span>
-                                </td>
-                                <td>{{ $u->phone ?: '—' }}</td>
-                                <td>{{ $u->nim_nip ?: '—' }}</td>
-                                <td>
-                                    <span class="role-pill {{ $roleLower }}">{{ $roleLabel }}</span>
-                                </td>
-                                <td>{{ $joinedDate }}</td>
-                                <td>
-                                    <div class="user-actions">
-                                        <button
-                                            type="button"
-                                            class="up-btn detail js-open-detail-user"
-                                            data-name="{{ $u->name }}"
-                                            data-initials="{{ $initials }}"
-                                            data-email="{{ $u->email }}"
-                                            data-phone="{{ $u->phone ?: '—' }}"
-                                            data-nim="{{ $u->nim_nip ?: '—' }}"
-                                            data-role="{{ $roleLower }}"
-                                            data-role-label="{{ $roleLabel }}"
-                                            data-joined="{{ $joinedDate }}"
-                                            data-update-url="{{ route('admin.users.update', $u) }}"
-                                        >
-                                            Detail
-                                        </button>
+                    @foreach($users as $u)
+                        @php
+                            $roleLower = strtolower($u->role);
+                            $roleLabel = match($roleLower) {
+                                'mahasiswa' => 'Mahasiswa',
+                                'pegawai'   => 'Dosen & Tendik',
+                                'admin'     => 'Admin',
+                                default     => ucfirst($u->role),
+                            };
+                            $joinedDate = optional($u->created_at)->format('d M Y') ?: '-';
+                            $joinedDateTranslated = optional($u->created_at)->translatedFormat('d M Y') ?: '-';
+                            $searchIndex = strtolower(trim(
+                                ($u->name ?? '') . ' ' .
+                                ($u->email ?? '') . ' ' .
+                                ($u->phone ?? '') . ' ' .
+                                ($u->nim_nip ?? '') . ' ' .
+                                $joinedDate . ' ' .
+                                $joinedDateTranslated
+                            ));
+                            $isSelf = (string) $u->getAuthIdentifier() === (string) auth()->id();
+                            $initials = collect(explode(' ', trim($u->name)))
+                                ->filter()
+                                ->take(2)
+                                ->map(fn($part) => strtoupper(mb_substr($part, 0, 1)))
+                                ->implode('') ?: 'U';
+                        @endphp
+                        <tr class="user-data-row" data-role="{{ $roleLower }}" data-search="{{ $searchIndex }}">
+                            <td>
+                                <span class="up-primary">{{ $u->name }}</span>
+                                <span class="up-sub">{{ $u->email }}</span>
+                            </td>
+                            <td>{{ $u->phone ?: '—' }}</td>
+                            <td>{{ $u->nim_nip ?: '—' }}</td>
+                            <td>
+                                <span class="role-pill {{ $roleLower }}">{{ $roleLabel }}</span>
+                            </td>
+                            <td>{{ $joinedDate }}</td>
+                            <td>
+                                <div class="user-actions">
+                                    <button
+                                        type="button"
+                                        class="up-btn detail js-open-detail-user"
+                                        data-name="{{ $u->name }}"
+                                        data-initials="{{ $initials }}"
+                                        data-email="{{ $u->email }}"
+                                        data-phone="{{ $u->phone ?: '—' }}"
+                                        data-nim="{{ $u->nim_nip ?: '—' }}"
+                                        data-role="{{ $roleLower }}"
+                                        data-role-label="{{ $roleLabel }}"
+                                        data-joined="{{ $joinedDate }}"
+                                        data-update-url="{{ route('admin.users.update', $u) }}"
+                                    >
+                                        Detail
+                                    </button>
 
-                                        <button
-                                            type="button"
-                                            class="up-btn edit js-open-edit-user"
-                                            data-name="{{ $u->name }}"
-                                            data-email="{{ $u->email }}"
-                                            data-phone="{{ $u->phone ?? '' }}"
-                                            data-nim="{{ $u->nim_nip ?? '' }}"
-                                            data-role="{{ $roleLower }}"
-                                            data-update-url="{{ route('admin.users.update', $u) }}"
-                                        >
-                                            Edit
-                                        </button>
+                                    <button
+                                        type="button"
+                                        class="up-btn edit js-open-edit-user"
+                                        data-name="{{ $u->name }}"
+                                        data-email="{{ $u->email }}"
+                                        data-phone="{{ $u->phone ?? '' }}"
+                                        data-nim="{{ $u->nim_nip ?? '' }}"
+                                        data-role="{{ $roleLower }}"
+                                        data-update-url="{{ route('admin.users.update', $u) }}"
+                                    >
+                                        Edit
+                                    </button>
 
-                                        <button
-                                            type="button"
-                                            class="up-btn danger js-open-delete-user"
-                                            data-delete-url="{{ route('admin.users.delete', $u) }}"
-                                            data-user-name="{{ $u->name }}"
-                                            data-user-email="{{ $u->email }}"
-                                            {{ $isSelf ? 'disabled' : '' }}
-                                        >
-                                            Hapus
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-
-                        <tr id="userFilterEmptyRow" class="up-hidden-row">
-                            <td colspan="6" class="up-empty-cell">
-                                <div class="up-empty">
-                                    <div class="up-empty-icon">
-                                        <i data-lucide="users"></i>
-                                    </div>
-                                    <strong>Tidak ada pengguna ditemukan</strong>
-                                    <div class="up-empty-sub">Coba ubah kata kunci pencarian atau pilih tab role lainnya.</div>
+                                    <button
+                                        type="button"
+                                        class="up-btn danger js-open-delete-user"
+                                        data-delete-url="{{ route('admin.users.delete', $u) }}"
+                                        data-user-name="{{ $u->name }}"
+                                        data-user-email="{{ $u->email }}"
+                                        {{ $isSelf ? 'disabled' : '' }}
+                                    >
+                                        Hapus
+                                    </button>
                                 </div>
                             </td>
                         </tr>
-                    @else
-                        <tr>
-                            <td colspan="6" class="up-empty-cell">
-                                <div class="up-empty">
-                                    <div class="up-empty-icon">
-                                        <i data-lucide="users"></i>
-                                    </div>
-                                    <strong>Belum ada data pengguna</strong>
-                                    <div class="up-empty-sub">Klik tombol Tambah Pengguna untuk membuat akun baru.</div>
+                    @endforeach
+
+                    <tr id="userFilterEmptyRow" class="{{ $hasUsers ? 'is-hidden' : '' }}">
+                        <td colspan="6" class="up-empty-cell">
+                            <div class="up-empty">
+                                <div class="up-empty-icon">
+                                    <i data-lucide="inbox"></i>
                                 </div>
-                            </td>
-                        </tr>
-                    @endif
+                                <strong id="userEmptyTitle">Belum ada data pengguna</strong>
+                                <div class="up-empty-sub" id="userEmptySub">
+                                    {{ $hasUsers ? 'Belum ada data pengguna pada tab ini.' : 'Klik tombol Tambah Pengguna untuk membuat akun baru.' }}
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -1437,7 +1438,7 @@
                     <label for="newUserRole">Role <span class="req">*</span></label>
                     <select id="newUserRole" name="role" required>
                         <option value="mahasiswa" @selected(old('role', 'mahasiswa') === 'mahasiswa')>Mahasiswa</option>
-                        <option value="pegawai" @selected(old('role') === 'pegawai')>Dosen & Tendik</option>
+                        <option value="pegawai" @selected(old('role') === 'pegawai')>Dosen &amp; Tendik</option>
                         <option value="admin" @selected(old('role') === 'admin')>Admin</option>
                     </select>
                 </div>
@@ -1560,7 +1561,7 @@
                     <label for="editUserRole">Role <span class="req">*</span></label>
                     <select id="editUserRole" name="role" required>
                         <option value="mahasiswa" @selected(old('role') === 'mahasiswa')>Mahasiswa</option>
-                        <option value="pegawai" @selected(old('role') === 'pegawai')>Dosen & Tendik</option>
+                        <option value="pegawai" @selected(old('role') === 'pegawai')>Dosen &amp; Tendik</option>
                         <option value="admin" @selected(old('role') === 'admin')>Admin</option>
                     </select>
                 </div>
@@ -1884,6 +1885,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const perPageSelect = document.getElementById('userPerPageSelect');
     const userRows = Array.from(document.querySelectorAll('.user-data-row'));
     const emptyFilterRow = document.getElementById('userFilterEmptyRow');
+    const emptyTitleEl = document.getElementById('userEmptyTitle');
+    const emptySubEl = document.getElementById('userEmptySub');
 
     const countAllEl = document.getElementById('roleCountAll');
     const countMahasiswaEl = document.getElementById('roleCountMahasiswa');
@@ -1985,8 +1988,29 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         filteredRows.forEach((row, index) => {
-            row.style.display = (index >= (userCurrentPage - 1) * usersPerPage && index < userCurrentPage * usersPerPage) ? '' : 'none';
+            row.classList.toggle('is-hidden', !(index >= (userCurrentPage - 1) * usersPerPage && index < userCurrentPage * usersPerPage));
         });
+    }
+
+    function updateEmptyStateMessage(query, roleVal) {
+        if (!emptyTitleEl || !emptySubEl) return;
+        const roleLabels = {
+            mahasiswa: 'Mahasiswa',
+            pegawai: 'Dosen & Tendik',
+            admin: 'Admin',
+        };
+        const label = roleLabels[roleVal] || '';
+
+        emptyTitleEl.textContent = 'Belum ada data pengguna';
+        if (query) {
+            emptySubEl.textContent = label
+                ? `Belum ada data pengguna pada tab ${label} yang sesuai pencarian.`
+                : 'Belum ada data pengguna yang sesuai pencarian.';
+        } else if (label) {
+            emptySubEl.textContent = `Belum ada data pengguna pada tab ${label}.`;
+        } else {
+            emptySubEl.textContent = 'Klik tombol Tambah Pengguna untuk membuat akun baru.';
+        }
     }
 
     function applyUserFilter(options = {}) {
@@ -2020,7 +2044,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             const isVisible = matchesSearch && (activeRole === '' || rowRole === activeRole);
-            row.style.display = isVisible ? '' : 'none';
+            row.classList.toggle('is-hidden', !isVisible);
             if (isVisible) filteredRows.push(row);
         });
 
@@ -2030,7 +2054,12 @@ document.addEventListener('DOMContentLoaded', function () {
         if (countAdminEl) countAdminEl.textContent = matchedAdmin;
 
         if (emptyFilterRow) {
-            emptyFilterRow.style.display = (userRows.length > 0 && filteredRows.length === 0) ? '' : 'none';
+            const isEmpty = filteredRows.length === 0;
+            emptyFilterRow.classList.toggle('is-hidden', !isEmpty);
+            if (isEmpty) {
+                updateEmptyStateMessage(query, activeRole);
+                if (window.lucide) window.lucide.createIcons();
+            }
         }
 
         renderUserPagination(filteredRows);

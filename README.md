@@ -116,7 +116,7 @@ Peminjam dapat membuat akun baru melalui menu **Daftar**.
 - Informasi alur peminjaman
 - SOP
 - FAQ
-- Contact person
+- Informasi Kontak dan Layanan
 
 ### Autentikasi dan Otorisasi
 
@@ -157,7 +157,7 @@ Admin dapat mengelola:
 - Informasi alur
 - SOP
 - FAQ
-- Contact person
+- Informasi Kontak dan Layanan
 - Data auditorium
 - Data pengguna
 
@@ -170,15 +170,15 @@ Admin dapat mengelola:
 
 - Tampilan menggunakan CSS lokal pada:
 
-  ```text
-  public/css/sipadu.css
-  ```
+    ```text
+    public/css/sipadu.css
+    ```
 
 - Aplikasi tidak menggunakan proses build Vite agar lebih mudah dijalankan sebagai implementasi awal atau MVP.
 
 - Foto pada bagian hero menggunakan gambar ilustrasi. Untuk penggunaan produksi, gambar perlu diganti dengan foto resmi yang telah mendapatkan izin penggunaan.
 
-- Informasi mengenai kapasitas auditorium, fasilitas, daftar sesi, contact person, dan aturan operasional perlu dikonfirmasi kepada pihak pengelola sebelum digunakan dalam lingkungan produksi.
+- Informasi mengenai kapasitas auditorium, fasilitas, daftar sesi, informasi kontak dan layanan, dan aturan operasional perlu dikonfirmasi kepada pihak pengelola sebelum digunakan dalam lingkungan produksi.
 
 - Kalender saat ini menampilkan peminjaman yang telah disetujui berdasarkan bulan.
 

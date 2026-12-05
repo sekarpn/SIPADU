@@ -230,7 +230,7 @@
         }
     }
 
-    // 4. CONTACT PERSON DARI DATABASE ADMIN
+    // 4. INFORMASI KONTAK DAN LAYANAN DARI DATABASE ADMIN
     $contactText = trim((string) ($contactRow->content ?? $contactRow->body ?? $contactRow->description ?? ''));
     if ($contactText === '') {
         $contactText = 'Narahubung gedung diperbarui oleh Admin';
@@ -690,7 +690,7 @@
         height: 15px;
     }
 
-    /* 3. SECTION FAQ + CONTACT PERSON (EDITORIAL SPLIT LAYOUT) */
+    /* 3. SECTION FAQ + INFORMASI KONTAK DAN LAYANAN (EDITORIAL SPLIT LAYOUT) */
     .faq-editorial-section {
         display: grid;
         grid-template-columns: minmax(270px, 0.78fr) minmax(0, 1.45fr);
@@ -774,7 +774,7 @@
         pointer-events: none;
     }
 
-    /* KARTU CONTACT PERSON (#237c4d) */
+    /* KARTU INFORMASI KONTAK DAN LAYANAN (#237c4d) */
     .cp-callout-card {
         background: rgba(255, 255, 255, 0.94);
         border: 1px solid rgba(22, 54, 38, 0.08);
@@ -1179,10 +1179,10 @@
         </div>
     </section>
 
-    {{-- 3. FAQ & CONTACT PERSON (EDITORIAL SPLIT LAYOUT) --}}
+    {{-- 3. FAQ & INFORMASI KONTAK DAN LAYANAN (EDITORIAL SPLIT LAYOUT) --}}
     <section class="faq-editorial-section">
 
-        {{-- KOLOM KIRI: JUDUL BESAR + SEARCH + CONTACT PERSON CARD --}}
+        {{-- KOLOM KIRI: JUDUL BESAR + SEARCH + INFORMASI KONTAK DAN LAYANAN CARD --}}
         <div class="faq-left-column">
             <div>
                 <div class="faq-eyebrow">
@@ -1197,14 +1197,14 @@
                 <input type="text" id="faqSearchInput" placeholder="Cari pertanyaan..." aria-label="Cari pertanyaan FAQ">
             </div>
 
-            {{-- KARTU CONTACT PERSON (OTOMATIS DARI KONTEN ADMIN) --}}
+            {{-- KARTU INFORMASI KONTAK DAN LAYANAN (OTOMATIS DARI KONTEN ADMIN) --}}
             <div class="cp-callout-card">
                 <div class="cp-card-header">
                     <div class="cp-avatar-wrap">
                         <i data-lucide="headset"></i>
                     </div>
                     <div>
-                        <h3>{{ $contactRow->title ?? 'Contact Person' }}</h3>
+                        <h3>{{ $contactRow->title ?? 'Informasi Kontak dan Layanan' }}</h3>
                         <span>Layanan Pengelola Ruang</span>
                     </div>
                 </div>
