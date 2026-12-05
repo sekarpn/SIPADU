@@ -10,7 +10,7 @@ class Booking extends Model
     public const STATUS_PENDING = 'Pending';
     public const STATUS_CANCELLED = 'Dibatalkan';
 
-    public const EXPIRED_PENDING_NOTE = 'Pengajuan otomatis dibatalkan karena sudah kedaluwarsa (melewati tanggal kegiatan). Silakan cari tanggal lain.';
+    public const EXPIRED_PENDING_NOTE = '[Pengajuan otomatis dibatalkan karena sudah kedaluwarsa (melewati tanggal kegiatan). Silakan cari tanggal lain.]';
 
     protected $fillable = [
         'user_id',

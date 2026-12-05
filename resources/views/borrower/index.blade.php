@@ -1,6 +1,41 @@
 @extends('layouts.panel')
 
 @section('panel')
+@php
+    $user = auth()->user();
+    $role = strtolower((string) data_get($user, 'role', 'mahasiswa'));
+    $isEmployee = $role === 'pegawai';
+    $profileRoutePrefix = $isEmployee ? 'pegawai' : 'borrower';
+
+    $profileName = trim((string) data_get($user, 'name', ''));
+    $profileIdNumber = trim((string) data_get($user, 'nim_nip', ''));
+    $profileEmail = trim((string) data_get($user, 'email', ''));
+    $profilePhone = trim((string) (
+        data_get($user, 'phone')
+        ?: data_get($user, 'phone_number')
+        ?: data_get($user, 'no_telepon')
+        ?: data_get($user, 'no_hp', '')
+    ));
+    $profileAffiliation = trim((string) ($isEmployee
+        ? data_get($user, 'employee_unit', '')
+        : data_get($user, 'faculty', '')
+    ));
+    $profileRoleDetail = trim((string) ($isEmployee
+        ? data_get($user, 'position', '')
+        : data_get($user, 'study_program', '')
+    ));
+
+    $missingProfileFields = [];
+    if ($profileName === '') $missingProfileFields[] = 'Nama Lengkap';
+    if ($profileIdNumber === '') $missingProfileFields[] = $isEmployee ? 'NIP' : 'NIM';
+    if ($profileEmail === '') $missingProfileFields[] = 'Email';
+    if ($profilePhone === '') $missingProfileFields[] = 'Nomor Telepon';
+    if ($profileAffiliation === '') $missingProfileFields[] = $isEmployee ? 'Unit / Biro' : 'Fakultas';
+    if ($profileRoleDetail === '') $missingProfileFields[] = $isEmployee ? 'Jabatan' : 'Program Studi';
+
+    $isProfileComplete = count($missingProfileFields) === 0;
+    $profileEditUrl = route($profileRoutePrefix . '.profile');
+@endphp
 <style>
 .aud-page {
     --ap-ink: #163626;
@@ -48,6 +83,8 @@
 
 /* FILTER BAR */
 .aud-page .ap-toolbar {
+    position: relative;
+    z-index: 50;
     background: var(--ap-glass-bg);
     backdrop-filter: blur(18px) saturate(150%);
     -webkit-backdrop-filter: blur(18px) saturate(150%);
@@ -57,14 +94,18 @@
     padding: 14px 16px;
     margin-bottom: 20px;
     display: flex;
-    gap: 10px;
+    gap: 12px;
     align-items: center;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .aud-page .ap-search {
     position: relative;
-    flex: 1 1 260px;
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
 }
 
 .aud-page .ap-search input {
@@ -114,17 +155,76 @@
     color: var(--ap-ink);
     font-size: 12.5px;
     font-weight: 600;
-    min-width: 175px;
+    width: 100%;
+    min-width: 0;
+    flex: 0 1 190px;
+    box-sizing: border-box;
+    cursor: pointer;
+    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+
+.aud-page .ap-filter-btn,
+.aud-page .ap-reset-btn {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.aud-page .ap-filter-btn {
+    border: 1px solid var(--ap-green);
+    background: var(--ap-green);
+    color: #fff;
+}
+
+.aud-page .ap-filter-btn:hover {
+    background: var(--ap-green-hover);
+    border-color: var(--ap-green-hover);
+    transform: translateY(-1px);
+}
+
+.aud-page .ap-reset-btn {
+    border: 1px solid rgba(31, 122, 73, .24);
+    background: rgba(255, 255, 255, .88);
+    color: #1f7a49;
+}
+
+.aud-page .ap-reset-btn:hover {
+    background: #f2f9f5;
+    border-color: rgba(31, 122, 73, .38);
+    color: #155934;
+    transform: translateY(-1px);
+}
+
+.aud-page .ap-filter-btn svg,
+.aud-page .ap-reset-btn svg {
+    width: 14px;
+    height: 14px;
 }
 
 /* GRID KARTU AUDITORIUM (2 KOLOM SEPERTI ADMIN) */
 .aud-page .ap-grid {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
 }
 
 .aud-page .ap-card {
+    position: relative;
+    z-index: 1;
     background: #ffffff;
     border: 1px solid rgba(22, 54, 38, .09);
     border-radius: 20px;
@@ -291,6 +391,160 @@
     height: 16px;
 }
 
+/* POP-UP PERINGATAN PROFIL BELUM LENGKAP */
+.profile-guard-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(12, 28, 19, .36);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    touch-action: none;
+    overscroll-behavior: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .26s ease, visibility .26s ease;
+}
+.profile-guard-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+.profile-guard-modal {
+    position: relative;
+    z-index: 1000000;
+    width: min(460px, 100%);
+    max-height: calc(100dvh - 36px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    background: #fff;
+    border: 1px solid #e2ebe5;
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 20px 48px rgba(12, 32, 21, .22);
+    transform: translateY(10px) scale(.98);
+    transition: transform .26s cubic-bezier(.22, 1, .36, 1);
+}
+.profile-guard-modal::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+}
+.profile-guard-backdrop.is-open .profile-guard-modal {
+    transform: translateY(0) scale(1);
+}
+.profile-guard-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.profile-guard-icon-wrap {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #fef3c7;
+    border: 1px solid rgba(217, 119, 6, .28);
+    color: #b45309;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.profile-guard-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    border: 1px solid #dce5df;
+    background: #f6f9f7;
+    color: #163626;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.profile-guard-title {
+    margin: 0 0 8px;
+    color: #163626;
+    font-size: 18px;
+    font-weight: 800;
+}
+.profile-guard-desc {
+    margin: 0 0 16px;
+    color: #4c6456;
+    font-size: 13px;
+    line-height: 1.6;
+}
+.profile-guard-list-box {
+    padding: 13px;
+    border: 1px solid #e6eee9;
+    border-radius: 12px;
+    background: #f8fbf9;
+}
+.profile-guard-list-title {
+    display: block;
+    margin-bottom: 9px;
+    color: #163626;
+    font-size: 12px;
+    font-weight: 800;
+}
+.profile-guard-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+.profile-guard-chip {
+    display: inline-flex;
+    padding: 6px 9px;
+    border-radius: 8px;
+    background: #fff1d6;
+    color: #9a5708;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+.profile-guard-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin-top: 18px;
+}
+.profile-guard-btn-cancel,
+.profile-guard-btn-primary {
+    min-height: 39px;
+    padding: 0 14px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+.profile-guard-btn-cancel {
+    border: 1px solid #dce5df;
+    background: #fff;
+    color: #4c6456;
+}
+.profile-guard-btn-primary {
+    border: 1px solid #1f7a49;
+    background: #1f7a49;
+    color: #fff;
+}
+.profile-guard-btn-primary:hover {
+    background: #176139;
+    color: #fff;
+}
+
 /* EMPTY STATE */
 .aud-page .ap-empty {
     grid-column: 1 / -1;
@@ -304,6 +558,10 @@
 }
 
 @media (max-width: 960px) {
+    .aud-page .ap-toolbar { align-items: stretch; flex-wrap: wrap; }
+    .aud-page .ap-search { flex: 1 1 100%; width: 100%; }
+    .aud-page .ap-filter { flex: 1 1 calc(50% - 6px); width: 100%; }
+    .aud-page .ap-reset-btn { flex: 1 1 100%; }
     .aud-page .ap-grid {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -316,9 +574,260 @@
         font-size: 21px;
     }
 }
+/* ==========================================================================
+   CUSTOM GLASS SELECT DROPDOWN (DISAMAKAN DENGAN HALAMAN BOOKINGS)
+   ========================================================================== */
+.aud-page .glass-select {
+    position: relative;
+    z-index: 60;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.aud-page .glass-select.is-open {
+    z-index: 120;
+}
+
+.aud-page .glass-select--filter {
+    min-width: 205px;
+    flex: 0 1 auto;
+}
+
+.aud-page .glass-select--status {
+    min-width: 165px;
+    flex: 0 1 auto;
+}
+
+.aud-page .glass-select-trigger {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    padding: 0 36px 0 13px;
+    border-radius: 12px;
+    border: 1px solid rgba(22, 54, 38, .12);
+    background-color: #ffffff;
+    color: #172b20;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color .2s var(--ap-ease), box-shadow .2s var(--ap-ease), color .2s var(--ap-ease);
+}
+
+.aud-page .glass-select-trigger.is-placeholder {
+    color: #64786c;
+    font-weight: 500;
+}
+
+.aud-page .glass-select-trigger:hover {
+    border-color: #2f7d58;
+}
+
+.aud-page .glass-select.is-open .glass-select-trigger,
+.aud-page .glass-select-trigger:focus-visible {
+    background-color: #ffffff;
+    border-color: #2f7d58;
+    box-shadow: 0 0 0 3px rgba(47, 125, 88, .14);
+}
+
+.aud-page .glass-select-value {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.aud-page .glass-select-chevron {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 15px;
+    height: 15px;
+    color: #68736c;
+    pointer-events: none;
+    transition: transform .25s var(--ap-ease), color .22s var(--ap-ease);
+}
+
+.aud-page .glass-select.is-open .glass-select-chevron {
+    transform: translateY(-50%) rotate(180deg);
+    color: #2f7d58;
+}
+
+.aud-page .glass-select-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 9990;
+    max-height: 248px;
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 12px;
+    background-color: #ffffff;
+    border: 1px solid #d6e0da;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, .12);
+    scrollbar-width: thin;
+    scrollbar-color: #2f7d58 rgba(47, 125, 88, .10);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-6px) scale(.99);
+    transition:
+        opacity .2s var(--ap-ease),
+        transform .2s var(--ap-ease),
+        visibility .2s var(--ap-ease);
+}
+
+.aud-page .glass-select-menu::-webkit-scrollbar {
+    width: 7px;
+}
+
+.aud-page .glass-select-menu::-webkit-scrollbar-track {
+    background-color: rgba(47, 125, 88, .10);
+    border-radius: 999px;
+}
+
+.aud-page .glass-select-menu::-webkit-scrollbar-thumb {
+    background-color: #2f7d58;
+    border-radius: 999px;
+}
+
+.aud-page .glass-select.is-open .glass-select-menu {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+
+.aud-page .glass-select-menu.has-search {
+    padding-top: 0;
+    max-height: 280px;
+}
+
+.aud-page .glass-select-search-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background-color: #ffffff;
+    padding: 7px 2px 6px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid #e7eee9;
+}
+
+.aud-page .glass-select-search-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.aud-page .glass-select-search-icon {
+    position: absolute;
+    left: 10px;
+    width: 14px;
+    height: 14px;
+    color: #68736c;
+    pointer-events: none;
+}
+
+.aud-page input.glass-select-search-input {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px 0 30px;
+    border-radius: 8px;
+    border: 1px solid #d6e0da;
+    background-color: #f7faf8;
+    font-size: 12px;
+    color: var(--ap-ink);
+    outline: none;
+    box-sizing: border-box;
+}
+
+.aud-page input.glass-select-search-input:focus {
+    background-color: #ffffff;
+    border-color: #2f7d58;
+    box-shadow: 0 0 0 2.5px rgba(47, 125, 88, .13);
+}
+
+.aud-page .glass-select-empty {
+    padding: 12px 10px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ap-subtle);
+}
+
+.aud-page .glass-select-option {
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 8px;
+    background-color: transparent;
+    color: var(--ap-ink);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    transition: background-color .18s var(--ap-ease), color .18s var(--ap-ease);
+}
+
+.aud-page .glass-select-option span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.aud-page .glass-select-option:hover,
+.aud-page .glass-select-option:focus-visible {
+    background-color: #eaf4ef;
+    color: #2f7d58;
+    outline: none;
+}
+
+.aud-page .glass-select-option.is-selected {
+    background-color: rgba(47, 125, 88, .14);
+    color: #2f7d58;
+    font-weight: 700;
+}
+
+.aud-page .glass-select-option svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: #2f7d58;
+}
+
+
+
+/* Dropdown mengikuti komponen custom pada halaman Laporan Admin. */
+.aud-page .glass-select--filter { flex: 1 1 0; min-width: 0; }
+.aud-page .glass-select--status { flex: 1 1 0; min-width: 0; }
+.aud-page .ap-search { flex: 1.5 1 0; min-width: 200px; }
+.aud-page .glass-select-trigger { height: 40px; }
+@media (max-width: 960px) {
+  .aud-page .glass-select--filter, .aud-page .glass-select--status { flex: 1 1 calc(50% - 6px); width: 100%; }
+}
+
 </style>
 
-<div class="aud-page">
+<div class="aud-page"
+     id="auditoriumPageWrapper"
+     data-profile-complete="{{ $isProfileComplete ? '1' : '0' }}"
+     data-missing-fields="{{ json_encode($missingProfileFields, JSON_HEX_APOS | JSON_HEX_QUOT) }}"
+     data-profile-url="{{ $profileEditUrl }}">
     {{-- HEADER --}}
     <div class="ap-heading">
         <div>
@@ -341,11 +850,65 @@
             >
         </div>
 
-        <select class="ap-filter" id="auditoriumStatusFilter" aria-label="Filter status">
-            <option value="">Semua Status</option>
-            <option value="aktif">Aktif (Dapat Dipinjam)</option>
-            <option value="nonaktif">Tidak Tersedia</option>
-        </select>
+        <div class="glass-select glass-select--filter" data-glass-select="auditoriumFilter">
+            <input type="hidden" id="auditoriumNameFilter" value="" data-glass-input>
+            <button type="button" class="glass-select-trigger is-placeholder" data-glass-trigger
+                    data-placeholder="Semua Auditorium" aria-haspopup="listbox" aria-expanded="false"
+                    aria-label="Filter auditorium">
+                <span class="glass-select-value" data-glass-label>Semua Auditorium</span>
+                <i data-lucide="chevron-down" class="glass-select-chevron"></i>
+            </button>
+            <div class="glass-select-menu {{ $auditoriums->count() > 5 ? 'has-search' : '' }}" role="listbox" data-glass-menu>
+                @if($auditoriums->count() > 5)
+                    <div class="glass-select-search-wrap">
+                        <div class="glass-select-search-box">
+                            <i data-lucide="search" class="glass-select-search-icon"></i>
+                            <input type="text" class="glass-select-search-input" data-glass-search
+                                   placeholder="Cari auditorium..." aria-label="Cari auditorium" autocomplete="off">
+                        </div>
+                    </div>
+                @endif
+                <button type="button" class="glass-select-option is-selected" role="option"
+                        aria-selected="true" data-value="" data-name="Semua Auditorium"
+                        data-search-text="semua auditorium">
+                    <span>Semua Auditorium</span><i data-lucide="check" class="glass-check-svg"></i>
+                </button>
+                @foreach($auditoriums as $filterAuditorium)
+                    <button type="button" class="glass-select-option" role="option" aria-selected="false"
+                            data-value="{{ $filterAuditorium->id }}" data-name="{{ $filterAuditorium->name }}"
+                            data-search-text="{{ strtolower($filterAuditorium->name) }}">
+                        <span>{{ $filterAuditorium->name }}</span>
+                    </button>
+                @endforeach
+                @if($auditoriums->count() > 5)
+                    <div class="glass-select-empty" data-glass-empty style="display:none;">Auditorium tidak ditemukan.</div>
+                @endif
+            </div>
+        </div>
+
+        <div class="glass-select glass-select--status" data-glass-select="statusFilter">
+            <input type="hidden" id="auditoriumStatusFilter" value="" data-glass-input>
+            <button type="button" class="glass-select-trigger is-placeholder" data-glass-trigger
+                    data-placeholder="Semua Status" aria-haspopup="listbox" aria-expanded="false"
+                    aria-label="Filter status">
+                <span class="glass-select-value" data-glass-label>Semua Status</span>
+                <i data-lucide="chevron-down" class="glass-select-chevron"></i>
+            </button>
+            <div class="glass-select-menu" role="listbox" data-glass-menu>
+                <button type="button" class="glass-select-option is-selected" role="option" aria-selected="true"
+                        data-value="" data-name="Semua Status" data-search-text="semua status">
+                    <span>Semua Status</span><i data-lucide="check" class="glass-check-svg"></i>
+                </button>
+                <button type="button" class="glass-select-option" role="option" aria-selected="false"
+                        data-value="aktif" data-name="Aktif" data-search-text="aktif"><span>Aktif</span></button>
+                <button type="button" class="glass-select-option" role="option" aria-selected="false"
+                        data-value="nonaktif" data-name="Non Aktif" data-search-text="non aktif nonaktif"><span>Non Aktif</span></button>
+            </div>
+        </div>
+        <button type="button" class="ap-reset-btn" id="resetAuditoriumFilter">
+            <i data-lucide="rotate-ccw"></i>
+            <span>Reset</span>
+        </button>
     </div>
 
     {{-- DAFTAR KARTU AUDITORIUM --}}
@@ -396,6 +959,7 @@
 
             <article
                 class="ap-card auditorium-card-item"
+                data-auditorium-id="{{ $aud->id }}"
                 data-status="{{ $isActive ? 'aktif' : 'nonaktif' }}"
                 data-search="{{ $searchBlob }}"
             >
@@ -452,13 +1016,21 @@
                 {{-- TOMBOL AJUKAN PEMINJAMAN --}}
                 <div class="ap-card-footer">
                     @if($isActive)
-                        <a
-                            href="{{ route('borrower.booking.create', ['auditorium_id' => $aud->id]) }}"
-                            class="ap-cta"
-                        >
-                            <i data-lucide="calendar-plus"></i>
-                            <span>Ajukan Peminjaman</span>
-                        </a>
+                        @if($isProfileComplete)
+                            <a href="{{ route('borrower.booking.create', ['auditorium_id' => $aud->id]) }}"
+                               class="ap-cta">
+                                <i data-lucide="calendar-plus"></i>
+                                <span>Ajukan Peminjaman</span>
+                            </a>
+                        @else
+                            <button type="button"
+                                    class="ap-cta"
+                                    data-booking-url="{{ route('borrower.booking.create', ['auditorium_id' => $aud->id]) }}"
+                                    onclick="handleProfileGuardedBooking(event, this.dataset.bookingUrl)">
+                                <i data-lucide="calendar-plus"></i>
+                                <span>Ajukan Peminjaman</span>
+                            </button>
+                        @endif
                     @else
                         <span class="ap-cta is-disabled">
                             Tidak Tersedia untuk Dipinjam
@@ -480,38 +1052,352 @@
     </div>
 </div>
 
+<div class="profile-guard-backdrop"
+     id="profileGuardModal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="profileGuardTitle"
+     onclick="if(event.target===this)closeProfileGuardModal()">
+    <div class="profile-guard-modal" tabindex="-1">
+        <div class="profile-guard-head">
+            <div class="profile-guard-icon-wrap" aria-hidden="true">
+                <i data-lucide="user-x" style="width:20px;height:20px;"></i>
+            </div>
+            <button type="button" class="profile-guard-close" onclick="closeProfileGuardModal()" aria-label="Tutup pop-up">
+                <i data-lucide="x" style="width:16px;height:16px;"></i>
+            </button>
+        </div>
+        <h3 class="profile-guard-title" id="profileGuardTitle">Data Profil Belum Lengkap</h3>
+        <p class="profile-guard-desc">
+            Anda belum bisa mengajukan peminjaman karena data profil belum lengkap. Silakan lengkapi data berikut terlebih dahulu.
+        </p>
+        <div class="profile-guard-list-box">
+            <span class="profile-guard-list-title">Field yang belum dilengkapi:</span>
+            <div class="profile-guard-chips" id="profileGuardChips"></div>
+        </div>
+        <div class="profile-guard-actions">
+            <button type="button" class="profile-guard-btn-cancel" onclick="closeProfileGuardModal()">Tutup</button>
+            <a href="{{ $profileEditUrl }}" class="profile-guard-btn-primary" id="profileGuardGoBtn">
+                <i data-lucide="user-pen" style="width:15px;height:15px;"></i>
+                <span>Lengkapi Profil</span>
+            </a>
+        </div>
+    </div>
+</div>
+
 <script>
+let audGuardScrollLocked = false;
+let audGuardScrollX = 0;
+let audGuardScrollY = 0;
+let audGuardScrollTargets = [];
+let audGuardPrevHtmlOverflow = '';
+let audGuardPrevBodyOverflow = '';
+let audGuardPrevBodyPaddingRight = '';
+let audGuardCompensatedBars = [];
+
+function getAudGuardScrollTargets() {
+    const targets = [];
+    const wrapper = document.getElementById('auditoriumPageWrapper');
+    let el = wrapper ? wrapper.parentElement : null;
+    while (el && el !== document.documentElement) {
+        const style = window.getComputedStyle(el);
+        if (/(auto|scroll)/.test(style.overflowY) || /(auto|scroll)/.test(style.overflow)) {
+            const sbWidth = Math.max(0, el.offsetWidth - el.clientWidth);
+            targets.push({
+                el,
+                top: el.scrollTop,
+                left: el.scrollLeft,
+                prevOverflowY: el.style.overflowY,
+                prevOverflow: el.style.overflow,
+                prevPaddingRight: el.style.paddingRight,
+                sbWidth
+            });
+        }
+        el = el.parentElement;
+    }
+    return targets;
+}
+
+function getAudGuardFixedBars() {
+    const bars = [];
+    document.querySelectorAll('header, nav, .topbar, .navbar, .panel-topbar, .app-topbar, [data-topbar]').forEach(el => {
+        if (el.closest('#profileGuardModal')) return;
+        const style = window.getComputedStyle(el);
+        if (style.position === 'fixed' || style.position === 'sticky') {
+            bars.push({
+                el,
+                prevPaddingRight: el.style.paddingRight,
+                computedPaddingRight: parseFloat(style.paddingRight) || 0
+            });
+        }
+    });
+    return bars;
+}
+
+function preventAudGuardWheel(e) {
+    if (!audGuardScrollLocked) return;
+    const modalBox = e.target instanceof Element ? e.target.closest('.profile-guard-modal') : null;
+    if (!modalBox) {
+        e.preventDefault();
+        return;
+    }
+    const atTop = modalBox.scrollTop <= 0 && e.deltaY < 0;
+    const atBottom = (modalBox.scrollTop + modalBox.clientHeight >= modalBox.scrollHeight - 1) && e.deltaY > 0;
+    if (atTop || atBottom || modalBox.scrollHeight <= modalBox.clientHeight) {
+        e.preventDefault();
+    }
+}
+
+function preventAudGuardTouchMove(e) {
+    if (!audGuardScrollLocked) return;
+    const modalBox = e.target instanceof Element ? e.target.closest('.profile-guard-modal') : null;
+    if (!modalBox || modalBox.scrollHeight <= modalBox.clientHeight) {
+        e.preventDefault();
+    }
+}
+
+function preventAudGuardScroll() {
+    if (!audGuardScrollLocked) return;
+    if (window.scrollX !== audGuardScrollX || window.scrollY !== audGuardScrollY) {
+        window.scrollTo({ left: audGuardScrollX, top: audGuardScrollY, behavior: 'instant' });
+    }
+    audGuardScrollTargets.forEach(item => {
+        if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
+        if (item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
+    });
+}
+
+function preventAudGuardKeydown(e) {
+    if (!audGuardScrollLocked) return;
+    const keys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+    if (!keys.includes(e.key)) return;
+    if (e.target instanceof Element && e.target.closest('.profile-guard-modal')) return;
+    e.preventDefault();
+}
+
+function lockAudGuardScroll() {
+    if (audGuardScrollLocked) return;
+    audGuardScrollLocked = true;
+    audGuardScrollX = window.scrollX;
+    audGuardScrollY = window.scrollY;
+
+    const winSbWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+    const bodyComputedPR = parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
+
+    audGuardPrevHtmlOverflow = document.documentElement.style.overflow;
+    audGuardPrevBodyOverflow = document.body.style.overflow;
+    audGuardPrevBodyPaddingRight = document.body.style.paddingRight;
+
+    audGuardScrollTargets = getAudGuardScrollTargets();
+    audGuardCompensatedBars = getAudGuardFixedBars();
+
+    if (winSbWidth > 0) {
+        document.body.style.paddingRight = (bodyComputedPR + winSbWidth) + 'px';
+        audGuardCompensatedBars.forEach(bar => {
+            bar.el.style.paddingRight = (bar.computedPaddingRight + winSbWidth) + 'px';
+        });
+    }
+
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+
+    audGuardScrollTargets.forEach(item => {
+        const computedPR = parseFloat(window.getComputedStyle(item.el).paddingRight) || 0;
+        if (item.sbWidth > 0) {
+            item.el.style.paddingRight = (computedPR + item.sbWidth) + 'px';
+        }
+        item.el.scrollTop = item.top;
+        item.el.scrollLeft = item.left;
+        item.el.style.overflowY = 'hidden';
+        item.el.addEventListener('scroll', preventAudGuardScroll, { passive: true });
+    });
+
+    document.addEventListener('wheel', preventAudGuardWheel, { passive: false, capture: true });
+    document.addEventListener('touchmove', preventAudGuardTouchMove, { passive: false, capture: true });
+    window.addEventListener('scroll', preventAudGuardScroll, { passive: true });
+    document.addEventListener('keydown', preventAudGuardKeydown, { passive: false });
+}
+
+function unlockAudGuardScroll() {
+    if (!audGuardScrollLocked) return;
+    audGuardScrollLocked = false;
+
+    document.documentElement.style.overflow = audGuardPrevHtmlOverflow;
+    document.body.style.overflow = audGuardPrevBodyOverflow;
+    document.body.style.paddingRight = audGuardPrevBodyPaddingRight;
+
+    audGuardCompensatedBars.forEach(bar => {
+        bar.el.style.paddingRight = bar.prevPaddingRight;
+    });
+    audGuardCompensatedBars = [];
+
+    document.removeEventListener('wheel', preventAudGuardWheel, { capture: true });
+    document.removeEventListener('touchmove', preventAudGuardTouchMove, { capture: true });
+    window.removeEventListener('scroll', preventAudGuardScroll);
+    document.removeEventListener('keydown', preventAudGuardKeydown);
+
+    audGuardScrollTargets.forEach(item => {
+        item.el.removeEventListener('scroll', preventAudGuardScroll);
+        item.el.style.overflowY = item.prevOverflowY;
+        item.el.style.paddingRight = item.prevPaddingRight;
+        item.el.scrollTop = item.top;
+        item.el.scrollLeft = item.left;
+    });
+    audGuardScrollTargets = [];
+}
+
+function openProfileGuardModal() {
+    const wrapper = document.getElementById('auditoriumPageWrapper');
+    const modal = document.getElementById('profileGuardModal');
+    const chipsEl = document.getElementById('profileGuardChips');
+    const goBtn = document.getElementById('profileGuardGoBtn');
+    if (!modal) return;
+
+    if (modal.parentElement !== document.body) document.body.appendChild(modal);
+
+    let fields = ['Data Profil'];
+    try {
+        const parsed = JSON.parse(wrapper?.dataset.missingFields || '[]');
+        if (Array.isArray(parsed) && parsed.length) fields = parsed;
+    } catch (e) {}
+
+    if (chipsEl) {
+        chipsEl.innerHTML = '';
+        fields.forEach(item => {
+            const chip = document.createElement('span');
+            chip.className = 'profile-guard-chip';
+            chip.textContent = item;
+            chipsEl.appendChild(chip);
+        });
+    }
+    if (goBtn && wrapper?.dataset.profileUrl) goBtn.href = wrapper.dataset.profileUrl;
+    if (window.lucide) window.lucide.createIcons();
+    const modalBox = modal.querySelector('.profile-guard-modal');
+    if (modalBox) modalBox.scrollTop = 0;
+    lockAudGuardScroll();
+    modal.classList.add('is-open');
+}
+
+function closeProfileGuardModal() {
+    document.getElementById('profileGuardModal')?.classList.remove('is-open');
+    unlockAudGuardScroll();
+}
+
+function handleProfileGuardedBooking(event, targetUrl) {
+    const wrapper = document.getElementById('auditoriumPageWrapper');
+    if (wrapper?.dataset.profileComplete !== '1') {
+        event?.preventDefault();
+        openProfileGuardModal();
+        return false;
+    }
+    if (targetUrl) window.location.href = targetUrl;
+    return true;
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     if (window.lucide) {
         window.lucide.createIcons();
     }
 
-    const searchInput  = document.getElementById('auditoriumSearchInput');
-    const statusSelect = document.getElementById('auditoriumStatusFilter');
-    const cards        = Array.from(document.querySelectorAll('.auditorium-card-item'));
-    const emptyNotice  = document.getElementById('auditoriumEmptySearch');
+    const guardModal = document.getElementById('profileGuardModal');
+    if (guardModal && guardModal.parentElement !== document.body) {
+        document.body.appendChild(guardModal);
+    }
+
+    const searchInput = document.getElementById('auditoriumSearchInput');
+    const resetFilterBtn = document.getElementById('resetAuditoriumFilter');
+    const cards = Array.from(document.querySelectorAll('.auditorium-card-item'));
+    const emptyNotice = document.getElementById('auditoriumEmptySearch');
 
     function filterAuditoriums() {
-        const q      = (searchInput?.value || '').trim().toLowerCase();
-        const status = (statusSelect?.value || '').trim();
+        const q = (searchInput?.value || '').trim().toLowerCase();
+        const selectedAuditorium = (document.getElementById('auditoriumNameFilter')?.value || '').trim();
+        const selectedStatus = (document.getElementById('auditoriumStatusFilter')?.value || '').trim();
         let visibleCount = 0;
-
         cards.forEach(card => {
             const matchSearch = !q || (card.dataset.search || '').includes(q);
-            const matchStatus = !status || card.dataset.status === status;
-            const show = matchSearch && matchStatus;
-
+            const matchAuditorium = !selectedAuditorium || card.dataset.auditoriumId === selectedAuditorium;
+            const matchStatus = !selectedStatus || card.dataset.status === selectedStatus;
+            const show = matchSearch && matchAuditorium && matchStatus;
             card.style.display = show ? 'flex' : 'none';
             if (show) visibleCount++;
         });
-
-        if (emptyNotice && cards.length > 0) {
-            emptyNotice.style.display = visibleCount === 0 ? 'block' : 'none';
-        }
+        if (emptyNotice) emptyNotice.style.display = (cards.length > 0 && visibleCount === 0) ? 'block' : 'none';
     }
 
+    const allGlassSelects = Array.from(document.querySelectorAll('.aud-page [data-glass-select]'));
+    const glassSelectControllers = {};
+    function closeAllGlassSelects(exceptEl = null) {
+        allGlassSelects.forEach(el => {
+            if (el !== exceptEl) {
+                el.classList.remove('is-open');
+                el.querySelector('[data-glass-trigger]')?.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+
+    allGlassSelects.forEach(selectEl => {
+        const key = selectEl.dataset.glassSelect;
+        const hiddenInput = selectEl.querySelector('[data-glass-input]');
+        const trigger = selectEl.querySelector('[data-glass-trigger]');
+        const label = selectEl.querySelector('[data-glass-label]');
+        const options = Array.from(selectEl.querySelectorAll('.glass-select-option'));
+        const searchField = selectEl.querySelector('[data-glass-search]');
+        const emptyEl = selectEl.querySelector('[data-glass-empty]');
+        const placeholder = trigger?.dataset.placeholder || 'Pilih opsi';
+        function searchOptions() {
+            const q = (searchField?.value || '').trim().toLowerCase(); let count = 0;
+            options.forEach(opt => {
+                const match = !q || (opt.dataset.searchText || opt.dataset.name || opt.textContent).toLowerCase().includes(q);
+                opt.style.display = match ? '' : 'none'; if (match) count++;
+            });
+            if (emptyEl) emptyEl.style.display = count ? 'none' : '';
+        }
+        function setValue(value, silent = false) {
+            const chosen = options.find(opt => opt.dataset.value === String(value));
+            if (hiddenInput) hiddenInput.value = chosen ? chosen.dataset.value : '';
+            options.forEach(opt => {
+                const active = opt === chosen; opt.classList.toggle('is-selected', active);
+                opt.setAttribute('aria-selected', active ? 'true' : 'false');
+                opt.querySelector('.glass-check-svg')?.remove();
+                if (active) {
+                    const check = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                    check.setAttribute('viewBox','0 0 24 24'); check.setAttribute('width','14'); check.setAttribute('height','14');
+                    check.setAttribute('fill','none'); check.setAttribute('stroke','currentColor'); check.setAttribute('stroke-width','2.5');
+                    check.setAttribute('stroke-linecap','round'); check.setAttribute('stroke-linejoin','round'); check.classList.add('glass-check-svg');
+                    const path = document.createElementNS('http://www.w3.org/2000/svg','path'); path.setAttribute('d','M20 6 9 17l-5-5'); check.appendChild(path); opt.appendChild(check);
+                }
+            });
+            if (label) label.textContent = chosen ? (chosen.dataset.name || chosen.textContent.trim()) : placeholder;
+            trigger?.classList.toggle('is-placeholder', !chosen || chosen.dataset.value === '');
+            if (!silent) filterAuditoriums();
+        }
+        trigger?.addEventListener('click', e => {
+            e.preventDefault(); e.stopPropagation(); const open = !selectEl.classList.contains('is-open');
+            closeAllGlassSelects(open ? selectEl : null); selectEl.classList.toggle('is-open', open);
+            trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open && searchField) { searchField.value = ''; searchOptions(); setTimeout(() => searchField.focus(), 40); }
+        });
+        searchField?.addEventListener('click', e => e.stopPropagation());
+        searchField?.addEventListener('input', searchOptions);
+        options.forEach(opt => opt.addEventListener('click', e => {
+            e.preventDefault(); e.stopPropagation(); setValue(opt.dataset.value);
+            selectEl.classList.remove('is-open'); trigger?.setAttribute('aria-expanded','false');
+        }));
+        glassSelectControllers[key] = { setValue };
+    });
+    document.addEventListener('click', () => closeAllGlassSelects());
     searchInput?.addEventListener('input', filterAuditoriums);
-    statusSelect?.addEventListener('change', filterAuditoriums);
+    resetFilterBtn?.addEventListener('click', () => {
+        if (searchInput) searchInput.value = '';
+        glassSelectControllers.auditoriumFilter?.setValue('', true);
+        glassSelectControllers.statusFilter?.setValue('', true);
+        filterAuditoriums();
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { closeAllGlassSelects(); closeProfileGuardModal(); }
+    });
 });
 </script>
 @endsection

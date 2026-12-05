@@ -7,7 +7,6 @@
     try {
         var root = document.documentElement;
 
-        // Jangan pulihkan posisi scroll lama saat halaman dibuka atau dimuat ulang.
         if ('scrollRestoration' in history) {
             history.scrollRestoration = 'manual';
         }
@@ -49,10 +48,12 @@ body {
     scrollbar-gutter: auto !important;
 }
 
-/* SCROLLBAR ABU-ABU & SAAT DI-HOLD/HOVER/ACTIVE TETAP HIJAU */
+/* SCROLLBAR */
 html,
 body,
-* {
+.app-layout > .sidebar,
+.sipadu-table-scroll,
+.sipadu-notif-list {
     scrollbar-width: thin;
     scrollbar-color: rgba(110, 118, 114, 0.52) rgba(148, 163, 155, 0.14);
 }
@@ -84,7 +85,7 @@ body,
     background: transparent;
 }
 
-/* Konsistensi tipografi seluruh halaman setelah login */
+/* KONSISTENSI TIPOGRAFI */
 .app-layout,
 .app-layout *,
 .app-layout *::before,
@@ -478,7 +479,6 @@ html.sipadu-sidebar-closed .app-layout > main > .topbar {
     height: 16px;
 }
 
-/* WARNA IKON BERBEDA PER KATEGORI NOTIFIKASI */
 .sipadu-notif-item-icon.is-disetujui,
 .sipadu-notif-item-icon.is-approved {
     background: #dcfce7;

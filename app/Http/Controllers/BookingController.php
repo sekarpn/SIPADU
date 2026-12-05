@@ -16,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -27,6 +28,21 @@ class BookingController extends Controller
     private function getMinimumBookingDate(): Carbon
     {
         return Carbon::now('Asia/Jakarta')->startOfDay()->addDays(7);
+    }
+
+    private function hasSubmissionCodeColumn(): bool
+    {
+        static $hasCol = null;
+        if ($hasCol === null) {
+            $hasCol = Schema::hasColumn('bookings', 'submission_code');
+        }
+
+        return $hasCol;
+    }
+
+    private function buildSubmissionCode(int $sequenceNumber): string
+    {
+        return 'SPD-' . str_pad((string) max(1, $sequenceNumber), 4, '0', STR_PAD_LEFT);
     }
 
     private function isDraftExpired(mixed $draft, Carbon $cutoff): bool
@@ -100,7 +116,7 @@ class BookingController extends Controller
             return (string) $booking->submission_code;
         }
 
-        return 'SPD-' . str_pad((string) $booking->id, 4, '0', STR_PAD_LEFT);
+        return $this->buildSubmissionCode((int) $booking->id);
     }
 
     private function applyUniversalSearch(Builder $query, string $rawTerm): Builder
@@ -115,9 +131,15 @@ class BookingController extends Controller
             $numericId = (int) $matches[1];
         }
 
-        return $query->where(function (Builder $q) use ($term, $numericId) {
+        $hasSubCode = $this->hasSubmissionCodeColumn();
+
+        return $query->where(function (Builder $q) use ($term, $numericId, $hasSubCode) {
             if ($numericId !== null) {
                 $q->orWhere('id', $numericId);
+            }
+
+            if ($hasSubCode) {
+                $q->orWhere('submission_code', 'like', "%{$term}%");
             }
 
             $q->orWhereRaw("CONCAT('SPD-', LPAD(id, 4, '0')) LIKE ?", ["%{$term}%"])
@@ -250,7 +272,7 @@ class BookingController extends Controller
         $minBookingDateFormatted = $minBookingCarbon->translatedFormat('d F Y');
 
         $serverDrafts = $this->purgeExpiredDrafts($user->id);
-        $draftId = (string) $r->query('draft_id', '');
+        $draftId = trim((string) $r->query('draft_id', ''));
         $activeDraft = ($draftId !== '' && isset($serverDrafts[$draftId])) ? $serverDrafts[$draftId] : null;
 
         if ($activeDraft === null && $draftId !== '') {
@@ -288,7 +310,6 @@ class BookingController extends Controller
             $draftId = 'draft_' . Carbon::now('Asia/Jakarta')->valueOf();
         }
 
-        // Rapikan nomor draft berdasarkan urutan penyimpanan agar selalu berurutan.
         $draftNumber = 1;
         foreach ($drafts as $savedId => $savedDraft) {
             if (!is_array($savedDraft)) {
@@ -456,9 +477,22 @@ class BookingController extends Controller
         $data['applicant_position'] = $user->position;
         $data['status'] = 'Pending';
 
+        $hasSubCode = $this->hasSubmissionCodeColumn();
+
         try {
-            DB::transaction(function () use ($data) {
+            DB::transaction(function () use ($data, $hasSubCode) {
+                if ($hasSubCode) {
+                    $nextSequence = ((int) Booking::lockForUpdate()->max('id')) + 1;
+                    $data['submission_code'] = $this->buildSubmissionCode($nextSequence);
+                }
+
                 $booking = Booking::create($data);
+
+                if ($hasSubCode && empty($booking->submission_code)) {
+                    $booking->update([
+                        'submission_code' => $this->buildSubmissionCode((int) $booking->id),
+                    ]);
+                }
 
                 BookingHistory::create([
                     'booking_id' => $booking->id,
@@ -494,7 +528,7 @@ class BookingController extends Controller
 
         Booking::cancelExpiredPendingBookings();
 
-        $cancelNote = 'Pengajuan dibatalkan oleh peminjam.';
+        $cancelNote = '[Pengajuan dibatalkan oleh peminjam.]';
         $resultStatus = 'cancelled';
         $currentStatus = $booking->status;
 
@@ -830,7 +864,7 @@ class BookingController extends Controller
 
         return $disk->response(
             $booking->surat_path,
-            'Surat-Peminjaman-' . $booking->id . '.pdf',
+            'Surat-Peminjaman-' . $this->formatBookingCode($booking) . '.pdf',
             [
                 'Content-Type' => 'application/pdf',
                 'X-Content-Type-Options' => 'nosniff',
@@ -855,7 +889,7 @@ class BookingController extends Controller
 
         return $disk->response(
             $booking->surat_path,
-            'Surat-Peminjaman-' . $booking->id . '.pdf',
+            'Surat-Peminjaman-' . $this->formatBookingCode($booking) . '.pdf',
             [
                 'Content-Type' => 'application/pdf',
                 'X-Content-Type-Options' => 'nosniff',
@@ -880,7 +914,7 @@ class BookingController extends Controller
 
         return $disk->response(
             $booking->proposal_path,
-            'Proposal-Kegiatan-' . $booking->id . '.pdf',
+            'Proposal-Kegiatan-' . $this->formatBookingCode($booking) . '.pdf',
             [
                 'Content-Type' => 'application/pdf',
                 'X-Content-Type-Options' => 'nosniff',
@@ -953,7 +987,7 @@ class BookingController extends Controller
 
                 foreach ($pendingConflicts as $conflict) {
                     $oldStatus = $conflict->status;
-                    $autoNote = '[Ditolak otomatis karena bentrok] ' . trim((string) $data['conflict_rejection_reason']);
+                    $autoNote = '[Ditolak otomatis karena bentrok: ' . trim((string) $data['conflict_rejection_reason']) . ']';
                     $combinedNote = filled($conflict->admin_note)
                         ? trim($conflict->admin_note) . "\n\n" . $autoNote
                         : $autoNote;

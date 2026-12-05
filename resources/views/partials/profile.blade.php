@@ -60,9 +60,10 @@
         ? $studyProgramsByFaculty[$selectedFaculty]
         : [];
 
-    $hasIdentityErrors = $errors->hasAny(['profile_photo']);
-    $hasPersonalErrors = $errors->hasAny(['name', 'email', 'phone']);
-    $hasOrgErrors = $errors->hasAny(['nim_nip', 'faculty', 'study_program', 'employee_unit', 'position']);
+    $submittedSection = (string) old('_profile_section', '');
+    $hasIdentityErrors = $errors->hasAny(['profile_photo']) || $submittedSection === 'identity';
+    $hasPersonalErrors = $errors->hasAny(['name', 'email', 'phone']) || $submittedSection === 'personal';
+    $hasOrgErrors = $errors->hasAny(['nim_nip', 'faculty', 'study_program', 'employee_unit', 'position']) || $submittedSection === 'organization';
 
     $incompleteBanner = (bool) session('profile_incomplete');
     $initIdentityEdit = $hasIdentityErrors;
@@ -85,6 +86,28 @@
 @endphp
 
 <style>
+    /* PASTIKAN HANYA SATU SCROLLBAR UTAMA YANG MUNCUL (CEGAH SCROLLBAR GANDA PADA LAYOUT PANEL) */
+    html,
+    body {
+        overflow-x: hidden;
+    }
+
+    body:has(.settings-shell) {
+        overflow-y: hidden !important;
+    }
+
+    body:has(.settings-shell) .panel-shell,
+    body:has(.settings-shell) .panel-main {
+        overflow: visible !important;
+    }
+
+    body:has(.settings-shell) .panel-content,
+    body:has(.settings-shell) main {
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        scrollbar-gutter: stable;
+    }
+
     .settings-shell {
         --st-ink: #172b20;
         --st-muted: #556b5f;
@@ -93,8 +116,8 @@
         --st-green: #1f7a49;
         --st-green-mid: #2f7d58;
         --st-green-soft: rgba(47, 125, 88, .12);
-        --st-glass: linear-gradient(145deg, rgba(255, 255, 255, .64) 0%, rgba(255, 255, 255, .36) 100%);
-        --st-card-glass: linear-gradient(145deg, rgba(255, 255, 255, .74) 0%, rgba(255, 255, 255, .44) 100%);
+        --st-glass: rgba(255, 255, 255, .56);
+        --st-card-glass: rgba(255, 255, 255, .68);
         --st-border: 1px solid rgba(255, 255, 255, .66);
         --st-shadow-soft: 0 4px 16px rgba(15, 23, 42, .045), inset 0 1px 0 rgba(255, 255, 255, .75);
         --st-locked-bg: #eef1f4;
@@ -104,6 +127,17 @@
         padding: 0 0 36px;
         color: var(--st-ink);
         font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        overflow: visible;
+    }
+
+    /* HILANGKAN EFEK GARIS MIRING / SHEEN WATERMARK PADA KONTAINER */
+    .settings-container::before,
+    .settings-container::after,
+    .settings-inner-card::before,
+    .settings-inner-card::after {
+        content: none !important;
+        display: none !important;
+        background: none !important;
     }
 
     /* PAGE HEADER */
@@ -151,12 +185,14 @@
         width: 100%;
         box-sizing: border-box;
         background: var(--st-glass);
+        background-image: none;
         backdrop-filter: blur(18px) saturate(150%);
         -webkit-backdrop-filter: blur(18px) saturate(150%);
         border: var(--st-border);
         border-radius: 20px;
         padding: 24px 26px;
         box-shadow: var(--st-shadow-soft);
+        overflow: visible;
     }
 
     /* HEADER JUDUL SEKSI DENGAN IKON KOTAK HIJAU */
@@ -209,18 +245,22 @@
     /* INNER CARDS GLASS DI DALAM KONTAINER UTAMA */
     .settings-inner-card {
         position: relative;
+        margin: 0;
         background: var(--st-card-glass);
+        background-image: none;
         backdrop-filter: blur(16px) saturate(150%);
         -webkit-backdrop-filter: blur(16px) saturate(150%);
         border: 1px solid rgba(255, 255, 255, .68);
         border-radius: 16px;
         padding: 20px 22px;
         box-shadow: 0 4px 14px rgba(15, 23, 42, .035), inset 0 1px 0 rgba(255, 255, 255, .82);
+        overflow: visible;
         transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
     }
 
     .settings-inner-card.is-card-editing {
-        background: linear-gradient(145deg, rgba(255, 255, 255, .84) 0%, rgba(255, 255, 255, .58) 100%);
+        background: rgba(255, 255, 255, .78);
+        background-image: none;
         border-color: rgba(47, 125, 88, .32);
         box-shadow: 0 6px 18px rgba(15, 23, 42, .05), inset 0 1px 0 rgba(255, 255, 255, .92);
     }
@@ -625,15 +665,6 @@
         display: block;
     }
 
-    .photo-crop-ring {
-        position: absolute;
-        inset: 10px;
-        border-radius: 50%;
-        border: 2px dashed rgba(255, 255, 255, .85);
-        box-shadow: 0 0 0 999px rgba(12, 28, 19, .42);
-        pointer-events: none;
-    }
-
     .photo-zoom-bar {
         display: flex;
         align-items: center;
@@ -749,6 +780,11 @@
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 16px 20px;
+    }
+
+    .settings-field {
+        position: relative;
+        min-width: 0;
     }
 
     .settings-field.full-span {
@@ -968,47 +1004,42 @@
         color: #2f7d58;
     }
 
-    /* MENU DROPDOWN TETAP GLASSMORPHISM, DENGAN SLIDER SCROLLBAR PALET HIJAU UTAMA (#2f7d58) */
+    /* MENU DROPDOWN GLASSMORPHISM TANPA SCROLLBAR GANDA */
     .glass-select-menu {
         position: absolute;
         left: 0;
         right: 0;
         top: calc(100% + 6px);
+        bottom: auto;
         z-index: 80;
-        max-height: 236px;
-        overflow-y: auto;
+        max-height: none;
+        overflow: visible;
         padding: 6px;
         border-radius: 12px;
-        background: linear-gradient(155deg, rgba(255, 255, 255, .90) 0%, rgba(244, 249, 246, .84) 100%);
+        background: rgba(255, 255, 255, .96);
+        background-image: none;
         backdrop-filter: blur(22px) saturate(160%);
         -webkit-backdrop-filter: blur(22px) saturate(160%);
         border: 1px solid rgba(255, 255, 255, .85);
-        box-shadow: 0 12px 28px rgba(15, 23, 42, .10), inset 0 1px 0 rgba(255, 255, 255, .9);
+        box-shadow: 0 12px 28px rgba(15, 23, 42, .12), inset 0 1px 0 rgba(255, 255, 255, .9);
         box-sizing: border-box;
-        scrollbar-width: thin;
-        scrollbar-color: #2f7d58 rgba(47, 125, 88, .10);
+    }
+
+    /* OTOMATIS BUKA KE ATAS JIKA RUANG BAWAH SEMPIT AGAR TIDAK MEMICU SCROLLBAR TAMBAHAN */
+    .glass-select.open-upward .glass-select-menu {
+        top: auto;
+        bottom: calc(100% + 6px);
+    }
+
+    .glass-select-menu::before,
+    .glass-select-menu::after {
+        content: none !important;
+        display: none !important;
+        background: none !important;
     }
 
     .glass-select-menu[hidden] {
         display: none !important;
-    }
-
-    .glass-select-menu::-webkit-scrollbar {
-        width: 7px;
-    }
-
-    .glass-select-menu::-webkit-scrollbar-track {
-        background: rgba(47, 125, 88, .10);
-        border-radius: 999px;
-    }
-
-    .glass-select-menu::-webkit-scrollbar-thumb {
-        background: #2f7d58;
-        border-radius: 999px;
-    }
-
-    .glass-select-menu::-webkit-scrollbar-thumb:hover {
-        background: #1f7a49;
     }
 
     .glass-select-option {
@@ -1044,11 +1075,23 @@
         font-weight: 700;
     }
 
-    .glass-select-option svg {
+    .glass-select-option .glass-option-check {
+        display: none;
         width: 14px;
         height: 14px;
         flex-shrink: 0;
         color: #2f7d58;
+    }
+
+    .glass-select-option.is-selected .glass-option-check {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .glass-select-option .glass-option-check svg {
+        width: 14px;
+        height: 14px;
     }
 
     .glass-select-empty {
@@ -1277,20 +1320,48 @@
                 </div>
             </div>
 
-            <form method="POST"
-                  action="{{ $profileUpdateRoute }}"
-                  id="profileSettingsForm"
-                  class="settings-stack"
-                  enctype="multipart/form-data"
-                  data-study-programs="{{ json_encode($studyProgramsByFaculty, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
-                @csrf
-                @method('PUT')
+            <div id="profileSettingsStack"
+                 class="settings-stack"
+                 data-study-programs="{{ json_encode($studyProgramsByFaculty, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
 
-                <input type="file" id="profilePhotoInput" name="profile_photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
-                <input type="hidden" id="removeProfilePhotoInput" name="remove_profile_photo" value="0">
+                {{-- KARTU 1: RINGKASAN AKUN & FOTO PROFIL (FORM MANDIRI) --}}
+                <form method="POST"
+                      action="{{ $profileUpdateRoute }}"
+                      enctype="multipart/form-data"
+                      class="settings-inner-card {{ $initIdentityEdit ? 'is-card-editing' : '' }}"
+                      data-profile-card="identity">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="_profile_section" value="identity">
 
-                {{-- KARTU 1: RINGKASAN AKUN & FOTO PROFIL --}}
-                <div class="settings-inner-card {{ $initIdentityEdit ? 'is-card-editing' : '' }}" data-profile-card="identity">
+                    {{-- FIELD DATA PROFIL EKSISTING AGAR VALIDASI BACKEND TIDAK GAGAL JIKA KONTAINER LAIN BELUM DIISI --}}
+                    <input type="hidden" name="name" value="{{ $userName }}">
+                    <input type="hidden" name="email" value="{{ $userEmail }}">
+                    @if(filled(data_get($user, 'phone')))
+                        <input type="hidden" name="phone" value="{{ data_get($user, 'phone') }}">
+                    @endif
+                    @if(filled(data_get($user, 'nim_nip')))
+                        <input type="hidden" name="nim_nip" value="{{ data_get($user, 'nim_nip') }}">
+                    @endif
+                    @if(!$isAdmin && !$isEmployee)
+                        @if(filled(data_get($user, 'faculty')))
+                            <input type="hidden" name="faculty" value="{{ data_get($user, 'faculty') }}">
+                        @endif
+                        @if(filled(data_get($user, 'study_program')))
+                            <input type="hidden" name="study_program" value="{{ data_get($user, 'study_program') }}">
+                        @endif
+                    @elseif($isEmployee)
+                        @if(filled(data_get($user, 'employee_unit')))
+                            <input type="hidden" name="employee_unit" value="{{ data_get($user, 'employee_unit') }}">
+                        @endif
+                        @if(filled(data_get($user, 'position')))
+                            <input type="hidden" name="position" value="{{ data_get($user, 'position') }}">
+                        @endif
+                    @endif
+
+                    <input type="file" id="profilePhotoInput" name="profile_photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+                    <input type="hidden" id="removeProfilePhotoInput" name="remove_profile_photo" value="0">
+
                     <div class="settings-identity-card">
                         <div class="settings-identity-left">
                             <div class="settings-avatar-wrap">
@@ -1368,10 +1439,37 @@
                         <button type="button" class="btn-settings-cancel" data-card-cancel-btn>Batal</button>
                         <button type="submit" class="btn-settings-save">Simpan Perubahan</button>
                     </div>
-                </div>
+                </form>
 
-                {{-- KARTU 2: INFORMASI PRIBADI --}}
-                <div class="settings-inner-card {{ $initPersonalEdit ? 'is-card-editing' : '' }}" data-profile-card="personal">
+                {{-- KARTU 2: INFORMASI PRIBADI (FORM MANDIRI) --}}
+                <form method="POST"
+                      action="{{ $profileUpdateRoute }}"
+                      class="settings-inner-card {{ $initPersonalEdit ? 'is-card-editing' : '' }}"
+                      data-profile-card="personal">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="_profile_section" value="personal">
+
+                    {{-- SERTAKAN DATA ORGANISASI EKSISTING JIKA SUDAH ADA (TIDAK MEMAKSA JIKA BELUM DIISI) --}}
+                    @if(filled(data_get($user, 'nim_nip')))
+                        <input type="hidden" name="nim_nip" value="{{ data_get($user, 'nim_nip') }}">
+                    @endif
+                    @if(!$isAdmin && !$isEmployee)
+                        @if(filled(data_get($user, 'faculty')))
+                            <input type="hidden" name="faculty" value="{{ data_get($user, 'faculty') }}">
+                        @endif
+                        @if(filled(data_get($user, 'study_program')))
+                            <input type="hidden" name="study_program" value="{{ data_get($user, 'study_program') }}">
+                        @endif
+                    @elseif($isEmployee)
+                        @if(filled(data_get($user, 'employee_unit')))
+                            <input type="hidden" name="employee_unit" value="{{ data_get($user, 'employee_unit') }}">
+                        @endif
+                        @if(filled(data_get($user, 'position')))
+                            <input type="hidden" name="position" value="{{ data_get($user, 'position') }}">
+                        @endif
+                    @endif
+
                     <div class="settings-card-top">
                         <div>
                             <h3>Informasi Pribadi</h3>
@@ -1388,7 +1486,7 @@
                             <input id="profileName"
                                    type="text"
                                    name="name"
-                                   value="{{ old('name', $userName) }}"
+                                   value="{{ $submittedSection === 'personal' ? old('name', $userName) : $userName }}"
                                    data-edit-placeholder="Masukkan nama lengkap"
                                    placeholder="{{ $initPersonalEdit ? 'Masukkan nama lengkap' : '' }}"
                                    {{ $initPersonalEdit ? '' : 'readonly tabindex=-1' }}
@@ -1403,7 +1501,7 @@
                             <input id="profileEmail"
                                    type="email"
                                    name="email"
-                                   value="{{ old('email', $userEmail) }}"
+                                   value="{{ $submittedSection === 'personal' ? old('email', $userEmail) : $userEmail }}"
                                    data-edit-placeholder="Masukkan email"
                                    placeholder="{{ $initPersonalEdit ? 'Masukkan email' : '' }}"
                                    {{ $initPersonalEdit ? '' : 'readonly tabindex=-1' }}
@@ -1418,7 +1516,7 @@
                             <input id="profilePhone"
                                    type="tel"
                                    name="phone"
-                                   value="{{ old('phone', data_get($user, 'phone')) }}"
+                                   value="{{ $submittedSection === 'personal' ? old('phone', data_get($user, 'phone')) : data_get($user, 'phone') }}"
                                    data-edit-placeholder="Masukkan nomor telepon (contoh: 081234567890)"
                                    placeholder="{{ $initPersonalEdit ? 'Masukkan nomor telepon (contoh: 081234567890)' : '' }}"
                                    {{ $initPersonalEdit ? '' : 'readonly tabindex=-1' }}
@@ -1440,10 +1538,28 @@
                         <button type="button" class="btn-settings-cancel" data-card-cancel-btn>Batal</button>
                         <button type="submit" class="btn-settings-save">Simpan Perubahan</button>
                     </div>
-                </div>
+                </form>
 
-                {{-- KARTU 3: INFORMASI AKADEMIK / KEPEGAWAIAN / ADMINISTRATOR --}}
-                <div class="settings-inner-card {{ $initOrgEdit ? 'is-card-editing' : '' }}" data-profile-card="organization">
+                {{-- KARTU 3: INFORMASI AKADEMIK / KEPEGAWAIAN / ADMINISTRATOR (FORM MANDIRI) --}}
+                <form method="POST"
+                      action="{{ $profileUpdateRoute }}"
+                      class="settings-inner-card {{ $initOrgEdit ? 'is-card-editing' : '' }}"
+                      data-profile-card="organization">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="_profile_section" value="organization">
+
+                    {{-- SERTAKAN DATA PRIBADI EKSISTING JIKA SUDAH ADA (TIDAK MEMAKSA JIKA BELUM DIISI) --}}
+                    @if(filled($userName))
+                        <input type="hidden" name="name" value="{{ $userName }}">
+                    @endif
+                    @if(filled($userEmail))
+                        <input type="hidden" name="email" value="{{ $userEmail }}">
+                    @endif
+                    @if(filled(data_get($user, 'phone')))
+                        <input type="hidden" name="phone" value="{{ data_get($user, 'phone') }}">
+                    @endif
+
                     <div class="settings-card-top">
                         <div>
                             <h3>{{ $isAdmin ? 'Informasi Administrator' : ($isEmployee ? 'Informasi Kepegawaian' : 'Informasi Akademik') }}</h3>
@@ -1461,7 +1577,7 @@
                                 <input id="profileAdminNip"
                                        type="text"
                                        name="nim_nip"
-                                       value="{{ old('nim_nip', data_get($user, 'nim_nip')) }}"
+                                       value="{{ $submittedSection === 'organization' ? old('nim_nip', data_get($user, 'nim_nip')) : data_get($user, 'nim_nip') }}"
                                        data-edit-placeholder="Masukkan NIP"
                                        placeholder="{{ $initOrgEdit ? 'Masukkan NIP' : '' }}"
                                        {{ $initOrgEdit ? '' : 'readonly tabindex=-1' }}>
@@ -1480,7 +1596,7 @@
                                 <input id="profileNimNip"
                                        type="text"
                                        name="nim_nip"
-                                       value="{{ old('nim_nip', data_get($user, 'nim_nip')) }}"
+                                       value="{{ $submittedSection === 'organization' ? old('nim_nip', data_get($user, 'nim_nip')) : data_get($user, 'nim_nip') }}"
                                        data-edit-placeholder="Masukkan NIP"
                                        placeholder="{{ $initOrgEdit ? 'Masukkan NIP' : '' }}"
                                        {{ $initOrgEdit ? '' : 'readonly tabindex=-1' }}
@@ -1514,9 +1630,7 @@
                                                     aria-selected="{{ $selectedPosition === $posItem ? 'true' : 'false' }}"
                                                     data-value="{{ $posItem }}">
                                                 <span>{{ $posItem }}</span>
-                                                @if($selectedPosition === $posItem)
-                                                    <i data-lucide="check"></i>
-                                                @endif
+                                                <span class="glass-option-check" aria-hidden="true"><i data-lucide="check"></i></span>
                                             </button>
                                         @endforeach
                                     </div>
@@ -1550,9 +1664,7 @@
                                                     aria-selected="{{ $selectedEmployeeUnit === $unitItem ? 'true' : 'false' }}"
                                                     data-value="{{ $unitItem }}">
                                                 <span>{{ $unitItem }}</span>
-                                                @if($selectedEmployeeUnit === $unitItem)
-                                                    <i data-lucide="check"></i>
-                                                @endif
+                                                <span class="glass-option-check" aria-hidden="true"><i data-lucide="check"></i></span>
                                             </button>
                                         @endforeach
                                     </div>
@@ -1567,7 +1679,7 @@
                                 <input id="profileNimNip"
                                        type="text"
                                        name="nim_nip"
-                                       value="{{ old('nim_nip', data_get($user, 'nim_nip')) }}"
+                                       value="{{ $submittedSection === 'organization' ? old('nim_nip', data_get($user, 'nim_nip')) : data_get($user, 'nim_nip') }}"
                                        data-edit-placeholder="Masukkan NIM"
                                        placeholder="{{ $initOrgEdit ? 'Masukkan NIM' : '' }}"
                                        {{ $initOrgEdit ? '' : 'readonly tabindex=-1' }}
@@ -1601,9 +1713,7 @@
                                                     aria-selected="{{ $selectedFaculty === $facultyItem ? 'true' : 'false' }}"
                                                     data-value="{{ $facultyItem }}">
                                                 <span>{{ $facultyItem }}</span>
-                                                @if($selectedFaculty === $facultyItem)
-                                                    <i data-lucide="check"></i>
-                                                @endif
+                                                <span class="glass-option-check" aria-hidden="true"><i data-lucide="check"></i></span>
                                             </button>
                                         @endforeach
                                     </div>
@@ -1637,9 +1747,7 @@
                                                     aria-selected="{{ $selectedStudyProgram === $programItem ? 'true' : 'false' }}"
                                                     data-value="{{ $programItem }}">
                                                 <span>{{ $programItem }}</span>
-                                                @if($selectedStudyProgram === $programItem)
-                                                    <i data-lucide="check"></i>
-                                                @endif
+                                                <span class="glass-option-check" aria-hidden="true"><i data-lucide="check"></i></span>
                                             </button>
                                         @empty
                                             <div class="glass-select-empty">Pilih fakultas terlebih dahulu</div>
@@ -1657,8 +1765,8 @@
                         <button type="button" class="btn-settings-cancel" data-card-cancel-btn>Batal</button>
                         <button type="submit" class="btn-settings-save">Simpan Perubahan</button>
                     </div>
-                </div>
-            </form>
+                </form>
+            </div>
         </section>
 
         {{-- TAB 2: KEAMANAN AKUN (PASSWORD) --}}
@@ -1822,7 +1930,6 @@
 
         <div class="photo-crop-stage" id="photoCropStage">
             <canvas id="photoCropCanvas" width="280" height="280"></canvas>
-            <div class="photo-crop-ring"></div>
         </div>
 
         <div class="photo-zoom-bar">
@@ -1867,20 +1974,26 @@ document.addEventListener('DOMContentLoaded', function () {
         window.sipaduActivateSettingsTab(initialParamTab);
     }
 
-    const profileForm = document.getElementById('profileSettingsForm');
+    const profileStack = document.getElementById('profileSettingsStack');
     let studyProgramsMap = {};
-    if (profileForm && profileForm.dataset.studyPrograms) {
+    if (profileStack && profileStack.dataset.studyPrograms) {
         try {
-            studyProgramsMap = JSON.parse(profileForm.dataset.studyPrograms);
+            studyProgramsMap = JSON.parse(profileStack.dataset.studyPrograms);
         } catch (e) {
             studyProgramsMap = {};
         }
     }
 
-    /* HELPER: FOKUS & TARUH CURSOR GARIS DI UJUNG KANAN TULISAN */
+    /* HELPER: FOKUS & TARUH CURSOR GARIS DI UJUNG KANAN TULISAN TANPA MENGGESER SCROLL UTAMA */
     function focusAtEnd(input) {
         if (!input) return;
-        input.focus();
+        const scrollX = window.scrollX;
+        const scrollY = window.scrollY;
+        try {
+            input.focus({ preventScroll: true });
+        } catch (e) {
+            input.focus();
+        }
         const val = input.value || '';
         const len = val.length;
         try {
@@ -1889,13 +2002,16 @@ document.addEventListener('DOMContentLoaded', function () {
             input.value = '';
             input.value = val;
         }
+        if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
+            window.scrollTo(scrollX, scrollY);
+        }
     }
 
     /* CUSTOM GLASSMORPHISM DROPDOWN */
     function closeAllGlassSelects(exceptSelect) {
         document.querySelectorAll('[data-glass-select].is-open').forEach(function (sel) {
             if (exceptSelect && sel === exceptSelect) return;
-            sel.classList.remove('is-open');
+            sel.classList.remove('is-open', 'open-upward');
             const card = sel.closest('.settings-inner-card');
             if (card) card.classList.remove('has-open-dropdown');
             const trig = sel.querySelector('[data-glass-trigger]');
@@ -1933,15 +2049,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const isMatch = opt.dataset.value === newValue;
                 opt.classList.toggle('is-selected', isMatch);
                 opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
-                const oldCheck = opt.querySelector('svg');
-                if (oldCheck) oldCheck.remove();
-                if (isMatch) {
-                    const icon = document.createElement('i');
-                    icon.setAttribute('data-lucide', 'check');
-                    opt.appendChild(icon);
-                }
             });
-            if (window.lucide) window.lucide.createIcons();
         }
 
         if (triggerChange && selectRoot.dataset.glassSelect === 'faculty') {
@@ -1959,33 +2067,36 @@ document.addEventListener('DOMContentLoaded', function () {
             : [];
 
         if (menu) {
-            menu.innerHTML = '';
+            const frag = document.createDocumentFragment();
             if (programs.length === 0) {
                 const empty = document.createElement('div');
                 empty.className = 'glass-select-empty';
                 empty.textContent = 'Pilih fakultas terlebih dahulu';
-                menu.appendChild(empty);
+                frag.appendChild(empty);
             } else {
                 programs.forEach(function (prog) {
+                    const isMatch = selectedProgram === prog;
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'glass-select-option' + (selectedProgram === prog ? ' is-selected' : '');
+                    btn.className = 'glass-select-option' + (isMatch ? ' is-selected' : '');
                     btn.setAttribute('role', 'option');
-                    btn.setAttribute('aria-selected', selectedProgram === prog ? 'true' : 'false');
+                    btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
                     btn.dataset.value = prog;
 
                     const span = document.createElement('span');
                     span.textContent = prog;
                     btn.appendChild(span);
 
-                    if (selectedProgram === prog) {
-                        const icon = document.createElement('i');
-                        icon.setAttribute('data-lucide', 'check');
-                        btn.appendChild(icon);
-                    }
-                    menu.appendChild(btn);
+                    const checkWrap = document.createElement('span');
+                    checkWrap.className = 'glass-option-check';
+                    checkWrap.setAttribute('aria-hidden', 'true');
+                    checkWrap.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                    btn.appendChild(checkWrap);
+
+                    frag.appendChild(btn);
                 });
             }
+            menu.replaceChildren(frag);
         }
 
         const validSelection = programs.includes(selectedProgram) ? selectedProgram : '';
@@ -2001,6 +2112,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 e.stopPropagation();
                 if (selectRoot.classList.contains('is-locked')) return;
 
+                const scrollX = window.scrollX;
+                const scrollY = window.scrollY;
                 const willOpen = !selectRoot.classList.contains('is-open');
                 closeAllGlassSelects(selectRoot);
 
@@ -2009,6 +2122,23 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (card) card.classList.toggle('has-open-dropdown', willOpen);
                 trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
                 menu.hidden = !willOpen;
+
+                if (willOpen) {
+                    selectRoot.classList.remove('open-upward');
+                    const trigRect = trigger.getBoundingClientRect();
+                    const menuHeight = menu.offsetHeight || 280;
+                    const spaceBelow = window.innerHeight - trigRect.bottom - 16;
+                    const spaceAbove = trigRect.top - 84;
+                    if (spaceBelow < menuHeight && spaceAbove > spaceBelow) {
+                        selectRoot.classList.add('open-upward');
+                    }
+                } else {
+                    selectRoot.classList.remove('open-upward');
+                }
+
+                if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
+                    window.scrollTo(scrollX, scrollY);
+                }
             });
 
             menu.addEventListener('click', function (e) {
@@ -2016,7 +2146,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (!option) return;
                 setGlassSelectValue(selectRoot, option.dataset.value || '', true);
                 closeAllGlassSelects();
-                trigger.focus();
+                try {
+                    trigger.focus({ preventScroll: true });
+                } catch (err) {
+                    trigger.focus();
+                }
             });
         }
     });
@@ -2421,14 +2555,14 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    /* MODE EDIT PER MASING-MASING KONTAINER KARTU */
+    /* MODE EDIT & SUBMIT MANDIRI PER MASING-MASING KONTAINER KARTU */
     document.querySelectorAll('[data-profile-card]').forEach(function (card) {
         const cardKey = card.dataset.profileCard;
         const editBtn = card.querySelector('[data-card-edit-btn]');
         const actionBar = card.querySelector('[data-card-actions]');
         const cancelBtn = card.querySelector('[data-card-cancel-btn]');
 
-        const textInputs = Array.from(card.querySelectorAll('input[name]:not([type="hidden"]):not([type="file"])'));
+        const textInputs = Array.from(card.querySelectorAll('.settings-fields-grid input[name]:not([type="hidden"]):not([type="file"])'));
         const glassSelects = Array.from(card.querySelectorAll('[data-glass-select]'));
 
         const originalInputValues = new Map(textInputs.map(function (inp) {

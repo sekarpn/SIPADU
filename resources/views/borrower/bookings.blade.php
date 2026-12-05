@@ -106,7 +106,7 @@
         }
 
         $systemPhrases = [
-            '/^Pengajuan peminjaman dikirim oleh pemohon\.?$/iu',
+            '/^Pengajuan peminjaman dikirim oleh peminjam\.?$/iu',
             '/^Menunggu verifikasi admin\.?$/iu',
             '/^Pengajuan disetujui oleh admin\.?$/iu',
             '/^Disetujui admin\.?$/iu',
@@ -117,14 +117,19 @@
             '/^Ditolak admin\.?$/iu',
             '/^Pengajuan dikembalikan untuk direvisi\.?$/iu',
             '/^Perlu revisi\.?$/iu',
-            '/^Pengajuan dibatalkan oleh pemohon\.?$/iu',
+            '/^Pengajuan dibatalkan oleh peminjam\.?$/iu',
             '/^Pengajuan dibatalkan oleh peminjam\.?$/iu',
             '/^Dibatalkan oleh peminjam\.?$/iu',
-            '/^Dibatalkan oleh pemohon\.?$/iu',
+            '/^Dibatalkan oleh peminjam\.?$/iu',
         ];
 
         $isOnlySystemText = function (string $val) use ($systemPhrases): bool {
             $clean = trim($val, " \t\n\r\0\x0B[]");
+            // Catatan otomatis kadang tersimpan berulang, misalnya:
+            // "dan menunggu verifikasi admin". Anggap tetap sebagai teks sistem.
+            $clean = preg_replace('/^(?:dan|serta)\\s+/iu', '', $clean);
+            $clean = preg_replace('/\\s+(?:dan|serta)\\s+(?=(?:menunggu verifikasi admin|disetujui admin|ditolak oleh admin|ditolak admin|perlu revisi|dibatalkan oleh peminjam)\\b)/iu', ' ', $clean);
+            $clean = trim($clean, " \t\n\r\0\x0B.[]");
             if ($clean === '') {
                 return true;
             }
@@ -149,7 +154,7 @@
         }
 
         $patterns = [
-            '/^Pengajuan peminjaman dikirim oleh pemohon\.?\s*(.*)$/iu' => 'Menunggu verifikasi admin',
+            '/^Pengajuan peminjaman dikirim oleh peminjam\.?\s*(.*)$/iu' => 'Menunggu verifikasi admin',
             '/^Menunggu verifikasi admin\.?\s*(.*)$/iu' => 'Menunggu verifikasi admin',
             '/^Pengajuan disetujui oleh admin\.?\s*(.*)$/iu' => 'Disetujui admin',
             '/^Disetujui admin\.?\s*(.*)$/iu' => 'Disetujui admin',
@@ -158,10 +163,10 @@
             '/^Ditolak admin\s*:?\s*(.*)$/iu' => 'Ditolak oleh admin',
             '/^Pengajuan dikembalikan untuk direvisi\.?\s*(.*)$/iu' => 'Perlu revisi',
             '/^Perlu revisi\s*:?\s*(.*)$/iu' => 'Perlu revisi',
-            '/^Pengajuan dibatalkan oleh pemohon\.?\s*(.*)$/iu' => 'Dibatalkan oleh peminjam',
+            '/^Pengajuan dibatalkan oleh peminjam\.?\s*(.*)$/iu' => 'Dibatalkan oleh peminjam',
             '/^Pengajuan dibatalkan oleh peminjam\.?\s*(.*)$/iu' => 'Dibatalkan oleh peminjam',
             '/^Dibatalkan oleh peminjam\.?\s*(.*)$/iu' => 'Dibatalkan oleh peminjam',
-            '/^Dibatalkan oleh pemohon\.?\s*(.*)$/iu' => 'Dibatalkan oleh peminjam',
+            '/^Dibatalkan oleh peminjam\.?\s*(.*)$/iu' => 'Dibatalkan oleh peminjam',
         ];
 
         foreach ($patterns as $regex => $sysLabel) {
@@ -985,11 +990,12 @@
     height: 40px;
     padding: 0 14px;
     border-radius: 12px;
-    border: 1px solid #d5dfd9;
-    background: #f4f7f5;
-    color: #365041;
+    border: 1px solid rgba(22, 54, 38, .14);
+    background: rgba(255, 255, 255, .82);
+    color: var(--bp-muted);
     font-size: 12.5px;
     font-weight: 700;
+    text-decoration: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -998,8 +1004,6 @@
     flex-shrink: 0;
     box-sizing: border-box;
     cursor: pointer;
-    text-decoration: none;
-    box-shadow: none;
     transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
 }
 
@@ -1009,7 +1013,7 @@
 }
 
 .booking-page .bp-reset:hover {
-    background: #e8efe9;
+    background: #ffffff;
     border-color: rgba(31, 122, 73, .32);
     color: var(--bp-green);
     transform: translateY(-1px);
@@ -2749,7 +2753,7 @@
                                 <div class="bp-empty-icon">
                                     <i data-lucide="inbox"></i>
                                 </div>
-                                <strong>Belum ada pengajuan peminjaman</strong>
+                                <strong>Belum ada riwayat pengajuan peminjaman</strong>
                                 <div style="margin-top:5px">
                                     Klik tombol <strong>Ajukan Peminjaman</strong> untuk membuat permohonan baru.
                                 </div>
@@ -2757,20 +2761,6 @@
                         </td>
                     </tr>
                 @endforelse
-
-                <tr id="borrowerFilterEmptyRow" style="display: none;">
-                    <td colspan="6" style="text-align: center !important;">
-                        <div class="bp-empty">
-                            <div class="bp-empty-icon">
-                                <i data-lucide="inbox"></i>
-                            </div>
-                            <strong>Tidak ada pengajuan ditemukan</strong>
-                            <div style="margin-top:5px">
-                                Coba ubah kata kunci atau filter pencarian.
-                            </div>
-                        </div>
-                    </td>
-                </tr>
                 </tbody>
             </table>
         </div>

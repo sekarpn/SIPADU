@@ -1921,7 +1921,7 @@
                                 <div class="bp-empty-icon">
                                     <i data-lucide="inbox"></i>
                                 </div>
-                                <strong>Tidak ada pengajuan ditemukan</strong>
+                                <strong>Tidak ada riwayat laporan ditemukan</strong>
                                 <div style="margin-top:5px">
                                     Coba ubah kata kunci atau rentang tanggal pencarian.
                                 </div>
