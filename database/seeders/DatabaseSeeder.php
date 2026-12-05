@@ -99,9 +99,9 @@ class DatabaseSeeder extends Seeder
                     'type' => 'alur',
                     'items' => [
                         ['title' => 'Pengajuan ke Fakultas', 'description' => 'Himpunan, BEM Fakultas, atau KSM mengajukan proposal dan surat peminjaman kepada pihak fakultas.'],
-                        ['title' => 'Persetujuan Wakil Dekan II', 'description' => 'Fakultas membuat permohonan peminjaman tempat dan sarana prasarana yang ditandatangani Dekanat (WaDek II).'],
-                        ['title' => 'Verifikasi Ketersediaan', 'description' => 'Admin universitas memeriksa apakah ruangan tersedia atau telah digunakan pihak lain yang lebih dahulu mengajukan.'],
-                        ['title' => 'Persetujuan Peminjaman', 'description' => 'Jika ruangan tersedia dan perizinan lengkap, peminjaman dapat disetujui oleh pengelola.'],
+                        ['title' => 'Persetujuan Wakil Dekan II', 'description' => 'Fakultas akan membuat permohonan peminjaman tempat dan sarana prasarana yang ditandatangani Dekanat (WaDek II).'],
+                        ['title' => 'Verifikasi Ketersediaan', 'description' => 'Admin universitas akan memeriksa apakah ruangan tersedia atau telah digunakan pihak lain yang lebih dahulu mengajukan.'],
+                        ['title' => 'Persetujuan Peminjaman', 'description' => 'Jika ruangan tersedia dan perizinan lengkap, peminjaman akan disetujui oleh pengelola.'],
                     ],
                 ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
                 'sort_order' => 0,

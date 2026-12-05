@@ -19,7 +19,7 @@
 
     $applicantFacultyProdiLabel = $isEmployee ? 'Unit / Biro dan Jabatan' : 'Fakultas dan Prodi';
     if ($applicantFaculty !== '' && $applicantStudyProgram !== '') {
-        $applicantFacultyProdi = $applicantFaculty . ' - ' . $applicantStudyProgram;
+        $applicantFacultyProdi = "{$applicantFaculty} - {$applicantStudyProgram}";
     } elseif ($applicantFaculty !== '') {
         $applicantFacultyProdi = $applicantFaculty;
     } elseif ($applicantStudyProgram !== '') {
@@ -39,6 +39,11 @@
         ->get();
 
     $auditoriumMap = \App\Models\Auditorium::pluck('name', 'id');
+
+    $serverDraftsList = array_values(is_array($serverDrafts ?? null) ? $serverDrafts : []);
+    $deleteDraftUrlTemplate = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.draft.delete")
+        ? route("{$bookingRoutePrefix}.booking.draft.delete", ['draftKey' => '__DRAFT_KEY__'])
+        : url('/peminjam/pengajuan/draft/__DRAFT_KEY__');
 
     $stats = [
         'pending'   => $allUserBookings->where('status', 'Pending')->count(),
@@ -63,15 +68,14 @@
         'Draft'        => 'st-draft',
     ];
 
-    $formatBookingCode = function ($booking) {
+    $formatBookingCode = function ($booking): string {
         if (!empty($booking->submission_code)) {
             return (string) $booking->submission_code;
         }
-
         return 'SPD-' . str_pad((int) $booking->id, 4, '0', STR_PAD_LEFT);
     };
 
-    $formatSessionRange = function ($booking) {
+    $formatSessionRange = function ($booking): string {
         if (!empty($booking->session_display)) {
             return $booking->session_display;
         }
@@ -81,9 +85,8 @@
         $startDot = str_replace(':', '.', $startRaw);
         $endDot   = str_replace(':', '.', $endRaw);
 
-        $sessions = config('booking_sessions.sessions', []);
         $sessionLabel = 'Sesi Acara';
-        foreach ($sessions as $session) {
+        foreach (config('booking_sessions.sessions', []) as $session) {
             if ($startRaw === ($session['start'] ?? '') && $endRaw === ($session['end'] ?? '')) {
                 $sessionLabel = $session['label'] ?? 'Sesi Acara';
                 break;
@@ -94,9 +97,8 @@
     };
 
     $wrapBracketTag = function (string $tag): string {
-        $clean = trim($tag);
-        $clean = trim($clean, "[] \t\n\r\0\x0B.");
-        return $clean === '' ? '' : '[' . $clean . ']';
+        $clean = trim($tag, "[] \t\n\r\0\x0B.");
+        return $clean === '' ? '' : "[{$clean}]";
     };
 
     $simplifyAutoNote = function (string $text) use ($wrapBracketTag): string {
@@ -118,18 +120,15 @@
             '/^Pengajuan dikembalikan untuk direvisi\.?$/iu',
             '/^Perlu revisi\.?$/iu',
             '/^Pengajuan dibatalkan oleh peminjam\.?$/iu',
-            '/^Pengajuan dibatalkan oleh peminjam\.?$/iu',
-            '/^Dibatalkan oleh peminjam\.?$/iu',
             '/^Dibatalkan oleh peminjam\.?$/iu',
         ];
 
         $isOnlySystemText = function (string $val) use ($systemPhrases): bool {
             $clean = trim($val, " \t\n\r\0\x0B[]");
-            // Catatan otomatis kadang tersimpan berulang, misalnya:
-            // "dan menunggu verifikasi admin". Anggap tetap sebagai teks sistem.
-            $clean = preg_replace('/^(?:dan|serta)\\s+/iu', '', $clean);
-            $clean = preg_replace('/\\s+(?:dan|serta)\\s+(?=(?:menunggu verifikasi admin|disetujui admin|ditolak oleh admin|ditolak admin|perlu revisi|dibatalkan oleh peminjam)\\b)/iu', ' ', $clean);
+            $clean = preg_replace('/^(?:dan|serta)\s+/iu', '', $clean);
+            $clean = preg_replace('/\s+(?:dan|serta)\s+(?=(?:menunggu verifikasi admin|disetujui admin|ditolak oleh admin|ditolak admin|perlu revisi|dibatalkan oleh peminjam)\b)/iu', ' ', $clean);
             $clean = trim($clean, " \t\n\r\0\x0B.[]");
+
             if ($clean === '') {
                 return true;
             }
@@ -143,14 +142,12 @@
 
         if (preg_match('/^\[([^\]]+)\]\s*(.*)$/su', $raw, $m)) {
             $bracketTag = $wrapBracketTag($m[1]);
-            $rest = trim($m[2]);
-            $rest = preg_replace('/^(Alasan|Catatan)\s*:\s*/iu', '', $rest);
+            $rest = preg_replace('/^(Alasan|Catatan)\s*:\s*/iu', '', trim($m[2]));
 
             if ($rest === '' || $isOnlySystemText($rest) || mb_strtolower(trim($rest, " \t\n\r\0\x0B.[]")) === mb_strtolower(trim($m[1], " \t\n\r\0\x0B.[]"))) {
                 return $bracketTag;
             }
-
-            return $bracketTag . ' ' . trim($rest);
+            return "{$bracketTag} " . trim($rest);
         }
 
         $patterns = [
@@ -164,47 +161,68 @@
             '/^Pengajuan dikembalikan untuk direvisi\.?\s*(.*)$/iu' => 'Perlu revisi',
             '/^Perlu revisi\s*:?\s*(.*)$/iu' => 'Perlu revisi',
             '/^Pengajuan dibatalkan oleh peminjam\.?\s*(.*)$/iu' => 'Dibatalkan oleh peminjam',
-            '/^Pengajuan dibatalkan oleh peminjam\.?\s*(.*)$/iu' => 'Dibatalkan oleh peminjam',
-            '/^Dibatalkan oleh peminjam\.?\s*(.*)$/iu' => 'Dibatalkan oleh peminjam',
             '/^Dibatalkan oleh peminjam\.?\s*(.*)$/iu' => 'Dibatalkan oleh peminjam',
         ];
 
         foreach ($patterns as $regex => $sysLabel) {
             if (preg_match($regex, $raw, $matches)) {
                 $bracketTag = $wrapBracketTag($sysLabel);
-                $adminNote = trim($matches[1] ?? '');
-                $adminNote = preg_replace('/^(Alasan|Catatan)\s*:\s*/iu', '', $adminNote);
+                $adminNote = preg_replace('/^(Alasan|Catatan)\s*:\s*/iu', '', trim($matches[1] ?? ''));
 
                 if ($adminNote === '' || $isOnlySystemText($adminNote)) {
                     return $bracketTag;
                 }
-
-                return $bracketTag . ' ' . trim($adminNote);
+                return "{$bracketTag} " . trim($adminNote);
             }
         }
 
         $trimmedPlain = trim($raw, " \t\n\r\0\x0B:");
-        if ($isOnlySystemText($trimmedPlain)) {
-            return $wrapBracketTag($trimmedPlain);
-        }
-
-        return $trimmedPlain;
+        return $isOnlySystemText($trimmedPlain) ? $wrapBracketTag($trimmedPlain) : $trimmedPlain;
     };
 
-    $collectFeedbacks = function ($booking) use ($simplifyAutoNote) {
+    $defaultStatusNote = function (?string $status): string {
+        return match (strtolower(trim((string) $status))) {
+            'pending'                              => '[Menunggu verifikasi admin]',
+            'disetujui', 'approved'                => '[Disetujui admin]',
+            'ditolak', 'rejected'                  => '[Ditolak oleh admin]',
+            'perlu revisi', 'revision'             => '[Perlu revisi]',
+            'dibatalkan', 'cancelled', 'canceled'  => '[Dibatalkan oleh peminjam]',
+            default                                => '[Menunggu verifikasi admin]',
+        };
+    };
+
+    $statusMeta = function (?string $toStatus, bool $isConflict = false): array {
+        return match (true) {
+            $toStatus === 'Disetujui'              => ['is-approved', 'Disetujui', 'Disetujui'],
+            $toStatus === 'Perlu Revisi'           => ['is-revision', 'Perlu Revisi', 'Perlu Revisi'],
+            $toStatus === 'Ditolak' || $isConflict => ['is-rejected', $isConflict ? 'Ditolak (Bentrok)' : 'Ditolak', 'Ditolak'],
+            $toStatus === 'Dibatalkan'             => ['is-cancelled', 'Dibatalkan', 'Dibatalkan'],
+            $toStatus === 'Pending'                => ['is-general', 'Pending', 'Pending'],
+            default                                => ['is-general', 'Catatan Admin', $toStatus ?: 'Catatan'],
+        };
+    };
+
+    $collectFeedbacks = function ($booking) use ($simplifyAutoNote, $defaultStatusNote, $statusMeta): array {
         $items = [];
         $seen  = [];
 
-        $pushFeedback = function (string $noteText, ?string $toStatus, $createdAt = null) use (&$items, &$seen, $simplifyAutoNote) {
+        $pushFeedback = function (string $noteText, ?string $toStatus, $createdAt = null, int $sortOrder = 0, bool $allowFallback = false) use (&$items, &$seen, $simplifyAutoNote, $defaultStatusNote, $statusMeta): void {
             $trimmed = trim($noteText);
-            if ($trimmed === '') {
+            if ($trimmed === '' && !$allowFallback) {
                 return;
             }
 
-            $isConflict = str_contains($trimmed, '[Ditolak otomatis karena bentrok]') || str_contains(mb_strtolower($trimmed), 'bentrok');
-            $cleanText  = $simplifyAutoNote($trimmed);
+            $isConflict = $trimmed !== '' && (
+                str_contains($trimmed, '[Ditolak otomatis karena bentrok]')
+                || str_contains(mb_strtolower($trimmed), 'bentrok')
+            );
+
+            $cleanText = $trimmed !== '' ? $simplifyAutoNote($trimmed) : '';
             if ($cleanText === '') {
-                return;
+                if (!$allowFallback) {
+                    return;
+                }
+                $cleanText = $defaultStatusNote($toStatus);
             }
 
             $dedupKey = mb_strtolower(($toStatus ?? '') . '|' . $cleanText);
@@ -213,2217 +231,1782 @@
             }
             $seen[$dedupKey] = true;
 
+            $ts = $createdAt ? \Carbon\Carbon::parse($createdAt)->timestamp : 0;
             $timeLabel = $createdAt
                 ? \Carbon\Carbon::parse($createdAt)->timezone('Asia/Jakarta')->format('d/m/Y · H:i')
                 : null;
 
-            if ($toStatus === 'Disetujui') {
-                $items[] = [
-                    'type'   => 'is-approved',
-                    'title'  => 'Disetujui',
-                    'status' => 'Disetujui',
-                    'time'   => $timeLabel,
-                    'text'   => $cleanText,
-                ];
-            } elseif ($toStatus === 'Perlu Revisi') {
-                $items[] = [
-                    'type'   => 'is-revision',
-                    'title'  => 'Perlu Revisi',
-                    'status' => 'Perlu Revisi',
-                    'time'   => $timeLabel,
-                    'text'   => $cleanText,
-                ];
-            } elseif ($toStatus === 'Ditolak' || $isConflict) {
-                $items[] = [
-                    'type'   => 'is-rejected',
-                    'title'  => $isConflict ? 'Ditolak (Bentrok)' : 'Ditolak',
-                    'status' => 'Ditolak',
-                    'time'   => $timeLabel,
-                    'text'   => $cleanText,
-                ];
-            } elseif ($toStatus === 'Dibatalkan') {
-                $items[] = [
-                    'type'   => 'is-cancelled',
-                    'title'  => 'Dibatalkan',
-                    'status' => 'Dibatalkan',
-                    'time'   => $timeLabel,
-                    'text'   => $cleanText,
-                ];
-            } else {
-                $items[] = [
-                    'type'   => 'is-general',
-                    'title'  => 'Catatan Admin',
-                    'status' => $toStatus ?: 'Catatan',
-                    'time'   => $timeLabel,
-                    'text'   => $cleanText,
-                ];
-            }
+            $meta = $statusMeta($toStatus, $isConflict);
+
+            $items[] = [
+                'type'       => $meta[0],
+                'title'      => $meta[1],
+                'status'     => $meta[2],
+                'time'       => $timeLabel,
+                'text'       => $cleanText,
+                'ts'         => $ts,
+                'sort_order' => $sortOrder,
+            ];
         };
 
+        $orderCounter = 0;
         if ($booking->relationLoaded('histories') && $booking->histories->isNotEmpty()) {
-            foreach ($booking->histories->sortBy('created_at') as $h) {
-                $pushFeedback((string) ($h->note ?? ''), $h->to_status ?? null, $h->created_at ?? null);
+            foreach ($booking->histories->sortBy([['created_at', 'asc'], ['id', 'asc']]) as $h) {
+                $orderCounter++;
+                $pushFeedback(
+                    (string) ($h->note ?? ''),
+                    $h->to_status ?? null,
+                    $h->created_at ?? null,
+                    $orderCounter,
+                    true
+                );
             }
         }
 
         if (!empty($booking->admin_note)) {
             $parts = preg_split("/\r\n\r\n|\n\n/", trim((string) $booking->admin_note)) ?: [];
             foreach ($parts as $part) {
-                $pushFeedback((string) $part, $booking->status ?? null, $booking->updated_at ?? null);
+                $orderCounter++;
+                $pushFeedback((string) $part, $booking->status ?? null, $booking->updated_at ?? null, $orderCounter, false);
             }
         }
 
+        if (empty($items) && !empty($booking->status)) {
+            $pushFeedback('', $booking->status, $booking->updated_at ?? $booking->created_at ?? null, ++$orderCounter, true);
+        }
+
+        usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b['sort_order']));
+
         return $items;
+    };
+
+    $resolveTableCurrentFeedback = function ($booking) use ($simplifyAutoNote, $defaultStatusNote, $statusMeta): array {
+        $orderedHistories = $booking->relationLoaded('histories')
+            ? $booking->histories->sortBy([['created_at', 'asc'], ['id', 'asc']])->values()
+            : collect();
+
+        $latestHistory = $orderedHistories->last();
+        $currentStatus = $booking->status ?: ($latestHistory->to_status ?? 'Pending');
+
+        $rawNote = '';
+        $isConflict = false;
+
+        if ($latestHistory) {
+            $histStatus = $latestHistory->to_status ?? $currentStatus;
+            $rawNote = trim((string) ($latestHistory->note ?? ''));
+            if ($rawNote === '' && strtolower(trim((string) $histStatus)) === strtolower(trim((string) $currentStatus)) && !empty($booking->admin_note)) {
+                $parts = preg_split("/\r\n\r\n|\n\n/", trim((string) $booking->admin_note)) ?: [];
+                $rawNote = trim((string) (end($parts) ?: ''));
+            }
+            $currentStatus = $histStatus;
+        } elseif (!empty($booking->admin_note)) {
+            $parts = preg_split("/\r\n\r\n|\n\n/", trim((string) $booking->admin_note)) ?: [];
+            $rawNote = trim((string) (end($parts) ?: ''));
+        }
+
+        if ($rawNote !== '') {
+            $isConflict = str_contains($rawNote, '[Ditolak otomatis karena bentrok]') || str_contains(mb_strtolower($rawNote), 'bentrok');
+            $cleanText = $simplifyAutoNote($rawNote);
+        } else {
+            $cleanText = $defaultStatusNote($currentStatus);
+        }
+
+        if ($cleanText === '') {
+            $cleanText = $defaultStatusNote($currentStatus);
+        }
+
+        $meta = $statusMeta($currentStatus, $isConflict);
+
+        return [
+            'type'  => $meta[0],
+            'title' => $meta[1],
+            'text'  => $cleanText,
+        ];
     };
 @endphp
 
 <style>
-.booking-page {
-    --bp-ink: #163626;
-    --bp-muted: #4c6456;
-    --bp-subtle: #64786c;
-    --bp-line: rgba(22, 54, 38, .09);
-    --bp-green: #1f7a49;
-    --bp-green-mid: #237c4d;
-    --bp-ease: cubic-bezier(.22, 1, .36, 1);
-    --bp-glass-bg: linear-gradient(
-        145deg,
-        rgba(255, 255, 255, .68) 0%,
-        rgba(255, 255, 255, .42) 100%
-    );
-    --bp-glass-border: 1px solid rgba(255, 255, 255, .55);
-    --bp-glass-shadow: 0 8px 28px rgba(22, 54, 38, .06);
-    color: var(--bp-ink);
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.booking-page,
-.booking-page button,
-.booking-page input,
-.booking-page select,
-.booking-page textarea,
-.sipadu-booking-panel,
-.sipadu-booking-panel button,
-.sipadu-booking-delete-modal,
-.sipadu-booking-delete-modal button {
-    font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
-}
-
-.booking-page svg {
-    max-width: 100%;
-    max-height: 100%;
-}
-
-/* KONTAINER UTAMA HEADER + BUTTON GLASSMORPHISM DI LAYER PALING ATAS */
-.booking-page .bp-heading {
-    position: relative;
-    z-index: 20;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 18px;
-    margin: 0 0 20px;
-    padding: 18px 22px;
-    border-radius: 16px;
-    background: var(--bp-glass-bg);
-    backdrop-filter: blur(18px) saturate(150%);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    border: var(--bp-glass-border);
-    box-shadow: var(--bp-glass-shadow);
-}
-
-.booking-page .bp-heading h1 {
-    font-size: 25px;
-    font-weight: 800;
-    letter-spacing: -.03em;
-    margin: 0;
-    color: var(--bp-ink);
-}
-
-.booking-page .bp-heading p {
-    margin: 5px 0 0;
-    color: var(--bp-muted);
-    font-size: 13px;
-    line-height: 1.55;
-}
-
-.booking-page .bp-primary-cta {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    height: 42px;
-    padding: 0 18px;
-    border-radius: 12px;
-    background: #1f7a49;
-    color: #ffffff !important;
-    font-size: 12.5px;
-    font-weight: 700;
-    text-decoration: none !important;
-    border: 1px solid rgba(255, 255, 255, .28);
-    box-shadow: 0 4px 14px rgba(31, 122, 73, .22);
-    white-space: nowrap;
-    flex-shrink: 0;
-    transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
-}
-
-.booking-page .bp-primary-cta:hover {
-    background: #176139;
-    transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(31, 122, 73, .28);
-}
-
-.booking-page .bp-primary-cta svg {
-    width: 16px;
-    height: 16px;
-}
-
-.booking-page .bp-draft-box {
-    display: none;
-    background: #fffbeb;
-    border: 1px solid rgba(217, 119, 6, .18);
-    box-shadow: 0 6px 20px rgba(146, 64, 14, .04);
-    border-radius: 16px;
-    margin-bottom: 18px;
-    overflow: hidden;
-}
-
-.booking-page .bp-draft-box.has-drafts {
-    display: block;
-}
-
-.booking-page .bp-draft-toggle {
-    width: 100%;
-    padding: 15px 20px;
-    border: 0;
-    background: transparent;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    text-align: left;
-    cursor: pointer;
-    transition: background .18s ease;
-}
-
-.booking-page .bp-draft-toggle:hover {
-    background: rgba(254, 243, 199, .72);
-}
-
-.booking-page .bp-draft-title-group {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-}
-
-.booking-page .bp-draft-badge-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
-    background: #fef3c7;
-    border: 1px solid rgba(217, 119, 6, .2);
-    color: #92400e;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-}
-
-.booking-page .bp-draft-badge-icon svg {
-    width: 18px;
-    height: 18px;
-}
-
-.booking-page .bp-draft-title-group h2 {
-    margin: 0;
-    font-size: 14.5px;
-    font-weight: 800;
-    color: #92400e;
-    letter-spacing: -0.015em;
-}
-
-.booking-page .bp-draft-title-group p {
-    margin: 2px 0 0;
-    font-size: 12px;
-    color: #92400e;
-    opacity: .84;
-    font-weight: 500;
-    line-height: 1.45;
-}
-
-.booking-page .bp-draft-chevron-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 10px;
-    background: #fef3c7;
-    border: 1px solid rgba(217, 119, 6, .2);
-    color: #92400e;
-    font-size: 11.5px;
-    font-weight: 700;
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-
-.booking-page .bp-draft-chevron-pill svg {
-    width: 15px;
-    height: 15px;
-    transition: transform .22s ease;
-}
-
-.booking-page .bp-draft-box.is-expanded .bp-draft-chevron-pill svg {
-    transform: rotate(180deg);
-}
-
-.booking-page .bp-draft-collapse {
-    display: none;
-    padding: 4px 20px 18px;
-    border-top: 1px solid rgba(217, 119, 6, .14);
-}
-
-.booking-page .bp-draft-box.is-expanded .bp-draft-collapse {
-    display: block;
-}
-
-.booking-page .bp-draft-list {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 14px;
-    max-height: 360px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 2px 6px 2px 0;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(146, 64, 14, .28) transparent;
-    overscroll-behavior-y: contain;
-}
-
-.booking-page .bp-draft-list::-webkit-scrollbar {
-    width: 6px;
-}
-
-.booking-page .bp-draft-list::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.booking-page .bp-draft-list::-webkit-scrollbar-thumb {
-    background: rgba(146, 64, 14, .28);
-    border-radius: 999px;
-}
-
-.booking-page .bp-draft-item {
-    background: #ffffff;
-    border: 1px solid rgba(217, 119, 6, .18);
-    border-radius: 13px;
-    padding: 14px 16px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 12px;
-    transition: border-color .18s ease;
-}
-
-.booking-page .bp-draft-item:hover {
-    border-color: rgba(217, 119, 6, .45);
-}
-
-.booking-page .bp-draft-item-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.booking-page .bp-draft-item-title {
-    margin: 4px 0 2px;
-    font-size: 13.5px;
-    font-weight: 800;
-    color: #163626;
-    line-height: 1.35;
-}
-
-.booking-page .bp-draft-item-meta {
-    font-size: 11.5px;
-    color: #5c7265;
-    line-height: 1.45;
-}
-
-.booking-page .bp-draft-item-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(22, 54, 38, .08);
-}
-
-.booking-page .bp-draft-time {
-    font-size: 11px;
-    font-weight: 600;
-    color: #92400e;
-}
-
-.booking-page .bp-draft-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.bp-btn-continue {
-    background: #1f7a49;
-    border-color: #1f7a49;
-    color: #ffffff !important;
-    padding: 7px 12px;
-    font-size: 11.5px;
-}
-
-.bp-btn-continue:hover {
-    background: #176139;
-}
-
-.bp-btn-draft-del {
-    background: #fee2e2;
-    border-color: rgba(220, 38, 38, .22);
-    color: #991b1b;
-    padding: 7px 10px;
-    font-size: 11.5px;
-}
-
-.bp-btn-draft-del:hover {
-    background: #fecaca;
-    color: #7f1d1d;
-}
-
-.booking-page .bp-alert {
-    border-radius: 14px;
-    padding: 13px 16px;
-    margin-bottom: 16px;
-    font-size: 12.5px;
-}
-
-.booking-page .bp-alert.is-success {
-    background: rgba(220, 252, 231, .88);
-    color: #166534;
-    border: 1px solid rgba(74, 222, 128, .35);
-    font-weight: 600;
-}
-
-.booking-page .bp-alert.is-warning {
-    background: rgba(254, 243, 199, .92);
-    color: #92400e;
-    border: 1px solid rgba(217, 119, 6, .35);
-    font-weight: 600;
-}
-
-.booking-page .bp-card {
-    background: var(--bp-glass-bg);
-    backdrop-filter: blur(18px) saturate(150%);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    border: var(--bp-glass-border);
-    box-shadow: var(--bp-glass-shadow);
-    border-radius: 16px;
-    overflow: hidden;
-}
-
-.booking-page .bp-toolbar {
-    position: relative;
-    z-index: 15;
-    padding: 16px 20px;
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    flex-wrap: wrap;
-    border-bottom: 1px solid var(--bp-line);
-    background: rgba(255, 255, 255, .25);
-}
-
-.booking-page .bp-search {
-    position: relative;
-    flex: 1 1 280px;
-    min-width: 220px;
-}
-
-.booking-page .bp-search input {
-    width: 100%;
-    height: 40px;
-    padding: 0 34px 0 38px;
-    border: 1px solid rgba(22, 54, 38, .12);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, .82);
-    color: var(--bp-ink);
-    font-size: 12.5px;
-    font-weight: 500;
-    outline: none;
-    box-sizing: border-box;
-    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
-}
-
-.booking-page .bp-search-clear {
-    position: absolute;
-    right: 9px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 22px;
-    height: 22px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: rgba(22, 54, 38, .08);
-    color: var(--bp-muted);
-    line-height: 0;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background .18s ease, color .18s ease;
-}
-
-.booking-page .bp-search-clear.show {
-    display: inline-flex;
-}
-
-.booking-page .bp-search-clear svg {
-    width: 13px;
-    height: 13px;
-    display: block;
-}
-
-.booking-page .bp-search-clear:hover {
-    background: rgba(31, 122, 73, .16);
-    color: var(--bp-green);
-}
-
-.booking-page .bp-search-icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--bp-subtle);
-    display: inline-flex;
-    pointer-events: none;
-}
-
-.booking-page .bp-search-icon svg {
-    width: 16px;
-    height: 16px;
-}
-
-.booking-page .bp-filter {
-    height: 40px;
-    padding: 0 12px;
-    border: 1px solid rgba(22, 54, 38, .12);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, .82);
-    color: var(--bp-ink);
-    font-size: 12.5px;
-    font-weight: 600;
-    box-sizing: border-box;
-    cursor: pointer;
-    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
-}
-
-.booking-page input[type="date"].bp-filter {
-    min-width: 160px;
-}
-
-.booking-page .bp-filter:focus,
-.booking-page .bp-search input:focus {
-    background: #fff;
-    border-color: var(--bp-green);
-    box-shadow: 0 0 0 3px rgba(31, 122, 73, .14);
-    outline: none;
-}
-
-/* ==========================================================================
-   CUSTOM GLASS SELECT DROPDOWN (DISAMAKAN DENGAN HALAMAN BOOKING FORM)
-   ========================================================================== */
-.booking-page .glass-select {
-    position: relative;
-    min-width: 0;
-    box-sizing: border-box;
-}
-
-.booking-page .glass-select--filter {
-    min-width: 210px;
-    flex: 0 1 auto;
-}
-
-.booking-page .glass-select--perpage {
-    min-width: 78px;
-    width: 78px;
-}
-
-.booking-page .glass-select-trigger {
-    width: 100%;
-    min-width: 0;
-    height: 40px;
-    padding: 0 36px 0 13px;
-    border-radius: 12px;
-    border: 1px solid rgba(22, 54, 38, .12);
-    background-color: rgba(255, 255, 255, .86);
-    color: #172b20;
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 600;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    cursor: pointer;
-    outline: none;
-    box-sizing: border-box;
-    transition: border-color .22s var(--bp-ease), box-shadow .22s var(--bp-ease), background-color .22s var(--bp-ease), color .22s var(--bp-ease);
-}
-
-.booking-page .glass-select--perpage .glass-select-trigger {
-    height: 32px;
-    padding: 0 28px 0 10px;
-    border-radius: 9px;
-    border: 1px solid rgba(22, 54, 38, .14);
-    background-color: #ffffff;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.booking-page .glass-select-trigger.is-placeholder {
-    color: #64786c;
-    font-weight: 500;
-}
-
-.booking-page .glass-select-trigger:hover {
-    border-color: #2f7d58;
-    background-color: #ffffff;
-}
-
-.booking-page .glass-select.is-open .glass-select-trigger,
-.booking-page .glass-select-trigger:focus-visible {
-    background-color: #ffffff;
-    border-color: #2f7d58;
-    box-shadow: 0 0 0 3px rgba(47, 125, 88, .14);
-}
-
-.booking-page .glass-select-value {
-    display: block;
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.booking-page .glass-select-chevron {
-    position: absolute;
-    right: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 15px;
-    height: 15px;
-    color: #68736c;
-    pointer-events: none;
-    transition: transform .25s var(--bp-ease), color .22s var(--bp-ease);
-}
-
-.booking-page .glass-select--perpage .glass-select-chevron {
-    right: 8px;
-    width: 13px;
-    height: 13px;
-}
-
-.booking-page .glass-select.is-open .glass-select-chevron {
-    transform: translateY(-50%) rotate(180deg);
-    color: #2f7d58;
-}
-
-.booking-page .glass-select-menu {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: calc(100% + 6px);
-    z-index: 95;
-    max-height: 248px;
-    overflow-y: auto;
-    padding: 6px;
-    border-radius: 12px;
-    background-color: #ffffff;
-    border: 1px solid #d6e0da;
-    box-shadow: 0 12px 28px rgba(15, 23, 42, .12);
-    scrollbar-width: thin;
-    scrollbar-color: #2f7d58 rgba(47, 125, 88, .10);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateY(-6px) scale(.99);
-    transition:
-        opacity .22s var(--bp-ease),
-        transform .22s var(--bp-ease),
-        visibility .22s var(--bp-ease);
-}
-
-.booking-page .glass-select-menu::-webkit-scrollbar {
-    width: 7px;
-}
-
-.booking-page .glass-select-menu::-webkit-scrollbar-track {
-    background-color: rgba(47, 125, 88, .10);
-    border-radius: 999px;
-}
-
-.booking-page .glass-select-menu::-webkit-scrollbar-thumb {
-    background-color: #2f7d58;
-    border-radius: 999px;
-}
-
-.booking-page .glass-select.is-open .glass-select-menu {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translateY(0) scale(1);
-}
-
-.booking-page .glass-select-menu.has-search {
-    padding-top: 0;
-    max-height: 280px;
-}
-
-.booking-page .glass-select-search-wrap {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    background-color: #ffffff;
-    padding: 7px 2px 6px;
-    margin-bottom: 4px;
-    border-bottom: 1px solid #e7eee9;
-}
-
-.booking-page .glass-select-search-box {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.booking-page .glass-select-search-icon {
-    position: absolute;
-    left: 10px;
-    width: 14px;
-    height: 14px;
-    color: #68736c;
-    pointer-events: none;
-}
-
-.booking-page input.glass-select-search-input {
-    width: 100%;
-    height: 34px;
-    padding: 0 10px 0 30px;
-    border-radius: 8px;
-    border: 1px solid #d6e0da;
-    background-color: #f7faf8;
-    font-size: 12px;
-    color: var(--bp-ink);
-    outline: none;
-    box-sizing: border-box;
-}
-
-.booking-page input.glass-select-search-input:focus {
-    background-color: #ffffff;
-    border-color: #2f7d58;
-    box-shadow: 0 0 0 2.5px rgba(47, 125, 88, .13);
-}
-
-.booking-page .glass-select-empty {
-    padding: 12px 10px;
-    text-align: center;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--bp-subtle);
-}
-
-.booking-page .glass-select-option {
-    width: 100%;
-    padding: 8px 10px;
-    border: 0;
-    border-radius: 8px;
-    background-color: transparent;
-    color: var(--bp-ink);
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 500;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    cursor: pointer;
-    transition: background-color .18s var(--bp-ease), color .18s var(--bp-ease);
-}
-
-.booking-page .glass-select-option span {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.booking-page .glass-select-option:hover,
-.booking-page .glass-select-option:focus-visible {
-    background-color: #eaf4ef;
-    color: #2f7d58;
-    outline: none;
-}
-
-.booking-page .glass-select-option.is-selected {
-    background-color: rgba(47, 125, 88, .14);
-    color: #2f7d58;
-    font-weight: 700;
-}
-
-.booking-page .glass-select-option svg {
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-    color: #2f7d58;
-}
-
-/* TOMBOL RESET DISAMAKAN DENGAN HALAMAN LAPORAN */
-.booking-page .bp-reset {
-    height: 40px;
-    padding: 0 14px;
-    border-radius: 12px;
-    border: 1px solid rgba(22, 54, 38, .14);
-    background: rgba(255, 255, 255, .82);
-    color: var(--bp-muted);
-    font-size: 12.5px;
-    font-weight: 700;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    white-space: nowrap;
-    flex-shrink: 0;
-    box-sizing: border-box;
-    cursor: pointer;
-    transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
-}
-
-.booking-page .bp-reset svg {
-    width: 14px;
-    height: 14px;
-}
-
-.booking-page .bp-reset:hover {
-    background: #ffffff;
-    border-color: rgba(31, 122, 73, .32);
-    color: var(--bp-green);
-    transform: translateY(-1px);
-}
-
-.booking-page .bp-tabs {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    overflow-x: auto;
-    padding: 0 20px;
-    border-bottom: 1px solid rgba(22, 54, 38, .12);
-    background: rgba(255, 255, 255, .18);
-}
-
-.booking-page .bp-tab {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    padding: 14px 16px;
-    margin: 0;
-    border: 0;
-    border-bottom: 2.5px solid transparent;
-    background: transparent;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--bp-muted);
-    white-space: nowrap;
-    cursor: pointer;
-    transition: color .2s ease, border-color .2s ease;
-}
-
-.booking-page .bp-tab:hover:not(.active) {
-    color: var(--bp-ink);
-}
-
-.booking-page .bp-tab.active {
-    color: var(--bp-ink);
-    font-weight: 700;
-    border-bottom-color: #237c4d;
-}
-
-.booking-page .bp-tab span {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--bp-subtle);
-}
-
-.booking-page .bp-tab span::before {
-    content: "(";
-}
-
-.booking-page .bp-tab span::after {
-    content: ")";
-}
-
-.booking-page .bp-tab.active span {
-    color: #237c4d;
-    font-weight: 700;
-}
-
-.booking-page .bp-table-top-controls {
-    position: relative;
-    z-index: 12;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    padding: 12px 18px;
-    background: rgba(255, 255, 255, .25);
-    border-bottom: 1px solid var(--bp-line);
-}
-
-.booking-page .bp-table-top-controls .bp-per-page {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--bp-muted);
-}
-
-.booking-page .bp-table-wrap {
-    width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-}
-
-.booking-page table,
-.booking-page table.dataTable {
-    width: 100% !important;
-    border-collapse: collapse !important;
-    table-layout: fixed !important;
-    min-width: 1040px;
-    font-size: 13px;
-}
-
-.booking-page thead th,
-.booking-page table.dataTable thead th {
-    padding: 13px 18px !important;
-    background: rgba(255, 255, 255, .44) !important;
-    border-bottom: 1px solid var(--bp-line) !important;
-    font-size: 10.5px !important;
-    font-weight: 800 !important;
-    letter-spacing: .07em;
-    text-transform: uppercase;
-    color: var(--bp-muted) !important;
-    text-align: left !important;
-    white-space: nowrap !important;
-    vertical-align: middle !important;
-    box-sizing: border-box !important;
-}
-
-.booking-page tbody td,
-.booking-page table.dataTable tbody td {
-    padding: 16px 18px !important;
-    border-bottom: 1px solid rgba(22, 54, 38, .06) !important;
-    vertical-align: middle !important;
-    font-size: 12.5px;
-    line-height: 1.5;
-    color: var(--bp-ink);
-    text-align: left !important;
-    box-sizing: border-box !important;
-    transition: background .18s ease;
-}
-
-/* 6 Kolom: Pengajuan | Kegiatan & Organisasi | Auditorium & Jadwal | Status | Catatan Admin | Aksi */
-.booking-page thead th:nth-child(1),
-.booking-page tbody td:nth-child(1) {
-    width: 14% !important;
-}
-
-.booking-page thead th:nth-child(2),
-.booking-page tbody td:nth-child(2) {
-    width: 21% !important;
-}
-
-.booking-page thead th:nth-child(3),
-.booking-page tbody td:nth-child(3) {
-    width: 21% !important;
-}
-
-.booking-page thead th:nth-child(4),
-.booking-page tbody td:nth-child(4) {
-    width: 12% !important;
-    white-space: nowrap !important;
-}
-
-.booking-page tbody td:nth-child(4) .bp-status {
-    margin: 0;
-}
-
-.booking-page thead th:nth-child(5),
-.booking-page tbody td:nth-child(5) {
-    width: 16% !important;
-}
-
-.booking-page thead th:nth-child(6),
-.booking-page tbody td:nth-child(6) {
-    width: 16% !important;
-    white-space: nowrap !important;
-    padding-left: 14px !important;
-    padding-right: 18px !important;
-}
-
-.booking-page tbody td.bp-empty-cell {
-    width: 100% !important;
-    white-space: normal !important;
-    text-align: center !important;
-}
-
-.booking-page .bp-action-row {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: flex-start !important;
-    gap: 7px;
-    white-space: nowrap;
-}
-
-.booking-page .bp-action-row > .bp-btn {
-    flex: 0 0 auto;
-}
-
-.booking-page tbody tr:hover td {
-    background: rgba(255, 255, 255, .52);
-}
-
-.booking-page tbody tr:last-child td {
-    border-bottom: 0 !important;
-}
-
-.booking-page .bp-code,
-.sipadu-booking-panel .bp-code {
-    font-size: 11px;
-    font-weight: 800;
-    color: #1f7a49;
-    letter-spacing: .02em;
-    display: block;
-}
-
-.booking-page .bp-primary {
-    font-weight: 700;
-    color: var(--bp-ink);
-    display: block;
-    max-width: 240px;
-    white-space: normal;
-    line-height: 1.45;
-}
-
-.booking-page .bp-sub {
-    display: block;
-    color: var(--bp-subtle);
-    font-size: 11px;
-    font-weight: 500;
-    margin-top: 2px;
-    line-height: 1.4;
-}
-
-/* WARNA CATATAN OTOMATIS BERBEDA TIAP KEPUTUSAN */
-.bp-note-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 150px;
-    max-width: 250px;
-}
-
-.bp-note-box {
-    padding: 7px 10px;
-    border-radius: 10px;
-    font-size: 11.5px;
-    line-height: 1.4;
-}
-
-.bp-note-box strong {
-    display: block;
-    font-size: 10.5px;
-    font-weight: 800;
-    margin-bottom: 1px;
-}
-
-.bp-note-box p {
-    margin: 0;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-}
-
-.bp-note-box.is-approved {
-    background: #f0fdf4;
-    border: 1px solid #bbf7d0;
-    border-left: 3.5px solid #16a34a;
-    color: #166534;
-}
-
-.bp-note-box.is-revision {
-    background: #fffbeb;
-    border: 1px solid #fde68a;
-    border-left: 3.5px solid #d97706;
-    color: #92400e;
-}
-
-.bp-note-box.is-rejected,
-.bp-note-box.is-conflict {
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    border-left: 3.5px solid #dc2626;
-    color: #991b1b;
-}
-
-.bp-note-box.is-cancelled {
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    border-left: 3.5px solid #64748b;
-    color: #334155;
-}
-
-.bp-note-box.is-general {
-    background: #f0f9ff;
-    border: 1px solid #bae6fd;
-    border-left: 3.5px solid #0284c7;
-    color: #075985;
-}
-
-.bp-status {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: nowrap;
-    flex-shrink: 0;
-    width: max-content;
-    white-space: nowrap;
-    gap: 6px;
-    padding: 5px 11px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 800;
-}
-
-.bp-status > span:not(.bp-status-dot) {
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-
-.bp-status-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
-    flex-shrink: 0;
-}
-
-.st-pending {
-    background: #fef3c7;
-    color: #92400e;
-    border: 1px solid rgba(217, 119, 6, .24);
-}
-
-.st-draft {
-    background: #fffbeb;
-    color: #92400e;
-    border: 1px solid rgba(217, 119, 6, .24);
-}
-
-.st-approved {
-    background: #dcfce7;
-    color: #166534;
-    border: 1px solid rgba(22, 163, 74, .2);
-}
-
-.st-rejected {
-    background: #fee2e2;
-    color: #991b1b;
-    border: 1px solid rgba(220, 38, 38, .2);
-}
-
-.st-revision {
-    background: #ffedd5;
-    color: #9a3412;
-    border: 1px solid rgba(234, 88, 12, .2);
-}
-
-.st-cancelled {
-    background: #f1f5f9;
-    color: #475569;
-    border: 1px solid rgba(71, 85, 105, .18);
-}
-
-.bp-btn,
-.sipadu-booking-delete-modal .bp-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    border: 1px solid transparent;
-    border-radius: 11px;
-    padding: 8px 13px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    text-decoration: none;
-    white-space: nowrap;
-    flex-shrink: 0;
-    transition: transform .18s ease, background .18s ease, color .18s ease;
-}
-
-.bp-btn svg,
-.sipadu-booking-delete-modal .bp-btn svg {
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-}
-
-.bp-btn:hover,
-.sipadu-booking-delete-modal .bp-btn:hover {
-    transform: translateY(-1px);
-}
-
-.bp-view {
-    background: #dcfce7;
-    border-color: rgba(22, 163, 74, .24);
-    color: #166534;
-}
-
-.bp-view:hover {
-    background: #bbf7d0;
-    border-color: rgba(22, 163, 74, .34);
-    color: #14532d;
-}
-
-.bp-reject {
-    background: #fee2e2;
-    border-color: rgba(220, 38, 38, .22);
-    color: #991b1b;
-}
-
-.bp-reject:hover {
-    background: #fecaca;
-    color: #7f1d1d;
-}
-
-.sipadu-booking-delete-modal .bp-btn.secondary {
-    background: #f3f6f4;
-    color: #294735;
-    border-color: rgba(22, 54, 38, .14);
-}
-
-.sipadu-booking-delete-modal .bp-btn.secondary:hover {
-    background: #e7eeea;
-    color: #163626;
-}
-
-.sipadu-booking-delete-modal .bp-btn.danger-solid {
-    background: #dc2626;
-    color: #ffffff;
-    border-color: #dc2626;
-}
-
-.sipadu-booking-delete-modal .bp-btn.danger-solid:hover {
-    background: #b91c1c;
-    border-color: #b91c1c;
-}
-
-.booking-page .bp-empty {
-    padding: 46px 20px;
-    text-align: center;
-    color: var(--bp-muted);
-    font-size: 13px;
-}
-
-.booking-page .bp-empty-icon {
-    width: 46px;
-    height: 46px;
-    margin: 0 auto 10px;
-    border-radius: 14px;
-    display: grid;
-    place-items: center;
-    background: rgba(31, 122, 73, .12);
-    color: var(--bp-green);
-}
-
-.booking-page .bp-empty-icon svg {
-    width: 20px;
-    height: 20px;
-}
-
-.booking-page .bp-empty strong {
-    display: block;
-    color: var(--bp-ink);
-    font-size: 13.5px;
-    font-weight: 700;
-}
-
-.booking-page .bp-empty-sub {
-    margin-top: 5px;
-    color: var(--bp-muted);
-    font-size: 12.5px;
-}
-
-/* PAGINATION DISAMAKAN DENGAN HALAMAN LAPORAN ADMIN */
-.booking-page .bp-pagination {
-    padding: 14px 18px;
-    border-top: 1px solid var(--bp-line);
-    background: rgba(255, 255, 255, .25);
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-.booking-page .bp-pagination-info {
-    font-size: 12.5px;
-    font-weight: 500;
-    color: var(--bp-muted);
-}
-
-.booking-page .bp-pagination-nav {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-left: auto;
-}
-
-.booking-page .bp-page-btn {
-    min-width: 32px;
-    height: 32px;
-    padding: 0 9px;
-    border-radius: 9px;
-    border: 1px solid rgba(22, 54, 38, .10);
-    background: #ffffff;
-    color: var(--bp-ink);
-    font-size: 12px;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    box-shadow: none !important;
-    cursor: pointer;
-    transition: background .18s ease, color .18s ease, border-color .18s ease;
-    box-sizing: border-box;
-    user-select: none;
-}
-
-.booking-page .bp-page-btn svg {
-    width: 14px;
-    height: 14px;
-}
-
-.booking-page .bp-page-btn:hover:not(.is-active):not(.is-disabled):not(:disabled) {
-    background: #f2f8f4;
-    border-color: rgba(31, 122, 73, .32);
-    color: var(--bp-green);
-}
-
-.booking-page .bp-page-btn.is-active {
-    background: #1f7a49;
-    border-color: #1f7a49;
-    color: #ffffff;
-    font-weight: 700;
-    box-shadow: none;
-    cursor: default;
-}
-
-.booking-page .bp-page-btn.is-disabled,
-.booking-page .bp-page-btn:disabled {
-    opacity: .42;
-    cursor: not-allowed;
-    background: rgba(255, 255, 255, .65);
-    box-shadow: none;
-}
-
-.booking-page .bp-page-btn.is-dots {
-    cursor: default;
-    color: var(--bp-muted);
-}
-
-/* ==========================================================================
-   DRAWER DETAIL PENGAJUAN - GLASSMORPHISM LEMBUT + FOOTER GLASS TOP LAYER
-   ========================================================================== */
-.sipadu-booking-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 99990;
-    background: rgba(12, 28, 19, .36);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    touch-action: none;
-    overscroll-behavior: none;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity .32s ease, visibility .32s ease;
-}
-
-.sipadu-booking-overlay.is-open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-}
-
-.sipadu-booking-panel {
-    position: fixed;
-    top: 12px;
-    right: 12px;
-    bottom: 12px;
-    z-index: 99995;
-    width: min(560px, calc(100vw - 24px));
-    background: linear-gradient(
-        165deg,
-        rgba(255, 255, 255, .94) 0%,
-        rgba(247, 252, 249, .88) 100%
-    );
-    backdrop-filter: blur(22px) saturate(155%);
-    -webkit-backdrop-filter: blur(22px) saturate(155%);
-    border: 1px solid rgba(255, 255, 255, .75);
-    border-radius: 20px;
-    box-shadow: -14px 0 44px rgba(12, 32, 21, .2);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    overscroll-behavior: contain;
-    outline: none;
-    transform: translate3d(calc(100% + 28px), 0, 0);
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
-    transition:
-        transform .32s cubic-bezier(.22, 1, .36, 1),
-        opacity .22s ease,
-        visibility 0s linear .32s;
-    color: #163626;
-}
-
-.sipadu-booking-panel.is-open {
-    transform: translate3d(0, 0, 0);
-    visibility: visible;
-    opacity: 1;
-    pointer-events: auto;
-    transition:
-        transform .32s cubic-bezier(.22, 1, .36, 1),
-        opacity .22s ease,
-        visibility 0s linear 0s;
-}
-
-.sipadu-booking-panel-header {
-    position: relative;
-    z-index: 20;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 20px 22px 15px;
-    background: linear-gradient(
-        145deg,
-        rgba(255, 255, 255, .86) 0%,
-        rgba(248, 252, 250, .78) 100%
-    );
-    backdrop-filter: blur(18px) saturate(150%);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    border-bottom: 1px solid rgba(22, 54, 38, .08);
-    flex-shrink: 0;
-    touch-action: none;
-}
-
-.sipadu-booking-panel-header h2 {
-    margin: 0;
-    color: #163626;
-    font-size: 17px;
-    font-weight: 800;
-    letter-spacing: -.02em;
-    line-height: 1.25;
-}
-
-.sipadu-booking-panel-header p {
-    margin: 4px 0 0;
-    color: #6b7f73;
-    font-size: 11.5px;
-    font-weight: 500;
-}
-
-.sipadu-booking-panel-close,
-.sipadu-pdf-header button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    flex-shrink: 0;
-    border: 1px solid rgba(22, 54, 38, .12);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, .86);
-    color: #52665a;
-    line-height: 0;
-    cursor: pointer;
-    box-shadow: none;
-    transition: background .2s ease, color .2s ease;
-}
-
-.sipadu-booking-panel-close svg,
-.sipadu-pdf-header button svg {
-    width: 15px;
-    height: 15px;
-    display: block;
-}
-
-.sipadu-booking-panel-close:hover,
-.sipadu-pdf-header button:hover {
-    background: #ffffff;
-    color: #163626;
-}
-
-.sipadu-booking-panel-body {
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-    background: transparent;
-}
-
-.bp-drawer-scroll {
-    position: relative;
-    z-index: 1;
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-    padding: 18px 22px 22px;
-    background: transparent;
-}
-
-.bp-drawer-footer {
-    position: relative;
-    z-index: 25;
-    flex-shrink: 0;
-    padding: 15px 22px 18px;
-    background: linear-gradient(
-        145deg,
-        rgba(255, 255, 255, .88) 0%,
-        rgba(247, 252, 249, .80) 100%
-    );
-    backdrop-filter: blur(20px) saturate(155%);
-    -webkit-backdrop-filter: blur(20px) saturate(155%);
-    border-top: 1px solid rgba(22, 54, 38, .08);
-    box-shadow: 0 -6px 20px rgba(22, 54, 38, .04);
-}
-
-.bp-drawer-footer .bp-btn {
-    width: 100%;
-    min-height: 42px;
-    border-radius: 12px;
-    font-size: 12.5px;
-    font-weight: 700;
-}
-
-/* GARIS HIJAU MENGELILINGI BOX DI SEMUA STATUS */
-.bp-drawer-summary {
-    padding: 20px;
-    border: 1.5px solid #2b8a57;
-    border-radius: 18px;
-    background: rgba(255, 255, 255, .78);
-    box-shadow: 0 6px 20px rgba(31, 122, 73, .08);
-}
-
-.bp-drawer-summary-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.bp-drawer-summary h3 {
-    margin: 11px 0 4px;
-    color: #163626;
-    font-size: 17px;
-    line-height: 1.35;
-    font-weight: 800;
-    letter-spacing: -.015em;
-}
-
-.bp-drawer-date {
-    margin: 0;
-    color: #52665a;
-    font-size: 12px;
-    font-weight: 500;
-}
-
-.bp-request-detail-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 12px;
-    margin-top: 14px;
-}
-
-.bp-request-detail-row {
-    min-width: 0;
-    padding: 12px 14px;
-    border: 1px solid rgba(22, 54, 38, .08);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, .86);
-}
-
-.bp-request-detail-row.is-full {
-    grid-column: 1 / -1;
-    min-height: 0;
-    height: auto;
-}
-
-.bp-request-detail-row small {
-    display: block;
-    margin-bottom: 4px;
-    color: #64786c;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.bp-request-detail-row strong,
-.bp-request-detail-row p {
-    display: block;
-    margin: 0;
-    color: #163626;
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1.55;
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
-}
-
-/* Email dibuat sebaris (single-line) dan tidak turun ke bawah */
-.bp-request-detail-row strong.bp-detail-email-single {
-    font-size: 12px;
-    line-height: 1.4;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    overflow-wrap: normal;
-    word-break: normal;
-}
-
-.bp-request-documents {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: 12px;
-}
-
-.bp-request-document {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-    padding: 12px 14px;
-    border: 1px solid rgba(22, 54, 38, .08);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, .86);
-}
-
-.bp-request-document small {
-    color: #64786c;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.bp-request-document button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    width: max-content;
-    border: 0;
-    background: transparent;
-    color: #237c4d;
-    padding: 0;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: none !important;
-}
-
-.bp-request-document button:hover {
-    color: #165934;
-    text-decoration: underline;
-}
-
-.bp-request-document button svg {
-    width: 14px;
-    height: 14px;
-}
-
-.bp-document-empty {
-    color: #64786c;
-    font-size: 12px;
-    font-weight: 500;
-}
-
-/* HISTORY CATATAN ADMIN DI DALAM DETAIL PENGAJUAN */
-.bp-drawer-admin-notes {
-    margin-top: 14px;
-    padding: 14px;
-    border: 1px solid rgba(22, 54, 38, .08);
-    border-radius: 14px;
-    background: rgba(255, 255, 255, .86);
-}
-
-.bp-drawer-admin-notes-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 10px;
-}
-
-.bp-drawer-admin-notes-head strong {
-    color: #163626;
-    font-size: 12px;
-    font-weight: 800;
-}
-
-.bp-drawer-admin-notes-head span {
-    font-size: 11px;
-    font-weight: 700;
-    color: #4c6456;
-    background: #f1f6f3;
-    border: 1px solid rgba(22, 54, 38, .1);
-    padding: 2px 9px;
-    border-radius: 999px;
-}
-
-.bp-admin-note-history-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.bp-admin-note-history-item {
-    padding: 10px 12px;
-    border-radius: 11px;
-    border: 1px solid rgba(22, 54, 38, .1);
-    border-left-width: 3.5px;
-    background: #ffffff;
-}
-
-.bp-admin-note-history-item.is-approved {
-    border-color: #bbf7d0;
-    border-left-color: #16a34a;
-    background: #f0fdf4;
-}
-
-.bp-admin-note-history-item.is-revision {
-    border-color: #fde68a;
-    border-left-color: #d97706;
-    background: #fffbeb;
-}
-
-.bp-admin-note-history-item.is-rejected,
-.bp-admin-note-history-item.is-conflict {
-    border-color: #fecaca;
-    border-left-color: #dc2626;
-    background: #fef2f2;
-}
-
-.bp-admin-note-history-item.is-cancelled {
-    border-color: #cbd5e1;
-    border-left-color: #64748b;
-    background: #f8fafc;
-}
-
-.bp-admin-note-history-item.is-general {
-    border-color: #bae6fd;
-    border-left-color: #0284c7;
-    background: #f0f9ff;
-}
-
-.bp-admin-note-history-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: 4px;
-}
-
-.bp-admin-note-history-meta strong {
-    font-size: 11px;
-    font-weight: 800;
-    color: #163626;
-}
-
-.bp-admin-note-history-item.is-approved .bp-admin-note-history-meta strong {
-    color: #166534;
-}
-
-.bp-admin-note-history-item.is-revision .bp-admin-note-history-meta strong {
-    color: #92400e;
-}
-
-.bp-admin-note-history-item.is-rejected .bp-admin-note-history-meta strong,
-.bp-admin-note-history-item.is-conflict .bp-admin-note-history-meta strong {
-    color: #991b1b;
-}
-
-.bp-admin-note-history-item.is-cancelled .bp-admin-note-history-meta strong {
-    color: #334155;
-}
-
-.bp-admin-note-history-item.is-general .bp-admin-note-history-meta strong {
-    color: #075985;
-}
-
-.bp-admin-note-history-meta time {
-    font-size: 10.5px;
-    font-weight: 600;
-    color: #64786c;
-}
-
-.bp-admin-note-history-item p {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-    color: #163626;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-}
-
-/* RIWAYAT KEPUTUSAN - HORIZONTAL STEPPER */
-.bp-drawer-history {
-    margin-top: 18px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(22, 54, 38, .08);
-}
-
-.bp-drawer-history > strong {
-    display: block;
-    margin-bottom: 16px;
-    color: #163626;
-    font-size: 12.5px;
-}
-
-.bp-history-steps {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    align-items: flex-start;
-    gap: 0;
-    overflow-x: auto;
-    padding: 4px 2px 6px;
-    scrollbar-width: thin;
-}
-
-.bp-history-step {
-    position: relative;
-    z-index: 1;
-    flex: 1 0 124px;
-    min-width: 124px;
-    text-align: center;
-    padding: 0 8px;
-    box-sizing: border-box;
-}
-
-.bp-history-step:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    z-index: 0;
-    height: 0;
-    border-top: 2px dotted rgba(35, 124, 77, .42);
-    top: 13px;
-    left: calc(50% + 16px);
-    width: calc(100% - 32px);
-    pointer-events: none;
-}
-
-.bp-history-step.is-ongoing:not(:last-child)::after {
-    border-top-color: rgba(217, 119, 6, .45);
-}
-
-.bp-history-step-circle {
-    position: relative;
-    z-index: 2;
-    margin: 0 auto 8px;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: #dcfce7;
-    border: 1.5px solid rgba(35, 124, 77, .35);
-    color: #1f7a49;
-    font-size: 11px;
-    font-weight: 800;
-    box-shadow: none !important;
-}
-
-.bp-history-step.is-ongoing .bp-history-step-circle {
-    background: #fef3c7;
-    border-color: #f59e0b;
-    color: #b45309;
-    box-shadow: none !important;
-}
-
-.bp-history-step.is-ongoing .bp-history-step-content span {
-    color: #92400e;
-}
-
-.bp-history-step.is-final .bp-history-step-circle {
-    background: #237c4d;
-    border-color: #237c4d;
-    color: #ffffff;
-    box-shadow: none !important;
-}
-
-.bp-history-step.is-rejected .bp-history-step-circle {
-    background: #fee2e2;
-    border-color: #fca5a5;
-    color: #b91c1c;
-    box-shadow: none !important;
-}
-
-.bp-history-step-content {
-    position: relative;
-    z-index: 2;
-    min-width: 0;
-}
-
-.bp-history-step-content span {
-    display: block;
-    color: #163626;
-    font-size: 11px;
-    font-weight: 800;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-}
-
-.bp-history-step-content small {
-    display: block;
-    margin-top: 3px;
-    color: #64786c;
-    font-size: 10px;
-    line-height: 1.35;
-}
-
-.bp-history-step-content p {
-    margin: 5px 0 0;
-    color: #4c6456;
-    font-size: 10.5px;
-    line-height: 1.45;
-    text-align: center;
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
-/* PENAMPIL PDF + BLUR */
-.sipadu-pdf-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 99997;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    background: rgba(12, 28, 19, .36);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    touch-action: none;
-    overscroll-behavior: none;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity .28s ease, visibility .28s ease;
-}
-
-.sipadu-pdf-backdrop.is-open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-}
-
-.sipadu-pdf-window {
-    display: flex;
-    flex-direction: column;
-    width: min(1000px, 100%);
-    height: min(92vh, 900px);
-    overflow: hidden;
-    border-radius: 16px;
-    background: #fff;
-    box-shadow: 0 25px 70px rgba(0, 0, 0, .28);
-    transform: translateY(8px) scale(0.98);
-    opacity: 0;
-    transition: transform .28s cubic-bezier(.22, 1, .36, 1), opacity .24s ease;
-}
-
-.sipadu-pdf-backdrop.is-open .sipadu-pdf-window {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-}
-
-.sipadu-pdf-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 13px 18px;
-    border-bottom: 1px solid rgba(22, 54, 38, .09);
-    color: #163626;
-    font-size: 13.5px;
-}
-
-.sipadu-pdf-window iframe {
-    flex: 1;
-    width: 100%;
-    min-height: 0;
-    border: 0;
-    background: #eef1ef;
-}
-
-/* MODAL KONFIRMASI HAPUS / BATAL */
-.sipadu-booking-delete-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 99999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    background: rgba(12, 28, 19, .36);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    touch-action: none;
-    overscroll-behavior: none;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity .28s ease, visibility .28s ease;
-}
-
-.sipadu-booking-delete-backdrop.is-open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-}
-
-.sipadu-booking-delete-modal {
-    width: min(440px, 100%);
-    background: #ffffff;
-    border-radius: 18px;
-    padding: 26px 24px 22px;
-    box-shadow: 0 20px 54px rgba(22, 54, 38, .18);
-    border: 1px solid #e2ebe5;
-    text-align: center;
-    color: #163626;
-    transform: translateY(8px) scale(.97);
-    opacity: 0;
-    transition: transform .28s cubic-bezier(.22, 1, .36, 1), opacity .24s ease;
-}
-
-.sipadu-booking-delete-backdrop.is-open .sipadu-booking-delete-modal {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-}
-
-.sipadu-booking-delete-icon {
-    width: 52px;
-    height: 52px;
-    margin: 0 auto 14px;
-    border-radius: 16px;
-    background: #fee2e2;
-    color: #dc2626;
-    display: grid;
-    place-items: center;
-}
-
-.sipadu-booking-delete-icon svg {
-    width: 24px;
-    height: 24px;
-}
-
-.sipadu-booking-delete-modal h3 {
-    margin: 0 0 8px;
-    font-size: 17px;
-    font-weight: 800;
-    color: #163626;
-    letter-spacing: -.02em;
-}
-
-.sipadu-booking-delete-modal p {
-    margin: 0;
-    font-size: 13px;
-    color: #4c6456;
-    line-height: 1.55;
-}
-
-.sipadu-booking-delete-target {
-    margin: 14px 0 0;
-    padding: 11px 14px;
-    border-radius: 12px;
-    background: #fdf6f6;
-    border: 1px solid rgba(220, 38, 38, .15);
-    text-align: left;
-}
-
-.sipadu-booking-delete-target strong {
-    display: block;
-    font-size: 13px;
-    font-weight: 700;
-    color: #163626;
-}
-
-.sipadu-booking-delete-target span {
-    display: block;
-    margin-top: 2px;
-    font-size: 12px;
-    color: #64786c;
-    word-break: break-word;
-}
-
-.sipadu-booking-delete-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: 20px;
-}
-
-.sipadu-booking-delete-actions .bp-btn {
-    width: 100%;
-    min-height: 40px;
-    border-radius: 11px;
-}
-
-@media (max-width: 900px) {
-    .booking-page .bp-draft-list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        max-height: 540px;
+    /* ==========================================================================
+       1. VARIABLES & BASE
+       ========================================================================== */
+    .booking-page {
+        --bp-ink: #163626;
+        --bp-muted: #4c6456;
+        --bp-subtle: #64786c;
+        --bp-line: rgba(22, 54, 38, .09);
+        --bp-green: #1f7a49;
+        --bp-green-mid: #237c4d;
+        --bp-ease: cubic-bezier(.22, 1, .36, 1);
+        --bp-glass-bg: linear-gradient(145deg, rgba(255, 255, 255, .68) 0%, rgba(255, 255, 255, .42) 100%);
+        --bp-glass-border: 1px solid rgba(255, 255, 255, .55);
+        --bp-glass-shadow: 0 8px 28px rgba(22, 54, 38, .06);
+        color: var(--bp-ink);
+        width: 100%;
+        box-sizing: border-box;
     }
-}
 
-@media (max-width: 768px) {
+    .booking-page,
+    .booking-page button,
+    .booking-page input,
+    .booking-page select,
+    .booking-page textarea,
+    .sipadu-booking-panel,
+    .sipadu-booking-panel button,
+    .sipadu-booking-delete-modal,
+    .sipadu-booking-delete-modal button {
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    }
+
+    .booking-page svg {
+        max-width: 100%;
+        max-height: 100%;
+    }
+
+    /* ==========================================================================
+       2. PAGE HEADER & ALERTS (TANPA KONTAINER GLASS)
+       ========================================================================== */
     .booking-page .bp-heading {
-        flex-direction: column;
-        align-items: flex-start;
-        padding: 16px 18px;
+        position: relative;
+        z-index: 20;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 18px;
+        margin: 0 0 20px;
+        padding: 4px 0;
     }
 
-    .booking-page .bp-search,
-    .booking-page .glass-select--filter,
-    .booking-page input[type="date"].bp-filter {
-        flex: 1 1 100%;
-        min-width: 0;
-        width: 100%;
-    }
-
-    .booking-page .bp-reset {
-        width: 100%;
-    }
-}
-
-@media (max-width: 640px) {
-    .bp-history-step {
-        flex-basis: 114px;
-        min-width: 114px;
-    }
-}
-
-@media (max-width: 600px) {
-    .booking-page .bp-draft-list {
-        grid-template-columns: minmax(0, 1fr);
-        max-height: 720px;
-    }
-
-    .sipadu-booking-panel {
-        top: 10px;
-        right: 10px;
-        bottom: 10px;
-        left: 10px;
-        width: auto;
-        max-width: calc(100vw - 20px);
-        border-radius: 18px;
-    }
-
-    .sipadu-booking-panel-header {
-        padding: 15px 17px;
-    }
-
-    .bp-drawer-scroll {
-        padding: 16px 16px 18px;
-    }
-
-    .bp-drawer-footer {
-        padding: 13px 16px 16px;
-    }
-
-    .sipadu-pdf-backdrop {
-        padding: 8px;
-    }
-
-    .sipadu-pdf-window {
-        height: 96vh;
-        border-radius: 12px;
-    }
-
-    .bp-request-documents,
-    .bp-request-detail-list {
-        grid-template-columns: 1fr;
-    }
-
-    .bp-request-detail-row.is-full {
-        grid-column: auto;
-        min-height: 0;
-        height: auto;
-    }
-}
-
-@media (max-width: 560px) {
-    .booking-page .bp-pagination {
-        align-items: flex-start;
-    }
-
-    .booking-page .bp-pagination-nav {
-        margin-left: auto;
-    }
-}
-
-@media (max-width: 520px) {
     .booking-page .bp-heading h1 {
-        font-size: 21px;
+        font-size: 25px;
+        font-weight: 800;
+        letter-spacing: -.03em;
+        margin: 0;
+        color: var(--bp-ink);
     }
 
-    .booking-page .bp-toolbar {
-        padding: 12px;
+    .booking-page .bp-heading p {
+        margin: 5px 0 0;
+        color: var(--bp-muted);
+        font-size: 13px;
+        line-height: 1.55;
+    }
+
+    .booking-page .bp-primary-cta {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 42px;
+        padding: 0 18px;
+        border-radius: 12px;
+        background: #1f7a49;
+        color: #ffffff !important;
+        font-size: 12.5px;
+        font-weight: 700;
+        text-decoration: none !important;
+        border: 1px solid #1f7a49;
+        box-shadow: none !important;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background .18s ease, transform .18s ease;
+    }
+
+    .booking-page .bp-primary-cta:hover {
+        background: #176139;
+        border-color: #176139;
+        transform: translateY(-1px);
+        box-shadow: none !important;
+    }
+
+    .booking-page .bp-primary-cta svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .booking-page .bp-alert {
+        border-radius: 14px;
+        padding: 13px 16px;
+        margin-bottom: 16px;
+        font-size: 12.5px;
+        font-weight: 600;
+    }
+
+    .booking-page .bp-alert.is-success {
+        background: rgba(220, 252, 231, .88);
+        color: #166534;
+        border: 1px solid rgba(74, 222, 128, .35);
+    }
+
+    .booking-page .bp-alert.is-warning {
+        background: rgba(254, 243, 199, .92);
+        color: #92400e;
+        border: 1px solid rgba(217, 119, 6, .35);
+    }
+
+    /* ==========================================================================
+       3. DRAFT BOX
+       ========================================================================== */
+    .booking-page .bp-draft-box {
+        display: none;
+        background: #fffbeb;
+        border: 1px solid rgba(217, 119, 6, .18);
+        box-shadow: 0 6px 20px rgba(146, 64, 14, .04);
+        border-radius: 16px;
+        margin-bottom: 18px;
+        overflow: hidden;
+    }
+
+    .booking-page .bp-draft-box.has-drafts {
+        display: block;
     }
 
     .booking-page .bp-draft-toggle {
-        padding: 13px 14px;
+        width: 100%;
+        padding: 15px 20px;
+        border: 0;
+        background: transparent;
+        box-shadow: none !important;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        text-align: left;
+        cursor: pointer;
+        transition: background .18s ease;
+    }
+
+    .booking-page .bp-draft-toggle:hover {
+        background: rgba(254, 243, 199, .72);
+    }
+
+    .booking-page .bp-draft-title-group {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .booking-page .bp-draft-badge-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: #fef3c7;
+        border: 1px solid rgba(217, 119, 6, .2);
+        color: #92400e;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+    }
+
+    .booking-page .bp-draft-badge-icon svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .booking-page .bp-draft-title-group h2 {
+        margin: 0;
+        font-size: 14.5px;
+        font-weight: 800;
+        color: #92400e;
+        letter-spacing: -0.015em;
+    }
+
+    .booking-page .bp-draft-title-group p {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: #92400e;
+        opacity: .84;
+        font-weight: 500;
+        line-height: 1.45;
+    }
+
+    .booking-page .bp-draft-chevron-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 10px;
+        background: #fef3c7;
+        border: 1px solid rgba(217, 119, 6, .2);
+        color: #92400e;
+        font-size: 11.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .booking-page .bp-draft-chevron-pill svg {
+        width: 15px;
+        height: 15px;
+        transition: transform .22s ease;
+    }
+
+    .booking-page .bp-draft-box.is-expanded .bp-draft-chevron-pill svg {
+        transform: rotate(180deg);
     }
 
     .booking-page .bp-draft-collapse {
-        padding: 4px 14px 14px;
+        display: none;
+        padding: 4px 20px 18px;
+        border-top: 1px solid rgba(217, 119, 6, .14);
     }
-}
+
+    .booking-page .bp-draft-box.is-expanded .bp-draft-collapse {
+        display: block;
+    }
+
+    .booking-page .bp-draft-list {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 14px;
+        max-height: 360px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 2px 6px 2px 0;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(146, 64, 14, .28) transparent;
+        overscroll-behavior-y: contain;
+    }
+
+    .booking-page .bp-draft-list::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .booking-page .bp-draft-list::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .booking-page .bp-draft-list::-webkit-scrollbar-thumb {
+        background: rgba(146, 64, 14, .28);
+        border-radius: 999px;
+    }
+
+    .booking-page .bp-draft-item {
+        background: #ffffff;
+        border: 1px solid rgba(217, 119, 6, .18);
+        border-radius: 13px;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+        transition: border-color .18s ease;
+    }
+
+    .booking-page .bp-draft-item:hover {
+        border-color: rgba(217, 119, 6, .45);
+    }
+
+    .booking-page .bp-draft-item-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .booking-page .bp-draft-item-title {
+        margin: 4px 0 2px;
+        font-size: 13.5px;
+        font-weight: 800;
+        color: #163626;
+        line-height: 1.35;
+    }
+
+    .booking-page .bp-draft-item-meta {
+        font-size: 11.5px;
+        color: #5c7265;
+        line-height: 1.45;
+    }
+
+    .booking-page .bp-draft-item-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(22, 54, 38, .08);
+    }
+
+    .booking-page .bp-draft-time {
+        font-size: 11px;
+        font-weight: 600;
+        color: #92400e;
+    }
+
+    .booking-page .bp-draft-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .bp-btn-continue {
+        background: #1f7a49;
+        border-color: #1f7a49;
+        color: #ffffff !important;
+        padding: 7px 12px;
+        font-size: 11.5px;
+        box-shadow: none !important;
+    }
+
+    .bp-btn-continue:hover {
+        background: #176139;
+        box-shadow: none !important;
+    }
+
+    .bp-btn-draft-del {
+        background: #fee2e2;
+        border-color: rgba(220, 38, 38, .22);
+        color: #991b1b;
+        padding: 7px 10px;
+        font-size: 11.5px;
+        box-shadow: none !important;
+    }
+
+    .bp-btn-draft-del:hover {
+        background: #fecaca;
+        color: #7f1d1d;
+        box-shadow: none !important;
+    }
+
+    /* ==========================================================================
+       4. MAIN CARD, TOOLBAR, CUSTOM GLASS SELECT & TABS
+       ========================================================================== */
+    .booking-page .bp-card {
+        background: var(--bp-glass-bg);
+        backdrop-filter: blur(18px) saturate(150%);
+        -webkit-backdrop-filter: blur(18px) saturate(150%);
+        border: var(--bp-glass-border);
+        box-shadow: var(--bp-glass-shadow);
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .booking-page .bp-toolbar {
+        position: relative;
+        z-index: 15;
+        padding: 16px 20px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        border-bottom: 1px solid var(--bp-line);
+        background: rgba(255, 255, 255, .25);
+    }
+
+    .booking-page .bp-search {
+        position: relative;
+        flex: 1 1 280px;
+        min-width: 220px;
+    }
+
+    .booking-page .bp-search input {
+        width: 100%;
+        height: 40px;
+        padding: 0 34px 0 38px;
+        border: 1px solid rgba(22, 54, 38, .12);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, .82);
+        color: var(--bp-ink);
+        font-size: 12.5px;
+        font-weight: 500;
+        outline: none;
+        box-shadow: none !important;
+        box-sizing: border-box;
+        transition: border-color .2s ease, background .2s ease;
+    }
+
+    .booking-page .bp-search-clear {
+        position: absolute;
+        right: 9px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(22, 54, 38, .08);
+        color: var(--bp-muted);
+        box-shadow: none !important;
+        line-height: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background .18s ease, color .18s ease;
+    }
+
+    .booking-page .bp-search-clear.show {
+        display: inline-flex;
+    }
+
+    .booking-page .bp-search-clear svg {
+        width: 13px;
+        height: 13px;
+        display: block;
+    }
+
+    .booking-page .bp-search-clear:hover {
+        background: rgba(31, 122, 73, .16);
+        color: var(--bp-green);
+    }
+
+    .booking-page .bp-search-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--bp-subtle);
+        display: inline-flex;
+        pointer-events: none;
+    }
+
+    .booking-page .bp-search-icon svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .booking-page .bp-filter {
+        height: 40px;
+        padding: 0 12px;
+        border: 1px solid rgba(22, 54, 38, .12);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, .82);
+        color: var(--bp-ink);
+        font-size: 12.5px;
+        font-weight: 600;
+        box-shadow: none !important;
+        box-sizing: border-box;
+        cursor: pointer;
+        transition: border-color .2s ease, background .2s ease;
+    }
+
+    .booking-page input[type="date"].bp-filter {
+        min-width: 160px;
+    }
+
+    .booking-page .bp-filter:focus,
+    .booking-page .bp-search input:focus {
+        background: #fff;
+        border-color: var(--bp-green);
+        box-shadow: none !important;
+        outline: none;
+    }
+
+    .booking-page .glass-select {
+        position: relative;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .booking-page .glass-select--filter {
+        min-width: 210px;
+        flex: 0 1 auto;
+    }
+
+    .booking-page .glass-select--perpage {
+        min-width: 78px;
+        width: 78px;
+    }
+
+    .booking-page .glass-select-trigger {
+        width: 100%;
+        min-width: 0;
+        height: 40px;
+        padding: 0 36px 0 13px;
+        border-radius: 12px;
+        border: 1px solid rgba(22, 54, 38, .12);
+        background-color: rgba(255, 255, 255, .86);
+        color: #172b20;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        text-align: left;
+        box-shadow: none !important;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        cursor: pointer;
+        outline: none;
+        box-sizing: border-box;
+        transition: border-color .22s var(--bp-ease), background-color .22s var(--bp-ease), color .22s var(--bp-ease);
+    }
+
+    .booking-page .glass-select--perpage .glass-select-trigger {
+        height: 32px;
+        padding: 0 28px 0 10px;
+        border-radius: 9px;
+        border: 1px solid rgba(22, 54, 38, .14);
+        background-color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        box-shadow: none !important;
+    }
+
+    .booking-page .glass-select-trigger.is-placeholder {
+        color: #64786c;
+        font-weight: 500;
+    }
+
+    .booking-page .glass-select-trigger:hover {
+        border-color: #2f7d58;
+        background-color: #ffffff;
+        box-shadow: none !important;
+    }
+
+    .booking-page .glass-select.is-open .glass-select-trigger,
+    .booking-page .glass-select-trigger:focus-visible {
+        background-color: #ffffff;
+        border-color: #2f7d58;
+        box-shadow: none !important;
+    }
+
+    .booking-page .glass-select-value {
+        display: block;
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .booking-page .glass-select-chevron {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 15px;
+        height: 15px;
+        color: #68736c;
+        pointer-events: none;
+        transition: transform .25s var(--bp-ease), color .22s var(--bp-ease);
+    }
+
+    .booking-page .glass-select--perpage .glass-select-chevron {
+        right: 8px;
+        width: 13px;
+        height: 13px;
+    }
+
+    .booking-page .glass-select.is-open .glass-select-chevron {
+        transform: translateY(-50%) rotate(180deg);
+        color: #2f7d58;
+    }
+
+    .booking-page .glass-select-menu {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 6px);
+        z-index: 95;
+        max-height: 248px;
+        overflow-y: auto;
+        padding: 6px;
+        border-radius: 12px;
+        background-color: #ffffff;
+        border: 1px solid #d6e0da;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, .12);
+        scrollbar-width: thin;
+        scrollbar-color: #2f7d58 rgba(47, 125, 88, .10);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(-6px) scale(.99);
+        transition: opacity .22s var(--bp-ease), transform .22s var(--bp-ease), visibility .22s var(--bp-ease);
+    }
+
+    .booking-page .glass-select-menu::-webkit-scrollbar {
+        width: 7px;
+    }
+
+    .booking-page .glass-select-menu::-webkit-scrollbar-track {
+        background-color: rgba(47, 125, 88, .10);
+        border-radius: 999px;
+    }
+
+    .booking-page .glass-select-menu::-webkit-scrollbar-thumb {
+        background-color: #2f7d58;
+        border-radius: 999px;
+    }
+
+    .booking-page .glass-select.is-open .glass-select-menu {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0) scale(1);
+    }
+
+    .booking-page .glass-select-menu.has-search {
+        padding-top: 0;
+        max-height: 280px;
+    }
+
+    .booking-page .glass-select-search-wrap {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background-color: #ffffff;
+        padding: 7px 2px 6px;
+        margin-bottom: 4px;
+        border-bottom: 1px solid #e7eee9;
+    }
+
+    .booking-page .glass-select-search-box {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .booking-page .glass-select-search-icon {
+        position: absolute;
+        left: 10px;
+        width: 14px;
+        height: 14px;
+        color: #68736c;
+        pointer-events: none;
+    }
+
+    .booking-page input.glass-select-search-input {
+        width: 100%;
+        height: 34px;
+        padding: 0 10px 0 30px;
+        border-radius: 8px;
+        border: 1px solid #d6e0da;
+        background-color: #f7faf8;
+        font-size: 12px;
+        color: var(--bp-ink);
+        box-shadow: none !important;
+        outline: none;
+        box-sizing: border-box;
+    }
+
+    .booking-page input.glass-select-search-input:focus {
+        background-color: #ffffff;
+        border-color: #2f7d58;
+        box-shadow: none !important;
+    }
+
+    .booking-page .glass-select-empty {
+        padding: 12px 10px;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--bp-subtle);
+    }
+
+    .booking-page .glass-select-option {
+        width: 100%;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 8px;
+        background-color: transparent;
+        color: var(--bp-ink);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        text-align: left;
+        box-shadow: none !important;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        cursor: pointer;
+        transition: background-color .18s var(--bp-ease), color .18s var(--bp-ease);
+    }
+
+    .booking-page .glass-select-option span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .booking-page .glass-select-option:hover,
+    .booking-page .glass-select-option:focus-visible {
+        background-color: #eaf4ef;
+        color: #2f7d58;
+        box-shadow: none !important;
+        outline: none;
+    }
+
+    .booking-page .glass-select-option.is-selected {
+        background-color: rgba(47, 125, 88, .14);
+        color: #2f7d58;
+        font-weight: 700;
+    }
+
+    .booking-page .glass-select-option svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+        color: #2f7d58;
+    }
+
+    .booking-page .bp-reset {
+        height: 40px;
+        padding: 0 14px;
+        border-radius: 12px;
+        border: 1px solid rgba(22, 54, 38, .14);
+        background: rgba(255, 255, 255, .82);
+        color: var(--bp-muted);
+        font-size: 12.5px;
+        font-weight: 700;
+        text-decoration: none;
+        box-shadow: none !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+        flex-shrink: 0;
+        box-sizing: border-box;
+        cursor: pointer;
+        transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+    }
+
+    .booking-page .bp-reset svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    .booking-page .bp-reset:hover {
+        background: #ffffff;
+        border-color: rgba(31, 122, 73, .32);
+        color: var(--bp-green);
+        transform: translateY(-1px);
+        box-shadow: none !important;
+    }
+
+    .booking-page .bp-tabs {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 0 20px;
+        border-bottom: 1px solid rgba(22, 54, 38, .12);
+        background: rgba(255, 255, 255, .18);
+    }
+
+    .booking-page .bp-tab {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 14px 16px;
+        margin: 0;
+        border: 0;
+        border-bottom: 2.5px solid transparent;
+        background: transparent;
+        box-shadow: none !important;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--bp-muted);
+        white-space: nowrap;
+        cursor: pointer;
+        transition: color .2s ease, border-color .2s ease;
+    }
+
+    .booking-page .bp-tab:hover:not(.active) {
+        color: var(--bp-ink);
+    }
+
+    .booking-page .bp-tab.active {
+        color: var(--bp-ink);
+        font-weight: 700;
+        border-bottom-color: #237c4d;
+    }
+
+    .booking-page .bp-tab span {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--bp-subtle);
+    }
+
+    .booking-page .bp-tab span::before { content: "("; }
+    .booking-page .bp-tab span::after { content: ")"; }
+
+    .booking-page .bp-tab.active span {
+        color: #237c4d;
+        font-weight: 700;
+    }
+
+    .booking-page .bp-table-top-controls {
+        position: relative;
+        z-index: 12;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 12px 18px;
+        background: rgba(255, 255, 255, .25);
+        border-bottom: 1px solid var(--bp-line);
+    }
+
+    .booking-page .bp-table-top-controls .bp-per-page {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--bp-muted);
+    }
+
+    /* ==========================================================================
+       5. TABLE, BADGES, NOTES & BUTTONS (TANPA BAYANGAN BUTTON)
+       ========================================================================== */
+    .booking-page .bp-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .booking-page table,
+    .booking-page table.dataTable {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        table-layout: fixed !important;
+        min-width: 1040px;
+        font-size: 13px;
+    }
+
+    .booking-page thead th,
+    .booking-page table.dataTable thead th {
+        padding: 13px 18px !important;
+        background: rgba(255, 255, 255, .44) !important;
+        border-bottom: 1px solid var(--bp-line) !important;
+        font-size: 10.5px !important;
+        font-weight: 800 !important;
+        letter-spacing: .07em;
+        text-transform: uppercase;
+        color: var(--bp-muted) !important;
+        text-align: left !important;
+        white-space: nowrap !important;
+        vertical-align: middle !important;
+        box-sizing: border-box !important;
+    }
+
+    .booking-page tbody td,
+    .booking-page table.dataTable tbody td {
+        padding: 16px 18px !important;
+        border-bottom: 1px solid rgba(22, 54, 38, .06) !important;
+        vertical-align: middle !important;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--bp-ink);
+        text-align: left !important;
+        box-sizing: border-box !important;
+        transition: background .18s ease;
+    }
+
+    .booking-page thead th:nth-child(1),
+    .booking-page tbody td:nth-child(1) { width: 14% !important; }
+    .booking-page thead th:nth-child(2),
+    .booking-page tbody td:nth-child(2) { width: 21% !important; }
+    .booking-page thead th:nth-child(3),
+    .booking-page tbody td:nth-child(3) { width: 21% !important; }
+    .booking-page thead th:nth-child(4),
+    .booking-page tbody td:nth-child(4) { width: 12% !important; white-space: nowrap !important; }
+    .booking-page thead th:nth-child(5),
+    .booking-page tbody td:nth-child(5) { width: 16% !important; }
+    .booking-page thead th:nth-child(6),
+    .booking-page tbody td:nth-child(6) {
+        width: 16% !important;
+        white-space: nowrap !important;
+        padding-left: 14px !important;
+        padding-right: 18px !important;
+    }
+
+    .booking-page tbody td:nth-child(4) .bp-status { margin: 0; }
+
+    .booking-page tbody td.bp-empty-cell {
+        width: 100% !important;
+        white-space: normal !important;
+        text-align: center !important;
+    }
+
+    .booking-page .bp-action-row {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: flex-start !important;
+        gap: 7px;
+        white-space: nowrap;
+    }
+
+    .booking-page .bp-action-row > .bp-btn { flex: 0 0 auto; }
+    .booking-page tbody tr:hover td { background: rgba(255, 255, 255, .52); }
+    .booking-page tbody tr:last-child td { border-bottom: 0 !important; }
+
+    .booking-page .bp-code,
+    .sipadu-booking-panel .bp-code {
+        font-size: 11px;
+        font-weight: 800;
+        color: #1f7a49;
+        letter-spacing: .02em;
+        display: block;
+    }
+
+    .booking-page .bp-primary {
+        font-weight: 700;
+        color: var(--bp-ink);
+        display: block;
+        max-width: 240px;
+        white-space: normal;
+        line-height: 1.45;
+    }
+
+    .booking-page .bp-sub {
+        display: block;
+        color: var(--bp-subtle);
+        font-size: 11px;
+        font-weight: 500;
+        margin-top: 2px;
+        line-height: 1.4;
+    }
+
+    .bp-note-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 150px;
+        max-width: 250px;
+    }
+
+    .bp-note-box {
+        padding: 7px 10px;
+        border-radius: 10px;
+        font-size: 11.5px;
+        line-height: 1.4;
+    }
+
+    .bp-note-box strong {
+        display: block;
+        font-size: 10.5px;
+        font-weight: 800;
+        margin-bottom: 1px;
+    }
+
+    .bp-note-box p {
+        margin: 0;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+    .bp-note-box.is-approved { background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 3.5px solid #16a34a; color: #166534; }
+    .bp-note-box.is-revision { background: #fffbeb; border: 1px solid #fde68a; border-left: 3.5px solid #d97706; color: #92400e; }
+    .bp-note-box.is-rejected,
+    .bp-note-box.is-conflict { background: #fef2f2; border: 1px solid #fecaca; border-left: 3.5px solid #dc2626; color: #991b1b; }
+    .bp-note-box.is-cancelled { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 3.5px solid #64748b; color: #334155; }
+    .bp-note-box.is-general { background: #f0f9ff; border: 1px solid #bae6fd; border-left: 3.5px solid #0284c7; color: #075985; }
+
+    .bp-status {
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        flex-shrink: 0;
+        width: max-content;
+        white-space: nowrap;
+        gap: 6px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 800;
+    }
+
+    .bp-status > span:not(.bp-status-dot) {
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .bp-status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+        flex-shrink: 0;
+    }
+
+    .st-pending { background: #fef3c7; color: #92400e; border: 1px solid rgba(217, 119, 6, .24); }
+    .st-draft { background: #fffbeb; color: #92400e; border: 1px solid rgba(217, 119, 6, .24); }
+    .st-approved { background: #dcfce7; color: #166534; border: 1px solid rgba(22, 163, 74, .2); }
+    .st-rejected { background: #fee2e2; color: #991b1b; border: 1px solid rgba(220, 38, 38, .2); }
+    .st-revision { background: #ffedd5; color: #9a3412; border: 1px solid rgba(234, 88, 12, .2); }
+    .st-cancelled { background: #f1f5f9; color: #475569; border: 1px solid rgba(71, 85, 105, .18); }
+
+    .bp-btn,
+    .sipadu-booking-delete-modal .bp-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border: 1px solid transparent;
+        border-radius: 11px;
+        padding: 8px 13px;
+        font-size: 12px;
+        font-weight: 700;
+        box-shadow: none !important;
+        cursor: pointer;
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: transform .18s ease, background .18s ease, color .18s ease;
+    }
+
+    .bp-btn svg,
+    .sipadu-booking-delete-modal .bp-btn svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+    }
+
+    .bp-btn:hover,
+    .sipadu-booking-delete-modal .bp-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: none !important;
+    }
+
+    .bp-view { background: #dcfce7; border-color: rgba(22, 163, 74, .24); color: #166534; }
+    .bp-view:hover { background: #bbf7d0; border-color: rgba(22, 163, 74, .34); color: #14532d; }
+    .bp-reject { background: #fee2e2; border-color: rgba(220, 38, 38, .22); color: #991b1b; }
+    .bp-reject:hover { background: #fecaca; color: #7f1d1d; }
+
+    .sipadu-booking-delete-modal .bp-btn.secondary { background: #f3f6f4; color: #294735; border-color: rgba(22, 54, 38, .14); }
+    .sipadu-booking-delete-modal .bp-btn.secondary:hover { background: #e7eeea; color: #163626; }
+    .sipadu-booking-delete-modal .bp-btn.danger-solid { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+    .sipadu-booking-delete-modal .bp-btn.danger-solid:hover { background: #b91c1c; border-color: #b91c1c; }
+
+    .booking-page .bp-empty {
+        padding: 46px 20px;
+        text-align: center;
+        color: var(--bp-muted);
+        font-size: 13px;
+    }
+
+    .booking-page .bp-empty-icon {
+        width: 46px;
+        height: 46px;
+        margin: 0 auto 10px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        background: rgba(31, 122, 73, .12);
+        color: var(--bp-green);
+    }
+
+    .booking-page .bp-empty-icon svg { width: 20px; height: 20px; }
+    .booking-page .bp-empty strong { display: block; color: var(--bp-ink); font-size: 13.5px; font-weight: 700; }
+    .booking-page .bp-empty-sub { margin-top: 5px; color: var(--bp-muted); font-size: 12.5px; }
+
+    /* ==========================================================================
+       6. PAGINATION
+       ========================================================================== */
+    .booking-page .bp-pagination {
+        padding: 14px 18px;
+        border-top: 1px solid var(--bp-line);
+        background: rgba(255, 255, 255, .25);
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .booking-page .bp-pagination-info {
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--bp-muted);
+    }
+
+    .booking-page .bp-pagination-nav {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+    }
+
+    .booking-page .bp-page-btn {
+        min-width: 32px;
+        height: 32px;
+        padding: 0 9px;
+        border-radius: 9px;
+        border: 1px solid rgba(22, 54, 38, .10);
+        background: #ffffff;
+        color: var(--bp-ink);
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        box-shadow: none !important;
+        cursor: pointer;
+        transition: background .18s ease, color .18s ease, border-color .18s ease;
+        box-sizing: border-box;
+        user-select: none;
+    }
+
+    .booking-page .bp-page-btn svg { width: 14px; height: 14px; }
+    .booking-page .bp-page-btn:hover:not(.is-active):not(.is-disabled):not(:disabled) {
+        background: #f2f8f4;
+        border-color: rgba(31, 122, 73, .32);
+        color: var(--bp-green);
+    }
+    .booking-page .bp-page-btn.is-active { background: #1f7a49; border-color: #1f7a49; color: #ffffff; font-weight: 700; cursor: default; }
+    .booking-page .bp-page-btn.is-disabled,
+    .booking-page .bp-page-btn:disabled { opacity: .42; cursor: not-allowed; background: rgba(255, 255, 255, .65); }
+    .booking-page .bp-page-btn.is-dots { cursor: default; color: var(--bp-muted); }
+
+    /* ==========================================================================
+       7. DRAWER PANEL, PDF MODAL & DELETE MODAL
+       ========================================================================== */
+    .sipadu-booking-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 99990;
+        background: rgba(12, 28, 19, .36);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+        touch-action: none;
+        overscroll-behavior: none;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity .32s ease, visibility .32s ease;
+    }
+
+    .sipadu-booking-overlay.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
+
+    .sipadu-booking-panel {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        bottom: 12px;
+        z-index: 99995;
+        width: min(560px, calc(100vw - 24px));
+        background: linear-gradient(165deg, rgba(255, 255, 255, .94) 0%, rgba(247, 252, 249, .88) 100%);
+        backdrop-filter: blur(22px) saturate(155%);
+        -webkit-backdrop-filter: blur(22px) saturate(155%);
+        border: 1px solid rgba(255, 255, 255, .75);
+        border-radius: 20px;
+        box-shadow: -14px 0 44px rgba(12, 32, 21, .2);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        overscroll-behavior: contain;
+        outline: none;
+        transform: translate3d(calc(100% + 28px), 0, 0);
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+        transition: transform .32s cubic-bezier(.22, 1, .36, 1), opacity .22s ease, visibility 0s linear .32s;
+        color: #163626;
+    }
+
+    .sipadu-booking-panel.is-open {
+        transform: translate3d(0, 0, 0);
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+        transition: transform .32s cubic-bezier(.22, 1, .36, 1), opacity .22s ease, visibility 0s linear 0s;
+    }
+
+    .sipadu-booking-panel-header {
+        position: relative;
+        z-index: 20;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 20px 22px 15px;
+        background: linear-gradient(145deg, rgba(255, 255, 255, .86) 0%, rgba(248, 252, 250, .78) 100%);
+        backdrop-filter: blur(18px) saturate(150%);
+        -webkit-backdrop-filter: blur(18px) saturate(150%);
+        border-bottom: 1px solid rgba(22, 54, 38, .08);
+        flex-shrink: 0;
+        touch-action: none;
+    }
+
+    .sipadu-booking-panel-header h2 {
+        margin: 0;
+        color: #163626;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: -.02em;
+        line-height: 1.25;
+    }
+
+    .sipadu-booking-panel-header p {
+        margin: 4px 0 0;
+        color: #6b7f73;
+        font-size: 11.5px;
+        font-weight: 500;
+    }
+
+    .sipadu-booking-panel-close,
+    .sipadu-pdf-header button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        flex-shrink: 0;
+        border: 1px solid rgba(22, 54, 38, .12);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, .86);
+        color: #52665a;
+        line-height: 0;
+        cursor: pointer;
+        box-shadow: none !important;
+        transition: background .2s ease, color .2s ease;
+    }
+
+    .sipadu-booking-panel-close svg,
+    .sipadu-pdf-header button svg { width: 15px; height: 15px; display: block; }
+    .sipadu-booking-panel-close:hover,
+    .sipadu-pdf-header button:hover { background: #ffffff; color: #163626; box-shadow: none !important; }
+
+    .sipadu-booking-panel-body {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        background: transparent;
+    }
+
+    .bp-drawer-scroll {
+        position: relative;
+        z-index: 1;
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding: 18px 22px 22px;
+        background: transparent;
+    }
+
+    .bp-drawer-footer {
+        position: relative;
+        z-index: 25;
+        flex-shrink: 0;
+        padding: 15px 22px 18px;
+        background: linear-gradient(145deg, rgba(255, 255, 255, .88) 0%, rgba(247, 252, 249, .80) 100%);
+        backdrop-filter: blur(20px) saturate(155%);
+        -webkit-backdrop-filter: blur(20px) saturate(155%);
+        border-top: 1px solid rgba(22, 54, 38, .08);
+        box-shadow: none !important;
+    }
+
+    .bp-drawer-footer .bp-btn { width: 100%; min-height: 42px; border-radius: 12px; font-size: 12.5px; font-weight: 700; box-shadow: none !important; }
+
+    .bp-drawer-summary {
+        padding: 20px;
+        border: 1.5px solid #2b8a57;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, .78);
+        box-shadow: 0 6px 20px rgba(31, 122, 73, .08);
+    }
+
+    .bp-drawer-summary-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .bp-drawer-summary h3 {
+        margin: 11px 0 4px;
+        color: #163626;
+        font-size: 17px;
+        line-height: 1.35;
+        font-weight: 800;
+        letter-spacing: -.015em;
+    }
+
+    .bp-drawer-date { margin: 0; color: #52665a; font-size: 12px; font-weight: 500; }
+
+    .bp-request-detail-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 12px;
+        margin-top: 14px;
+    }
+
+    .bp-request-detail-row {
+        min-width: 0;
+        padding: 11px 13px;
+        border: 1px solid rgba(22, 54, 38, .08);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, .86);
+    }
+
+    .bp-request-detail-row.is-full { grid-column: 1 / -1; }
+    .bp-request-detail-row small { display: block; margin-bottom: 3px; color: #64786c; font-size: 10.5px; font-weight: 700; }
+    .bp-request-detail-row strong,
+    .bp-request-detail-row p {
+        display: block;
+        margin: 0;
+        color: #163626;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+
+    .bp-request-detail-row strong.bp-detail-email-single {
+        font-size: 10.75px;
+        letter-spacing: -0.01em;
+        line-height: 1.45;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        overflow-wrap: normal;
+        word-break: normal;
+    }
+
+    .bp-request-documents {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .bp-request-document {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+        padding: 12px 14px;
+        border: 1px solid rgba(22, 54, 38, .08);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, .86);
+    }
+
+    .bp-request-document small { color: #64786c; font-size: 11px; font-weight: 700; }
+
+    .bp-request-document button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        width: max-content;
+        border: 0;
+        background: transparent;
+        color: #237c4d;
+        padding: 0;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: none !important;
+    }
+
+    .bp-request-document button:hover { color: #165934; text-decoration: underline; box-shadow: none !important; }
+    .bp-request-document button svg { width: 14px; height: 14px; }
+    .bp-document-empty { color: #64786c; font-size: 12px; font-weight: 500; }
+
+    .bp-drawer-admin-notes {
+        margin-top: 14px;
+        padding: 14px;
+        border: 1px solid rgba(22, 54, 38, .08);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, .86);
+    }
+
+    .bp-drawer-admin-notes-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .bp-drawer-admin-notes-head strong { color: #163626; font-size: 12px; font-weight: 800; }
+    .bp-drawer-admin-notes-head span {
+        font-size: 11px;
+        font-weight: 700;
+        color: #4c6456;
+        background: #f1f6f3;
+        border: 1px solid rgba(22, 54, 38, .1);
+        padding: 2px 9px;
+        border-radius: 999px;
+    }
+
+    .bp-admin-note-history-list { display: flex; flex-direction: column; gap: 8px; }
+    .bp-admin-note-history-item {
+        padding: 10px 12px;
+        border-radius: 11px;
+        border: 1px solid rgba(22, 54, 38, .1);
+        border-left-width: 3.5px;
+        background: #ffffff;
+    }
+
+    .bp-admin-note-history-item.is-approved { border-color: #bbf7d0; border-left-color: #16a34a; background: #f0fdf4; }
+    .bp-admin-note-history-item.is-revision { border-color: #fde68a; border-left-color: #d97706; background: #fffbeb; }
+    .bp-admin-note-history-item.is-rejected,
+    .bp-admin-note-history-item.is-conflict { border-color: #fecaca; border-left-color: #dc2626; background: #fef2f2; }
+    .bp-admin-note-history-item.is-cancelled { border-color: #cbd5e1; border-left-color: #64748b; background: #f8fafc; }
+    .bp-admin-note-history-item.is-general { border-color: #bae6fd; border-left-color: #0284c7; background: #f0f9ff; }
+
+    .bp-admin-note-history-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
+    }
+
+    .bp-admin-note-history-meta strong { font-size: 11px; font-weight: 800; color: #163626; }
+    .bp-admin-note-history-item.is-approved .bp-admin-note-history-meta strong { color: #166534; }
+    .bp-admin-note-history-item.is-revision .bp-admin-note-history-meta strong { color: #92400e; }
+    .bp-admin-note-history-item.is-rejected .bp-admin-note-history-meta strong,
+    .bp-admin-note-history-item.is-conflict .bp-admin-note-history-meta strong { color: #991b1b; }
+    .bp-admin-note-history-item.is-cancelled .bp-admin-note-history-meta strong { color: #334155; }
+    .bp-admin-note-history-item.is-general .bp-admin-note-history-meta strong { color: #075985; }
+    .bp-admin-note-history-meta time { font-size: 10.5px; font-weight: 600; color: #64786c; }
+    .bp-admin-note-history-item p { margin: 0; font-size: 12px; line-height: 1.5; color: #163626; white-space: pre-line; overflow-wrap: anywhere; }
+
+    .bp-drawer-history {
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(22, 54, 38, .08);
+    }
+
+    .bp-drawer-history > strong { display: block; margin-bottom: 16px; color: #163626; font-size: 12.5px; }
+
+    .bp-history-steps {
+        position: relative;
+        isolation: isolate;
+        display: flex;
+        align-items: flex-start;
+        gap: 0;
+        overflow-x: auto;
+        padding: 4px 2px 6px;
+        scrollbar-width: thin;
+    }
+
+    .bp-history-step {
+        position: relative;
+        z-index: 1;
+        flex: 1 0 124px;
+        min-width: 124px;
+        text-align: center;
+        padding: 0 8px;
+        box-sizing: border-box;
+    }
+
+    .bp-history-step:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        z-index: 0;
+        height: 0;
+        border-top: 2px dotted rgba(35, 124, 77, .42);
+        top: 13px;
+        left: calc(50% + 16px);
+        width: calc(100% - 32px);
+        pointer-events: none;
+    }
+
+    .bp-history-step.is-ongoing:not(:last-child)::after { border-top-color: rgba(217, 119, 6, .45); }
+
+    .bp-history-step-circle {
+        position: relative;
+        z-index: 2;
+        margin: 0 auto 8px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #dcfce7;
+        border: 1.5px solid rgba(35, 124, 77, .35);
+        color: #1f7a49;
+        font-size: 11px;
+        font-weight: 800;
+        box-shadow: none !important;
+    }
+
+    .bp-history-step.is-ongoing .bp-history-step-circle { background: #fef3c7; border-color: #f59e0b; color: #b45309; }
+    .bp-history-step.is-ongoing .bp-history-step-content span { color: #92400e; }
+    .bp-history-step.is-final .bp-history-step-circle { background: #237c4d; border-color: #237c4d; color: #ffffff; }
+    .bp-history-step.is-rejected .bp-history-step-circle { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
+
+    .bp-history-step-content { position: relative; z-index: 2; min-width: 0; }
+    .bp-history-step-content span { display: block; color: #163626; font-size: 11px; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+    .bp-history-step-content small { display: block; margin-top: 3px; color: #64786c; font-size: 10px; line-height: 1.35; }
+    .bp-history-step-content p { margin: 5px 0 0; color: #4c6456; font-size: 10.5px; line-height: 1.45; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+
+    .sipadu-pdf-backdrop,
+    .sipadu-booking-delete-backdrop {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(12, 28, 19, .36);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+        touch-action: none;
+        overscroll-behavior: none;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity .28s ease, visibility .28s ease;
+    }
+
+    .sipadu-pdf-backdrop { z-index: 99997; padding: 24px; }
+    .sipadu-booking-delete-backdrop { z-index: 99999; padding: 20px; }
+
+    .sipadu-pdf-backdrop.is-open,
+    .sipadu-booking-delete-backdrop.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
+
+    .sipadu-pdf-window {
+        display: flex;
+        flex-direction: column;
+        width: min(1000px, 100%);
+        height: min(92vh, 900px);
+        overflow: hidden;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 25px 70px rgba(0, 0, 0, .28);
+        transform: translateY(8px) scale(0.98);
+        opacity: 0;
+        transition: transform .28s cubic-bezier(.22, 1, .36, 1), opacity .24s ease;
+    }
+
+    .sipadu-pdf-backdrop.is-open .sipadu-pdf-window { transform: translateY(0) scale(1); opacity: 1; }
+
+    .sipadu-pdf-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 13px 18px;
+        border-bottom: 1px solid rgba(22, 54, 38, .09);
+        color: #163626;
+        font-size: 13.5px;
+    }
+
+    .sipadu-pdf-window iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: #eef1ef; }
+
+    .sipadu-booking-delete-modal {
+        width: min(440px, 100%);
+        background: #ffffff;
+        border-radius: 18px;
+        padding: 26px 24px 22px;
+        box-shadow: 0 20px 54px rgba(22, 54, 38, .18);
+        border: 1px solid #e2ebe5;
+        text-align: center;
+        color: #163626;
+        transform: translateY(8px) scale(.97);
+        opacity: 0;
+        transition: transform .28s cubic-bezier(.22, 1, .36, 1), opacity .24s ease;
+    }
+
+    .sipadu-booking-delete-backdrop.is-open .sipadu-booking-delete-modal { transform: translateY(0) scale(1); opacity: 1; }
+
+    .sipadu-booking-delete-icon {
+        width: 52px;
+        height: 52px;
+        margin: 0 auto 14px;
+        border-radius: 16px;
+        background: #fee2e2;
+        color: #dc2626;
+        display: grid;
+        place-items: center;
+    }
+
+    .sipadu-booking-delete-icon svg { width: 24px; height: 24px; }
+    .sipadu-booking-delete-modal h3 { margin: 0 0 8px; font-size: 17px; font-weight: 800; color: #163626; letter-spacing: -.02em; }
+    .sipadu-booking-delete-modal p { margin: 0; font-size: 13px; color: #4c6456; line-height: 1.55; }
+
+    .sipadu-booking-delete-target {
+        margin: 14px 0 0;
+        padding: 11px 14px;
+        border-radius: 12px;
+        background: #fdf6f6;
+        border: 1px solid rgba(220, 38, 38, .15);
+        text-align: left;
+    }
+
+    .sipadu-booking-delete-target strong { display: block; font-size: 13px; font-weight: 700; color: #163626; }
+    .sipadu-booking-delete-target span { display: block; margin-top: 2px; font-size: 12px; color: #64786c; word-break: break-word; }
+
+    .sipadu-booking-delete-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .sipadu-booking-delete-actions .bp-btn { width: 100%; min-height: 40px; border-radius: 11px; box-shadow: none !important; }
+
+    /* ==========================================================================
+       8. RESPONSIVE MEDIA QUERIES
+       ========================================================================== */
+    @media (max-width: 900px) {
+        .booking-page .bp-draft-list {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            max-height: 540px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .booking-page .bp-heading { flex-direction: column; align-items: flex-start; padding: 4px 0; }
+        .booking-page .bp-search,
+        .booking-page .glass-select--filter,
+        .booking-page input[type="date"].bp-filter { flex: 1 1 100%; min-width: 0; width: 100%; }
+        .booking-page .bp-reset { width: 100%; }
+    }
+
+    @media (max-width: 640px) {
+        .bp-history-step { flex-basis: 114px; min-width: 114px; }
+    }
+
+    @media (max-width: 600px) {
+        .booking-page .bp-draft-list { grid-template-columns: minmax(0, 1fr); max-height: 720px; }
+        .sipadu-booking-panel {
+            top: 10px;
+            right: 10px;
+            bottom: 10px;
+            left: 10px;
+            width: auto;
+            max-width: calc(100vw - 20px);
+            border-radius: 18px;
+        }
+        .sipadu-booking-panel-header { padding: 15px 17px; }
+        .bp-drawer-scroll { padding: 16px 16px 18px; }
+        .bp-drawer-footer { padding: 13px 16px 16px; }
+        .sipadu-pdf-backdrop { padding: 8px; }
+        .sipadu-pdf-window { height: 96vh; border-radius: 12px; }
+        .bp-request-documents,
+        .bp-request-detail-list { grid-template-columns: 1fr; }
+        .bp-request-detail-row.is-full { grid-column: auto; }
+    }
+
+    @media (max-width: 560px) {
+        .booking-page .bp-pagination { align-items: flex-start; }
+    }
+
+    @media (max-width: 520px) {
+        .booking-page .bp-heading h1 { font-size: 21px; }
+        .booking-page .bp-toolbar { padding: 12px; }
+        .booking-page .bp-draft-toggle { padding: 13px 14px; }
+        .booking-page .bp-draft-collapse { padding: 4px 14px 14px; }
+    }
 </style>
 
 <div class="booking-page"
      id="borrowerBookingsRoot"
      data-user-id="{{ $user->id }}"
-     data-create-url="{{ route('borrower.booking.create') }}"
+     data-create-url="{{ route("{$bookingRoutePrefix}.booking.create") }}"
      data-csrf-token="{{ csrf_token() }}"
-     data-delete-draft-base="{{ url('/peminjam/pengajuan/draft') }}"
+     data-delete-draft-template="{{ $deleteDraftUrlTemplate }}"
+     data-server-drafts='@json($serverDraftsList)'
      data-auditoriums='@json($auditoriumMap)'>
 
     <div class="bp-heading">
@@ -2432,30 +2015,21 @@
             <p>Riwayat pengajuan, pantau jadwal pemakaian, dan cek catatan verifikasi admin untuk setiap permohonan.</p>
         </div>
 
-        <a
-            href="{{ route('borrower.booking.create') }}"
-            class="bp-primary-cta"
-        >
+        <a href="{{ route("{$bookingRoutePrefix}.booking.create") }}" class="bp-primary-cta">
             <i data-lucide="plus"></i>
             <span>Ajukan Peminjaman</span>
         </a>
     </div>
 
-    <section class="bp-draft-box" id="borrowerDraftBox" aria-label="Kotak Draft Pengajuan">
-        <button
-            type="button"
-            class="bp-draft-toggle"
-            id="borrowerDraftToggle"
-            aria-expanded="false"
-            aria-controls="borrowerDraftCollapse"
-        >
+    <section class="bp-draft-box {{ count($serverDraftsList) > 0 ? 'has-drafts' : '' }}" id="borrowerDraftBox" aria-label="Kotak Draft Pengajuan">
+        <button type="button" class="bp-draft-toggle" id="borrowerDraftToggle" aria-expanded="false" aria-controls="borrowerDraftCollapse">
             <div class="bp-draft-title-group">
                 <div class="bp-draft-badge-icon">
                     <i data-lucide="file-edit"></i>
                 </div>
                 <div>
-                    <h2>Kotak Draft Pengajuan (<span id="draftBoxCount">0</span>)</h2>
-                    <p>Klik untuk melihat atau melanjutkan pengajuan yang tersimpan otomatis di perangkat ini.</p>
+                    <h2>Kotak Draft Pengajuan (<span id="draftBoxCount">{{ count($serverDraftsList) }}</span>)</h2>
+                    <p>Klik untuk melihat atau melanjutkan pengajuan yang tersimpan otomatis.</p>
                 </div>
             </div>
 
@@ -2471,42 +2045,25 @@
     </section>
 
     @if(session('success'))
-        <div class="bp-alert is-success">
-            {{ session('success') }}
-        </div>
+        <div class="bp-alert is-success">{{ session('success') }}</div>
     @endif
 
     @if(session('warning'))
-        <div class="bp-alert is-warning">
-            {{ session('warning') }}
-        </div>
+        <div class="bp-alert is-warning">{{ session('warning') }}</div>
     @endif
 
     <div class="bp-card">
         <div class="bp-toolbar">
             <div class="bp-search">
-                <span class="bp-search-icon">
-                    <i data-lucide="search"></i>
-                </span>
-                <input
-                    type="text"
-                    id="borrowerSearchInput"
-                    placeholder="Cari..."
-                    autocomplete="off"
-                >
-                <button
-                    type="button"
-                    class="bp-search-clear"
-                    id="clearBorrowerSearch"
-                    aria-label="Hapus pencarian"
-                >
+                <span class="bp-search-icon"><i data-lucide="search"></i></span>
+                <input type="text" id="borrowerSearchInput" placeholder="Cari..." autocomplete="off">
+                <button type="button" class="bp-search-clear" id="clearBorrowerSearch" aria-label="Hapus pencarian">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
                     </svg>
                 </button>
             </div>
 
-            {{-- GLASS DROPDOWN: FILTER AUDITORIUM (DISAMAKAN DENGAN BOOKING FORM) --}}
             <div class="glass-select glass-select--filter" data-glass-select="auditoriumFilter">
                 <input type="hidden" id="borrowerAuditoriumFilter" value="" data-glass-input>
                 <button type="button"
@@ -2525,12 +2082,7 @@
                         <div class="glass-select-search-wrap">
                             <div class="glass-select-search-box">
                                 <i data-lucide="search" class="glass-select-search-icon"></i>
-                                <input type="text"
-                                       class="glass-select-search-input"
-                                       data-glass-search
-                                       placeholder="Cari..."
-                                       aria-label="Cari"
-                                       autocomplete="off">
+                                <input type="text" class="glass-select-search-input" data-glass-search placeholder="Cari..." aria-label="Cari" autocomplete="off">
                             </div>
                         </div>
                     @endif
@@ -2559,19 +2111,12 @@
                     @endforeach
 
                     @if($auditoriums->count() > 5)
-                        <div class="glass-select-empty" data-glass-empty style="display:none;">
-                            Auditorium tidak ditemukan.
-                        </div>
+                        <div class="glass-select-empty" data-glass-empty style="display:none;">Auditorium tidak ditemukan.</div>
                     @endif
                 </div>
             </div>
 
-            <input
-                class="bp-filter"
-                type="date"
-                id="borrowerDateFilter"
-                aria-label="Filter tanggal"
-            >
+            <input class="bp-filter" type="date" id="borrowerDateFilter" aria-label="Filter tanggal">
 
             <button type="button" class="bp-reset" id="resetBorrowerFilter" title="Reset filter pencarian">
                 <i data-lucide="rotate-ccw"></i>
@@ -2583,27 +2128,21 @@
             <button type="button" class="bp-tab active" data-status-tab="" onclick="setBorrowerStatusTab('')">
                 Semua <span>{{ $stats['total'] }}</span>
             </button>
-
             <button type="button" class="bp-tab" data-status-tab="Draft" onclick="setBorrowerStatusTab('Draft')">
-                Draft <span id="tabDraftCount">0</span>
+                Draft <span id="tabDraftCount">{{ count($serverDraftsList) }}</span>
             </button>
-
             <button type="button" class="bp-tab" data-status-tab="Pending" onclick="setBorrowerStatusTab('Pending')">
                 Pending <span>{{ $stats['pending'] }}</span>
             </button>
-
             <button type="button" class="bp-tab" data-status-tab="Disetujui" onclick="setBorrowerStatusTab('Disetujui')">
                 Disetujui <span>{{ $stats['approved'] }}</span>
             </button>
-
             <button type="button" class="bp-tab" data-status-tab="Ditolak" onclick="setBorrowerStatusTab('Ditolak')">
                 Ditolak <span>{{ $stats['rejected'] }}</span>
             </button>
-
             <button type="button" class="bp-tab" data-status-tab="Perlu Revisi" onclick="setBorrowerStatusTab('Perlu Revisi')">
                 Perlu Revisi <span>{{ $stats['revision'] }}</span>
             </button>
-
             <button type="button" class="bp-tab" data-status-tab="Dibatalkan" onclick="setBorrowerStatusTab('Dibatalkan')">
                 Dibatalkan <span>{{ $stats['cancelled'] }}</span>
             </button>
@@ -2613,7 +2152,6 @@
             <div class="bp-per-page">
                 <label id="labelBorrowerPerPage">Tampilkan</label>
 
-                {{-- GLASS DROPDOWN: JUMLAH DATA PER HALAMAN --}}
                 <div class="glass-select glass-select--perpage" data-glass-select="perPage">
                     <input type="hidden" id="borrowerPerPageSelect" value="10" data-glass-input>
                     <button type="button"
@@ -2674,7 +2212,7 @@
                     @php
                         $statusClass = $statusClasses[$b->status] ?? 'st-cancelled';
                         $bookingCode = $formatBookingCode($b);
-                        $feedbackItems = $collectFeedbacks($b);
+                        $currentTableFeedback = $resolveTableCurrentFeedback($b);
                         $dateIso = $b->booking_date ? \Carbon\Carbon::parse($b->booking_date)->format('Y-m-d') : '';
                         $dateDisplay = $b->booking_date ? \Carbon\Carbon::parse($b->booking_date)->translatedFormat('d M Y') : '-';
                         $timeDisplay = substr((string) $b->start_time, 0, 5) . '–' . substr((string) $b->end_time, 0, 5);
@@ -2688,14 +2226,12 @@
                         ]));
                     @endphp
 
-                    <tr
-                        class="borrower-booking-row"
+                    <tr class="borrower-booking-row"
                         data-booking-id="{{ $b->id }}"
                         data-status="{{ $b->status }}"
                         data-auditorium="{{ $b->auditorium_id }}"
                         data-date="{{ $dateIso }}"
-                        data-search="{{ $searchBlob }}"
-                    >
+                        data-search="{{ $searchBlob }}">
                         <td>
                             <span class="bp-code">{{ $bookingCode }}</span>
                             <span class="bp-sub">
@@ -2712,9 +2248,7 @@
 
                         <td>
                             <span class="bp-primary">{{ $b->auditorium->name ?? '-' }}</span>
-                            <span class="bp-sub">
-                                {{ $dateDisplay }} · {{ $timeDisplay }}
-                            </span>
+                            <span class="bp-sub">{{ $dateDisplay }} · {{ $timeDisplay }}</span>
                         </td>
 
                         <td>
@@ -2725,44 +2259,30 @@
                         </td>
 
                         <td>
-                            @if(count($feedbackItems) > 0)
-                                <div class="bp-note-stack">
-                                    @foreach($feedbackItems as $fb)
-                                        <div class="bp-note-box {{ $fb['type'] }}">
-                                            <strong>{{ $fb['title'] }}</strong>
-                                            <p>{{ $fb['text'] }}</p>
-                                        </div>
-                                    @endforeach
+                            <div class="bp-note-stack">
+                                <div class="bp-note-box {{ $currentTableFeedback['type'] }}">
+                                    <strong>{{ $currentTableFeedback['title'] }}</strong>
+                                    <p>{{ $currentTableFeedback['text'] }}</p>
                                 </div>
-                            @elseif($b->status === 'Pending')
-                                <span class="bp-sub">[Menunggu verifikasi admin]</span>
-                            @elseif($b->status === 'Dibatalkan')
-                                <span class="bp-sub">[Dibatalkan oleh peminjam]</span>
-                            @else
-                                <span class="bp-sub">Belum ada catatan</span>
-                            @endif
+                            </div>
                         </td>
 
                         <td>
                             <div class="bp-action-row">
-                                <button
-                                    type="button"
-                                    class="bp-btn bp-view"
-                                    data-open-drawer="{{ $b->id }}"
-                                    data-booking-subtitle="{{ $bookingCode }}"
-                                >
+                                <button type="button"
+                                        class="bp-btn bp-view"
+                                        data-open-drawer="{{ $b->id }}"
+                                        data-booking-subtitle="{{ $bookingCode }}">
                                     <i data-lucide="eye"></i>
                                     Detail
                                 </button>
 
                                 @if($b->status === 'Pending')
-                                    <button
-                                        type="button"
-                                        class="bp-btn bp-reject js-open-cancel-booking"
-                                        data-cancel-url="{{ route('borrower.booking.cancel', $b) }}"
-                                        data-booking-title="{{ $b->event_name }}"
-                                        data-booking-meta="{{ $bookingCode }} · {{ $b->auditorium->name ?? '-' }} ({{ $dateDisplay }})"
-                                    >
+                                    <button type="button"
+                                            class="bp-btn bp-reject js-open-cancel-booking"
+                                            data-cancel-url="{{ route("{$bookingRoutePrefix}.booking.cancel", $b) }}"
+                                            data-booking-title="{{ $b->event_name }}"
+                                            data-booking-meta="{{ $bookingCode }} · {{ $b->auditorium->name ?? '-' }} ({{ $dateDisplay }})">
                                         <i data-lucide="x"></i>
                                         Batalkan
                                     </button>
@@ -2775,13 +2295,9 @@
                 <tr id="borrowerFilterEmptyRow" style="display: none;">
                     <td colspan="6" class="bp-empty-cell">
                         <div class="bp-empty">
-                            <div class="bp-empty-icon">
-                                <i data-lucide="inbox"></i>
-                            </div>
+                            <div class="bp-empty-icon"><i data-lucide="inbox"></i></div>
                             <strong id="borrowerEmptyTitle">Belum ada data peminjaman</strong>
-                            <div class="bp-empty-sub" id="borrowerEmptySub">
-                                Belum ada data peminjaman pada tab ini.
-                            </div>
+                            <div class="bp-empty-sub" id="borrowerEmptySub">Belum ada data peminjaman pada tab ini.</div>
                         </div>
                     </td>
                 </tr>
@@ -2808,8 +2324,7 @@
                     : '—';
 
                 $adminNoteHistories = $collectFeedbacks($item);
-
-                $orderedHistories = $item->histories->sortBy('created_at')->values();
+                $orderedHistories = $item->histories->sortBy([['created_at', 'asc'], ['id', 'asc']])->values();
                 $firstHistory = $orderedHistories->first();
                 $hasInitialPending = $firstHistory && strtolower(trim((string) ($firstHistory->to_status ?? ''))) === 'pending';
 
@@ -2817,25 +2332,18 @@
                     ? \Carbon\Carbon::parse($firstHistory->created_at)->timezone('Asia/Jakarta')->format('d/m/Y · H:i')
                     : $submittedAtFormatted;
 
-                $pendingNoteFormatted = '';
-                if ($hasInitialPending && !empty($firstHistory->note)) {
-                    $tmpNote = $simplifyAutoNote((string) $firstHistory->note);
-                    if ($tmpNote !== '' && mb_strtolower($tmpNote) !== '[menunggu verifikasi admin]') {
-                        $pendingNoteFormatted = $tmpNote;
-                    }
-                }
+                $pendingNoteFormatted = ($hasInitialPending && !empty($firstHistory->note))
+                    ? $simplifyAutoNote((string) $firstHistory->note)
+                    : '';
 
-                $adminDecisionHistories = $hasInitialPending
-                    ? $orderedHistories->slice(1)->values()
-                    : $orderedHistories;
-
+                $adminDecisionHistories = $hasInitialPending ? $orderedHistories->slice(1)->values() : $orderedHistories;
                 $isCurrentOngoing = in_array($item->status, ['Pending', 'Perlu Revisi'], true);
                 $isPendingOngoing = $item->status === 'Pending' && $adminDecisionHistories->isEmpty();
 
                 $proposalPreviewUrl = null;
                 if (!empty($item->proposal_path)) {
-                    if (\Illuminate\Support\Facades\Route::has($bookingRoutePrefix . '.booking.proposal')) {
-                        $proposalPreviewUrl = route($bookingRoutePrefix . '.booking.proposal', $item);
+                    if (\Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.proposal")) {
+                        $proposalPreviewUrl = route("{$bookingRoutePrefix}.booking.proposal", $item);
                     } elseif (\Illuminate\Support\Facades\Route::has('borrower.booking.proposal')) {
                         $proposalPreviewUrl = route('borrower.booking.proposal', $item);
                     } else {
@@ -2851,14 +2359,12 @@
                             <span class="bp-code">{{ $itemCode }}</span>
                             <span class="bp-status {{ $itemStatusClass }}">
                                 <span class="bp-status-dot"></span>
-                                {{ $item->status === 'Pending' ? 'Pending' : $item->status }}
+                                {{ $item->status }}
                             </span>
                         </div>
 
                         <h3>{{ $item->event_name }}</h3>
-                        <p class="bp-drawer-date">
-                            {{ $itemDateDisplay }} / {{ $itemSession }}
-                        </p>
+                        <p class="bp-drawer-date">{{ $itemDateDisplay }} / {{ $itemSession }}</p>
 
                         <div class="bp-request-detail-list">
                             <div class="bp-request-detail-row">
@@ -2919,7 +2425,9 @@
                             <div class="bp-request-document">
                                 <small>Surat Permohonan</small>
                                 @if($item->surat_path)
-                                    <button type="button" data-preview-pdf="{{ route($bookingRoutePrefix . '.booking.letter', $item) }}" data-pdf-title="Pratinjau Surat Permohonan"><i data-lucide="file-text"></i> Pratinjau surat</button>
+                                    <button type="button" data-preview-pdf="{{ route("{$bookingRoutePrefix}.booking.letter", $item) }}" data-pdf-title="Pratinjau Surat Permohonan">
+                                        <i data-lucide="file-text"></i> Pratinjau surat
+                                    </button>
                                 @else
                                     <span class="bp-document-empty">Belum dilampirkan</span>
                                 @endif
@@ -2927,7 +2435,9 @@
                             <div class="bp-request-document">
                                 <small>Proposal Kegiatan</small>
                                 @if($proposalPreviewUrl)
-                                    <button type="button" data-preview-pdf="{{ $proposalPreviewUrl }}" data-pdf-title="Pratinjau Proposal Kegiatan"><i data-lucide="file-text"></i> Pratinjau proposal</button>
+                                    <button type="button" data-preview-pdf="{{ $proposalPreviewUrl }}" data-pdf-title="Pratinjau Proposal Kegiatan">
+                                        <i data-lucide="file-text"></i> Pratinjau proposal
+                                    </button>
                                 @else
                                     <span class="bp-document-empty">Belum dilampirkan</span>
                                 @endif
@@ -2960,59 +2470,48 @@
                     <div class="bp-drawer-history">
                         <strong>Riwayat Keputusan</strong>
                         <div class="bp-history-steps">
-                            {{-- Step 1: Pengajuan Terkirim --}}
                             <div class="bp-history-step is-completed">
                                 <div class="bp-history-step-circle">1</div>
                                 <div class="bp-history-step-content">
                                     <span>Pengajuan Terkirim</span>
                                     <small>{{ $submittedAtFormatted }}</small>
+                                    <p>[Pengajuan dikirim]</p>
                                 </div>
                             </div>
 
-                            {{-- Step 2: Pending --}}
                             <div class="bp-history-step {{ $isPendingOngoing ? 'is-ongoing' : 'is-completed' }}">
                                 <div class="bp-history-step-circle">2</div>
                                 <div class="bp-history-step-content">
                                     <span>Pending</span>
                                     <small>{{ $pendingTimeFormatted }}</small>
-                                    @if($pendingNoteFormatted !== '')
-                                        <p>{{ $pendingNoteFormatted }}</p>
-                                    @endif
+                                    <p>{{ $pendingNoteFormatted !== '' ? $pendingNoteFormatted : $defaultStatusNote('Pending') }}</p>
                                 </div>
                             </div>
 
-                            {{-- Step 3 dst: Keputusan Admin --}}
                             @foreach($adminDecisionHistories as $history)
                                 @php
                                     $stepNumber = $loop->iteration + 2;
                                     $isLastHistory = $loop->last;
                                     $stepStatus = strtolower(trim((string) ($history->to_status ?? '')));
-                                    $cleanHistoryNote = $history->note
-                                        ? $simplifyAutoNote((string) $history->note)
-                                        : '';
+                                    $cleanHistoryNote = $history->note ? $simplifyAutoNote((string) $history->note) : '';
 
-                                    if ($cleanHistoryNote === '' && in_array($stepStatus, ['dibatalkan', 'cancelled', 'canceled'], true)) {
-                                        $cleanHistoryNote = '[Dibatalkan oleh peminjam]';
+                                    if ($cleanHistoryNote === '') {
+                                        $cleanHistoryNote = $defaultStatusNote($history->to_status ?? null);
                                     }
 
-                                    if ($isLastHistory && $isCurrentOngoing) {
-                                        $stepClass = 'is-ongoing';
-                                    } elseif (in_array($stepStatus, ['ditolak', 'rejected'], true)) {
-                                        $stepClass = 'is-rejected';
-                                    } elseif (in_array($stepStatus, ['disetujui', 'approved', 'dibatalkan', 'cancelled', 'canceled'], true)) {
-                                        $stepClass = 'is-final';
-                                    } else {
-                                        $stepClass = 'is-completed';
-                                    }
+                                    $stepClass = match (true) {
+                                        $isLastHistory && $isCurrentOngoing                                             => 'is-ongoing',
+                                        in_array($stepStatus, ['ditolak', 'rejected'], true)                            => 'is-rejected',
+                                        in_array($stepStatus, ['disetujui', 'approved', 'dibatalkan', 'cancelled', 'canceled'], true) => 'is-final',
+                                        default                                                                         => 'is-completed',
+                                    };
                                 @endphp
                                 <div class="bp-history-step {{ $stepClass }}">
                                     <div class="bp-history-step-circle">{{ $stepNumber }}</div>
                                     <div class="bp-history-step-content">
                                         <span>{{ $history->to_status }}</span>
                                         <small>{{ $history->created_at ? \Carbon\Carbon::parse($history->created_at)->timezone('Asia/Jakarta')->format('d/m/Y · H:i') : '—' }}</small>
-                                        @if($cleanHistoryNote !== '')
-                                            <p>{{ $cleanHistoryNote }}</p>
-                                        @endif
+                                        <p>{{ $cleanHistoryNote }}</p>
                                     </div>
                                 </div>
                             @endforeach
@@ -3022,13 +2521,11 @@
 
                 @if($item->status === 'Pending')
                     <footer class="bp-drawer-footer">
-                        <button
-                            type="button"
-                            class="bp-btn bp-reject js-open-cancel-booking"
-                            data-cancel-url="{{ route('borrower.booking.cancel', $item) }}"
-                            data-booking-title="{{ $item->event_name }}"
-                            data-booking-meta="{{ $itemCode }} · {{ $item->auditorium->name ?? '-' }} ({{ $itemDateDisplay }})"
-                        >
+                        <button type="button"
+                                class="bp-btn bp-reject js-open-cancel-booking"
+                                data-cancel-url="{{ route("{$bookingRoutePrefix}.booking.cancel", $item) }}"
+                                data-booking-title="{{ $item->event_name }}"
+                                data-booking-meta="{{ $itemCode }} · {{ $item->auditorium->name ?? '-' }} ({{ $itemDateDisplay }})">
                             Batalkan Pengajuan
                         </button>
                     </footer>
@@ -3102,19 +2599,26 @@
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const bookingsRootEl = document.getElementById('borrowerBookingsRoot');
-    let AUDITORIUM_NAMES = {};
-    try {
-        AUDITORIUM_NAMES = JSON.parse(bookingsRootEl?.dataset.auditoriums || '{}');
-    } catch (e) {
-        AUDITORIUM_NAMES = {};
-    }
+document.addEventListener('DOMContentLoaded', () => {
+    const rootEl = document.getElementById('borrowerBookingsRoot');
 
-    const CURRENT_USER_ID = bookingsRootEl?.dataset.userId || 'guest';
-    const BOOKING_CREATE_URL = bookingsRootEl?.dataset.createUrl || '/peminjam/pengajuan/baru';
-    const DELETE_DRAFT_BASE = bookingsRootEl?.dataset.deleteDraftBase || '/peminjam/pengajuan/draft';
-    const CSRF_TOKEN = bookingsRootEl?.dataset.csrfToken || '';
+    const parseJsonData = (raw, fallback) => {
+        try {
+            return JSON.parse(raw || '') ?? fallback;
+        } catch {
+            return fallback;
+        }
+    };
+
+    const AUDITORIUM_NAMES = parseJsonData(rootEl?.dataset.auditoriums, {});
+    let SERVER_DRAFTS = Array.isArray(parseJsonData(rootEl?.dataset.serverDrafts, []))
+        ? parseJsonData(rootEl?.dataset.serverDrafts, [])
+        : [];
+
+    const CURRENT_USER_ID = rootEl?.dataset.userId || 'guest';
+    const BOOKING_CREATE_URL = rootEl?.dataset.createUrl || '/peminjam/pengajuan/baru';
+    const DELETE_DRAFT_TEMPLATE = rootEl?.dataset.deleteDraftTemplate || '/peminjam/pengajuan/draft/__DRAFT_KEY__';
+    const CSRF_TOKEN = rootEl?.dataset.csrfToken || '';
     const DRAFT_STORAGE_KEY = `sipadu_booking_drafts_user_${CURRENT_USER_ID}`;
     const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -3123,7 +2627,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let borrowerPerPage = 10;
     let pendingDraftDeleteId = null;
 
-    ['bookingOverlay', 'bookingPanel', 'deleteBookingModal', 'pdfPreviewModal'].forEach(function (id) {
+    ['bookingOverlay', 'bookingPanel', 'deleteBookingModal', 'pdfPreviewModal'].forEach(id => {
         const el = document.getElementById(id);
         if (el && el.parentElement !== document.body) {
             document.body.appendChild(el);
@@ -3131,20 +2635,19 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     /* ==========================================================================
-       GLASS SELECT CONTROLLERS (DISAMAKAN DENGAN BOOKING FORM)
+       1. CUSTOM GLASS SELECT
        ========================================================================== */
     const allGlassSelects = Array.from(document.querySelectorAll('.booking-page [data-glass-select]'));
     const glassSelectControllers = {};
 
-    function closeAllGlassSelects(exceptEl = null) {
+    const closeAllGlassSelects = (exceptEl = null) => {
         allGlassSelects.forEach(selectEl => {
             if (selectEl !== exceptEl) {
                 selectEl.classList.remove('is-open');
-                const trigger = selectEl.querySelector('[data-glass-trigger]');
-                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+                selectEl.querySelector('[data-glass-trigger]')?.setAttribute('aria-expanded', 'false');
             }
         });
-    }
+    };
 
     allGlassSelects.forEach(selectEl => {
         const key = selectEl.dataset.glassSelect;
@@ -3156,7 +2659,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const emptyEl = selectEl.querySelector('[data-glass-empty]');
         const placeholderText = trigger?.dataset.placeholder || '-- Pilih opsi --';
 
-        function applySearchFilter() {
+        const applySearchFilter = () => {
             if (!searchInput) return;
             const query = searchInput.value.trim().toLowerCase();
             let visibleCount = 0;
@@ -3168,12 +2671,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (match) visibleCount++;
             });
 
-            if (emptyEl) {
-                emptyEl.style.display = visibleCount === 0 ? '' : 'none';
-            }
-        }
+            if (emptyEl) emptyEl.style.display = visibleCount === 0 ? '' : 'none';
+        };
 
-        function setValue(val, silent = false) {
+        const setValue = (val, silent = false) => {
             const matched = options.find(opt => opt.dataset.value === String(val));
             if (hiddenInput) hiddenInput.value = matched ? matched.dataset.value : '';
 
@@ -3181,8 +2682,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 const isMatch = Boolean(matched && opt === matched);
                 opt.classList.toggle('is-selected', isMatch);
                 opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
-                const existingCheck = opt.querySelector('.glass-check-svg');
-                if (existingCheck) existingCheck.remove();
+                opt.querySelector('.glass-check-svg')?.remove();
+
                 if (isMatch) {
                     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
                     svg.setAttribute('viewBox', '0 0 24 24');
@@ -3219,9 +2720,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     renderBorrowerBookings();
                 }
             }
-        }
+        };
 
-        trigger?.addEventListener('click', function (e) {
+        trigger?.addEventListener('click', e => {
             e.preventDefault();
             e.stopPropagation();
             const willOpen = !selectEl.classList.contains('is-open');
@@ -3235,16 +2736,11 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
-        searchInput?.addEventListener('click', function (e) {
-            e.stopPropagation();
-        });
-
-        searchInput?.addEventListener('input', function () {
-            applySearchFilter();
-        });
+        searchInput?.addEventListener('click', e => e.stopPropagation());
+        searchInput?.addEventListener('input', applySearchFilter);
 
         options.forEach(opt => {
-            opt.addEventListener('click', function (e) {
+            opt.addEventListener('click', e => {
                 e.preventDefault();
                 e.stopPropagation();
                 setValue(opt.dataset.value, false);
@@ -3253,23 +2749,16 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
 
-        if (key) {
-            glassSelectControllers[key] = { setValue };
-        }
+        if (key) glassSelectControllers[key] = { setValue };
     });
 
-    document.addEventListener('click', function () {
-        closeAllGlassSelects(null);
-    });
-
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-            closeAllGlassSelects(null);
-        }
+    document.addEventListener('click', () => closeAllGlassSelects(null));
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeAllGlassSelects(null);
     });
 
     /* ==========================================================================
-       SEMBUNYIKAN SCROLLBAR UTAMA & KUNCI BACKGROUND/TOPBAR TANPA BERGESER
+       2. SCROLL LOCK CONTROLLER (DRAWER & MODAL)
        ========================================================================== */
     let isBookingScrollLocked = false;
     let lockedWindowX = 0;
@@ -3280,49 +2769,46 @@ document.addEventListener('DOMContentLoaded', function () {
     let compensatedFixedBars = [];
     let lockedScrollParents = [];
 
-    function getScrollableAncestors(el) {
+    const getScrollableAncestors = el => {
         const parents = [];
         let current = el ? el.parentElement : null;
         while (current && current !== document.body && current !== document.documentElement) {
             const style = window.getComputedStyle(current);
             if (/(auto|scroll)/.test(style.overflowY)) {
-                const sbWidth = Math.max(0, current.offsetWidth - current.clientWidth);
                 parents.push({
                     el: current,
                     top: current.scrollTop,
                     left: current.scrollLeft,
                     prevOverflowY: current.style.overflowY,
                     prevPaddingRight: current.style.paddingRight,
-                    sbWidth: sbWidth
+                    sbWidth: Math.max(0, current.offsetWidth - current.clientWidth),
                 });
             }
             current = current.parentElement;
         }
         return parents;
-    }
+    };
 
-    function getBookingFixedOrStickyBars() {
+    const getBookingFixedOrStickyBars = () => {
         const bars = [];
-        document.querySelectorAll('header, nav, .topbar, .navbar, .panel-topbar, .app-topbar, [data-topbar]').forEach(function (el) {
+        document.querySelectorAll('header, nav, .topbar, .navbar, .panel-topbar, .app-topbar, [data-topbar]').forEach(el => {
             if (el.closest('#bookingPanel, #bookingOverlay, #pdfPreviewModal, #deleteBookingModal')) return;
             const style = window.getComputedStyle(el);
             if (style.position === 'fixed' || style.position === 'sticky') {
                 bars.push({
-                    el: el,
+                    el,
                     prevPaddingRight: el.style.paddingRight,
-                    computedPaddingRight: parseFloat(style.paddingRight) || 0
+                    computedPaddingRight: parseFloat(style.paddingRight) || 0,
                 });
             }
         });
         return bars;
-    }
+    };
 
-    function getAllowedScrollContainer(target) {
-        if (!(target instanceof Element)) return null;
-        return target.closest('.bp-drawer-scroll, .bp-history-steps');
-    }
+    const getAllowedScrollContainer = target =>
+        target instanceof Element ? target.closest('.bp-drawer-scroll, .bp-history-steps') : null;
 
-    function handleLockedBookingWheel(e) {
+    const handleLockedBookingWheel = e => {
         if (!isBookingScrollLocked) return;
         const allowed = getAllowedScrollContainer(e.target);
         if (!allowed) {
@@ -3331,38 +2817,35 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         const atTop = allowed.scrollTop <= 0 && e.deltaY < 0;
         const atBottom = Math.ceil(allowed.scrollTop + allowed.clientHeight) >= allowed.scrollHeight && e.deltaY > 0;
-        if (atTop || atBottom) {
+        if (atTop || atBottom) e.preventDefault();
+    };
+
+    const handleLockedBookingTouchMove = e => {
+        if (isBookingScrollLocked && !getAllowedScrollContainer(e.target)) {
             e.preventDefault();
         }
-    }
+    };
 
-    function handleLockedBookingTouchMove(e) {
-        if (!isBookingScrollLocked) return;
-        if (!getAllowedScrollContainer(e.target)) {
-            e.preventDefault();
-        }
-    }
-
-    function handleLockedBookingScroll() {
+    const handleLockedBookingScroll = () => {
         if (!isBookingScrollLocked) return;
         if (window.scrollX !== lockedWindowX || window.scrollY !== lockedWindowY) {
             window.scrollTo({ left: lockedWindowX, top: lockedWindowY, behavior: 'instant' });
         }
-        lockedScrollParents.forEach(function (item) {
+        lockedScrollParents.forEach(item => {
             if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
             if (item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
         });
-    }
+    };
 
-    function handleLockedBookingKeydown(e) {
+    const handleLockedBookingKeydown = e => {
         if (!isBookingScrollLocked) return;
         const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
-        if (!scrollKeys.includes(e.key)) return;
-        if (getAllowedScrollContainer(e.target)) return;
-        e.preventDefault();
-    }
+        if (scrollKeys.includes(e.key) && !getAllowedScrollContainer(e.target)) {
+            e.preventDefault();
+        }
+    };
 
-    function lockBookingPageScroll() {
+    const lockBookingPageScroll = () => {
         if (isBookingScrollLocked) return;
         isBookingScrollLocked = true;
         lockedWindowX = window.scrollX;
@@ -3379,20 +2862,18 @@ document.addEventListener('DOMContentLoaded', function () {
         compensatedFixedBars = getBookingFixedOrStickyBars();
 
         if (winScrollbarWidth > 0) {
-            document.body.style.paddingRight = (bodyComputedPR + winScrollbarWidth) + 'px';
-            compensatedFixedBars.forEach(function (bar) {
-                bar.el.style.paddingRight = (bar.computedPaddingRight + winScrollbarWidth) + 'px';
+            document.body.style.paddingRight = `${bodyComputedPR + winScrollbarWidth}px`;
+            compensatedFixedBars.forEach(bar => {
+                bar.el.style.paddingRight = `${bar.computedPaddingRight + winScrollbarWidth}px`;
             });
         }
 
         document.documentElement.style.overflow = 'hidden';
         document.body.style.overflow = 'hidden';
 
-        lockedScrollParents.forEach(function (item) {
+        lockedScrollParents.forEach(item => {
             const computedPR = parseFloat(window.getComputedStyle(item.el).paddingRight) || 0;
-            if (item.sbWidth > 0) {
-                item.el.style.paddingRight = (computedPR + item.sbWidth) + 'px';
-            }
+            if (item.sbWidth > 0) item.el.style.paddingRight = `${computedPR + item.sbWidth}px`;
             item.el.style.overflowY = 'hidden';
             item.el.scrollTop = item.top;
             item.el.addEventListener('scroll', handleLockedBookingScroll, { passive: true });
@@ -3402,28 +2883,25 @@ document.addEventListener('DOMContentLoaded', function () {
         document.addEventListener('touchmove', handleLockedBookingTouchMove, { passive: false, capture: true });
         window.addEventListener('scroll', handleLockedBookingScroll, { passive: true });
         document.addEventListener('keydown', handleLockedBookingKeydown, { passive: false });
-    }
+    };
 
-    function unlockBookingPageScroll() {
-        const drawerOpen = document.getElementById('bookingPanel')?.classList.contains('is-open');
-        const deleteOpen = document.getElementById('deleteBookingModal')?.classList.contains('is-open');
-        const pdfOpen = document.getElementById('pdfPreviewModal')?.classList.contains('is-open');
-        if (drawerOpen || deleteOpen || pdfOpen || !isBookingScrollLocked) return;
+    const unlockBookingPageScroll = () => {
+        const anyOpen = ['bookingPanel', 'deleteBookingModal', 'pdfPreviewModal']
+            .some(id => document.getElementById(id)?.classList.contains('is-open'));
+        if (anyOpen || !isBookingScrollLocked) return;
 
         isBookingScrollLocked = false;
         document.documentElement.style.overflow = prevHtmlOverflow;
         document.body.style.overflow = prevBodyOverflow;
         document.body.style.paddingRight = prevBodyPaddingRight;
 
-        compensatedFixedBars.forEach(function (bar) {
-            bar.el.style.paddingRight = bar.prevPaddingRight;
-        });
+        compensatedFixedBars.forEach(bar => { bar.el.style.paddingRight = bar.prevPaddingRight; });
         compensatedFixedBars = [];
 
         document.removeEventListener('wheel', handleLockedBookingWheel, { capture: true });
         document.removeEventListener('touchmove', handleLockedBookingTouchMove, { capture: true });
         window.removeEventListener('scroll', handleLockedBookingScroll);
-        lockedScrollParents.forEach(function (item) {
+        lockedScrollParents.forEach(item => {
             item.el.removeEventListener('scroll', handleLockedBookingScroll);
             item.el.style.overflowY = item.prevOverflowY;
             item.el.style.paddingRight = item.prevPaddingRight;
@@ -3431,15 +2909,18 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         lockedScrollParents = [];
         document.removeEventListener('keydown', handleLockedBookingKeydown);
-    }
+    };
 
-    function escapeHtml(str) {
+    /* ==========================================================================
+       3. DRAFTS MANAGEMENT
+       ========================================================================== */
+    const escapeHtml = str => {
         const div = document.createElement('div');
         div.textContent = str == null ? '' : String(str);
         return div.innerHTML;
-    }
+    };
 
-    function isDraftExpired(draftObj, nowMs = Date.now()) {
+    const isDraftExpired = (draftObj, nowMs = Date.now()) => {
         if (!draftObj || typeof draftObj !== 'object') return true;
         let ts = draftObj.updated_at ? Date.parse(draftObj.updated_at) : NaN;
         if (Number.isNaN(ts) && typeof draftObj.id === 'string') {
@@ -3449,72 +2930,76 @@ document.addEventListener('DOMContentLoaded', function () {
                 ts = raw > 9999999999 ? raw : raw * 1000;
             }
         }
-        if (Number.isNaN(ts)) return true;
-        return (nowMs - ts) > DRAFT_TTL_MS;
-    }
+        return Number.isNaN(ts) ? true : (nowMs - ts) > DRAFT_TTL_MS;
+    };
 
-    function getSavedDrafts() {
-        try {
-            const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
-            const parsed = raw ? JSON.parse(raw) : [];
-            if (!Array.isArray(parsed)) return [];
-            const nowMs = Date.now();
-            const valid = parsed.filter(d => !isDraftExpired(d, nowMs));
-            if (valid.length !== parsed.length) {
-                localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(valid));
-            }
-            return valid;
-        } catch (e) {
-            return [];
-        }
-    }
-
-    function saveDraftsList(list) {
+    const saveDraftsList = list => {
         try {
             localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(list));
         } catch (e) {
             console.warn('Gagal menyimpan draft ke localStorage:', e);
         }
-    }
+    };
 
-    function deleteBookingDraft(draftId) {
-        const updated = getSavedDrafts().filter(d => d.id !== draftId);
-        saveDraftsList(updated);
+    const getSavedDrafts = () => {
+        const nowMs = Date.now();
+        const mergedMap = new Map();
+
+        SERVER_DRAFTS.forEach(d => {
+            if (d?.id && !isDraftExpired(d, nowMs)) mergedMap.set(String(d.id), d);
+        });
+
+        try {
+            const parsed = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) || '[]');
+            if (Array.isArray(parsed)) {
+                parsed.forEach(d => {
+                    if (d?.id && !isDraftExpired(d, nowMs) && !mergedMap.has(String(d.id))) {
+                        mergedMap.set(String(d.id), d);
+                    }
+                });
+            }
+        } catch {}
+
+        const valid = Array.from(mergedMap.values());
+        saveDraftsList(valid);
+        return valid;
+    };
+
+    const deleteBookingDraft = draftId => {
+        SERVER_DRAFTS = SERVER_DRAFTS.filter(d => String(d.id) !== String(draftId));
+        saveDraftsList(getSavedDrafts().filter(d => String(d.id) !== String(draftId)));
 
         if (draftId && navigator.onLine && CSRF_TOKEN) {
-            fetch(`${DELETE_DRAFT_BASE}/${encodeURIComponent(draftId)}`, {
+            const deleteUrl = DELETE_DRAFT_TEMPLATE.replace('__DRAFT_KEY__', encodeURIComponent(draftId));
+            fetch(deleteUrl, {
                 method: 'DELETE',
-                headers: {
-                    'X-CSRF-TOKEN': CSRF_TOKEN,
-                    'Accept': 'application/json'
-                },
-                keepalive: true
+                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+                keepalive: true,
             }).catch(() => {});
         }
 
         renderDraftSectionAndRows();
         renderBorrowerBookings();
-    }
+    };
 
-    function formatDraftNumber(draft, index) {
-        const rawCode = String(draft.draft_code || '').trim();
-        const match = rawCode.match(/(\d+)$/);
+    const formatDraftNumber = (draft, index) => {
+        const match = String(draft.draft_code || '').trim().match(/(\d+)$/);
         const num = match ? parseInt(match[1], 10) : (index + 1);
         const safeNum = Number.isFinite(num) && num > 0 ? num : (index + 1);
         return 'DRAFT-' + String(safeNum).padStart(4, '0');
-    }
+    };
 
-    function formatDraftUpdatedAt(isoString) {
+    const formatDraftUpdatedAt = isoString => {
         if (!isoString) return 'Baru saja';
         try {
             const d = new Date(isoString);
-            if (Number.isNaN(d.getTime())) return 'Tersimpan lokal';
+            if (Number.isNaN(d.getTime())) return 'Tersimpan';
             return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) +
                 ', ' + d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-        } catch (e) {
-            return 'Tersimpan lokal';
+        } catch {
+            return 'Tersimpan';
         }
-    }
+    };
 
     function renderDraftSectionAndRows() {
         const drafts = getSavedDrafts();
@@ -3533,7 +3018,7 @@ document.addEventListener('DOMContentLoaded', function () {
             draftBox?.classList.remove('has-drafts', 'is-expanded');
             const toggleBtn = document.getElementById('borrowerDraftToggle');
             const toggleLabel = document.getElementById('draftToggleLabel');
-            if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+            toggleBtn?.setAttribute('aria-expanded', 'false');
             if (toggleLabel) toggleLabel.textContent = 'Lihat Draft';
             if (draftList) draftList.innerHTML = '';
             return;
@@ -3541,16 +3026,20 @@ document.addEventListener('DOMContentLoaded', function () {
 
         draftBox?.classList.add('has-drafts');
 
+        const mapDraftData = (draft, idx) => {
+            const draftCode = formatDraftNumber(draft, idx);
+            const eventTitle = (draft.event_name || '').trim() || 'Pengajuan Belum Berjudul';
+            const audName = AUDITORIUM_NAMES[draft.auditorium_id] || draft.auditorium_name || 'Auditorium belum dipilih';
+            const dateText = draft.booking_date || 'Tanggal belum diisi';
+            const timeText = (draft.start_time && draft.end_time) ? ` · ${draft.start_time}–${draft.end_time}` : '';
+            const continueUrl = `${BOOKING_CREATE_URL}?draft_id=${encodeURIComponent(draft.id)}`;
+            const draftMeta = `${draftCode} · ${audName} (${dateText}${timeText})`;
+            return { draftCode, eventTitle, audName, dateText, timeText, continueUrl, draftMeta };
+        };
+
         if (draftList) {
             draftList.innerHTML = drafts.map((draft, idx) => {
-                const draftCode = formatDraftNumber(draft, idx);
-                const eventTitle = (draft.event_name || '').trim() || 'Pengajuan Belum Berjudul';
-                const audName = AUDITORIUM_NAMES[draft.auditorium_id] || draft.auditorium_name || 'Auditorium belum dipilih';
-                const dateText = draft.booking_date || 'Tanggal belum diisi';
-                const timeText = (draft.start_time && draft.end_time) ? ` · ${draft.start_time}–${draft.end_time}` : '';
-                const continueUrl = `${BOOKING_CREATE_URL}?draft_id=${encodeURIComponent(draft.id)}`;
-                const draftMeta = `${draftCode} · ${audName} (${dateText + timeText})`;
-
+                const { draftCode, eventTitle, audName, dateText, timeText, continueUrl, draftMeta } = mapDraftData(draft, idx);
                 return `
                     <div class="bp-draft-item">
                         <div>
@@ -3571,17 +3060,13 @@ document.addEventListener('DOMContentLoaded', function () {
                         <div class="bp-draft-item-footer">
                             <span class="bp-draft-time">Disimpan ${escapeHtml(formatDraftUpdatedAt(draft.updated_at))}</span>
                             <div class="bp-draft-actions">
-                                <a href="${continueUrl}" class="bp-btn bp-btn-continue">
-                                    Lanjutkan
-                                </a>
-                                <button
-                                    type="button"
-                                    class="bp-btn bp-btn-draft-del js-open-delete-draft"
-                                    data-draft-id="${escapeHtml(draft.id)}"
-                                    data-draft-title="${escapeHtml(eventTitle)}"
-                                    data-draft-meta="${escapeHtml(draftMeta)}"
-                                    title="Hapus Draft"
-                                >
+                                <a href="${continueUrl}" class="bp-btn bp-btn-continue">Lanjutkan</a>
+                                <button type="button"
+                                        class="bp-btn bp-btn-draft-del js-open-delete-draft"
+                                        data-draft-id="${escapeHtml(draft.id)}"
+                                        data-draft-title="${escapeHtml(eventTitle)}"
+                                        data-draft-meta="${escapeHtml(draftMeta)}"
+                                        title="Hapus Draft">
                                     Hapus
                                 </button>
                             </div>
@@ -3594,21 +3079,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (tbody) {
             const fragment = document.createDocumentFragment();
             drafts.forEach((draft, idx) => {
-                const draftCode = formatDraftNumber(draft, idx);
-                const eventTitle = (draft.event_name || '').trim() || 'Pengajuan Belum Berjudul';
-                const audName = AUDITORIUM_NAMES[draft.auditorium_id] || draft.auditorium_name || 'Auditorium belum dipilih';
+                const { draftCode, eventTitle, audName, timeText, continueUrl, draftMeta } = mapDraftData(draft, idx);
                 const dateText = draft.booking_date || '-';
-                const timeText = (draft.start_time && draft.end_time) ? ` · ${draft.start_time}–${draft.end_time}` : '';
-                const continueUrl = `${BOOKING_CREATE_URL}?draft_id=${encodeURIComponent(draft.id)}`;
-                const draftMeta = `${draftCode} · ${audName} (${dateText + timeText})`;
-                const searchBlob = [
-                    draftCode,
-                    eventTitle,
-                    draft.organization || '',
-                    audName,
-                    dateText,
-                    'draft'
-                ].join(' ').toLowerCase();
+                const searchBlob = [draftCode, eventTitle, draft.organization || '', audName, dateText, 'draft'].join(' ').toLowerCase();
 
                 const tr = document.createElement('tr');
                 tr.className = 'borrower-booking-row borrower-draft-table-row';
@@ -3636,22 +3109,18 @@ document.addEventListener('DOMContentLoaded', function () {
                             Draft
                         </span>
                     </td>
-                    <td>
-                        <span class="bp-sub">[Draft tersimpan]</span>
-                    </td>
+                    <td><span class="bp-sub">[Draft tersimpan]</span></td>
                     <td>
                         <div class="bp-action-row">
                             <a href="${continueUrl}" class="bp-btn bp-view">
                                 <i data-lucide="edit-3"></i>
                                 Lanjutkan
                             </a>
-                            <button
-                                type="button"
-                                class="bp-btn bp-reject js-open-delete-draft"
-                                data-draft-id="${escapeHtml(draft.id)}"
-                                data-draft-title="${escapeHtml(eventTitle)}"
-                                data-draft-meta="${escapeHtml(draftMeta)}"
-                            >
+                            <button type="button"
+                                    class="bp-btn bp-reject js-open-delete-draft"
+                                    data-draft-id="${escapeHtml(draft.id)}"
+                                    data-draft-title="${escapeHtml(eventTitle)}"
+                                    data-draft-meta="${escapeHtml(draftMeta)}">
                                 <i data-lucide="trash-2"></i>
                                 Hapus
                             </button>
@@ -3663,11 +3132,12 @@ document.addEventListener('DOMContentLoaded', function () {
             tbody.prepend(fragment);
         }
 
-        if (window.lucide) {
-            window.lucide.createIcons();
-        }
+        window.lucide?.createIcons();
     }
 
+    /* ==========================================================================
+       4. MODALS & DRAWERS (DELETE / CANCEL / DETAIL / PDF)
+       ========================================================================== */
     const deleteBookingModal = document.getElementById('deleteBookingModal');
     const deleteBookingForm = document.getElementById('deleteBookingForm');
     const deleteBookingModalTitle = document.getElementById('deleteBookingModalTitle');
@@ -3675,9 +3145,40 @@ document.addEventListener('DOMContentLoaded', function () {
     const deleteBookingTargetName = document.getElementById('deleteBookingTargetName');
     const deleteBookingTargetMeta = document.getElementById('deleteBookingTargetMeta');
     const confirmDeleteBookingBtn = document.getElementById('confirmDeleteBookingBtn');
-    const cancelDeleteBookingBtn = document.getElementById('cancelDeleteBookingBtn');
 
-    function openDeleteDraftModal(draftId, title, meta) {
+    const closeBookingDrawer = () => {
+        document.getElementById('bookingOverlay')?.classList.remove('is-open');
+        document.getElementById('bookingPanel')?.classList.remove('is-open');
+        unlockBookingPageScroll();
+    };
+
+    const openBookingDrawer = (id, button) => {
+        const template = document.getElementById(`booking-drawer-${id}`);
+        const overlay  = document.getElementById('bookingOverlay');
+        const panel    = document.getElementById('bookingPanel');
+        const body     = document.getElementById('bookingDrawerBody');
+        const subtitle = document.getElementById('bookingDrawerSubtitle');
+
+        if (!template || !overlay || !panel || !body) return;
+        button?.blur?.();
+
+        body.innerHTML = template.innerHTML;
+        const scrollArea = body.querySelector('.bp-drawer-scroll');
+        if (scrollArea) scrollArea.scrollTop = 0;
+
+        if (subtitle) {
+            subtitle.textContent = button?.dataset.bookingSubtitle
+                || 'Rincian jadwal, kelengkapan dokumen, dan catatan verifikasi.';
+        }
+
+        window.lucide?.createIcons();
+        lockBookingPageScroll();
+        overlay.classList.add('is-open');
+        panel.classList.add('is-open');
+        panel.focus({ preventScroll: true });
+    };
+
+    const openDeleteDraftModal = (draftId, title, meta) => {
         if (!deleteBookingModal) return;
         closeBookingDrawer();
         pendingDraftDeleteId = draftId;
@@ -3690,9 +3191,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
         lockBookingPageScroll();
         deleteBookingModal.classList.add('is-open');
-    }
+    };
 
-    function openCancelBookingModal(cancelUrl, title, meta) {
+    const openCancelBookingModal = (cancelUrl, title, meta) => {
         if (!deleteBookingModal || !deleteBookingForm) return;
         closeBookingDrawer();
         pendingDraftDeleteId = null;
@@ -3705,16 +3206,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
         lockBookingPageScroll();
         deleteBookingModal.classList.add('is-open');
-    }
+    };
 
-    function closeDeleteBookingModal() {
+    const closeDeleteBookingModal = () => {
         if (!deleteBookingModal) return;
         pendingDraftDeleteId = null;
         deleteBookingModal.classList.remove('is-open');
         unlockBookingPageScroll();
-    }
+    };
 
-    deleteBookingForm?.addEventListener('submit', function (e) {
+    deleteBookingForm?.addEventListener('submit', e => {
         if (pendingDraftDeleteId) {
             e.preventDefault();
             const idToDelete = pendingDraftDeleteId;
@@ -3723,118 +3224,69 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    cancelDeleteBookingBtn?.addEventListener('click', closeDeleteBookingModal);
-    deleteBookingModal?.addEventListener('click', function (e) {
+    document.getElementById('cancelDeleteBookingBtn')?.addEventListener('click', closeDeleteBookingModal);
+    deleteBookingModal?.addEventListener('click', e => {
         if (e.target === deleteBookingModal) closeDeleteBookingModal();
     });
 
-    function openBookingDrawer(id, button) {
-        const template = document.getElementById('booking-drawer-' + id);
-        const overlay  = document.getElementById('bookingOverlay');
-        const panel    = document.getElementById('bookingPanel');
-        const body     = document.getElementById('bookingDrawerBody');
-        const subtitle = document.getElementById('bookingDrawerSubtitle');
-
-        if (!template || !overlay || !panel || !body) return;
-
-        if (button && typeof button.blur === 'function') {
-            button.blur();
-        }
-
-        body.innerHTML = template.innerHTML;
-        const scrollArea = body.querySelector('.bp-drawer-scroll');
-        if (scrollArea) scrollArea.scrollTop = 0;
-
-        if (subtitle) {
-            subtitle.textContent = (button && button.dataset.bookingSubtitle)
-                ? button.dataset.bookingSubtitle
-                : 'Rincian jadwal, kelengkapan dokumen, dan catatan verifikasi.';
-        }
-
-        if (window.lucide) {
-            window.lucide.createIcons();
-        }
-
-        lockBookingPageScroll();
-        overlay.classList.add('is-open');
-        panel.classList.add('is-open');
-        panel.focus({ preventScroll: true });
-    }
-
-    function closeBookingDrawer() {
-        const overlay  = document.getElementById('bookingOverlay');
-        const panel    = document.getElementById('bookingPanel');
-
-        overlay?.classList.remove('is-open');
-        panel?.classList.remove('is-open');
-        unlockBookingPageScroll();
-    }
-
-    function openBorrowerPdfPreview(url, titleText) {
+    const openBorrowerPdfPreview = (url, titleText) => {
         const modal = document.getElementById('pdfPreviewModal');
         const frame = document.getElementById('pdfPreviewFrame');
         const titleEl = document.getElementById('pdfPreviewTitle');
         if (!modal || !frame) return;
 
-        if (document.activeElement instanceof HTMLElement) {
-            document.activeElement.blur();
-        }
-
-        if (titleEl) {
-            titleEl.textContent = titleText || 'Pratinjau Dokumen PDF';
-        }
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        if (titleEl) titleEl.textContent = titleText || 'Pratinjau Dokumen PDF';
 
         lockBookingPageScroll();
         frame.src = url;
         modal.classList.add('is-open');
-    }
+    };
 
-    function closeBorrowerPdfPreview() {
+    const closeBorrowerPdfPreview = () => {
         const modal = document.getElementById('pdfPreviewModal');
         const frame = document.getElementById('pdfPreviewFrame');
-        if (modal) modal.classList.remove('is-open');
+        modal?.classList.remove('is-open');
         if (frame) frame.src = 'about:blank';
         unlockBookingPageScroll();
-    }
+    };
 
-    window.setBorrowerStatusTab = function (status) {
+    /* ==========================================================================
+       5. FILTERING, TABS & PAGINATION
+       ========================================================================== */
+    window.setBorrowerStatusTab = status => {
         borrowerStatusTab = status;
         borrowerPage = 1;
-
         document.querySelectorAll('#borrowerStatusTabs .bp-tab').forEach(tab => {
             tab.classList.toggle('active', tab.dataset.statusTab === status);
         });
-
         renderBorrowerBookings();
     };
 
-    function getPaginationItems(currentPage, lastPage) {
-        const pageItems = [];
+    const getPaginationItems = (currentPage, lastPage) => {
         if (lastPage <= 5) {
-            for (let p = 1; p <= Math.max(1, lastPage); p++) pageItems.push(p);
-        } else {
-            pageItems.push(1);
-            if (currentPage > 3) pageItems.push('...');
-
-            const startPage = currentPage <= 3 ? 2 : Math.max(2, currentPage - 1);
-            const endPage = currentPage <= 3 ? 3 : Math.min(lastPage - 1, currentPage + 1);
-
-            for (let p = startPage; p <= endPage; p++) pageItems.push(p);
-
-            if (currentPage < lastPage - 2) pageItems.push('...');
-            pageItems.push(lastPage);
+            return Array.from({ length: Math.max(1, lastPage) }, (_, i) => i + 1);
         }
-        return pageItems;
-    }
+        const pageItems = [1];
+        if (currentPage > 3) pageItems.push('...');
 
-    function updateBorrowerEmptyState(q, auditorium, dateVal, statusTab) {
+        const startPage = currentPage <= 3 ? 2 : Math.max(2, currentPage - 1);
+        const endPage = currentPage <= 3 ? 3 : Math.min(lastPage - 1, currentPage + 1);
+        for (let p = startPage; p <= endPage; p++) pageItems.push(p);
+
+        if (currentPage < lastPage - 2) pageItems.push('...');
+        pageItems.push(lastPage);
+        return pageItems;
+    };
+
+    const updateBorrowerEmptyState = (q, auditorium, dateVal, statusTab) => {
         const emptyTitleEl = document.getElementById('borrowerEmptyTitle');
         const emptySubEl = document.getElementById('borrowerEmptySub');
         if (!emptyTitleEl || !emptySubEl) return;
 
         emptyTitleEl.textContent = 'Belum ada data peminjaman';
-
         const hasFilter = Boolean(q || auditorium || dateVal);
+
         if (hasFilter) {
             emptySubEl.textContent = statusTab
                 ? `Belum ada data peminjaman pada tab ${statusTab} yang sesuai filter.`
@@ -3844,7 +3296,7 @@ document.addEventListener('DOMContentLoaded', function () {
         } else {
             emptySubEl.innerHTML = 'Klik tombol <strong>Ajukan Peminjaman</strong> untuk membuat permohonan baru.';
         }
-    }
+    };
 
     function renderBorrowerBookings() {
         const rows = Array.from(document.querySelectorAll('.borrower-booking-row'));
@@ -3879,9 +3331,7 @@ document.addEventListener('DOMContentLoaded', function () {
             emptyRow.style.display = isEmpty ? 'table-row' : 'none';
             if (isEmpty) {
                 updateBorrowerEmptyState(q, auditorium, dateVal, borrowerStatusTab);
-                if (window.lucide) {
-                    window.lucide.createIcons();
-                }
+                window.lucide?.createIcons();
             }
         }
 
@@ -3894,29 +3344,26 @@ document.addEventListener('DOMContentLoaded', function () {
         if (pagination) pagination.style.display = total > 0 ? 'flex' : 'none';
         if (nav) {
             nav.innerHTML = '';
-
             const prevSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
             const nextSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
 
-            if (borrowerPage <= 1) {
-                const prevSpan = document.createElement('span');
-                prevSpan.className = 'bp-page-btn is-disabled';
-                prevSpan.setAttribute('aria-disabled', 'true');
-                prevSpan.setAttribute('aria-label', 'Halaman sebelumnya');
-                prevSpan.innerHTML = prevSvg;
-                nav.appendChild(prevSpan);
-            } else {
-                const prevBtn = document.createElement('button');
-                prevBtn.type = 'button';
-                prevBtn.className = 'bp-page-btn';
-                prevBtn.setAttribute('aria-label', 'Halaman sebelumnya');
-                prevBtn.innerHTML = prevSvg;
-                prevBtn.addEventListener('click', () => { borrowerPage -= 1; renderBorrowerBookings(); });
-                nav.appendChild(prevBtn);
-            }
+            const createNavArrow = (isDisabled, label, svg, onClick) => {
+                const el = document.createElement(isDisabled ? 'span' : 'button');
+                if (!isDisabled) el.type = 'button';
+                el.className = `bp-page-btn${isDisabled ? ' is-disabled' : ''}`;
+                if (isDisabled) el.setAttribute('aria-disabled', 'true');
+                el.setAttribute('aria-label', label);
+                el.innerHTML = svg;
+                if (!isDisabled) el.addEventListener('click', onClick);
+                return el;
+            };
 
-            const pageItems = getPaginationItems(borrowerPage, totalPages);
-            pageItems.forEach(itemPage => {
+            nav.appendChild(createNavArrow(borrowerPage <= 1, 'Halaman sebelumnya', prevSvg, () => {
+                borrowerPage -= 1;
+                renderBorrowerBookings();
+            }));
+
+            getPaginationItems(borrowerPage, totalPages).forEach(itemPage => {
                 if (itemPage === '...') {
                     const dots = document.createElement('span');
                     dots.className = 'bp-page-btn is-dots';
@@ -3933,46 +3380,35 @@ document.addEventListener('DOMContentLoaded', function () {
                     pageBtn.type = 'button';
                     pageBtn.className = 'bp-page-btn';
                     pageBtn.textContent = String(itemPage);
-                    pageBtn.addEventListener('click', () => { borrowerPage = itemPage; renderBorrowerBookings(); });
+                    pageBtn.addEventListener('click', () => {
+                        borrowerPage = itemPage;
+                        renderBorrowerBookings();
+                    });
                     nav.appendChild(pageBtn);
                 }
             });
 
-            if (borrowerPage >= totalPages) {
-                const nextSpan = document.createElement('span');
-                nextSpan.className = 'bp-page-btn is-disabled';
-                nextSpan.setAttribute('aria-disabled', 'true');
-                nextSpan.setAttribute('aria-label', 'Halaman berikutnya');
-                nextSpan.innerHTML = nextSvg;
-                nav.appendChild(nextSpan);
-            } else {
-                const nextBtn = document.createElement('button');
-                nextBtn.type = 'button';
-                nextBtn.className = 'bp-page-btn';
-                nextBtn.setAttribute('aria-label', 'Halaman berikutnya');
-                nextBtn.innerHTML = nextSvg;
-                nextBtn.addEventListener('click', () => { borrowerPage += 1; renderBorrowerBookings(); });
-                nav.appendChild(nextBtn);
-            }
+            nav.appendChild(createNavArrow(borrowerPage >= totalPages, 'Halaman berikutnya', nextSvg, () => {
+                borrowerPage += 1;
+                renderBorrowerBookings();
+            }));
         }
     }
 
+    /* ==========================================================================
+       6. INITIALIZATION & GLOBAL EVENT LISTENERS
+       ========================================================================== */
     renderDraftSectionAndRows();
-
-    if (window.lucide) {
-        window.lucide.createIcons();
-    }
+    window.lucide?.createIcons();
 
     const draftBox = document.getElementById('borrowerDraftBox');
     const draftToggleBtn = document.getElementById('borrowerDraftToggle');
     const draftToggleLabel = document.getElementById('draftToggleLabel');
 
-    draftToggleBtn?.addEventListener('click', function () {
+    draftToggleBtn?.addEventListener('click', () => {
         const expanded = draftBox.classList.toggle('is-expanded');
         draftToggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-        if (draftToggleLabel) {
-            draftToggleLabel.textContent = expanded ? 'Tutup Draft' : 'Lihat Draft';
-        }
+        if (draftToggleLabel) draftToggleLabel.textContent = expanded ? 'Tutup Draft' : 'Lihat Draft';
     });
 
     const searchInput = document.getElementById('borrowerSearchInput');
@@ -3980,18 +3416,15 @@ document.addEventListener('DOMContentLoaded', function () {
     const dateInput   = document.getElementById('borrowerDateFilter');
     const resetBtn    = document.getElementById('resetBorrowerFilter');
 
-    function toggleClear() {
-        if (!clearBtn || !searchInput) return;
-        clearBtn.classList.toggle('show', searchInput.value.trim().length > 0);
-    }
+    const toggleClear = () => clearBtn?.classList.toggle('show', (searchInput?.value || '').trim().length > 0);
 
-    searchInput?.addEventListener('input', function () {
+    searchInput?.addEventListener('input', () => {
         toggleClear();
         borrowerPage = 1;
         renderBorrowerBookings();
     });
 
-    clearBtn?.addEventListener('click', function () {
+    clearBtn?.addEventListener('click', () => {
         searchInput.value = '';
         toggleClear();
         searchInput.focus();
@@ -4001,18 +3434,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
     dateInput?.addEventListener('click', function () {
         if (typeof this.showPicker === 'function') {
-            try {
-                this.showPicker();
-            } catch (e) {}
+            try { this.showPicker(); } catch {}
         }
     });
 
-    dateInput?.addEventListener('change', function () {
+    dateInput?.addEventListener('change', () => {
         borrowerPage = 1;
         renderBorrowerBookings();
     });
 
-    resetBtn?.addEventListener('click', function () {
+    resetBtn?.addEventListener('click', () => {
         if (searchInput) searchInput.value = '';
         glassSelectControllers.auditoriumFilter?.setValue('', true);
         if (dateInput) dateInput.value = '';
@@ -4043,19 +3474,19 @@ document.addEventListener('DOMContentLoaded', function () {
             openBookingDrawer(targetBookingId, targetBtn);
 
             urlParams.delete('booking_id');
-            const cleanUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+            const cleanUrl = window.location.pathname + (urlParams.toString() ? `?${urlParams.toString()}` : '');
             window.history.replaceState({}, '', cleanUrl);
         }
     }
 
-    window.addEventListener('storage', function (e) {
+    window.addEventListener('storage', e => {
         if (e.key === DRAFT_STORAGE_KEY) {
             renderDraftSectionAndRows();
             renderBorrowerBookings();
         }
     });
 
-    document.addEventListener('click', function (event) {
+    document.addEventListener('click', event => {
         const detailButton = event.target.closest('[data-open-drawer]');
         if (detailButton) {
             openBookingDrawer(detailButton.dataset.openDrawer, detailButton);
@@ -4074,10 +3505,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const previewButton = event.target.closest('[data-preview-pdf]');
         if (previewButton) {
-            openBorrowerPdfPreview(
-                previewButton.dataset.previewPdf,
-                previewButton.dataset.pdfTitle
-            );
+            openBorrowerPdfPreview(previewButton.dataset.previewPdf, previewButton.dataset.pdfTitle);
             return;
         }
 
@@ -4101,19 +3529,14 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') {
-            if (document.getElementById('pdfPreviewModal')?.classList.contains('is-open')) {
-                closeBorrowerPdfPreview();
-                return;
-            }
-            if (deleteBookingModal?.classList.contains('is-open')) {
-                closeDeleteBookingModal();
-                return;
-            }
-            if (document.getElementById('bookingPanel')?.classList.contains('is-open')) {
-                closeBookingDrawer();
-            }
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        if (document.getElementById('pdfPreviewModal')?.classList.contains('is-open')) {
+            closeBorrowerPdfPreview();
+        } else if (deleteBookingModal?.classList.contains('is-open')) {
+            closeDeleteBookingModal();
+        } else if (document.getElementById('bookingPanel')?.classList.contains('is-open')) {
+            closeBookingDrawer();
         }
     });
 });

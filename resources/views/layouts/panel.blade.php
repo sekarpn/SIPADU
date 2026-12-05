@@ -58,9 +58,10 @@ body,
     scrollbar-color: rgba(110, 118, 114, 0.52) rgba(148, 163, 155, 0.14);
 }
 
+/* Ukuran scrollbar vertikal dan horizontal konsisten di semua role/halaman. */
 ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -1469,6 +1470,62 @@ a:hover svg.lucide {
         height: 36px !important;
     }
 }
+
+/* =========================================================
+   GLOBAL SCROLLBAR STANDARD
+   Samakan ukuran scrollbar halaman, panel, dan modal/detail
+   pada seluruh role. Aturan !important mengalahkan style
+   scrollbar lokal yang memiliki ukuran berbeda.
+========================================================= */
+html,
+body,
+.app-layout,
+.app-layout *,
+.modal,
+.modal *,
+[class*="modal"],
+[class*="modal"] *,
+[role="dialog"],
+[role="dialog"] * {
+    scrollbar-width: thin !important;
+    scrollbar-color: rgba(110, 118, 114, 0.52) rgba(148, 163, 155, 0.14) !important;
+}
+
+::-webkit-scrollbar,
+*::-webkit-scrollbar,
+*::-webkit-scrollbar:vertical,
+*::-webkit-scrollbar:horizontal {
+    width: 6px !important;
+    height: 6px !important;
+}
+
+::-webkit-scrollbar-track,
+*::-webkit-scrollbar-track {
+    background: rgba(148, 163, 155, 0.14) !important;
+}
+
+::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-thumb {
+    background: rgba(110, 118, 114, 0.52) !important;
+    border: 2px solid transparent !important;
+    border-radius: 999px !important;
+    background-clip: content-box !important;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active,
+*::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-thumb:active {
+    background: rgba(31, 122, 73, 0.55) !important;
+    border: 2px solid transparent !important;
+    background-clip: content-box !important;
+}
+
+::-webkit-scrollbar-corner,
+*::-webkit-scrollbar-corner {
+    background: transparent !important;
+}
+
 </style>
 
 <div class="app-layout">

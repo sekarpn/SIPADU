@@ -69,7 +69,7 @@ class AdminController extends Controller
             'alur' => 'Alur Peminjaman',
             'sop' => 'SOP Peminjaman',
             'faq' => 'FAQ Peminjaman',
-            'contact' => 'Kontak Narahubung',
+            'contact' => 'Kontak Layanan dan Informasi',
             default => $data['title'],
         };
 

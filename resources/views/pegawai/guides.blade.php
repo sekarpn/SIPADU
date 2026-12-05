@@ -233,7 +233,7 @@
     // 4. INFORMASI KONTAK DAN LAYANAN DARI DATABASE ADMIN
     $contactText = trim((string) ($contactRow->content ?? $contactRow->body ?? $contactRow->description ?? ''));
     if ($contactText === '') {
-        $contactText = 'Narahubung gedung diperbarui oleh Admin';
+        $contactText = 'Kontak dan layanan informasi diperbarui oleh Admin';
     }
 @endphp
 

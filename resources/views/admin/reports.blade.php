@@ -25,6 +25,63 @@
         return $booking->session_display;
     };
 
+    $buildHistoryAutoNote = function ($booking, $history) {
+        $note = trim((string) ($history->note ?? ''));
+        if ($note !== '') {
+            return $note;
+        }
+
+        $toSt = strtolower(trim((string) ($history->to_status ?? '')));
+        $auditoriumName = data_get($booking, 'auditorium.name') ?: 'auditorium';
+        $dateLabel = optional($booking->booking_date)->translatedFormat('d M Y') ?: 'jadwal terkait';
+        $sessionLabel = $booking->session_display ?: '';
+        $slotText = trim($dateLabel . ($sessionLabel ? ' (' . $sessionLabel . ')' : ''));
+
+        if (in_array($toSt, ['disetujui', 'approved'], true)) {
+            return "Pengajuan disetujui oleh admin dan jadwal {$auditoriumName} pada {$slotText} telah dikunci.";
+        }
+        if (in_array($toSt, ['ditolak', 'rejected'], true)) {
+            return "Pengajuan ditolak oleh admin untuk jadwal {$auditoriumName} pada {$slotText}.";
+        }
+        if (in_array($toSt, ['perlu revisi', 'revision'], true)) {
+            return "Pengajuan dikembalikan untuk direvisi oleh peminjam sebelum diproses lebih lanjut.";
+        }
+        if (in_array($toSt, ['dibatalkan', 'cancelled', 'canceled'], true)) {
+            return "Pengajuan peminjaman dibatalkan dan jadwal {$auditoriumName} dibuka kembali.";
+        }
+
+        return 'Status pengajuan diperbarui menjadi ' . ($history->to_status ?: 'terproses') . '.';
+    };
+
+    $buildAdminNoteDisplay = function ($booking) use ($buildHistoryAutoNote) {
+        $manualNote = trim((string) ($booking->admin_note ?? ''));
+        if ($manualNote !== '') {
+            return $manualNote;
+        }
+
+        $histories = $booking->relationLoaded('histories') ? $booking->histories->sortBy('created_at') : collect();
+        $latestDecision = $histories->last();
+        if ($latestDecision) {
+            return $buildHistoryAutoNote($booking, $latestDecision);
+        }
+
+        $st = strtolower(trim((string) ($booking->status ?? '')));
+        if (in_array($st, ['disetujui', 'approved'], true)) {
+            return 'Catatan otomatis: Pengajuan telah disetujui dan jadwal peminjaman terkonfirmasi.';
+        }
+        if (in_array($st, ['ditolak', 'rejected'], true)) {
+            return 'Catatan otomatis: Pengajuan tidak disetujui pada sesi atau tanggal yang diajukan.';
+        }
+        if (in_array($st, ['perlu revisi', 'revision'], true)) {
+            return 'Catatan otomatis: Pengajuan memerlukan perbaikan data atau lampiran dokumen.';
+        }
+        if (in_array($st, ['dibatalkan', 'cancelled', 'canceled'], true)) {
+            return 'Catatan otomatis: Pengajuan telah dibatalkan.';
+        }
+
+        return null;
+    };
+
     $drawerItems = $bookings->getCollection()
         ->concat($extraDrawerBookings ?? collect())
         ->where('status', '!=', 'Pending')
@@ -1192,10 +1249,10 @@
 
 .bp-history-step {
     position: relative;
-    flex: 1 0 116px;
-    min-width: 116px;
+    flex: 1 0 126px;
+    min-width: 126px;
     text-align: center;
-    padding: 0 7px;
+    padding: 0 8px;
 }
 
 .bp-history-step:not(:last-child)::after {
@@ -1259,10 +1316,15 @@
 
 .bp-history-step-content p {
     margin: 6px 0 0;
+    padding: 7px 8px;
+    border-radius: 8px;
+    background: #f8fbf9;
+    border: 1px solid rgba(22, 54, 38, .07);
     color: #4c6456;
     font-size: 10.5px;
     line-height: 1.45;
     text-align: left;
+    overflow-wrap: anywhere;
 }
 
 /* PENAMPIL PDF + BLUR */
@@ -1482,6 +1544,7 @@
     background: rgba(255, 255, 255, .78);
 }
 
+.bp-request-detail-row.is-full,
 .bp-request-detail-row:nth-child(7) {
     grid-column: 1 / -1;
     min-height: 0;
@@ -1611,8 +1674,8 @@
 
 @media (max-width: 640px) {
     .bp-history-step {
-        flex-basis: 108px;
-        min-width: 108px;
+        flex-basis: 116px;
+        min-width: 116px;
     }
 }
 
@@ -1649,6 +1712,7 @@
         grid-template-columns: 1fr;
     }
 
+    .bp-request-detail-row.is-full,
     .bp-request-detail-row:nth-child(7) {
         grid-column: auto;
         min-height: 0;
@@ -2036,6 +2100,7 @@
                 $itemSession = $formatSessionRange($item);
                 $itemConflicts = $item->relationLoaded('conflicts') ? $item->conflicts : collect();
                 $totalConflicts = $itemConflicts->count();
+                $adminNoteText = $buildAdminNoteDisplay($item);
             @endphp
 
             <template id="booking-drawer-{{ $item->id }}">
@@ -2066,6 +2131,12 @@
                             <div class="bp-request-detail-row"><small>Nomor Surat</small><strong>{{ $item->surat_number ?: '—' }}</strong></div>
                             <div class="bp-request-detail-row"><small>Tanggal Pengajuan</small><strong>{{ $item->created_at ? $item->created_at->translatedFormat('d F Y, H:i') : '—' }}</strong></div>
                             <div class="bp-request-detail-row"><small>Tanggal Surat</small><strong>{{ $item->surat_date ? \Carbon\Carbon::parse($item->surat_date)->translatedFormat('d F Y') : '—' }}</strong></div>
+                            @if($adminNoteText)
+                                <div class="bp-request-detail-row is-full">
+                                    <small>Catatan Admin</small>
+                                    <p>{{ $adminNoteText }}</p>
+                                </div>
+                            @endif
                         </div>
 
                         <div class="bp-request-documents">
@@ -2086,13 +2157,6 @@
                                 @endif
                             </div>
                         </div>
-
-                        @if($item->admin_note)
-                            <div class="bp-request-detail-row" style="margin-top:12px;">
-                                <small>Catatan Admin</small>
-                                <p>{{ $item->admin_note }}</p>
-                            </div>
-                        @endif
                     </div>
 
                     @if($totalConflicts > 0)
@@ -2149,21 +2213,21 @@
                                     <div class="bp-history-step-content">
                                         <span>Pending</span>
                                         <small>{{ $item->created_at ? $item->created_at->format('d/m/Y') . ' · ' . $item->created_at->format('H:i') : '—' }}</small>
+                                        <p>Pengajuan terkirim otomatis dan menunggu verifikasi admin.</p>
                                     </div>
                                 </div>
                                 @foreach($orderedHistories as $history)
                                     @php
                                         $stepStatus = strtolower($history->to_status ?? '');
                                         $stepClass = in_array($stepStatus, ['ditolak', 'rejected']) ? 'is-rejected' : (in_array($stepStatus, ['disetujui', 'approved', 'dibatalkan', 'cancelled', 'canceled']) ? 'is-final' : '');
+                                        $stepNote = $buildHistoryAutoNote($item, $history);
                                     @endphp
                                     <div class="bp-history-step {{ $stepClass }}">
                                         <div class="bp-history-step-circle">{{ $loop->iteration + 1 }}</div>
                                         <div class="bp-history-step-content">
                                             <span>{{ $history->to_status }}</span>
                                             <small>{{ $history->created_at->format('d/m/Y') }} · {{ $history->created_at->format('H:i') }}</small>
-                                            @if($history->note)
-                                                <p>{{ $history->note }}</p>
-                                            @endif
+                                            <p>{{ $stepNote }}</p>
                                         </div>
                                     </div>
                                 @endforeach

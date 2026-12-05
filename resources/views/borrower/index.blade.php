@@ -44,6 +44,7 @@
     --ap-line: rgba(22, 54, 38, .09);
     --ap-green: #1f7a49;
     --ap-green-hover: #176139;
+    --ap-ease: cubic-bezier(.22, 1, .36, 1);
     --ap-glass-bg: linear-gradient(
         145deg,
         rgba(255, 255, 255, .72) 0%,
@@ -54,6 +55,14 @@
     color: var(--ap-ink);
     width: 100%;
     box-sizing: border-box;
+    font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+.aud-page,
+.aud-page button,
+.aud-page input,
+.aud-page select,
+.aud-page textarea {
     font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -103,9 +112,9 @@
 
 .aud-page .ap-search {
     position: relative;
-    flex: 1 1 0;
+    flex: 1.5 1 0;
     width: auto;
-    min-width: 0;
+    min-width: 200px;
 }
 
 .aud-page .ap-search input {
@@ -119,15 +128,15 @@
     font-size: 12.5px;
     font-weight: 500;
     outline: none;
+    box-shadow: none !important;
     box-sizing: border-box;
-    transition: border-color .2s ease, box-shadow .2s ease;
+    transition: border-color .2s ease, background .2s ease;
 }
 
-.aud-page .ap-search input:focus,
-.aud-page .ap-filter:focus {
+.aud-page .ap-search input:focus {
     background: #ffffff;
     border-color: var(--ap-green);
-    box-shadow: 0 0 0 3px rgba(31, 122, 73, .14);
+    box-shadow: none !important;
     outline: none;
 }
 
@@ -146,71 +155,276 @@
     height: 16px;
 }
 
-.aud-page .ap-filter {
-    height: 40px;
-    padding: 0 12px;
-    border: 1px solid rgba(22, 54, 38, .12);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, .82);
-    color: var(--ap-ink);
-    font-size: 12.5px;
-    font-weight: 600;
-    width: 100%;
-    min-width: 0;
-    flex: 0 1 190px;
-    box-sizing: border-box;
-    cursor: pointer;
-    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
-}
-
-.aud-page .ap-filter-btn,
 .aud-page .ap-reset-btn {
     height: 40px;
     padding: 0 14px;
     border-radius: 12px;
+    border: 1px solid rgba(22, 54, 38, .14);
+    background: rgba(255, 255, 255, .82);
+    color: var(--ap-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: none !important;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    gap: 6px;
     white-space: nowrap;
     flex-shrink: 0;
     box-sizing: border-box;
     cursor: pointer;
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 700;
     transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
 }
 
-.aud-page .ap-filter-btn {
-    border: 1px solid var(--ap-green);
-    background: var(--ap-green);
-    color: #fff;
-}
-
-.aud-page .ap-filter-btn:hover {
-    background: var(--ap-green-hover);
-    border-color: var(--ap-green-hover);
-    transform: translateY(-1px);
-}
-
-.aud-page .ap-reset-btn {
-    border: 1px solid rgba(31, 122, 73, .24);
-    background: rgba(255, 255, 255, .88);
-    color: #1f7a49;
-}
-
 .aud-page .ap-reset-btn:hover {
-    background: #f2f9f5;
-    border-color: rgba(31, 122, 73, .38);
-    color: #155934;
+    background: #ffffff;
+    border-color: rgba(31, 122, 73, .32);
+    color: var(--ap-green);
     transform: translateY(-1px);
+    box-shadow: none !important;
 }
 
-.aud-page .ap-filter-btn svg,
 .aud-page .ap-reset-btn svg {
     width: 14px;
     height: 14px;
+}
+
+/* CUSTOM GLASS SELECT DROPDOWN (DISAMAKAN DENGAN HALAMAN PEMINJAMAN SAYA) */
+.aud-page .glass-select {
+    position: relative;
+    z-index: 60;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.aud-page .glass-select.is-open {
+    z-index: 120;
+}
+
+.aud-page .glass-select--filter {
+    flex: 1 1 0;
+    min-width: 205px;
+}
+
+.aud-page .glass-select--status {
+    flex: 1 1 0;
+    min-width: 165px;
+}
+
+.aud-page .glass-select-trigger {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    padding: 0 36px 0 13px;
+    border-radius: 12px;
+    border: 1px solid rgba(22, 54, 38, .12);
+    background-color: rgba(255, 255, 255, .86);
+    color: #172b20;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: left;
+    box-shadow: none !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color .22s var(--ap-ease), background-color .22s var(--ap-ease), color .22s var(--ap-ease);
+}
+
+.aud-page .glass-select-trigger.is-placeholder {
+    color: #64786c;
+    font-weight: 500;
+}
+
+.aud-page .glass-select-trigger:hover {
+    border-color: #2f7d58;
+    background-color: #ffffff;
+    box-shadow: none !important;
+}
+
+.aud-page .glass-select.is-open .glass-select-trigger,
+.aud-page .glass-select-trigger:focus-visible {
+    background-color: #ffffff;
+    border-color: #2f7d58;
+    box-shadow: none !important;
+}
+
+.aud-page .glass-select-value {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.aud-page .glass-select-chevron {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 15px;
+    height: 15px;
+    color: #68736c;
+    pointer-events: none;
+    transition: transform .25s var(--ap-ease), color .22s var(--ap-ease);
+}
+
+.aud-page .glass-select.is-open .glass-select-chevron {
+    transform: translateY(-50%) rotate(180deg);
+    color: #2f7d58;
+}
+
+.aud-page .glass-select-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 95;
+    max-height: 248px;
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 12px;
+    background-color: #ffffff;
+    border: 1px solid #d6e0da;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, .12);
+    scrollbar-width: thin;
+    scrollbar-color: #2f7d58 rgba(47, 125, 88, .10);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-6px) scale(.99);
+    transition: opacity .22s var(--ap-ease), transform .22s var(--ap-ease), visibility .22s var(--ap-ease);
+}
+
+.aud-page .glass-select-menu::-webkit-scrollbar {
+    width: 7px;
+}
+
+.aud-page .glass-select-menu::-webkit-scrollbar-track {
+    background-color: rgba(47, 125, 88, .10);
+    border-radius: 999px;
+}
+
+.aud-page .glass-select-menu::-webkit-scrollbar-thumb {
+    background-color: #2f7d58;
+    border-radius: 999px;
+}
+
+.aud-page .glass-select.is-open .glass-select-menu {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+
+.aud-page .glass-select-menu.has-search {
+    padding-top: 0;
+    max-height: 280px;
+}
+
+.aud-page .glass-select-search-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background-color: #ffffff;
+    padding: 7px 2px 6px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid #e7eee9;
+}
+
+.aud-page .glass-select-search-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.aud-page .glass-select-search-icon {
+    position: absolute;
+    left: 10px;
+    width: 14px;
+    height: 14px;
+    color: #68736c;
+    pointer-events: none;
+}
+
+.aud-page input.glass-select-search-input {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px 0 30px;
+    border-radius: 8px;
+    border: 1px solid #d6e0da;
+    background-color: #f7faf8;
+    font-size: 12px;
+    color: var(--ap-ink);
+    box-shadow: none !important;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.aud-page input.glass-select-search-input:focus {
+    background-color: #ffffff;
+    border-color: #2f7d58;
+    box-shadow: none !important;
+}
+
+.aud-page .glass-select-empty {
+    padding: 12px 10px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ap-subtle);
+}
+
+.aud-page .glass-select-option {
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 8px;
+    background-color: transparent;
+    color: var(--ap-ink);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: left;
+    box-shadow: none !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    transition: background-color .18s var(--ap-ease), color .18s var(--ap-ease);
+}
+
+.aud-page .glass-select-option span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.aud-page .glass-select-option:hover,
+.aud-page .glass-select-option:focus-visible {
+    background-color: #eaf4ef;
+    color: #2f7d58;
+    box-shadow: none !important;
+    outline: none;
+}
+
+.aud-page .glass-select-option.is-selected {
+    background-color: rgba(47, 125, 88, .14);
+    color: #2f7d58;
+    font-weight: 700;
+}
+
+.aud-page .glass-select-option svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: #2f7d58;
 }
 
 /* GRID KARTU AUDITORIUM (2 KOLOM SEPERTI ADMIN) */
@@ -558,269 +772,35 @@
 }
 
 @media (max-width: 960px) {
-    .aud-page .ap-toolbar { align-items: stretch; flex-wrap: wrap; }
-    .aud-page .ap-search { flex: 1 1 100%; width: 100%; }
-    .aud-page .ap-filter { flex: 1 1 calc(50% - 6px); width: 100%; }
-    .aud-page .ap-reset-btn { flex: 1 1 100%; }
+    .aud-page .ap-toolbar {
+        align-items: stretch;
+        flex-wrap: wrap;
+    }
+    .aud-page .ap-search {
+        flex: 1 1 100%;
+        width: 100%;
+        min-width: 0;
+    }
+    .aud-page .glass-select--filter,
+    .aud-page .glass-select--status {
+        flex: 1 1 calc(50% - 6px);
+        min-width: 0;
+        width: 100%;
+    }
+    .aud-page .ap-reset-btn {
+        flex: 1 1 100%;
+        width: 100%;
+    }
     .aud-page .ap-grid {
         grid-template-columns: minmax(0, 1fr);
     }
-
     .aud-page .ap-thumb {
         height: 190px;
     }
-
     .aud-page .ap-heading h1 {
         font-size: 21px;
     }
 }
-/* ==========================================================================
-   CUSTOM GLASS SELECT DROPDOWN (DISAMAKAN DENGAN HALAMAN BOOKINGS)
-   ========================================================================== */
-.aud-page .glass-select {
-    position: relative;
-    z-index: 60;
-    min-width: 0;
-    box-sizing: border-box;
-}
-
-.aud-page .glass-select.is-open {
-    z-index: 120;
-}
-
-.aud-page .glass-select--filter {
-    min-width: 205px;
-    flex: 0 1 auto;
-}
-
-.aud-page .glass-select--status {
-    min-width: 165px;
-    flex: 0 1 auto;
-}
-
-.aud-page .glass-select-trigger {
-    width: 100%;
-    min-width: 0;
-    height: 40px;
-    padding: 0 36px 0 13px;
-    border-radius: 12px;
-    border: 1px solid rgba(22, 54, 38, .12);
-    background-color: #ffffff;
-    color: #172b20;
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 600;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    cursor: pointer;
-    outline: none;
-    box-sizing: border-box;
-    transition: border-color .2s var(--ap-ease), box-shadow .2s var(--ap-ease), color .2s var(--ap-ease);
-}
-
-.aud-page .glass-select-trigger.is-placeholder {
-    color: #64786c;
-    font-weight: 500;
-}
-
-.aud-page .glass-select-trigger:hover {
-    border-color: #2f7d58;
-}
-
-.aud-page .glass-select.is-open .glass-select-trigger,
-.aud-page .glass-select-trigger:focus-visible {
-    background-color: #ffffff;
-    border-color: #2f7d58;
-    box-shadow: 0 0 0 3px rgba(47, 125, 88, .14);
-}
-
-.aud-page .glass-select-value {
-    display: block;
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.aud-page .glass-select-chevron {
-    position: absolute;
-    right: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 15px;
-    height: 15px;
-    color: #68736c;
-    pointer-events: none;
-    transition: transform .25s var(--ap-ease), color .22s var(--ap-ease);
-}
-
-.aud-page .glass-select.is-open .glass-select-chevron {
-    transform: translateY(-50%) rotate(180deg);
-    color: #2f7d58;
-}
-
-.aud-page .glass-select-menu {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: calc(100% + 6px);
-    z-index: 9990;
-    max-height: 248px;
-    overflow-y: auto;
-    padding: 6px;
-    border-radius: 12px;
-    background-color: #ffffff;
-    border: 1px solid #d6e0da;
-    box-shadow: 0 12px 28px rgba(15, 23, 42, .12);
-    scrollbar-width: thin;
-    scrollbar-color: #2f7d58 rgba(47, 125, 88, .10);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateY(-6px) scale(.99);
-    transition:
-        opacity .2s var(--ap-ease),
-        transform .2s var(--ap-ease),
-        visibility .2s var(--ap-ease);
-}
-
-.aud-page .glass-select-menu::-webkit-scrollbar {
-    width: 7px;
-}
-
-.aud-page .glass-select-menu::-webkit-scrollbar-track {
-    background-color: rgba(47, 125, 88, .10);
-    border-radius: 999px;
-}
-
-.aud-page .glass-select-menu::-webkit-scrollbar-thumb {
-    background-color: #2f7d58;
-    border-radius: 999px;
-}
-
-.aud-page .glass-select.is-open .glass-select-menu {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translateY(0) scale(1);
-}
-
-.aud-page .glass-select-menu.has-search {
-    padding-top: 0;
-    max-height: 280px;
-}
-
-.aud-page .glass-select-search-wrap {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    background-color: #ffffff;
-    padding: 7px 2px 6px;
-    margin-bottom: 4px;
-    border-bottom: 1px solid #e7eee9;
-}
-
-.aud-page .glass-select-search-box {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.aud-page .glass-select-search-icon {
-    position: absolute;
-    left: 10px;
-    width: 14px;
-    height: 14px;
-    color: #68736c;
-    pointer-events: none;
-}
-
-.aud-page input.glass-select-search-input {
-    width: 100%;
-    height: 34px;
-    padding: 0 10px 0 30px;
-    border-radius: 8px;
-    border: 1px solid #d6e0da;
-    background-color: #f7faf8;
-    font-size: 12px;
-    color: var(--ap-ink);
-    outline: none;
-    box-sizing: border-box;
-}
-
-.aud-page input.glass-select-search-input:focus {
-    background-color: #ffffff;
-    border-color: #2f7d58;
-    box-shadow: 0 0 0 2.5px rgba(47, 125, 88, .13);
-}
-
-.aud-page .glass-select-empty {
-    padding: 12px 10px;
-    text-align: center;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--ap-subtle);
-}
-
-.aud-page .glass-select-option {
-    width: 100%;
-    padding: 8px 10px;
-    border: 0;
-    border-radius: 8px;
-    background-color: transparent;
-    color: var(--ap-ink);
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 500;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    cursor: pointer;
-    transition: background-color .18s var(--ap-ease), color .18s var(--ap-ease);
-}
-
-.aud-page .glass-select-option span {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.aud-page .glass-select-option:hover,
-.aud-page .glass-select-option:focus-visible {
-    background-color: #eaf4ef;
-    color: #2f7d58;
-    outline: none;
-}
-
-.aud-page .glass-select-option.is-selected {
-    background-color: rgba(47, 125, 88, .14);
-    color: #2f7d58;
-    font-weight: 700;
-}
-
-.aud-page .glass-select-option svg {
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-    color: #2f7d58;
-}
-
-
-
-/* Dropdown mengikuti komponen custom pada halaman Laporan Admin. */
-.aud-page .glass-select--filter { flex: 1 1 0; min-width: 0; }
-.aud-page .glass-select--status { flex: 1 1 0; min-width: 0; }
-.aud-page .ap-search { flex: 1.5 1 0; min-width: 200px; }
-.aud-page .glass-select-trigger { height: 40px; }
-@media (max-width: 960px) {
-  .aud-page .glass-select--filter, .aud-page .glass-select--status { flex: 1 1 calc(50% - 6px); width: 100%; }
-}
-
 </style>
 
 <div class="aud-page"
@@ -852,8 +832,13 @@
 
         <div class="glass-select glass-select--filter" data-glass-select="auditoriumFilter">
             <input type="hidden" id="auditoriumNameFilter" value="" data-glass-input>
-            <button type="button" class="glass-select-trigger is-placeholder" data-glass-trigger
-                    data-placeholder="Semua Auditorium" aria-haspopup="listbox" aria-expanded="false"
+            <button type="button"
+                    class="glass-select-trigger is-placeholder"
+                    id="auditoriumFilterTrigger"
+                    data-glass-trigger
+                    data-placeholder="Semua Auditorium"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
                     aria-label="Filter auditorium">
                 <span class="glass-select-value" data-glass-label>Semua Auditorium</span>
                 <i data-lucide="chevron-down" class="glass-select-chevron"></i>
@@ -863,19 +848,32 @@
                     <div class="glass-select-search-wrap">
                         <div class="glass-select-search-box">
                             <i data-lucide="search" class="glass-select-search-icon"></i>
-                            <input type="text" class="glass-select-search-input" data-glass-search
-                                   placeholder="Cari..." aria-label="Cari" autocomplete="off">
+                            <input type="text"
+                                   class="glass-select-search-input"
+                                   data-glass-search
+                                   placeholder="Cari..."
+                                   aria-label="Cari"
+                                   autocomplete="off">
                         </div>
                     </div>
                 @endif
-                <button type="button" class="glass-select-option is-selected" role="option"
-                        aria-selected="true" data-value="" data-name="Semua Auditorium"
+                <button type="button"
+                        class="glass-select-option is-selected"
+                        role="option"
+                        aria-selected="true"
+                        data-value=""
+                        data-name="Semua Auditorium"
                         data-search-text="semua auditorium">
-                    <span>Semua Auditorium</span><i data-lucide="check" class="glass-check-svg"></i>
+                    <span>Semua Auditorium</span>
+                    <i data-lucide="check" class="glass-check-svg"></i>
                 </button>
                 @foreach($auditoriums as $filterAuditorium)
-                    <button type="button" class="glass-select-option" role="option" aria-selected="false"
-                            data-value="{{ $filterAuditorium->id }}" data-name="{{ $filterAuditorium->name }}"
+                    <button type="button"
+                            class="glass-select-option"
+                            role="option"
+                            aria-selected="false"
+                            data-value="{{ $filterAuditorium->id }}"
+                            data-name="{{ $filterAuditorium->name }}"
                             data-search-text="{{ strtolower($filterAuditorium->name) }}">
                         <span>{{ $filterAuditorium->name }}</span>
                     </button>
@@ -888,24 +886,50 @@
 
         <div class="glass-select glass-select--status" data-glass-select="statusFilter">
             <input type="hidden" id="auditoriumStatusFilter" value="" data-glass-input>
-            <button type="button" class="glass-select-trigger is-placeholder" data-glass-trigger
-                    data-placeholder="Semua Status" aria-haspopup="listbox" aria-expanded="false"
+            <button type="button"
+                    class="glass-select-trigger is-placeholder"
+                    id="auditoriumStatusTrigger"
+                    data-glass-trigger
+                    data-placeholder="Semua Status"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
                     aria-label="Filter status">
                 <span class="glass-select-value" data-glass-label>Semua Status</span>
                 <i data-lucide="chevron-down" class="glass-select-chevron"></i>
             </button>
             <div class="glass-select-menu" role="listbox" data-glass-menu>
-                <button type="button" class="glass-select-option is-selected" role="option" aria-selected="true"
-                        data-value="" data-name="Semua Status" data-search-text="semua status">
-                    <span>Semua Status</span><i data-lucide="check" class="glass-check-svg"></i>
+                <button type="button"
+                        class="glass-select-option is-selected"
+                        role="option"
+                        aria-selected="true"
+                        data-value=""
+                        data-name="Semua Status"
+                        data-search-text="semua status">
+                    <span>Semua Status</span>
+                    <i data-lucide="check" class="glass-check-svg"></i>
                 </button>
-                <button type="button" class="glass-select-option" role="option" aria-selected="false"
-                        data-value="aktif" data-name="Aktif" data-search-text="aktif"><span>Aktif</span></button>
-                <button type="button" class="glass-select-option" role="option" aria-selected="false"
-                        data-value="nonaktif" data-name="Non Aktif" data-search-text="non aktif nonaktif"><span>Non Aktif</span></button>
+                <button type="button"
+                        class="glass-select-option"
+                        role="option"
+                        aria-selected="false"
+                        data-value="aktif"
+                        data-name="Aktif"
+                        data-search-text="aktif">
+                    <span>Aktif</span>
+                </button>
+                <button type="button"
+                        class="glass-select-option"
+                        role="option"
+                        aria-selected="false"
+                        data-value="nonaktif"
+                        data-name="Nonaktif"
+                        data-search-text="nonaktif non aktif">
+                    <span>Nonaktif</span>
+                </button>
             </div>
         </div>
-        <button type="button" class="ap-reset-btn" id="resetAuditoriumFilter">
+
+        <button type="button" class="ap-reset-btn" id="resetAuditoriumFilter" title="Reset filter pencarian">
             <i data-lucide="rotate-ccw"></i>
             <span>Reset</span>
         </button>
@@ -914,7 +938,7 @@
     {{-- DAFTAR KARTU AUDITORIUM --}}
     <div class="ap-grid" id="auditoriumGrid">
         @forelse($auditoriums as $aud)
-        @php
+            @php
                 $toText = function ($val, $fallback = '') {
                     if (is_array($val)) {
                         $flat = array_filter(array_map(fn ($v) => is_scalar($v) ? trim((string) $v) : '', $val));
@@ -1314,6 +1338,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const selectedAuditorium = (document.getElementById('auditoriumNameFilter')?.value || '').trim();
         const selectedStatus = (document.getElementById('auditoriumStatusFilter')?.value || '').trim();
         let visibleCount = 0;
+
         cards.forEach(card => {
             const matchSearch = !q || (card.dataset.search || '').includes(q);
             const matchAuditorium = !selectedAuditorium || card.dataset.auditoriumId === selectedAuditorium;
@@ -1322,72 +1347,126 @@ document.addEventListener('DOMContentLoaded', function () {
             card.style.display = show ? 'flex' : 'none';
             if (show) visibleCount++;
         });
-        if (emptyNotice) emptyNotice.style.display = (cards.length > 0 && visibleCount === 0) ? 'block' : 'none';
+
+        if (emptyNotice) {
+            emptyNotice.style.display = (cards.length > 0 && visibleCount === 0) ? 'block' : 'none';
+        }
     }
 
+    /* ==========================================================================
+       CUSTOM GLASS SELECT (SINKRON DENGAN HALAMAN PEMINJAMAN SAYA)
+       ========================================================================== */
     const allGlassSelects = Array.from(document.querySelectorAll('.aud-page [data-glass-select]'));
     const glassSelectControllers = {};
-    function closeAllGlassSelects(exceptEl = null) {
-        allGlassSelects.forEach(el => {
-            if (el !== exceptEl) {
-                el.classList.remove('is-open');
-                el.querySelector('[data-glass-trigger]')?.setAttribute('aria-expanded', 'false');
+
+    const closeAllGlassSelects = (exceptEl = null) => {
+        allGlassSelects.forEach(selectEl => {
+            if (selectEl !== exceptEl) {
+                selectEl.classList.remove('is-open');
+                selectEl.querySelector('[data-glass-trigger]')?.setAttribute('aria-expanded', 'false');
             }
         });
-    }
+    };
 
     allGlassSelects.forEach(selectEl => {
         const key = selectEl.dataset.glassSelect;
         const hiddenInput = selectEl.querySelector('[data-glass-input]');
         const trigger = selectEl.querySelector('[data-glass-trigger]');
-        const label = selectEl.querySelector('[data-glass-label]');
+        const labelSpan = selectEl.querySelector('[data-glass-label]');
         const options = Array.from(selectEl.querySelectorAll('.glass-select-option'));
-        const searchField = selectEl.querySelector('[data-glass-search]');
+        const searchInputEl = selectEl.querySelector('[data-glass-search]');
         const emptyEl = selectEl.querySelector('[data-glass-empty]');
-        const placeholder = trigger?.dataset.placeholder || 'Pilih opsi';
-        function searchOptions() {
-            const q = (searchField?.value || '').trim().toLowerCase(); let count = 0;
+        const placeholderText = trigger?.dataset.placeholder || '-- Pilih opsi --';
+
+        const applySearchFilter = () => {
+            if (!searchInputEl) return;
+            const query = searchInputEl.value.trim().toLowerCase();
+            let visibleCount = 0;
+
             options.forEach(opt => {
-                const match = !q || (opt.dataset.searchText || opt.dataset.name || opt.textContent).toLowerCase().includes(q);
-                opt.style.display = match ? '' : 'none'; if (match) count++;
+                const hay = (opt.dataset.searchText || opt.dataset.name || opt.textContent || '').toLowerCase();
+                const match = query === '' || hay.includes(query);
+                opt.style.display = match ? '' : 'none';
+                if (match) visibleCount++;
             });
-            if (emptyEl) emptyEl.style.display = count ? 'none' : '';
-        }
-        function setValue(value, silent = false) {
-            const chosen = options.find(opt => opt.dataset.value === String(value));
-            if (hiddenInput) hiddenInput.value = chosen ? chosen.dataset.value : '';
+
+            if (emptyEl) emptyEl.style.display = visibleCount === 0 ? '' : 'none';
+        };
+
+        const setValue = (val, silent = false) => {
+            const matched = options.find(opt => opt.dataset.value === String(val));
+            if (hiddenInput) hiddenInput.value = matched ? matched.dataset.value : '';
+
             options.forEach(opt => {
-                const active = opt === chosen; opt.classList.toggle('is-selected', active);
-                opt.setAttribute('aria-selected', active ? 'true' : 'false');
+                const isMatch = Boolean(matched && opt === matched);
+                opt.classList.toggle('is-selected', isMatch);
+                opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
                 opt.querySelector('.glass-check-svg')?.remove();
-                if (active) {
-                    const check = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                    check.setAttribute('viewBox','0 0 24 24'); check.setAttribute('width','14'); check.setAttribute('height','14');
-                    check.setAttribute('fill','none'); check.setAttribute('stroke','currentColor'); check.setAttribute('stroke-width','2.5');
-                    check.setAttribute('stroke-linecap','round'); check.setAttribute('stroke-linejoin','round'); check.classList.add('glass-check-svg');
-                    const path = document.createElementNS('http://www.w3.org/2000/svg','path'); path.setAttribute('d','M20 6 9 17l-5-5'); check.appendChild(path); opt.appendChild(check);
+
+                if (isMatch) {
+                    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                    svg.setAttribute('viewBox', '0 0 24 24');
+                    svg.setAttribute('width', '14');
+                    svg.setAttribute('height', '14');
+                    svg.setAttribute('fill', 'none');
+                    svg.setAttribute('stroke', 'currentColor');
+                    svg.setAttribute('stroke-width', '2.5');
+                    svg.setAttribute('stroke-linecap', 'round');
+                    svg.setAttribute('stroke-linejoin', 'round');
+                    svg.classList.add('glass-check-svg');
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    path.setAttribute('d', 'M20 6 9 17l-5-5');
+                    svg.appendChild(path);
+                    opt.appendChild(svg);
                 }
             });
-            if (label) label.textContent = chosen ? (chosen.dataset.name || chosen.textContent.trim()) : placeholder;
-            trigger?.classList.toggle('is-placeholder', !chosen || chosen.dataset.value === '');
-            if (!silent) filterAuditoriums();
-        }
+
+            if (labelSpan) {
+                labelSpan.textContent = matched ? (matched.dataset.name || matched.textContent.trim()) : placeholderText;
+            }
+            if (trigger) {
+                const isPlaceholderState = !matched || matched.dataset.value === '';
+                trigger.classList.toggle('is-placeholder', isPlaceholderState);
+            }
+
+            if (!silent) {
+                filterAuditoriums();
+            }
+        };
+
         trigger?.addEventListener('click', e => {
-            e.preventDefault(); e.stopPropagation(); const open = !selectEl.classList.contains('is-open');
-            closeAllGlassSelects(open ? selectEl : null); selectEl.classList.toggle('is-open', open);
-            trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
-            if (open && searchField) { searchField.value = ''; searchOptions(); setTimeout(() => searchField.focus(), 40); }
+            e.preventDefault();
+            e.stopPropagation();
+            const willOpen = !selectEl.classList.contains('is-open');
+            closeAllGlassSelects(willOpen ? selectEl : null);
+            selectEl.classList.toggle('is-open', willOpen);
+            trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            if (willOpen && searchInputEl) {
+                searchInputEl.value = '';
+                applySearchFilter();
+                setTimeout(() => searchInputEl.focus(), 40);
+            }
         });
-        searchField?.addEventListener('click', e => e.stopPropagation());
-        searchField?.addEventListener('input', searchOptions);
-        options.forEach(opt => opt.addEventListener('click', e => {
-            e.preventDefault(); e.stopPropagation(); setValue(opt.dataset.value);
-            selectEl.classList.remove('is-open'); trigger?.setAttribute('aria-expanded','false');
-        }));
-        glassSelectControllers[key] = { setValue };
+
+        searchInputEl?.addEventListener('click', e => e.stopPropagation());
+        searchInputEl?.addEventListener('input', applySearchFilter);
+
+        options.forEach(opt => {
+            opt.addEventListener('click', e => {
+                e.preventDefault();
+                e.stopPropagation();
+                setValue(opt.dataset.value, false);
+                selectEl.classList.remove('is-open');
+                trigger?.setAttribute('aria-expanded', 'false');
+            });
+        });
+
+        if (key) glassSelectControllers[key] = { setValue };
     });
-    document.addEventListener('click', () => closeAllGlassSelects());
+
+    document.addEventListener('click', () => closeAllGlassSelects(null));
     searchInput?.addEventListener('input', filterAuditoriums);
+
     resetFilterBtn?.addEventListener('click', () => {
         if (searchInput) searchInput.value = '';
         glassSelectControllers.auditoriumFilter?.setValue('', true);
@@ -1396,7 +1475,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') { closeAllGlassSelects(); closeProfileGuardModal(); }
+        if (e.key === 'Escape') {
+            closeAllGlassSelects(null);
+            closeProfileGuardModal();
+        }
     });
 });
 </script>

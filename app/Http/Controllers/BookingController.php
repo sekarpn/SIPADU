@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Auditorium;
 use App\Models\Booking;
-use App\Models\BookingHistory;
 use App\Models\BookingDraft;
+use App\Models\BookingHistory;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -46,6 +46,50 @@ class BookingController extends Controller
         return 'SPD-' . str_pad((string) max(1, $sequenceNumber), 4, '0', STR_PAD_LEFT);
     }
 
+    private function buildDraftCode(int $sequenceNumber): string
+    {
+        return 'DRAFT-' . str_pad((string) max(1, $sequenceNumber), 4, '0', STR_PAD_LEFT);
+    }
+
+    private function extractDraftSequence(array $payload): int
+    {
+        if (!empty($payload['draft_number']) && is_numeric($payload['draft_number'])) {
+            $num = (int) $payload['draft_number'];
+            if ($num > 0) {
+                return $num;
+            }
+        }
+
+        $code = trim((string) ($payload['draft_code'] ?? ''));
+        if ($code !== '' && preg_match('/^DRAFT-(\d+)$/i', $code, $m)) {
+            $num = (int) $m[1];
+            if ($num > 0) {
+                return $num;
+            }
+        }
+
+        return 0;
+    }
+
+    private function resolveNextDraftSequence(int $userId, ?string $excludeDraftKey = null): int
+    {
+        $maxSeq = 0;
+
+        $records = BookingDraft::where('user_id', $userId)->get();
+        foreach ($records as $rec) {
+            if ($excludeDraftKey !== null && $rec->draft_key === $excludeDraftKey) {
+                continue;
+            }
+            $payload = is_array($rec->payload) ? $rec->payload : [];
+            $seq = $this->extractDraftSequence($payload);
+            if ($seq > $maxSeq) {
+                $maxSeq = $seq;
+            }
+        }
+
+        return $maxSeq + 1;
+    }
+
     private function purgeExpiredDrafts(int $userId): array
     {
         $cutoff = Carbon::now('Asia/Jakarta')->subDays(self::DRAFT_TTL_DAYS);
@@ -55,19 +99,36 @@ class BookingController extends Controller
             ->delete();
 
         $records = BookingDraft::where('user_id', $userId)
-            ->orderBy('created_at')
-            ->orderBy('id')
+            ->orderBy('created_at', 'asc')
+            ->orderBy('id', 'asc')
             ->get();
 
         $drafts = [];
-        foreach ($records as $index => $record) {
+        foreach ($records as $record) {
             $payload = is_array($record->payload) ? $record->payload : [];
+            $seq = $this->extractDraftSequence($payload);
+            if ($seq <= 0) {
+                $seq = $this->resolveNextDraftSequence($userId, $record->draft_key);
+                $payload['draft_number'] = $seq;
+                $payload['draft_code'] = $this->buildDraftCode($seq);
+                $record->update(['payload' => $payload]);
+            }
+
+            $draftCode = !empty($payload['draft_code'])
+                ? (string) $payload['draft_code']
+                : $this->buildDraftCode($seq);
+
             $payload['id'] = $record->draft_key;
-            $payload['draft_code'] = 'DRAFT-' . str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT);
+            $payload['draft_number'] = $seq;
+            $payload['draft_code'] = $draftCode;
             $payload['created_at'] = $record->created_at?->toIso8601String();
             $payload['updated_at'] = $record->updated_at?->toIso8601String();
             $drafts[$record->draft_key] = $payload;
         }
+
+        uasort($drafts, function (array $a, array $b): int {
+            return ((int) ($a['draft_number'] ?? 0)) <=> ((int) ($b['draft_number'] ?? 0));
+        });
 
         return $drafts;
     }
@@ -216,6 +277,7 @@ class BookingController extends Controller
         $auditoriums = Auditorium::where('is_active', true)->orderBy('name')->get();
         $selected = $r->query('auditorium') ?? $r->query('auditorium_id');
 
+        $requestedAuditorium = null;
         if ($selected) {
             $requestedAuditorium = Auditorium::find($selected);
             if ($requestedAuditorium && !$requestedAuditorium->is_active) {
@@ -237,7 +299,7 @@ class BookingController extends Controller
         $draftId = trim((string) $r->query('draft_id', ''));
         $activeDraft = ($draftId !== '' && isset($serverDrafts[$draftId])) ? $serverDrafts[$draftId] : null;
 
-        if ($activeDraft === null && $draftId !== '') {
+        if ($activeDraft === null) {
             $draftId = '';
         }
 
@@ -267,14 +329,15 @@ class BookingController extends Controller
 
         $this->purgeExpiredDrafts($user->id);
 
-        $draftId = trim((string) $r->input('id', ''));
+        $draftId = trim((string) ($r->input('draft_key') ?? $r->input('id') ?? ''));
         if ($draftId === '') {
-            $draftId = 'draft_' . Carbon::now('Asia/Jakarta')->valueOf();
+            $draftId = 'draft_' . Carbon::now('Asia/Jakarta')->valueOf() . '_' . random_int(100, 999);
         }
 
         $minBookingDate = $this->getMinimumBookingDate()->toDateString();
         $allowedFields = [
             'auditorium_id',
+            'auditorium_name',
             'event_name',
             'event_description',
             'organization',
@@ -293,7 +356,7 @@ class BookingController extends Controller
                 $val = '';
             }
             $payload[$field] = $val;
-            if ($val !== '') {
+            if ($field !== 'auditorium_name' && $val !== '') {
                 $hasValue = true;
             }
         }
@@ -302,14 +365,47 @@ class BookingController extends Controller
             return response()->json(['ok' => true, 'draft' => null]);
         }
 
-        $draft = BookingDraft::firstOrNew([
-            'user_id' => $user->id,
-            'draft_key' => $draftId,
-        ]);
-        $draft->payload = $payload;
-        $draft->save();
+        /** @var BookingDraft|null $draft */
+        $draft = null;
 
-        // Kode draft dihitung ulang berdasarkan waktu pertama kali draft masuk.
+        DB::transaction(function () use ($r, $user, $draftId, $payload, &$draft) {
+            $draft = BookingDraft::where('user_id', $user->id)
+                ->where('draft_key', $draftId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$draft) {
+                $draft = new BookingDraft([
+                    'user_id' => $user->id,
+                    'draft_key' => $draftId,
+                ]);
+            }
+
+            $existingPayload = is_array($draft->payload) ? $draft->payload : [];
+            $existingSeq = $this->extractDraftSequence($existingPayload);
+
+            $requestedSeq = 0;
+            if ($r->filled('draft_number') && is_numeric($r->input('draft_number'))) {
+                $requestedSeq = max(0, (int) $r->input('draft_number'));
+            } elseif ($r->filled('draft_code') && preg_match('/^DRAFT-(\d+)$/i', trim((string) $r->input('draft_code')), $m)) {
+                $requestedSeq = max(0, (int) $m[1]);
+            }
+
+            $finalSeq = $existingSeq > 0
+                ? $existingSeq
+                : ($requestedSeq > 0 ? $requestedSeq : $this->resolveNextDraftSequence($user->id, $draftId));
+
+            $permanentCode = !empty($existingPayload['draft_code']) && $existingSeq > 0
+                ? (string) $existingPayload['draft_code']
+                : $this->buildDraftCode($finalSeq);
+
+            $draft->payload = array_merge($existingPayload, $payload, [
+                'draft_number' => $finalSeq,
+                'draft_code' => $permanentCode,
+            ]);
+            $draft->save();
+        });
+
         $allDrafts = $this->purgeExpiredDrafts($user->id);
         $savedPayload = $allDrafts[$draftId] ?? null;
 
@@ -356,13 +452,13 @@ class BookingController extends Controller
             'surat' => 'required|file|mimes:pdf|max:5120',
             'proposal' => 'required|file|mimes:pdf|max:5120',
         ], [
-            'booking_date.after_or_equal' => "Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan maksimal dilakukan 7 hari sebelum kegiatan",
+            'booking_date.after_or_equal' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan maksimal dilakukan 7 hari sebelum kegiatan.',
         ]);
 
         $requestedBookingDate = Carbon::parse($data['booking_date'], 'Asia/Jakarta')->startOfDay();
         if ($requestedBookingDate->lt($minimumDate)) {
             return back()->withInput()->withErrors([
-                'booking_date' => "Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan maksimal dilakukan 7 hari sebelum kegiatan.",
+                'booking_date' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan maksimal dilakukan 7 hari sebelum kegiatan.',
             ]);
         }
 
@@ -387,16 +483,30 @@ class BookingController extends Controller
             ]);
         }
 
-        $conflict = Booking::where('auditorium_id', $data['auditorium_id'])
-            ->whereDate('booking_date', $data['booking_date'])
+        $approvedConflict = Booking::where('auditorium_id', $data['auditorium_id'])
+            ->whereDate('booking_date', $requestedBookingDate->toDateString())
             ->where('status', 'Disetujui')
             ->where('start_time', '<', $data['end_time'])
             ->where('end_time', '>', $data['start_time'])
             ->exists();
 
-        if ($conflict) {
+        if ($approvedConflict) {
             return back()->withInput()->withErrors([
                 'start_time' => 'Jadwal bertabrakan dengan peminjaman yang sudah disetujui. Silakan pilih sesi lain.',
+            ]);
+        }
+
+        $duplicatePending = Booking::where('user_id', $user->id)
+            ->where('auditorium_id', $data['auditorium_id'])
+            ->whereDate('booking_date', $requestedBookingDate->toDateString())
+            ->where('status', 'Pending')
+            ->where('start_time', '<', $data['end_time'])
+            ->where('end_time', '>', $data['start_time'])
+            ->exists();
+
+        if ($duplicatePending) {
+            return back()->withInput()->withErrors([
+                'start_time' => 'Anda sudah memiliki pengajuan Pending pada auditorium, tanggal, dan sesi yang sama.',
             ]);
         }
 
@@ -442,7 +552,7 @@ class BookingController extends Controller
                     'admin_id' => null,
                     'from_status' => null,
                     'to_status' => 'Pending',
-                    'note' => 'Pengajuan peminjaman dikirim oleh peminjam dan menunggu verifikasi admin.',
+                    'note' => '[Pengajuan peminjaman dikirim oleh peminjam dan menunggu verifikasi admin.]',
                 ]);
             });
         } catch (\Throwable $e) {
@@ -805,6 +915,28 @@ class BookingController extends Controller
         return $disk->response(
             $booking->surat_path,
             'Surat-Peminjaman-' . $this->formatBookingCode($booking) . '.pdf',
+            [
+                'Content-Type' => 'application/pdf',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, max-age=0, must-revalidate',
+            ],
+            'inline'
+        );
+    }
+
+    public function previewBorrowerProposal(Booking $booking)
+    {
+        abort_unless(Auth::check(), 403);
+        abort_unless(in_array(Auth::user()->role, ['mahasiswa', 'pegawai'], true), 403);
+        abort_unless((int) $booking->user_id === (int) Auth::id(), 403);
+        abort_unless($booking->proposal_path && Storage::disk('local')->exists($booking->proposal_path), 404, 'File proposal kegiatan tidak ditemukan.');
+
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('local');
+
+        return $disk->response(
+            $booking->proposal_path,
+            'Proposal-Kegiatan-' . $this->formatBookingCode($booking) . '.pdf',
             [
                 'Content-Type' => 'application/pdf',
                 'X-Content-Type-Options' => 'nosniff',

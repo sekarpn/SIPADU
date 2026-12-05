@@ -1098,7 +1098,7 @@
                         </div>
                         <div>
                             <h2>{{ data_get($contactRow, 'title') ?: 'Informasi Kontak dan Layanan' }}</h2>
-                            <p>Narahubung pengelola ruang</p>
+                            <p>Hubungi kami melalui kontak dan layanan berikut</p>
                         </div>
                     </div>
                 </div>
@@ -1133,7 +1133,7 @@
                     </div>
                 @else
                     <div class="guides-empty-box">
-                        Kontak narahubung belum diisi oleh Admin pada halaman Konten Informasi.
+                        Kontak layanan dan informasi belum diisi oleh Admin pada halaman Konten Informasi.
                     </div>
                 @endif
             </section>
