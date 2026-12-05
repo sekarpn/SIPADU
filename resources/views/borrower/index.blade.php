@@ -845,7 +845,7 @@
             <input
                 type="text"
                 id="auditoriumSearchInput"
-                placeholder="Cari nama auditorium, lokasi kampus, gedung, atau fasilitas..."
+                placeholder="Cari..."
                 autocomplete="off"
             >
         </div>
@@ -864,7 +864,7 @@
                         <div class="glass-select-search-box">
                             <i data-lucide="search" class="glass-select-search-icon"></i>
                             <input type="text" class="glass-select-search-input" data-glass-search
-                                   placeholder="Cari auditorium..." aria-label="Cari auditorium" autocomplete="off">
+                                   placeholder="Cari..." aria-label="Cari" autocomplete="off">
                         </div>
                     </div>
                 @endif

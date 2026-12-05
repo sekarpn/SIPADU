@@ -1735,7 +1735,7 @@
                 <div class="reports-search-input-wrap">
                     <span class="bp-search-icon"><i data-lucide="search"></i></span>
                     <input type="text" name="q" form="bookingFilterForm" id="bookingSearchInput" value="{{ request('q') }}"
-                        placeholder="Cari kegiatan, peminjam, atau organisasi..." autocomplete="off">
+                        placeholder="Cari..." autocomplete="off">
                     <button type="button" class="bp-search-clear {{ request('q') ? 'show' : '' }}"
                         id="clearBookingSearch" aria-label="Hapus pencarian">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

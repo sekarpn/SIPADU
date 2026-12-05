@@ -99,8 +99,8 @@ class DatabaseSeeder extends Seeder
                     'type' => 'alur',
                     'items' => [
                         ['title' => 'Pengajuan ke Fakultas', 'description' => 'Himpunan, BEM Fakultas, atau KSM mengajukan proposal dan surat peminjaman kepada pihak fakultas.'],
-                        ['title' => 'Disposisi WaDek II', 'description' => 'Fakultas membuat permohonan peminjaman tempat dan sarana prasarana yang ditandatangani Dekanat (WaDek II).'],
-                        ['title' => 'Verifikasi Ketersediaan', 'description' => 'Universitas memeriksa apakah ruangan tersedia atau telah digunakan pihak lain yang lebih dahulu mengajukan.'],
+                        ['title' => 'Persetujuan Wakil Dekan II', 'description' => 'Fakultas membuat permohonan peminjaman tempat dan sarana prasarana yang ditandatangani Dekanat (WaDek II).'],
+                        ['title' => 'Verifikasi Ketersediaan', 'description' => 'Admin universitas memeriksa apakah ruangan tersedia atau telah digunakan pihak lain yang lebih dahulu mengajukan.'],
                         ['title' => 'Persetujuan Peminjaman', 'description' => 'Jika ruangan tersedia dan perizinan lengkap, peminjaman dapat disetujui oleh pengelola.'],
                     ],
                 ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
@@ -108,7 +108,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'key' => 'sop',
-                'title' => 'SOP Peminjaman Ruang Auditorium/Aula UPN Veteran Jakarta',
+                'title' => 'SOP Peminjaman Ruang Auditorium UPN Veteran Jakarta',
                 'body' => json_encode([
                     'type' => 'sop',
                     'items' => [
@@ -116,7 +116,6 @@ class DatabaseSeeder extends Seeder
                         ['title' => 'Agenda Pihak Rektorat', 'description' => 'Jika ada acara yang jadwalnya bersamaan dengan pihak rektorat, pihak rektorat didahulukan.'],
                         ['title' => 'Bentrok Jadwal BEM & Himpunan', 'description' => 'Jika jadwal BEM dan Himpunan bersamaan, akan dilihat tingkat urgensi dan kepentingannya. Tingkat urgensi dan pentingnya acara ditentukan Kepala Biro Umum & Keuangan atas nama Rektor.'],
                         ['title' => 'Acara Eksternal vs Internal UPN', 'description' => 'Jika terdapat acara eksternal dan internal UPN yang jadwalnya bersamaan, akan dilihat tujuan masing-masing acara dan apakah narasumber berasal dari luar.'],
-                        ['title' => 'Panduan Peminjaman Fakultas', 'description' => 'Cara/alur peminjaman ruangan di setiap fakultas dapat dilihat melalui http://bit.ly/AlurPeminjamanRuanganPerFakultas (hanya dapat diakses menggunakan email UPNVJ).'],
                     ],
                 ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
                 'sort_order' => 1,

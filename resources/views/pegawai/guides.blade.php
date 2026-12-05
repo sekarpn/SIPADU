@@ -1103,7 +1103,7 @@
                         </div>
                         <div>
                             <h2>{{ $sopRow->title ?? 'SOP & Ketentuan Prioritas Ruangan' }}</h2>
-                            <p>Pedoman penyelesaian bentrok jadwal auditorium/aula UPN Veteran Jakarta</p>
+                            <p>Pedoman penyelesaian bentrok jadwal auditorium UPN Veteran Jakarta</p>
                         </div>
                     </div>
                 </div>

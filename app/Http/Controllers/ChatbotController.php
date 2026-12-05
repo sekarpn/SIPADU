@@ -462,7 +462,7 @@ PROMPT;
 
     private function findAuditoriumByKeyword(string $message, $auditoriums): ?Auditorium
     {
-        $stopWords = ['auditorium', 'gedung', 'gd', 'dr', 'prof', 'ruang', 'aula', 'dan', 'di', 'yang'];
+        $stopWords = ['auditorium', 'gedung', 'gd', 'dr', 'prof', 'ruang', 'dan', 'di', 'yang'];
 
         foreach ($auditoriums as $aud) {
             $fullName = strtolower((string) $aud->name);

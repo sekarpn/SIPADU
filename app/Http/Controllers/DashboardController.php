@@ -165,7 +165,92 @@ class DashboardController extends Controller
     public function updateProfile(Request $r)
     {
         $user = $r->user();
+        $section = (string) $r->input('_profile_section', '');
 
+        $messages = [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah digunakan akun lain.',
+            'nim_nip.required' => ($user->role === 'mahasiswa' ? 'NIM' : 'NIP') . ' wajib diisi.',
+            'nim_nip.unique' => ($user->role === 'mahasiswa' ? 'NIM' : 'NIP') . ' sudah digunakan akun lain.',
+            'phone.required' => 'Nomor telepon wajib diisi.',
+            'phone.max' => 'Nomor telepon maksimal 20 karakter.',
+            'faculty.required' => 'Fakultas wajib dipilih.',
+            'study_program.required' => 'Program studi wajib dipilih.',
+            'employee_unit.required' => 'Unit / Biro kerja wajib dipilih.',
+            'position.required' => 'Jabatan wajib dipilih.',
+            'profile_photo.image' => 'File foto profil harus berupa gambar.',
+            'profile_photo.mimes' => 'Format foto profil harus JPG, JPEG, PNG, atau WEBP.',
+            'profile_photo.max' => 'Ukuran foto profil maksimal 2 MB.',
+        ];
+
+        if ($section === 'identity') {
+            $r->validate([
+                'profile_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+                'remove_profile_photo' => 'nullable|boolean',
+            ], $messages);
+
+            $photoUpdates = [];
+
+            if ($r->boolean('remove_profile_photo') && $user->profile_photo_path) {
+                Storage::disk('public')->delete($user->profile_photo_path);
+                $photoUpdates['profile_photo_path'] = null;
+            }
+
+            if ($r->hasFile('profile_photo')) {
+                if ($user->profile_photo_path) {
+                    Storage::disk('public')->delete($user->profile_photo_path);
+                }
+                $photoUpdates['profile_photo_path'] = $r->file('profile_photo')->store('profile-photos', 'public');
+            }
+
+            if (!empty($photoUpdates)) {
+                $user->update($photoUpdates);
+            }
+
+            return back()->with('success', 'Foto profil berhasil diperbarui.');
+        }
+
+        if ($section === 'personal') {
+            $data = $r->validate([
+                'name' => 'required|string|max:255',
+                'email' => 'required|email|max:255|unique:users,email,' . $user->id,
+                'phone' => $user->role === 'admin' ? 'nullable|string|max:20' : 'required|string|max:20',
+            ], $messages);
+
+            $user->update($data);
+
+            return back()->with('success', 'Informasi pribadi berhasil diperbarui.');
+        }
+
+        if ($section === 'organization') {
+            $rules = [
+                'nim_nip' => $user->role === 'admin'
+                    ? 'nullable|string|max:40|unique:users,nim_nip,' . $user->id
+                    : 'required|string|max:40|unique:users,nim_nip,' . $user->id,
+            ];
+
+            if ($user->role === 'mahasiswa') {
+                $rules['faculty'] = 'required|string|max:150';
+                $rules['study_program'] = 'required|string|max:150';
+            } elseif ($user->role === 'pegawai') {
+                $rules['employee_unit'] = 'required|string|max:150';
+                $rules['position'] = 'required|string|max:150';
+            }
+
+            $data = $r->validate($rules, $messages);
+
+            $user->update($data);
+
+            $label = $user->role === 'admin'
+                ? 'Informasi administrator'
+                : ($user->role === 'pegawai' ? 'Informasi kepegawaian' : 'Informasi akademik');
+
+            return back()->with('success', $label . ' berhasil diperbarui.');
+        }
+
+        // Fallback jika submit tanpa _profile_section
         $data = $r->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email,' . $user->id,
@@ -177,19 +262,7 @@ class DashboardController extends Controller
             'position' => $user->role === 'pegawai' ? 'required|string|max:150' : 'nullable|string|max:150',
             'profile_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'remove_profile_photo' => 'nullable|boolean',
-        ], [
-            'name.required' => 'Nama lengkap wajib diisi.',
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'email.unique' => 'Email sudah digunakan akun lain.',
-            'nim_nip.required' => 'NIM atau NIP wajib diisi.',
-            'nim_nip.unique' => 'NIM atau NIP sudah digunakan akun lain.',
-            'phone.required' => 'Nomor telepon wajib diisi.',
-            'phone.max' => 'Nomor telepon maksimal 20 karakter.',
-            'profile_photo.image' => 'File foto profil harus berupa gambar.',
-            'profile_photo.mimes' => 'Format foto profil harus JPG, JPEG, PNG, atau WEBP.',
-            'profile_photo.max' => 'Ukuran foto profil maksimal 2 MB.',
-        ]);
+        ], $messages);
 
         if ($r->boolean('remove_profile_photo') && $user->profile_photo_path) {
             Storage::disk('public')->delete($user->profile_photo_path);

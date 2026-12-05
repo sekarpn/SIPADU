@@ -1711,7 +1711,7 @@
                                         <span class="review-field-value"><i data-lucide="calendar-check"></i><span id="reviewSuratDate">-</span></span>
                                     </div>
                                     <div class="review-field-item">
-                                        <span class="review-field-label">Berkas Surat (PDF)</span>
+                                        <span class="review-field-label">Surat Peminjaman (PDF)</span>
                                         <div id="reviewSuratFileWrap">
                                             <button type="button" class="review-preview-btn" id="reviewSuratPreviewBtn" style="display:none;">
                                                 <i data-lucide="file-text" style="width:14px;height:14px;"></i>
@@ -2619,12 +2619,12 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!suratNumberInput?.value.trim()) { suratNumberInput?.reportValidity(); return false; }
             if (!suratDateInput?.value) { suratDateInput?.reportValidity(); return false; }
             if (!suratInput?.files?.length) {
-                showWarning(suratWarningEl, 'Silakan unggah berkas Surat Peminjaman berformat PDF terlebih dahulu.');
+                showWarning(suratWarningEl, 'Silakan unggah Surat Peminjaman berformat PDF terlebih dahulu.');
                 document.getElementById('suratDropzone')?.focus();
                 return false;
             }
             if (!proposalInput?.files?.length) {
-                showWarning(proposalWarningEl, 'Silakan unggah berkas Proposal Kegiatan berformat PDF terlebih dahulu.');
+                showWarning(proposalWarningEl, 'Silakan unggah Proposal Kegiatan berformat PDF terlebih dahulu.');
                 document.getElementById('proposalDropzone')?.focus();
                 return false;
             }

@@ -1180,6 +1180,12 @@
     padding-right: 18px !important;
 }
 
+.booking-page tbody td.bp-empty-cell {
+    width: 100% !important;
+    white-space: normal !important;
+    text-align: center !important;
+}
+
 .booking-page .bp-action-row {
     display: flex;
     width: 100%;
@@ -1447,6 +1453,24 @@
     place-items: center;
     background: rgba(31, 122, 73, .12);
     color: var(--bp-green);
+}
+
+.booking-page .bp-empty-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.booking-page .bp-empty strong {
+    display: block;
+    color: var(--bp-ink);
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.booking-page .bp-empty-sub {
+    margin-top: 5px;
+    color: var(--bp-muted);
+    font-size: 12.5px;
 }
 
 /* PAGINATION DISAMAKAN DENGAN HALAMAN LAPORAN ADMIN */
@@ -2467,7 +2491,7 @@
                 <input
                     type="text"
                     id="borrowerSearchInput"
-                    placeholder="Cari kode, kegiatan, auditorium, atau organisasi..."
+                    placeholder="Cari..."
                     autocomplete="off"
                 >
                 <button
@@ -2504,8 +2528,8 @@
                                 <input type="text"
                                        class="glass-select-search-input"
                                        data-glass-search
-                                       placeholder="Cari auditorium..."
-                                       aria-label="Cari auditorium"
+                                       placeholder="Cari..."
+                                       aria-label="Cari"
                                        autocomplete="off">
                             </div>
                         </div>
@@ -2646,7 +2670,7 @@
                 </thead>
 
                 <tbody id="borrowerTableBody">
-                @forelse($allUserBookings as $b)
+                @foreach($allUserBookings as $b)
                     @php
                         $statusClass = $statusClasses[$b->status] ?? 'st-cancelled';
                         $bookingCode = $formatBookingCode($b);
@@ -2746,21 +2770,21 @@
                             </div>
                         </td>
                     </tr>
-                @empty
-                    <tr id="borrowerServerEmptyRow">
-                        <td colspan="6" style="text-align: center !important;">
-                            <div class="bp-empty">
-                                <div class="bp-empty-icon">
-                                    <i data-lucide="inbox"></i>
-                                </div>
-                                <strong>Belum ada riwayat pengajuan peminjaman</strong>
-                                <div style="margin-top:5px">
-                                    Klik tombol <strong>Ajukan Peminjaman</strong> untuk membuat permohonan baru.
-                                </div>
+                @endforeach
+
+                <tr id="borrowerFilterEmptyRow" style="display: none;">
+                    <td colspan="6" class="bp-empty-cell">
+                        <div class="bp-empty">
+                            <div class="bp-empty-icon">
+                                <i data-lucide="inbox"></i>
                             </div>
-                        </td>
-                    </tr>
-                @endforelse
+                            <strong id="borrowerEmptyTitle">Belum ada data peminjaman</strong>
+                            <div class="bp-empty-sub" id="borrowerEmptySub">
+                                Belum ada data peminjaman pada tab ini.
+                            </div>
+                        </div>
+                    </td>
+                </tr>
                 </tbody>
             </table>
         </div>
@@ -3499,7 +3523,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const draftBoxCount = document.getElementById('draftBoxCount');
         const tabDraftCount = document.getElementById('tabDraftCount');
         const tbody = document.getElementById('borrowerTableBody');
-        const serverEmptyRow = document.getElementById('borrowerServerEmptyRow');
 
         if (draftBoxCount) draftBoxCount.textContent = String(drafts.length);
         if (tabDraftCount) tabDraftCount.textContent = String(drafts.length);
@@ -3513,11 +3536,9 @@ document.addEventListener('DOMContentLoaded', function () {
             if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
             if (toggleLabel) toggleLabel.textContent = 'Lihat Draft';
             if (draftList) draftList.innerHTML = '';
-            if (serverEmptyRow) serverEmptyRow.style.display = '';
             return;
         }
 
-        if (serverEmptyRow) serverEmptyRow.style.display = 'none';
         draftBox?.classList.add('has-drafts');
 
         if (draftList) {
@@ -3806,6 +3827,25 @@ document.addEventListener('DOMContentLoaded', function () {
         return pageItems;
     }
 
+    function updateBorrowerEmptyState(q, auditorium, dateVal, statusTab) {
+        const emptyTitleEl = document.getElementById('borrowerEmptyTitle');
+        const emptySubEl = document.getElementById('borrowerEmptySub');
+        if (!emptyTitleEl || !emptySubEl) return;
+
+        emptyTitleEl.textContent = 'Belum ada data peminjaman';
+
+        const hasFilter = Boolean(q || auditorium || dateVal);
+        if (hasFilter) {
+            emptySubEl.textContent = statusTab
+                ? `Belum ada data peminjaman pada tab ${statusTab} yang sesuai filter.`
+                : 'Belum ada data peminjaman yang sesuai filter.';
+        } else if (statusTab) {
+            emptySubEl.textContent = `Belum ada data peminjaman pada tab ${statusTab}.`;
+        } else {
+            emptySubEl.innerHTML = 'Klik tombol <strong>Ajukan Peminjaman</strong> untuk membuat permohonan baru.';
+        }
+    }
+
     function renderBorrowerBookings() {
         const rows = Array.from(document.querySelectorAll('.borrower-booking-row'));
         const emptyRow = document.getElementById('borrowerFilterEmptyRow');
@@ -3833,7 +3873,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
         rows.forEach(row => { row.style.display = 'none'; });
         matched.slice(start, end).forEach(row => { row.style.display = ''; });
-        if (emptyRow) emptyRow.style.display = total === 0 ? '' : 'none';
+
+        if (emptyRow) {
+            const isEmpty = total === 0;
+            emptyRow.style.display = isEmpty ? 'table-row' : 'none';
+            if (isEmpty) {
+                updateBorrowerEmptyState(q, auditorium, dateVal, borrowerStatusTab);
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+            }
+        }
 
         if (info) {
             info.textContent = total === 0

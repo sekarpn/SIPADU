@@ -14,6 +14,7 @@
         max-width: 100%;
         box-sizing: border-box;
         color: var(--bp-ink);
+        overflow-x: clip;
     }
 
     /* HEADER */
@@ -27,16 +28,18 @@
 
     .bp-page-head h1 {
         margin: 0;
-        font-size: 25px;
+        font-size: clamp(20px, 2.2vw, 25px);
         font-weight: 800;
         letter-spacing: -0.03em;
         color: var(--bp-ink);
+        line-height: 1.2;
     }
 
     .bp-page-head p {
         margin: 5px 0 0;
-        font-size: 13px;
+        font-size: clamp(12px, 1.1vw, 13px);
         color: var(--bp-muted);
+        line-height: 1.45;
     }
 
     /* LAYOUT 2 KOLOM */
@@ -52,7 +55,7 @@
     }
 
     .booking-layout.has-sidebar {
-        gap: 22px;
+        gap: clamp(16px, 1.8vw, 22px);
     }
 
     /* KOLOM KIRI: FORMULIR GLASS */
@@ -61,7 +64,7 @@
         min-width: 0;
         width: 100%;
         margin: 0;
-        padding: 26px 28px;
+        padding: clamp(18px, 2.2vw, 28px);
         border-radius: 18px;
         background: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.56) 100%);
         backdrop-filter: blur(18px) saturate(150%);
@@ -82,12 +85,17 @@
         margin-bottom: 22px;
         border-bottom: 1px solid var(--bp-line);
         overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .wizard-stepper::-webkit-scrollbar {
+        display: none;
     }
 
     .wizard-step-item {
         position: relative;
         flex: 1 1 0;
-        min-width: 110px;
+        min-width: 92px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -128,6 +136,7 @@
         color: var(--bp-subtle);
         border: 1.5px solid transparent;
         transition: all 0.25s ease;
+        flex-shrink: 0;
     }
 
     .wizard-step-circle svg {
@@ -145,7 +154,6 @@
         transition: color 0.25s ease;
     }
 
-    /* ACTIVE STEP */
     .wizard-step-item.is-active .wizard-step-circle {
         background: var(--bp-green);
         color: #ffffff;
@@ -157,7 +165,6 @@
         font-weight: 800;
     }
 
-    /* COMPLETED STEP */
     .wizard-step-item.is-completed .wizard-step-circle {
         background: #dcfce7;
         color: var(--bp-green);
@@ -198,13 +205,14 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 10px 12px;
         margin-bottom: 18px;
+        flex-wrap: wrap;
     }
 
     .step-panel-header h3 {
         margin: 0;
-        font-size: 16.5px;
+        font-size: clamp(15px, 1.5vw, 16.5px);
         font-weight: 800;
         color: var(--bp-ink);
         letter-spacing: -0.015em;
@@ -229,6 +237,7 @@
 
     .form-group {
         margin-bottom: 14px;
+        min-width: 0;
     }
 
     .form-group:last-child {
@@ -249,6 +258,7 @@
     .booking-form select,
     .booking-form textarea {
         width: 100%;
+        min-width: 0;
         padding: 10px 14px;
         border: 1px solid rgba(22, 54, 38, 0.15);
         border-radius: 11px;
@@ -291,6 +301,10 @@
         border-radius: 13px;
     }
 
+    .applicant-item {
+        min-width: 0;
+    }
+
     .applicant-item small {
         display: block;
         font-size: 11px;
@@ -304,6 +318,7 @@
         font-size: 13.5px;
         font-weight: 700;
         color: var(--bp-ink);
+        word-break: break-word;
     }
 
     /* PILIHAN SESI */
@@ -388,7 +403,7 @@
 
     /* UPLOAD SURAT, PROPOSAL & TEMPLATE */
     .letter-upload {
-        padding: 16px 18px;
+        padding: clamp(14px, 1.8vw, 18px);
         background: rgba(255, 255, 255, 0.72);
         border: 1px solid rgba(22, 54, 38, 0.12);
         border-radius: 13px;
@@ -407,6 +422,11 @@
         flex-wrap: wrap;
     }
 
+    .template-box-text {
+        flex: 1 1 220px;
+        min-width: 0;
+    }
+
     .template-box-text strong {
         display: block;
         font-size: 13px;
@@ -419,11 +439,13 @@
         display: block;
         font-size: 12px;
         color: #1f6b43;
+        line-height: 1.45;
     }
 
     .btn-template {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 6px;
         padding: 8px 14px;
         background: var(--bp-green);
@@ -448,15 +470,7 @@
     }
 
     .letter-upload input[type="file"] {
-        display: block;
-        width: 100%;
-        padding: 9px 11px;
-        border: 1px dashed rgba(35, 124, 77, 0.4);
-        border-radius: 10px;
-        background: #ffffff;
-        font-size: 12.5px;
-        box-sizing: border-box;
-        cursor: pointer;
+        display: none;
     }
 
     .letter-upload small {
@@ -466,22 +480,74 @@
         margin-top: 6px;
     }
 
-
-    .required-star { color: #dc2626 !important; font-weight: 800; }
-    .letter-upload input[type="file"] { display:none; }
-    .document-upload-zone {
-        display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
-        gap:8px; padding:22px 18px; border:1.5px dashed #3e9b6b; border-radius:16px;
-        background:#f2f8f4; color:#163626; cursor:pointer; box-sizing:border-box; transition:background .2s,border-color .2s;
+    .required-star {
+        color: #dc2626 !important;
+        font-weight: 800;
     }
-    .document-upload-zone:hover { background:#e7f3ec; border-color:#237c4d; }
-    .document-upload-zone .upload-symbol { width:40px;height:40px;border-radius:12px;background:#dcefe4;color:#237c4d;display:flex;align-items:center;justify-content:center; }
-    .document-upload-zone strong { font-size:13px; }
-    .document-upload-zone em { color:#237c4d;font-style:normal;text-decoration:underline; }
-    .document-upload-zone small { margin:0; }
-    .document-upload-zone .selected-file { font-size:12px;color:#237c4d;font-weight:700; }
-    .btn-template, .btn-wizard-prev, .btn-wizard-next, .btn-submit-booking, button { box-shadow:none !important; }
-    
+
+    .document-upload-zone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 8px;
+        padding: 20px 16px;
+        border: 1.5px dashed #3e9b6b;
+        border-radius: 16px;
+        background: #f2f8f4;
+        color: #163626;
+        cursor: pointer;
+        box-sizing: border-box;
+        transition: background .2s, border-color .2s;
+    }
+
+    .document-upload-zone:hover {
+        background: #e7f3ec;
+        border-color: #237c4d;
+    }
+
+    .document-upload-zone .upload-symbol {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: #dcefe4;
+        color: #237c4d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .document-upload-zone strong {
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .document-upload-zone em {
+        color: #237c4d;
+        font-style: normal;
+        text-decoration: underline;
+    }
+
+    .document-upload-zone small {
+        margin: 0;
+    }
+
+    .document-upload-zone .selected-file {
+        font-size: 12px;
+        color: #237c4d;
+        font-weight: 700;
+        word-break: break-word;
+    }
+
+    .btn-template,
+    .btn-wizard-prev,
+    .btn-wizard-next,
+    .btn-submit-booking,
+    button {
+        box-shadow: none !important;
+    }
+
     /* FOOTER NAVIGASI STEP & SUBMIT */
     .submit-note-banner {
         margin: 18px 0 0;
@@ -502,6 +568,7 @@
         margin-top: 22px;
         padding-top: 18px;
         border-top: 1px solid var(--bp-line);
+        flex-wrap: wrap;
     }
 
     .wizard-nav-footer.is-first-step {
@@ -579,8 +646,8 @@
     }
 
     .booking-summary-col.is-visible {
-        flex: 0 0 365px;
-        width: 365px;
+        flex: 0 0 min(365px, 36vw);
+        width: min(365px, 36vw);
         max-width: 38%;
         opacity: 1;
         overflow: visible;
@@ -589,7 +656,8 @@
     }
 
     .summary-sidebar-inner {
-        min-width: 320px;
+        width: 100%;
+        min-width: 0;
         display: flex;
         flex-direction: column;
         gap: 16px;
@@ -640,12 +708,22 @@
         font-weight: 700;
     }
 
+    /* Bayangan gelap gradasi pada foto auditorium sama seperti overlay slideshow login */
     .preview-media-overlay {
         position: absolute;
-        inset: auto 0 0 0;
-        padding: 28px 16px 12px;
-        background: linear-gradient(to top, rgba(13, 35, 24, 0.84) 0%, rgba(13, 35, 24, 0) 100%);
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 18px 16px 14px;
+        background: linear-gradient(
+            180deg,
+            rgba(12, 48, 29, 0.20) 0%,
+            rgba(12, 48, 29, 0.35) 40%,
+            rgba(12, 48, 29, 0.88) 100%
+        );
         color: #ffffff;
+        pointer-events: none;
     }
 
     .preview-media-overlay h4 {
@@ -658,9 +736,10 @@
 
     .preview-media-overlay span {
         display: block;
-        margin-top: 2px;
+        margin-top: 3px;
         font-size: 11.5px;
-        color: rgba(255, 255, 255, 0.88);
+        color: rgba(255, 255, 255, 0.9);
+        line-height: 1.4;
     }
 
     .preview-info {
@@ -690,6 +769,7 @@
         padding: 3px 10px;
         border-radius: 999px;
         font-size: 12px;
+        white-space: nowrap;
     }
 
     .preview-facilities-label {
@@ -781,11 +861,21 @@
         word-break: break-word;
     }
 
+    /* RESPONSIVE UNTUK SEMUA UKURAN LAYAR */
+    @media (max-width: 1180px) {
+        .booking-summary-col.is-visible {
+            flex: 0 0 320px;
+            width: 320px;
+            max-width: 36%;
+        }
+    }
+
     @media (max-width: 980px) {
-        .booking-layout {
+        .booking-layout,
+        .booking-layout.has-sidebar {
             flex-direction: column;
             flex-wrap: wrap;
-            gap: 20px;
+            gap: 18px;
         }
 
         .booking-summary-col {
@@ -809,21 +899,93 @@
 
     @media (max-width: 640px) {
         .booking-form-col {
-            padding: 20px 18px;
+            padding: 16px 14px;
+            border-radius: 14px;
+        }
+
+        .wizard-stepper {
+            padding: 2px 2px 16px;
+            margin-bottom: 18px;
         }
 
         .wizard-step-item {
-            min-width: 86px;
+            min-width: 72px;
+            padding: 0 3px;
+        }
+
+        .wizard-step-circle {
+            width: 30px;
+            height: 30px;
+        }
+
+        .wizard-step-item:not(:last-child)::after {
+            top: 15px;
+            left: calc(50% + 18px);
+            width: calc(100% - 36px);
         }
 
         .wizard-step-label {
-            font-size: 11px;
+            font-size: 10.5px;
+            margin-top: 7px;
         }
 
         .form-grid-2,
-        .applicant-card,
+        .applicant-card {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .applicant-card {
+            padding: 14px;
+        }
+
         .session-grid {
             grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
+        .session-card {
+            padding: 12px 12px;
+            text-align: left;
+        }
+
+        .template-box {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .btn-template {
+            width: 100%;
+        }
+
+        .wizard-nav-footer {
+            flex-direction: column-reverse;
+            align-items: stretch;
+            gap: 10px;
+        }
+
+        .btn-wizard-prev,
+        .btn-wizard-next,
+        .btn-submit-booking {
+            width: 100%;
+        }
+
+        .preview-media {
+            height: 170px;
+        }
+    }
+
+    @media (max-width: 380px) {
+        .wizard-step-item {
+            min-width: 64px;
+        }
+
+        .wizard-step-label {
+            font-size: 10px;
+        }
+
+        .document-upload-zone {
+            padding: 16px 12px;
         }
     }
 </style>
@@ -1155,7 +1317,7 @@
                             <span class="summary-value" id="sumPic"></span>
                         </div>
                         <div class="summary-item" id="rowFile">
-                            <span class="summary-label">Berkas Surat (PDF)</span>
+                            <span class="summary-label">Surat Peminjaman (PDF)</span>
                             <span class="summary-value" id="sumFile"></span>
                         </div>
                         <div class="summary-item" id="rowProposal">
@@ -1219,7 +1381,7 @@
 
             .profile-required-modal {
                 width: min(100%, 430px);
-                padding: 32px 30px;
+                padding: clamp(22px, 4vw, 32px) clamp(18px, 3.5vw, 30px);
                 box-sizing: border-box;
                 border: 1px solid #e2e8f0;
                 border-radius: 18px;
@@ -1255,7 +1417,7 @@
             .profile-required-modal h2 {
                 margin: 0 0 10px;
                 color: #172b20;
-                font-size: 21px;
+                font-size: clamp(18px, 2vw, 21px);
                 font-weight: 750;
                 line-height: 1.35;
             }
@@ -1582,7 +1744,6 @@
             }
         });
 
-        // Update tombol navigasi bawah
         wizardNavFooter.classList.toggle('is-first-step', currentStep === 1);
         btnPrevStep.style.display = currentStep > 1 ? 'inline-flex' : 'none';
         btnNextStep.style.display = currentStep < totalSteps ? 'inline-flex' : 'none';
@@ -1619,14 +1780,12 @@
         });
     });
 
-    // Inisialisasi awal: jangan munculkan sidebar jika user belum memilih/mengisi apapun
     updateAuditoriumPreview();
     updateSummarySchedule();
     if (eventNameInput.value.trim() !== '' || organizationInput.value.trim() !== '') {
         updateSummaryInputs(false);
     }
 
-    // Buka step yang memiliki error validasi dari server
     const initialWizardStep = Number(bookingForm.dataset.initialWizardStep || 1);
     goToStep(initialWizardStep);
 

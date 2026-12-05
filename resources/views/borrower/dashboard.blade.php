@@ -101,23 +101,41 @@
     .app-layout > main > .main-content,
     .dashboard-page { min-width: 0; max-width: 100%; box-sizing: border-box; }
 
-    .dashboard-page { width: 100%; padding: 10px 10px 35px; overflow-x: clip; }
+    .dashboard-page {
+        /* Sejajarkan sisi dashboard dengan konten halaman lain.
+           Jarak horizontal mengikuti padding dari layout utama, bukan ditambah lagi di halaman ini. */
+        --dash-pad-x: 0px;
+        --dash-pad-top: clamp(12px, 1.8vw, 20px);
+        --dash-gap: clamp(14px, 1.5vw, 20px);
+        --panel-pad: clamp(15px, 1.6vw, 20px);
+        width: 100%;
+        padding: var(--dash-pad-top) 0 36px;
+        margin-inline: 0;
+        overflow-x: clip;
+    }
 
     .dashboard-topbar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 20px;
-        margin-bottom: 20px;
+        gap: 16px 20px;
+        margin-bottom: var(--dash-gap);
         flex-wrap: wrap;
     }
 
+    .dashboard-welcome {
+        flex: 1 1 280px;
+        min-width: 0;
+    }
+
     .dashboard-welcome h1 {
-        font-size: 27px;
+        font-size: clamp(21px, 2.2vw, 27px);
         font-weight: 750;
         color: #163626;
         margin: 0 0 5px;
         letter-spacing: -0.3px;
+        line-height: 1.25;
+        word-break: break-word;
     }
 
     .dashboard-welcome h1.is-typing::after {
@@ -137,7 +155,7 @@
         50% { opacity: 0; }
     }
 
-    .dashboard-welcome p { font-size: 13px; color: #324a3c; margin: 0; }
+    .dashboard-welcome p { font-size: 13px; color: #324a3c; margin: 0; line-height: 1.45; }
 
     .dashboard-action {
         display: inline-flex;
@@ -157,6 +175,7 @@
         white-space: nowrap;
         cursor: pointer;
         font-family: inherit;
+        flex-shrink: 0;
     }
 
     .dashboard-action:hover { background: #1a633c; color: white; transform: translateY(-2px); }
@@ -173,8 +192,8 @@
     .stats {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 16px;
-        margin-bottom: 20px;
+        gap: var(--dash-gap);
+        margin-bottom: var(--dash-gap);
     }
 
     .stat-card {
@@ -183,26 +202,29 @@
         -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
         border: 1px solid rgba(255, 255, 255, 0.38) !important;
         border-radius: 15px;
-        padding: 17px 18px;
+        padding: var(--panel-pad);
         box-shadow: 0 8px 24px rgba(22, 54, 38, 0.05) !important;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
     }
 
-    .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
     .stat-top small { color: #324a3c; font-size: 12.5px; font-weight: 600; }
-    .stat-icon { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 8px; }
+    .stat-icon { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 8px; flex-shrink: 0; }
     .stat-icon svg { width: 16px; height: 16px; }
     .stat-icon.blue { background: rgba(33, 128, 77, 0.16); color: #1f7a49; }
     .stat-icon.amber { background: rgba(217, 119, 6, 0.16); color: #d97706; }
     .stat-icon.green { background: rgba(22, 128, 74, 0.18); color: #16804a; }
     .stat-icon.red { background: rgba(220, 69, 69, 0.16); color: #dc4545; }
-    .stat-card strong { display: block; font-size: 26px; font-weight: 750; color: #163626; line-height: 1.2; }
+    .stat-card strong { display: block; font-size: clamp(22px, 2vw, 26px); font-weight: 750; color: #163626; line-height: 1.2; }
     .stat-card p { margin: 6px 0 0; color: #4c6456; font-size: 11px; }
 
     .dashboard-analytics-row {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-        margin-bottom: 20px;
+        gap: var(--dash-gap);
+        margin-bottom: var(--dash-gap);
         align-items: stretch;
     }
 
@@ -299,13 +321,14 @@
         position: relative;
         width: 100%;
         height: 255px;
-        margin-top: 4px;
-        padding: 10px 12px 8px;
+        margin-top: 0;
+        padding: 12px 14px 10px;
         border-radius: 14px;
         background: rgba(255, 255, 255, 0.85);
         border: 1px solid rgba(22, 54, 38, 0.08);
         display: flex;
         flex-direction: column;
+        box-sizing: border-box;
     }
 
     .chart-toolbar-row {
@@ -350,15 +373,15 @@
         flex-direction: column;
         gap: 11px;
         overflow-y: auto;
-        padding: 2px 3px 4px 1px;
-        margin-top: 4px;
+        padding: 0;
+        margin-top: 0;
         flex: 1;
         overscroll-behavior: contain;
         scrollbar-width: thin;
         scrollbar-color: rgba(22, 54, 38, 0.18) transparent;
     }
     .upcoming-feed-list { max-height: 255px; }
-    .borrower-feed-list { max-height: 292px; margin-top: 2px; }
+    .borrower-feed-list { max-height: 292px; }
 
     .upcoming-feed-list::-webkit-scrollbar,
     .borrower-feed-list::-webkit-scrollbar { width: 5px; }
@@ -375,7 +398,7 @@
         border: 1px solid rgba(22, 54, 38, 0.09);
         transition: all .18s ease;
     }
-    .upcoming-card:hover { background: #ffffff; border-color: rgba(35, 124, 77, 0.34); transform: translateY(-2px); }
+    .upcoming-card:hover { background: #ffffff; border-color: rgba(35, 124, 77, 0.34); transform: translateY(-1px); }
 
     .upcoming-date-box {
         flex-shrink: 0;
@@ -432,29 +455,41 @@
     .dashboard-middle {
         display: grid;
         grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
-        gap: 16px;
-        margin-bottom: 20px;
+        gap: var(--dash-gap);
+        margin-bottom: var(--dash-gap);
         align-items: stretch;
     }
 
+    /* JARAK SERAGAM ANTARA KONTENER GLASS DAN ISI KONTEN BAGIAN ATAS / SAMPING / BAWAH */
     .dashboard-panel {
         background: linear-gradient(145deg, rgba(255, 255, 255, 0.54) 0%, rgba(255, 255, 255, 0.28) 100%) !important;
         backdrop-filter: blur(18px) saturate(150%) !important;
         -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
         border: 1px solid rgba(255, 255, 255, 0.38) !important;
         border-radius: 16px;
-        padding: 16px 20px 18px !important;
+        padding: var(--panel-pad) !important;
         min-width: 0;
         box-shadow: 0 8px 24px rgba(22, 54, 38, 0.05) !important;
         display: flex;
         flex-direction: column;
+        box-sizing: border-box;
     }
 
-    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-    .section-head-title { display: flex; align-items: baseline; gap: 7px; }
-    .section-head h2 { font-size: 15.5px; font-weight: 800; color: #163626; margin: 0 0 2px; letter-spacing: -0.02em; }
+    .section-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 0 0 14px;
+        padding: 0;
+        flex-wrap: wrap;
+    }
+    .section-head > div:first-child { min-width: 0; flex: 1 1 180px; }
+    .section-head-title { display: flex; align-items: baseline; gap: 7px; margin: 0 0 3px; }
+    .section-head h2 { font-size: 15.5px; font-weight: 800; color: #163626; margin: 0; line-height: 1.25; letter-spacing: -0.02em; }
+    .section-head > div:first-child > h2 { margin-bottom: 3px; }
     .section-head-count { font-size: 12px; font-weight: 700; color: #64786c; }
-    .section-head p { font-size: 11px; color: #4c6456; margin: 0; }
+    .section-head p { font-size: 11.5px; color: #4c6456; margin: 0; line-height: 1.4; }
     .section-head a {
         display: inline-flex;
         align-items: center;
@@ -464,6 +499,8 @@
         font-size: 12px;
         font-weight: 700;
         white-space: nowrap;
+        flex-shrink: 0;
+        padding-top: 1px;
     }
     .section-head a svg { width: 14px; height: 14px; }
     .section-head a:hover { color: #155a35; text-decoration: underline; text-underline-offset: 3px; }
@@ -478,7 +515,7 @@
         color: #163626;
         transition: all .18s ease;
     }
-    .proto-card:hover { background: #ffffff; border-color: rgba(35, 124, 77, 0.34); transform: translateY(-2px); }
+    .proto-card:hover { background: #ffffff; border-color: rgba(35, 124, 77, 0.34); transform: translateY(-1px); }
 
     .proto-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 11px; }
     .proto-card-heading { min-width: 0; }
@@ -533,9 +570,10 @@
         background: rgba(255, 255, 255, 0.55);
         border: 1px dashed rgba(22, 54, 38, 0.16);
         border-radius: 13px;
+        margin: 0;
     }
 
-    .guide-list { display: flex; flex-direction: column; gap: 10px; margin-top: 2px; flex: 1; }
+    .guide-list { display: flex; flex-direction: column; gap: 10px; margin-top: 0; flex: 1; }
     .guide-item {
         display: flex;
         align-items: center;
@@ -563,7 +601,7 @@
     .guide-item p { font-size: 11px; color: #4c6456; line-height: 1.4; margin: 0; }
 
     .auditorium-carousel-wrap { position: relative; min-width: 0; }
-    .auditorium-carousel-controls { display: flex; align-items: center; gap: 7px; }
+    .auditorium-carousel-controls { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
     .auditorium-arrow {
         width: 34px;
         height: 34px;
@@ -586,7 +624,7 @@
         scroll-behavior: smooth;
         scrollbar-width: thin;
         scrollbar-color: rgba(22, 54, 38, 0.18) transparent;
-        padding: 6px 2px 14px;
+        padding: 0 0 8px;
     }
     .auditorium-cards::-webkit-scrollbar { height: 5px; }
     .auditorium-cards::-webkit-scrollbar-thumb { background: rgba(22, 54, 38, 0.18); border-radius: 999px; }
@@ -605,7 +643,7 @@
         padding: 0 !important;
         transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
     }
-    .auditorium-card:hover { transform: translateY(-4px); background: rgba(255, 255, 255, 0.92) !important; }
+    .auditorium-card:hover { transform: translateY(-3px); background: rgba(255, 255, 255, 0.92) !important; }
     .auditorium-card.is-inactive-card { background: rgba(255, 255, 255, 0.68) !important; border-color: rgba(252, 165, 165, 0.65) !important; }
 
     .auditorium-image-wrap,
@@ -679,7 +717,7 @@
     }
     .auditorium-no-image svg { width: 28px; height: 28px; }
 
-    .auditorium-card-content { padding: 14px 16px 16px; display: flex; flex-direction: column; flex: 1; }
+    .auditorium-card-content { padding: 15px 16px 16px; display: flex; flex-direction: column; flex: 1; }
     .auditorium-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
     .auditorium-card-content h3 { margin: 0; color: #163626; font-size: 16px; font-weight: 750; }
 
@@ -969,22 +1007,38 @@
     }
     .profile-guard-btn-primary:hover { background: #176139; }
 
-    @media (max-width: 1100px) { .auditorium-cards > .auditorium-card { flex-basis: calc((100% - 16px) / 2); } }
-    @media (max-width: 900px) {
+    /* RESPONSIVE UNTUK SEMUA UKURAN LAYAR */
+    @media (max-width: 1199px) {
+        .auditorium-cards > .auditorium-card { flex-basis: calc((100% - 16px) / 2); }
+    }
+
+    @media (max-width: 991px) {
         .dashboard-analytics-row,
         .dashboard-middle { grid-template-columns: 1fr; }
         .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    @media (max-width: 550px) {
-        .dashboard-welcome h1 { font-size: 22px; }
+
+    @media (max-width: 640px) {
+        .dashboard-page {
+            --dash-pad-x: 0px;
+            --dash-pad-top: 12px;
+            --dash-gap: 14px;
+            --panel-pad: 15px;
+        }
         .dashboard-topbar .dashboard-action { width: 100%; }
-        .stats { gap: 10px; }
-        .stat-card { padding: 13px; }
-        .stat-card strong { font-size: 22px; }
+        .stats { gap: 12px; }
+        .upcoming-card-top,
+        .proto-card-top { flex-wrap: wrap; }
         .upcoming-schedule-bar,
         .proto-schedule-bar { flex-direction: column; align-items: flex-start; gap: 6px; }
-        .auditorium-cards > .auditorium-card { flex-basis: 85%; }
+        .auditorium-cards > .auditorium-card { flex-basis: 86%; }
+        .chart-canvas-wrap { height: 240px; padding: 10px 10px 8px; }
         .aud-slider.is-modal-slider { height: 210px !important; }
+    }
+
+    @media (max-width: 390px) {
+        .stats { grid-template-columns: 1fr; }
+        .auditorium-cards > .auditorium-card { flex-basis: 92%; }
     }
 </style>
 

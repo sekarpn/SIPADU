@@ -65,14 +65,9 @@
     $hasPersonalErrors = $errors->hasAny(['name', 'email', 'phone']) || $submittedSection === 'personal';
     $hasOrgErrors = $errors->hasAny(['nim_nip', 'faculty', 'study_program', 'employee_unit', 'position']) || $submittedSection === 'organization';
 
-    $incompleteBanner = (bool) session('profile_incomplete');
     $initIdentityEdit = $hasIdentityErrors;
-    $initPersonalEdit = $hasPersonalErrors || ($incompleteBanner && (trim($userName) === '' || trim($userEmail) === '' || trim((string) data_get($user, 'phone', '')) === ''));
-    $initOrgEdit = $hasOrgErrors || ($incompleteBanner && (
-        trim((string) data_get($user, 'nim_nip', '')) === '' ||
-        (!$isAdmin && !$isEmployee && (trim((string) data_get($user, 'faculty', '')) === '' || trim((string) data_get($user, 'study_program', '')) === '')) ||
-        ($isEmployee && (trim((string) data_get($user, 'employee_unit', '')) === '' || trim((string) data_get($user, 'position', '')) === ''))
-    ));
+    $initPersonalEdit = $hasPersonalErrors;
+    $initOrgEdit = $hasOrgErrors;
 
     $activeTab = request('tab', 'profil');
     if ($errors->hasAny(['current_password', 'password', 'password_confirmation']) || session('password_success')) {
@@ -124,7 +119,9 @@
         --st-locked-border: #dde2e7;
         --st-locked-ink: #64748b;
         width: 100%;
-        padding: 0 0 36px;
+        padding: 0;
+        margin: 0;
+        box-sizing: border-box;
         color: var(--st-ink);
         font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
         overflow: visible;
@@ -142,7 +139,7 @@
 
     /* PAGE HEADER */
     .settings-header {
-        margin-bottom: 22px;
+        margin-bottom: 20px;
     }
 
     .settings-header h1 {
@@ -161,7 +158,7 @@
 
     /* ALERTS */
     .settings-alert {
-        padding: 13px 16px;
+        padding: 14px 18px;
         border-radius: 14px;
         margin-bottom: 18px;
         font-size: 12.5px;
@@ -180,7 +177,7 @@
         border: 1px solid rgba(248, 113, 113, .4);
     }
 
-    /* KONTAINER UTAMA PEMBUNGKUS PROFIL, PASSWORD, DAN NOTIFIKASI */
+    /* KONTAINER UTAMA PEMBUNGKUS PROFIL, PASSWORD, DAN NOTIFIKASI (PADDING ATAS, BAWAH, KANAN, KIRI SAMA) */
     .settings-container {
         width: 100%;
         box-sizing: border-box;
@@ -190,7 +187,7 @@
         -webkit-backdrop-filter: blur(18px) saturate(150%);
         border: var(--st-border);
         border-radius: 20px;
-        padding: 24px 26px;
+        padding: 24px;
         box-shadow: var(--st-shadow-soft);
         overflow: visible;
     }
@@ -199,9 +196,9 @@
     .settings-section-header {
         display: flex;
         align-items: center;
-        gap: 13px;
+        gap: 14px;
         margin-bottom: 20px;
-        padding-bottom: 16px;
+        padding-bottom: 18px;
         border-bottom: 1px solid var(--st-line);
     }
 
@@ -239,20 +236,21 @@
     .settings-stack {
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 20px;
     }
 
-    /* INNER CARDS GLASS DI DALAM KONTAINER UTAMA */
+    /* INNER CARDS GLASS DI DALAM KONTAINER UTAMA (PADDING ATAS, BAWAH, KANAN, KIRI SAMA) */
     .settings-inner-card {
         position: relative;
         margin: 0;
+        box-sizing: border-box;
         background: var(--st-card-glass);
         background-image: none;
         backdrop-filter: blur(16px) saturate(150%);
         -webkit-backdrop-filter: blur(16px) saturate(150%);
         border: 1px solid rgba(255, 255, 255, .68);
         border-radius: 16px;
-        padding: 20px 22px;
+        padding: 22px;
         box-shadow: 0 4px 14px rgba(15, 23, 42, .035), inset 0 1px 0 rgba(255, 255, 255, .82);
         overflow: visible;
         transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
@@ -293,9 +291,13 @@
     /* TOP IDENTITY SUMMARY CARD */
     .settings-identity-card {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
         gap: 18px;
+    }
+
+    .settings-inner-card.is-card-editing .settings-identity-card {
+        align-items: flex-start;
     }
 
     .settings-identity-left {
@@ -561,7 +563,7 @@
         width: 100%;
         max-width: 420px;
         border-radius: 20px;
-        padding: 22px;
+        padding: 24px;
         background: #ffffff;
         border: 1px solid #e6ece8;
         box-shadow: 0 24px 54px rgba(15, 23, 42, .22);
@@ -1119,7 +1121,7 @@
         justify-content: flex-end;
         gap: 10px;
         margin-top: 18px;
-        padding-top: 14px;
+        padding-top: 16px;
         border-top: 1px solid var(--st-line);
     }
 
@@ -1175,7 +1177,11 @@
     }
 
     .notification-setting-row:first-of-type {
-        padding-top: 4px;
+        padding-top: 0;
+    }
+
+    .notification-setting-row:last-of-type {
+        padding-bottom: 0;
     }
 
     .notification-setting-row + .notification-setting-row {
@@ -1251,7 +1257,7 @@
     /* RESPONSIVE */
     @media (max-width: 640px) {
         .settings-container {
-            padding: 18px 16px;
+            padding: 18px;
         }
 
         .settings-fields-grid {
@@ -1264,7 +1270,7 @@
         }
 
         .settings-inner-card {
-            padding: 16px;
+            padding: 18px;
         }
     }
 </style>
@@ -1333,31 +1339,6 @@
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="_profile_section" value="identity">
-
-                    {{-- FIELD DATA PROFIL EKSISTING AGAR VALIDASI BACKEND TIDAK GAGAL JIKA KONTAINER LAIN BELUM DIISI --}}
-                    <input type="hidden" name="name" value="{{ $userName }}">
-                    <input type="hidden" name="email" value="{{ $userEmail }}">
-                    @if(filled(data_get($user, 'phone')))
-                        <input type="hidden" name="phone" value="{{ data_get($user, 'phone') }}">
-                    @endif
-                    @if(filled(data_get($user, 'nim_nip')))
-                        <input type="hidden" name="nim_nip" value="{{ data_get($user, 'nim_nip') }}">
-                    @endif
-                    @if(!$isAdmin && !$isEmployee)
-                        @if(filled(data_get($user, 'faculty')))
-                            <input type="hidden" name="faculty" value="{{ data_get($user, 'faculty') }}">
-                        @endif
-                        @if(filled(data_get($user, 'study_program')))
-                            <input type="hidden" name="study_program" value="{{ data_get($user, 'study_program') }}">
-                        @endif
-                    @elseif($isEmployee)
-                        @if(filled(data_get($user, 'employee_unit')))
-                            <input type="hidden" name="employee_unit" value="{{ data_get($user, 'employee_unit') }}">
-                        @endif
-                        @if(filled(data_get($user, 'position')))
-                            <input type="hidden" name="position" value="{{ data_get($user, 'position') }}">
-                        @endif
-                    @endif
 
                     <input type="file" id="profilePhotoInput" name="profile_photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
                     <input type="hidden" id="removeProfilePhotoInput" name="remove_profile_photo" value="0">
@@ -1450,26 +1431,6 @@
                     @method('PUT')
                     <input type="hidden" name="_profile_section" value="personal">
 
-                    {{-- SERTAKAN DATA ORGANISASI EKSISTING JIKA SUDAH ADA (TIDAK MEMAKSA JIKA BELUM DIISI) --}}
-                    @if(filled(data_get($user, 'nim_nip')))
-                        <input type="hidden" name="nim_nip" value="{{ data_get($user, 'nim_nip') }}">
-                    @endif
-                    @if(!$isAdmin && !$isEmployee)
-                        @if(filled(data_get($user, 'faculty')))
-                            <input type="hidden" name="faculty" value="{{ data_get($user, 'faculty') }}">
-                        @endif
-                        @if(filled(data_get($user, 'study_program')))
-                            <input type="hidden" name="study_program" value="{{ data_get($user, 'study_program') }}">
-                        @endif
-                    @elseif($isEmployee)
-                        @if(filled(data_get($user, 'employee_unit')))
-                            <input type="hidden" name="employee_unit" value="{{ data_get($user, 'employee_unit') }}">
-                        @endif
-                        @if(filled(data_get($user, 'position')))
-                            <input type="hidden" name="position" value="{{ data_get($user, 'position') }}">
-                        @endif
-                    @endif
-
                     <div class="settings-card-top">
                         <div>
                             <h3>Informasi Pribadi</h3>
@@ -1548,17 +1509,6 @@
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="_profile_section" value="organization">
-
-                    {{-- SERTAKAN DATA PRIBADI EKSISTING JIKA SUDAH ADA (TIDAK MEMAKSA JIKA BELUM DIISI) --}}
-                    @if(filled($userName))
-                        <input type="hidden" name="name" value="{{ $userName }}">
-                    @endif
-                    @if(filled($userEmail))
-                        <input type="hidden" name="email" value="{{ $userEmail }}">
-                    @endif
-                    @if(filled(data_get($user, 'phone')))
-                        <input type="hidden" name="phone" value="{{ data_get($user, 'phone') }}">
-                    @endif
 
                     <div class="settings-card-top">
                         <div>
