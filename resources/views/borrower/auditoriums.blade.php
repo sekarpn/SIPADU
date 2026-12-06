@@ -856,33 +856,6 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
                 placeholder="Cari..."
                 autocomplete="off">
         </div>
-
-        <div class="glass-select glass-select--filter" data-glass-select="auditoriumFilter">
-            <input type="hidden" id="auditoriumNameFilter" value="" data-glass-input>
-            <button type="button"
-                class="glass-select-trigger is-placeholder"
-                id="auditoriumFilterTrigger"
-                data-glass-trigger
-                data-placeholder="Semua Auditorium"
-                aria-haspopup="listbox"
-                aria-expanded="false"
-                aria-label="Filter auditorium">
-                <span class="glass-select-value" data-glass-label>Semua Auditorium</span>
-                <i data-lucide="chevron-down" class="glass-select-chevron"></i>
-            </button>
-            <div class="glass-select-menu {{ $auditoriums->count() > 5 ? 'has-search' : '' }}" role="listbox" data-glass-menu>
-                @if($auditoriums->count() > 5)
-                <div class="glass-select-search-wrap">
-                    <div class="glass-select-search-box">
-                        <i data-lucide="search" class="glass-select-search-icon"></i>
-                        <input type="text"
-                            class="glass-select-search-input"
-                            data-glass-search
-                            placeholder="Cari..."
-                            aria-label="Cari"
-                            autocomplete="off">
-                    </div>
-                </div>
                 @endif
                 <button type="button"
                     class="glass-select-option is-selected"
