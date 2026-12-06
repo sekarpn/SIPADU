@@ -4,8 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Auditorium;
 use App\Models\SiteContent;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\auth;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
@@ -67,7 +68,7 @@ class ChatbotController extends Controller
     /**
      * Mengumpulkan fakta database real-time lalu meminta AI menjawab strictly berdasarkan fakta tersebut.
      */
-    private function askAiWithDatabaseFacts(string $userQuestion, $auditoriums, $explicitParticipants = null): ?array
+    private function askAiWithDatabaseFacts(string $userQuestion, Collection $auditoriums, $explicitParticipants = null): ?array
     {
         $factsContext = $this->buildDatabaseFacts($auditoriums);
         $today = now()->format('Y-m-d (l)');
@@ -136,7 +137,7 @@ PROMPT;
     /**
      * Menyusun seluruh fakta aktual dari database SIPADU (Auditorium, Konten SOP/Alur/FAQ, & Jadwal Terbooking).
      */
-    private function buildDatabaseFacts($auditoriums): string
+    private function buildDatabaseFacts(Collection $auditoriums): string
     {
         $sections = [];
 
@@ -202,7 +203,7 @@ PROMPT;
     /**
      * Menambahkan tombol cepat (Cek Jadwal) secara otomatis jika jawaban AI menyebut nama auditorium.
      */
-    private function buildSmartQuickReplies(string $userQuestion, string $aiReply, $auditoriums): array
+    private function buildSmartQuickReplies(string $userQuestion, string $aiReply, Collection $auditoriums): array
     {
         $combined = strtolower($userQuestion . ' ' . $aiReply);
         $replies = [];
@@ -252,9 +253,9 @@ PROMPT;
 
         $sessionTimes = config('booking_sessions.sessions');
         $reply = "Status ketersediaan **{$room->name}** pada **{$formattedDate}**:\n"
-               . "• {$sessionTimes['pagi']['label']} ({$sessionTimes['pagi']['start']} - {$sessionTimes['pagi']['end']}): **{$pagiStatus}**\n"
-               . "• {$sessionTimes['siang']['label']} ({$sessionTimes['siang']['start']} - {$sessionTimes['siang']['end']}): **{$siangStatus}**\n"
-               . "• {$sessionTimes['full_day']['label']} ({$sessionTimes['full_day']['start']} - {$sessionTimes['full_day']['end']}): **{$fullStatus}**";
+            . "• {$sessionTimes['pagi']['label']} ({$sessionTimes['pagi']['start']} - {$sessionTimes['pagi']['end']}): **{$pagiStatus}**\n"
+            . "• {$sessionTimes['siang']['label']} ({$sessionTimes['siang']['start']} - {$sessionTimes['siang']['end']}): **{$siangStatus}**\n"
+            . "• {$sessionTimes['full_day']['label']} ({$sessionTimes['full_day']['start']} - {$sessionTimes['full_day']['end']}): **{$fullStatus}**";
 
         $quickReplies = [];
         if (!$isFullDayBlocked) {
@@ -280,7 +281,7 @@ PROMPT;
     /**
      * Fallback aturan lokal jika Gemini API offline / belum dikonfigurasi / sapaan awal.
      */
-    private function localRuleFallback(string $message, string $action, $auditoriums, $explicitParticipants = null)
+    private function localRuleFallback(string $message, string $action, Collection $auditoriums, $explicitParticipants = null)
     {
         $matchedLocation = $this->detectLocationFilter($message, $auditoriums);
 
@@ -333,7 +334,7 @@ PROMPT;
         // 2. Filter lokasi spesifik
         if ($matchedLocation) {
             $locRooms = $auditoriums->filter(
-                fn ($aud) => str_contains(strtolower((string) $aud->location), $matchedLocation)
+                fn($aud) => str_contains(strtolower((string) $aud->location), $matchedLocation)
             )->values();
 
             $locTitle = ucwords($matchedLocation);
@@ -379,10 +380,10 @@ PROMPT;
 
             return response()->json([
                 'reply' => "**{$matchedAud->name}**\n"
-                         . "• **Lokasi:** " . ($matchedAud->location ?: '-') . "\n"
-                         . "• **Kapasitas:** {$cap}\n"
-                         . "• **Fasilitas:** {$facilities}\n"
-                         . "• **Deskripsi:** " . ($matchedAud->description ?: '-'),
+                    . "• **Lokasi:** " . ($matchedAud->location ?: '-') . "\n"
+                    . "• **Kapasitas:** {$cap}\n"
+                    . "• **Fasilitas:** {$facilities}\n"
+                    . "• **Deskripsi:** " . ($matchedAud->description ?: '-'),
                 'quick_replies' => [
                     [
                         'label' => "Cek Jadwal {$matchedAud->name}",
@@ -435,7 +436,7 @@ PROMPT;
         ]);
     }
 
-    private function detectLocationFilter(string $message, $auditoriums): ?string
+    private function detectLocationFilter(string $message, Collection $auditoriums): ?string
     {
         $knownAreas = ['pondok labu', 'limo', 'depok', 'jakarta selatan', 'cinere'];
 
@@ -449,7 +450,7 @@ PROMPT;
             }
         }
 
-        usort($knownAreas, fn ($a, $b) => strlen($b) <=> strlen($a));
+        usort($knownAreas, fn($a, $b) => strlen($b) <=> strlen($a));
 
         foreach ($knownAreas as $area) {
             if (str_contains($message, $area)) {
@@ -460,7 +461,7 @@ PROMPT;
         return null;
     }
 
-    private function findAuditoriumByKeyword(string $message, $auditoriums): ?Auditorium
+    private function findAuditoriumByKeyword(string $message, Collection $auditoriums): ?Auditorium
     {
         $stopWords = ['auditorium', 'gedung', 'gd', 'dr', 'prof', 'ruang', 'dan', 'di', 'yang'];
 
@@ -479,7 +480,7 @@ PROMPT;
             }
 
             $cleanName = preg_replace('/[^a-z0-9\s]/', ' ', $fullName);
-            $tokens = array_filter(explode(' ', $cleanName), fn ($w) => strlen($w) >= 4 && !in_array($w, $stopWords, true));
+            $tokens = array_filter(explode(' ', $cleanName), fn($w) => strlen($w) >= 4 && !in_array($w, $stopWords, true));
 
             foreach ($tokens as $token) {
                 if (preg_match('/\b' . preg_quote($token, '/') . '\b/i', $message)) {
@@ -517,7 +518,7 @@ PROMPT;
             ->whereIn('status', ['pending', 'approved', 'menunggu', 'disetujui']);
 
         if ($sessionCol) {
-            return $query->pluck($sessionCol)->map(fn ($s) => strtolower((string) $s))->toArray();
+            return $query->pluck($sessionCol)->map(fn($s) => strtolower((string) $s))->toArray();
         }
 
         return $query->exists() ? ['full_day'] : [];
@@ -526,7 +527,7 @@ PROMPT;
     private function resolveBookingUrl(int $auditoriumId, string $date): string
     {
         $params = ['auditorium_id' => $auditoriumId, 'date' => $date];
-        $role = Auth::check()?(Auth::user()->role??null):null;
+        $role = Auth::check() ? (Auth::user()->role ?? null) : null;
 
         if ($role === 'pegawai') {
             return route('pegawai.booking.create', $params);
