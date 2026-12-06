@@ -70,7 +70,7 @@ Route::middleware(['auth', 'role:mahasiswa'])
         Route::get('/', [DashboardController::class, 'borrower'])->name('dashboard');
         Route::get('/auditorium', function () {
             $auditoriums = \App\Models\Auditorium::orderBy('name')->get();
-            return view('borrower.index', compact('auditoriums'));
+            return view('borrower.auditoriums', compact('auditoriums'));
         })->name('auditoriums');
         Route::get('/pengajuan', [BookingController::class, 'index'])->name('bookings');
         Route::get('/ajukan', [BookingController::class, 'create'])->name('booking.create');
