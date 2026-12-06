@@ -2077,7 +2077,7 @@
                                             ? 'is-rejected'
                                             : (in_array($stepStatus, ['disetujui', 'approved', 'dibatalkan', 'cancelled', 'canceled'], true) ? 'is-final' : '');
                                         $cleanNote = trim((string) ($history->note ?? ''));
-                                        $isDefaultSubmittedNote = strcasecmp($cleanNote, 'Pengajuan peminjaman dikirim oleh peminjam dan menunggu verifikasi admin') === 0;
+                                        $isDefaultSubmittedNote = strcasecmp($cleanNote, 'Menunggu verifikasi admin') === 0;
                                     @endphp
                                     <div class="bp-history-step {{ $stepClass }}">
                                         <div class="bp-history-step-circle">{{ $loop->iteration + 2 }}</div>

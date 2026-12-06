@@ -26,6 +26,14 @@ class BookingController extends Controller
 {
     private const DRAFT_TTL_DAYS = 7;
 
+    private const NOTE_PENDING        = '[Pengajuan menunggu verifikasi admin]';
+    private const NOTE_APPROVED       = '[Pengajuan disetujui admin]';
+    private const NOTE_REJECTED       = '[Pengajuan ditolak admin]';
+    private const NOTE_CONFLICT       = '[Pengajuan ditolak otomatis karena bentrok]';
+    private const NOTE_REVISION       = '[Pengajuan perlu revisi]';
+    private const NOTE_RESUBMIT       = '[Revisi pengajuan dikirim peminjam]';
+    private const NOTE_CANCELLED      = '[Pengajuan dibatalkan peminjam]';
+
     private function getMinimumBookingDate(): Carbon
     {
         return Carbon::now('Asia/Jakarta')->startOfDay()->addDays(7);
@@ -142,6 +150,50 @@ class BookingController extends Controller
         return $this->buildSubmissionCode((int) $booking->id);
     }
 
+    private function formatDecisionBracketNote(string $status, ?string $rawNote, bool $isConflict = false): string
+    {
+        $tag = match (true) {
+            $isConflict              => self::NOTE_CONFLICT,
+            $status === 'Disetujui'  => self::NOTE_APPROVED,
+            $status === 'Ditolak'    => self::NOTE_REJECTED,
+            $status === 'Perlu Revisi' => self::NOTE_REVISION,
+            $status === 'Dibatalkan' => self::NOTE_CANCELLED,
+            $status === 'Pending'    => self::NOTE_PENDING,
+            default                  => "[{$status}]",
+        };
+
+        $clean = trim((string) $rawNote);
+        if ($clean === '') {
+            return $tag;
+        }
+
+        $clean = preg_replace('/^\[[^\]]+\]\s*/u', '', $clean);
+        $clean = preg_replace('/^(Alasan|Catatan)\s*:\s*/iu', '', trim((string) $clean));
+        $clean = trim((string) $clean);
+
+        if ($clean === '' || mb_strtolower(trim($clean, '.')) === mb_strtolower(trim($tag, '[]'))) {
+            return $tag;
+        }
+
+        return "{$tag} {$clean}";
+    }
+
+    private function appendAdminNote(?string $existingNote, string $newEntry): string
+    {
+        $existing = trim((string) $existingNote);
+        if ($existing === '') {
+            return $newEntry;
+        }
+
+        $parts = preg_split("/\r\n\r\n|\n\n/", $existing) ?: [];
+        $lastPart = trim((string) end($parts));
+        if ($lastPart === $newEntry) {
+            return $existing;
+        }
+
+        return $existing . "\n\n" . $newEntry;
+    }
+
     private function applyUniversalSearch(Builder $query, string $rawTerm): Builder
     {
         $term = trim($rawTerm);
@@ -237,22 +289,17 @@ class BookingController extends Controller
         Booking::cancelExpiredPendingBookings();
         $serverDrafts = $this->purgeExpiredDrafts($user->id);
 
-        $perPage = in_array((int) $r->input('per_page'), [5, 10, 15, 25, 50, 100], true)
-            ? (int) $r->input('per_page')
-            : 10;
-
-        $query = Booking::with(['auditorium', 'histories'])
+        $allUserBookings = Booking::with([
+            'auditorium',
+            'histories' => fn($q) => $q->orderBy('created_at', 'asc')->orderBy('id', 'asc'),
+        ])
             ->where('user_id', $user->id)
-            ->latest();
+            ->latest()
+            ->get();
 
-        if ($r->filled('q')) {
-            $this->applyUniversalSearch($query, (string) $r->q);
-        }
-
-        $bookings = $query->paginate($perPage)->withQueryString();
         $view = $user->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings';
 
-        return view($view, compact('bookings', 'serverDrafts'));
+        return view($view, compact('allUserBookings', 'serverDrafts'));
     }
 
     private function profileIsComplete(User $user): bool
@@ -320,6 +367,253 @@ class BookingController extends Controller
             'minBookingDate',
             'minBookingDateFormatted'
         ));
+    }
+
+    public function edit(Request $r, Booking $booking)
+    {
+        /** @var User $user */
+        $user = $r->user();
+
+        abort_unless((int) $booking->user_id === (int) $user->id, 403);
+
+        $bookingsRoute = $user->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings';
+
+        if ($booking->status !== 'Perlu Revisi') {
+            return redirect()
+                ->route($bookingsRoute)
+                ->with('warning', 'Hanya pengajuan dengan status Perlu Revisi yang dapat diedit.');
+        }
+
+        if (!$this->profileIsComplete($user)) {
+            return $this->redirectToIncompleteProfile($user);
+        }
+
+        $booking->load([
+            'auditorium',
+            'histories' => fn($q) => $q->orderBy('created_at', 'asc')->orderBy('id', 'asc'),
+        ]);
+
+        $profileComplete = true;
+        $auditoriums = Auditorium::where(function (Builder $q) use ($booking) {
+            $q->where('is_active', true)
+                ->orWhere('id', $booking->auditorium_id);
+        })->orderBy('name')->get();
+
+        $selected = $booking->auditorium_id;
+
+        $minBookingCarbon = $this->getMinimumBookingDate();
+        $minBookingDate = $minBookingCarbon->toDateString();
+        $minBookingDateFormatted = $minBookingCarbon->translatedFormat('d F Y');
+
+        $activeDraft = null;
+        $draftId = '';
+        $studentOrganizations = config('organization.student_organizations', []);
+        $bookingCode = $this->formatBookingCode($booking);
+
+        $view = $user->role === 'pegawai' ? 'pegawai.booking-form' : 'borrower.booking-form';
+
+        return view($view, compact(
+            'booking',
+            'bookingCode',
+            'auditoriums',
+            'selected',
+            'profileComplete',
+            'studentOrganizations',
+            'activeDraft',
+            'draftId',
+            'minBookingDate',
+            'minBookingDateFormatted'
+        ));
+    }
+
+    public function update(Request $r, Booking $booking)
+    {
+        /** @var User $user */
+        $user = $r->user();
+
+        abort_unless((int) $booking->user_id === (int) $user->id, 403);
+
+        $bookingsRoute = $user->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings';
+
+        if ($booking->status !== 'Perlu Revisi') {
+            return redirect()
+                ->route($bookingsRoute)
+                ->with('warning', 'Pengajuan ini sudah berstatus ' . $booking->status . ' dan tidak dapat direvisi.');
+        }
+
+        if (!$this->profileIsComplete($user)) {
+            return $this->redirectToIncompleteProfile($user);
+        }
+
+        $minimumDate = $this->getMinimumBookingDate();
+        $minDateString = $minimumDate->toDateString();
+
+        $suratRule = filled($booking->surat_path)
+            ? 'nullable|file|mimes:pdf|max:5120'
+            : 'required|file|mimes:pdf|max:5120';
+
+        $proposalRule = filled($booking->proposal_path)
+            ? 'nullable|file|mimes:pdf|max:5120'
+            : 'required|file|mimes:pdf|max:5120';
+
+        $data = $r->validate([
+            'auditorium_id' => 'required|exists:auditoriums,id',
+            'event_name' => 'required|string|max:255',
+            'event_description' => 'nullable|string',
+            'organization' => 'required|string|max:255',
+            'surat_number' => 'required|string|max:100',
+            'surat_date' => 'required|date',
+            'booking_date' => ['required', 'date', 'after_or_equal:' . $minDateString],
+            'start_time' => 'required|date_format:H:i',
+            'end_time' => 'required|date_format:H:i|after:start_time',
+            'surat' => $suratRule,
+            'proposal' => $proposalRule,
+        ], [
+            'booking_date.after_or_equal' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan maksimal dilakukan 7 hari sebelum kegiatan.',
+        ]);
+
+        $requestedBookingDate = Carbon::parse($data['booking_date'], 'Asia/Jakarta')->startOfDay();
+        if ($requestedBookingDate->lt($minimumDate)) {
+            return back()->withInput()->withErrors([
+                'booking_date' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan maksimal dilakukan 7 hari sebelum kegiatan.',
+            ]);
+        }
+
+        $sessionMatches = collect(config('booking_sessions.sessions', []))->contains(function (array $session) use ($data) {
+            return ($session['start'] ?? '') === $data['start_time']
+                && ($session['end'] ?? '') === $data['end_time'];
+        });
+
+        if (!$sessionMatches) {
+            return back()->withInput()->withErrors([
+                'start_time' => 'Sesi peminjaman tidak valid. Silakan pilih salah satu sesi yang tersedia.',
+            ]);
+        }
+
+        $auditorium = Auditorium::findOrFail($data['auditorium_id']);
+        if (!$auditorium->is_active) {
+            $reason = trim((string) ($auditorium->deactivation_reason ?? ''));
+            $reasonText = $reason !== '' ? " ({$reason})" : '';
+
+            return back()->withInput()->withErrors([
+                'auditorium_id' => "Auditorium {$auditorium->name} sedang dinonaktifkan dan tidak dapat dipinjam{$reasonText}.",
+            ]);
+        }
+
+        $approvedConflict = Booking::where('id', '!=', $booking->id)
+            ->where('auditorium_id', $data['auditorium_id'])
+            ->whereDate('booking_date', $requestedBookingDate->toDateString())
+            ->where('status', 'Disetujui')
+            ->where('start_time', '<', $data['end_time'])
+            ->where('end_time', '>', $data['start_time'])
+            ->exists();
+
+        if ($approvedConflict) {
+            return back()->withInput()->withErrors([
+                'start_time' => 'Jadwal bertabrakan dengan peminjaman yang sudah disetujui. Silakan pilih sesi lain.',
+            ]);
+        }
+
+        $duplicatePending = Booking::where('id', '!=', $booking->id)
+            ->where('user_id', $user->id)
+            ->where('auditorium_id', $data['auditorium_id'])
+            ->whereDate('booking_date', $requestedBookingDate->toDateString())
+            ->where('status', 'Pending')
+            ->where('start_time', '<', $data['end_time'])
+            ->where('end_time', '>', $data['start_time'])
+            ->exists();
+
+        if ($duplicatePending) {
+            return back()->withInput()->withErrors([
+                'start_time' => 'Anda sudah memiliki pengajuan Pending pada auditorium, tanggal, dan sesi yang sama.',
+            ]);
+        }
+
+        $newSuratPath = null;
+        $newProposalPath = null;
+        $oldSuratPath = $booking->surat_path;
+        $oldProposalPath = $booking->proposal_path;
+
+        if ($r->hasFile('surat')) {
+            $newSuratPath = $r->file('surat')->store('surat-peminjaman', 'local');
+        }
+
+        if ($r->hasFile('proposal')) {
+            $newProposalPath = $r->file('proposal')->store('proposal-kegiatan', 'local');
+        }
+
+        unset($data['surat'], $data['proposal']);
+
+        $data['booking_date'] = $requestedBookingDate->toDateString();
+        $data['surat_number'] = trim($data['surat_number']);
+        $data['surat_path'] = $newSuratPath ?? $oldSuratPath;
+        $data['proposal_path'] = $newProposalPath ?? $oldProposalPath;
+        $data['applicant_role'] = $user->role;
+        $data['applicant_identifier'] = $user->nim_nip;
+        $data['applicant_faculty'] = $user->faculty;
+        $data['applicant_program'] = $user->study_program;
+        $data['applicant_unit'] = $user->employee_unit;
+        $data['applicant_position'] = $user->position;
+        $data['status'] = 'Pending';
+
+        $resubmitNote = self::NOTE_RESUBMIT;
+        $notEditable = false;
+
+        try {
+            DB::transaction(function () use ($booking, $data, $resubmitNote, &$notEditable) {
+                $target = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+
+                if ($target->status !== 'Perlu Revisi') {
+                    $notEditable = true;
+                    return;
+                }
+
+                $oldStatus = $target->status;
+                $data['admin_note'] = $this->appendAdminNote($target->admin_note, $resubmitNote);
+
+                $target->update($data);
+
+                BookingHistory::create([
+                    'booking_id' => $target->id,
+                    'admin_id' => null,
+                    'from_status' => $oldStatus,
+                    'to_status' => 'Pending',
+                    'note' => $resubmitNote,
+                ]);
+            });
+        } catch (\Throwable $e) {
+            if ($newSuratPath) {
+                Storage::disk('local')->delete($newSuratPath);
+            }
+            if ($newProposalPath) {
+                Storage::disk('local')->delete($newProposalPath);
+            }
+            throw $e;
+        }
+
+        if ($notEditable) {
+            if ($newSuratPath) {
+                Storage::disk('local')->delete($newSuratPath);
+            }
+            if ($newProposalPath) {
+                Storage::disk('local')->delete($newProposalPath);
+            }
+
+            return redirect()
+                ->route($bookingsRoute)
+                ->with('warning', 'Status pengajuan telah berubah dan tidak dapat diperbarui.');
+        }
+
+        if ($newSuratPath && $oldSuratPath && $oldSuratPath !== $newSuratPath) {
+            Storage::disk('local')->delete($oldSuratPath);
+        }
+        if ($newProposalPath && $oldProposalPath && $oldProposalPath !== $newProposalPath) {
+            Storage::disk('local')->delete($oldProposalPath);
+        }
+
+        return redirect()
+            ->route($bookingsRoute)
+            ->with('success', 'Revisi pengajuan berhasil dikirim dan menunggu verifikasi ulang dari admin.');
     }
 
     public function saveDraft(Request $r): JsonResponse
@@ -552,7 +846,7 @@ class BookingController extends Controller
                     'admin_id' => null,
                     'from_status' => null,
                     'to_status' => 'Pending',
-                    'note' => '[Pengajuan peminjaman dikirim oleh peminjam dan menunggu verifikasi admin.]',
+                    'note' => self::NOTE_PENDING,
                 ]);
             });
         } catch (\Throwable $e) {
@@ -574,11 +868,11 @@ class BookingController extends Controller
 
     public function cancel(Request $r, Booking $booking)
     {
-        abort_unless($booking->user_id === $r->user()->id, 403);
+        abort_unless((int) $booking->user_id === (int) $r->user()->id, 403);
 
         Booking::cancelExpiredPendingBookings();
 
-        $cancelNote = '[Pengajuan dibatalkan oleh peminjam.]';
+        $cancelNote = self::NOTE_CANCELLED;
         $resultStatus = 'cancelled';
         $currentStatus = $booking->status;
 
@@ -595,9 +889,7 @@ class BookingController extends Controller
 
             $target->update([
                 'status' => 'Dibatalkan',
-                'admin_note' => filled($target->admin_note)
-                    ? trim($target->admin_note) . "\n\n" . $cancelNote
-                    : $cancelNote,
+                'admin_note' => $this->appendAdminNote($target->admin_note, $cancelNote),
             ]);
 
             BookingHistory::create([
@@ -620,7 +912,11 @@ class BookingController extends Controller
     {
         Booking::cancelExpiredPendingBookings();
 
-        $query = Booking::with(['user', 'auditorium', 'histories'])
+        $historyRelation = [
+            'histories' => fn($q) => $q->orderBy('created_at', 'asc')->orderBy('id', 'asc'),
+        ];
+
+        $query = Booking::with(array_merge(['user', 'auditorium'], $historyRelation))
             ->where('status', 'Pending')
             ->latest();
 
@@ -658,7 +954,7 @@ class BookingController extends Controller
 
         foreach ($pageItems as $item) {
             if ($item->status === 'Pending') {
-                $conflicts = Booking::with(['user', 'auditorium', 'histories'])
+                $conflicts = Booking::with(array_merge(['user', 'auditorium'], $historyRelation))
                     ->where('id', '!=', $item->id)
                     ->where('auditorium_id', $item->auditorium_id)
                     ->whereDate('booking_date', $item->booking_date)
@@ -676,7 +972,7 @@ class BookingController extends Controller
                         !$pageItems->contains('id', $conflict->id) &&
                         !$extraDrawerBookings->contains('id', $conflict->id)
                     ) {
-                        $subConflicts = Booking::with(['user', 'auditorium', 'histories'])
+                        $subConflicts = Booking::with(array_merge(['user', 'auditorium'], $historyRelation))
                             ->where('id', '!=', $conflict->id)
                             ->where('auditorium_id', $conflict->auditorium_id)
                             ->whereDate('booking_date', $conflict->booking_date)
@@ -715,7 +1011,11 @@ class BookingController extends Controller
         Booking::cancelExpiredPendingBookings();
 
         $query = $this->applyReportFilters(
-            Booking::with(['user', 'auditorium', 'histories']),
+            Booking::with([
+                'user',
+                'auditorium',
+                'histories' => fn($q) => $q->orderBy('created_at', 'asc')->orderBy('id', 'asc'),
+            ]),
             $request
         );
 
@@ -752,7 +1052,11 @@ class BookingController extends Controller
         Booking::cancelExpiredPendingBookings();
 
         $query = $this->applyReportFilters(
-            Booking::with(['user', 'auditorium', 'histories']),
+            Booking::with([
+                'user',
+                'auditorium',
+                'histories' => fn($q) => $q->orderBy('created_at', 'asc')->orderBy('id', 'asc'),
+            ]),
             $request
         );
 
@@ -1059,14 +1363,15 @@ class BookingController extends Controller
 
                 foreach ($pendingConflicts as $conflict) {
                     $oldStatus = $conflict->status;
-                    $autoNote = '[Ditolak otomatis karena bentrok: ' . trim((string) $data['conflict_rejection_reason']) . ']';
-                    $combinedNote = filled($conflict->admin_note)
-                        ? trim($conflict->admin_note) . "\n\n" . $autoNote
-                        : $autoNote;
+                    $autoNote = $this->formatDecisionBracketNote(
+                        'Ditolak',
+                        $data['conflict_rejection_reason'] ?? null,
+                        true
+                    );
 
                     $conflict->update([
                         'status' => 'Ditolak',
-                        'admin_note' => $combinedNote,
+                        'admin_note' => $this->appendAdminNote($conflict->admin_note, $autoNote),
                     ]);
 
                     BookingHistory::create([
@@ -1080,17 +1385,11 @@ class BookingController extends Controller
             }
 
             $oldStatus = $target->status;
-            $newNote = $data['admin_note'] ?? null;
-
-            if (filled($newNote) && filled($target->admin_note) && trim($target->admin_note) !== trim($newNote)) {
-                $finalNote = trim($target->admin_note) . "\n\n" . trim($newNote);
-            } else {
-                $finalNote = filled($newNote) ? trim($newNote) : $target->admin_note;
-            }
+            $formattedNote = $this->formatDecisionBracketNote($data['status'], $data['admin_note'] ?? null);
 
             $target->update([
                 'status' => $data['status'],
-                'admin_note' => $finalNote,
+                'admin_note' => $this->appendAdminNote($target->admin_note, $formattedNote),
             ]);
 
             BookingHistory::create([
@@ -1098,7 +1397,7 @@ class BookingController extends Controller
                 'admin_id' => $r->user()->id,
                 'from_status' => $oldStatus,
                 'to_status' => $data['status'],
-                'note' => filled($newNote) ? trim($newNote) : null,
+                'note' => $formattedNote,
             ]);
         });
 
