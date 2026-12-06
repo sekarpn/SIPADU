@@ -11,18 +11,18 @@ $profileName = trim((string) data_get($user, 'name', ''));
 $profileIdNumber = trim((string) data_get($user, 'nim_nip', ''));
 $profileEmail = trim((string) data_get($user, 'email', ''));
 $profilePhone = trim((string) (
-    data_get($user, 'phone')
-    ?: data_get($user, 'phone_number')
-    ?: data_get($user, 'no_telepon')
-    ?: data_get($user, 'no_hp', '')
+data_get($user, 'phone')
+?: data_get($user, 'phone_number')
+?: data_get($user, 'no_telepon')
+?: data_get($user, 'no_hp', '')
 ));
 $profileAffiliation = trim((string) ($isEmployee
-    ? data_get($user, 'employee_unit', '')
-    : data_get($user, 'faculty', '')
+? data_get($user, 'employee_unit', '')
+: data_get($user, 'faculty', '')
 ));
 $profileRoleDetail = trim((string) ($isEmployee
-    ? data_get($user, 'position', '')
-    : data_get($user, 'study_program', '')
+? data_get($user, 'position', '')
+: data_get($user, 'study_program', '')
 ));
 
 $missingProfileFields = [];
@@ -88,7 +88,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         line-height: 1.55;
     }
 
-    /* FILTER BAR (SEARCH, STATUS & RESET) */
+    /* FILTER BAR (DI BAWAH TOPBAR) */
     .aud-page .ap-toolbar {
         position: relative;
         z-index: 5;
@@ -98,10 +98,10 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         border: var(--ap-glass-border);
         box-shadow: var(--ap-glass-shadow);
         border-radius: 16px;
-        padding: 12px 14px;
+        padding: 14px 16px;
         margin-bottom: 20px;
-        display: flex !important;
-        gap: 10px;
+        display: flex;
+        gap: 12px;
         align-items: center;
         flex-wrap: nowrap;
         width: 100%;
@@ -110,8 +110,9 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
 
     .aud-page .ap-search {
         position: relative;
-        flex: 1 1 auto;
-        min-width: 0;
+        flex: 1.5 1 0;
+        width: auto;
+        min-width: 200px;
     }
 
     .aud-page .ap-search input {
@@ -120,7 +121,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         padding: 0 14px 0 38px;
         border: 1px solid rgba(22, 54, 38, .12);
         border-radius: 12px;
-        background: rgba(255, 255, 255, .92);
+        background: rgba(255, 255, 255, .82);
         color: var(--ap-ink);
         font-size: 12.5px;
         font-weight: 500;
@@ -153,47 +154,41 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
     }
 
     .aud-page .ap-reset-btn {
-        display: inline-flex !important;
-        visibility: visible !important;
-        opacity: 1 !important;
-        align-items: center;
-        justify-content: center;
-        gap: 7px;
         height: 40px;
-        padding: 0 16px;
+        padding: 0 14px;
         border-radius: 12px;
-        border: 1px solid #d5e0da !important;
-        background-color: #ffffff !important;
-        color: #465e50 !important;
-        font-family: inherit;
+        border: 1px solid rgba(22, 54, 38, .14);
+        background: rgba(255, 255, 255, .82);
+        color: var(--ap-muted);
         font-size: 12.5px;
         font-weight: 700;
-        line-height: 1;
-        text-decoration: none !important;
-        box-shadow: 0 1px 2px rgba(22, 54, 38, .03) !important;
+        text-decoration: none;
+        box-shadow: none !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
         white-space: nowrap;
-        flex: 0 0 auto;
+        flex-shrink: 0;
         box-sizing: border-box;
         cursor: pointer;
-        transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+        transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
     }
 
     .aud-page .ap-reset-btn:hover {
-        background-color: #f4f9f6 !important;
-        border-color: #2f7d58 !important;
-        color: #1f7a49 !important;
+        background: #ffffff;
+        border-color: rgba(31, 122, 73, .32);
+        color: var(--ap-green);
         transform: translateY(-1px);
+        box-shadow: none !important;
     }
 
     .aud-page .ap-reset-btn svg {
-        width: 15px;
-        height: 15px;
-        stroke-width: 2;
-        color: currentColor;
-        flex-shrink: 0;
+        width: 14px;
+        height: 14px;
     }
 
-    /* CUSTOM GLASS SELECT DROPDOWN STATUS */
+    /* CUSTOM GLASS SELECT DROPDOWN (DISAMAKAN DENGAN HALAMAN PEMINJAMAN SAYA) */
     .aud-page .glass-select {
         position: relative;
         z-index: 6;
@@ -205,10 +200,14 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         z-index: 10;
     }
 
+    .aud-page .glass-select--filter {
+        flex: 1 1 0;
+        min-width: 205px;
+    }
+
     .aud-page .glass-select--status {
-        flex: 0 0 185px;
-        width: 185px;
-        min-width: 150px;
+        flex: 1 1 0;
+        min-width: 165px;
     }
 
     .aud-page .glass-select-trigger {
@@ -218,7 +217,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         padding: 0 36px 0 13px;
         border-radius: 12px;
         border: 1px solid rgba(22, 54, 38, .12);
-        background-color: rgba(255, 255, 255, .92);
+        background-color: rgba(255, 255, 255, .86);
         color: #172b20;
         font-family: inherit;
         font-size: 12.5px;
@@ -320,6 +319,64 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         visibility: visible;
         pointer-events: auto;
         transform: translateY(0) scale(1);
+    }
+
+    .aud-page .glass-select-menu.has-search {
+        padding-top: 0;
+        max-height: 280px;
+    }
+
+    .aud-page .glass-select-search-wrap {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background-color: #ffffff;
+        padding: 7px 2px 6px;
+        margin-bottom: 4px;
+        border-bottom: 1px solid #e7eee9;
+    }
+
+    .aud-page .glass-select-search-box {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .aud-page .glass-select-search-icon {
+        position: absolute;
+        left: 10px;
+        width: 14px;
+        height: 14px;
+        color: #68736c;
+        pointer-events: none;
+    }
+
+    .aud-page input.glass-select-search-input {
+        width: 100%;
+        height: 34px;
+        padding: 0 10px 0 30px;
+        border-radius: 8px;
+        border: 1px solid #d6e0da;
+        background-color: #f7faf8;
+        font-size: 12px;
+        color: var(--ap-ink);
+        box-shadow: none !important;
+        outline: none;
+        box-sizing: border-box;
+    }
+
+    .aud-page input.glass-select-search-input:focus {
+        background-color: #ffffff;
+        border-color: #2f7d58;
+        box-shadow: none !important;
+    }
+
+    .aud-page .glass-select-empty {
+        padding: 12px 10px;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ap-subtle);
     }
 
     .aud-page .glass-select-option {
@@ -744,15 +801,16 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
             min-width: 0;
         }
 
+        .aud-page .glass-select--filter,
         .aud-page .glass-select--status {
-            flex: 1 1 auto;
-            width: auto;
+            flex: 1 1 calc(50% - 6px);
             min-width: 0;
+            width: 100%;
         }
 
         .aud-page .ap-reset-btn {
-            flex: 0 0 auto;
-            width: auto;
+            flex: 1 1 100%;
+            width: 100%;
         }
 
         .aud-page .ap-grid {
@@ -786,7 +844,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         </div>
     </div>
 
-    {{-- SEARCH, STATUS & RESET --}}
+    {{-- FILTER & PENCARIAN --}}
     <div class="ap-toolbar">
         <div class="ap-search">
             <span class="ap-search-icon">
@@ -797,6 +855,60 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
                 id="auditoriumSearchInput"
                 placeholder="Cari..."
                 autocomplete="off">
+        </div>
+
+        <div class="glass-select glass-select--filter" data-glass-select="auditoriumFilter">
+            <input type="hidden" id="auditoriumNameFilter" value="" data-glass-input>
+            <button type="button"
+                class="glass-select-trigger is-placeholder"
+                id="auditoriumFilterTrigger"
+                data-glass-trigger
+                data-placeholder="Semua Auditorium"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-label="Filter auditorium">
+                <span class="glass-select-value" data-glass-label>Semua Auditorium</span>
+                <i data-lucide="chevron-down" class="glass-select-chevron"></i>
+            </button>
+            <div class="glass-select-menu {{ $auditoriums->count() > 5 ? 'has-search' : '' }}" role="listbox" data-glass-menu>
+                @if($auditoriums->count() > 5)
+                <div class="glass-select-search-wrap">
+                    <div class="glass-select-search-box">
+                        <i data-lucide="search" class="glass-select-search-icon"></i>
+                        <input type="text"
+                            class="glass-select-search-input"
+                            data-glass-search
+                            placeholder="Cari..."
+                            aria-label="Cari"
+                            autocomplete="off">
+                    </div>
+                </div>
+                @endif
+                <button type="button"
+                    class="glass-select-option is-selected"
+                    role="option"
+                    aria-selected="true"
+                    data-value=""
+                    data-name="Semua Auditorium"
+                    data-search-text="semua auditorium">
+                    <span>Semua Auditorium</span>
+                    <i data-lucide="check" class="glass-check-svg"></i>
+                </button>
+                @foreach($auditoriums as $filterAuditorium)
+                <button type="button"
+                    class="glass-select-option"
+                    role="option"
+                    aria-selected="false"
+                    data-value="{{ $filterAuditorium->id }}"
+                    data-name="{{ $filterAuditorium->name }}"
+                    data-search-text="{{ strtolower($filterAuditorium->name) }}">
+                    <span>{{ $filterAuditorium->name }}</span>
+                </button>
+                @endforeach
+                @if($auditoriums->count() > 5)
+                <div class="glass-select-empty" data-glass-empty style="display:none;">Auditorium tidak ditemukan.</div>
+                @endif
+            </div>
         </div>
 
         <div class="glass-select glass-select--status" data-glass-select="statusFilter">
@@ -845,10 +957,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         </div>
 
         <button type="button" class="ap-reset-btn" id="resetAuditoriumFilter" title="Reset filter pencarian">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                <path d="M3 3v5h5" />
-            </svg>
+            <i data-lucide="rotate-ccw"></i>
             <span>Reset</span>
         </button>
     </div>
@@ -858,28 +967,28 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         @forelse($auditoriums as $aud)
         @php
         $toText = function ($val, $fallback = '') {
-            if (is_array($val)) {
-                $flat = array_filter(array_map(fn ($v) => is_scalar($v) ? trim((string) $v) : '', $val));
-                return count($flat) ? implode(', ', $flat) : $fallback;
-            }
-            $str = trim((string) ($val ?? ''));
-            return $str !== '' ? $str : $fallback;
+        if (is_array($val)) {
+        $flat = array_filter(array_map(fn ($v) => is_scalar($v) ? trim((string) $v) : '', $val));
+        return count($flat) ? implode(', ', $flat) : $fallback;
+        }
+        $str = trim((string) ($val ?? ''));
+        return $str !== '' ? $str : $fallback;
         };
 
         $isActive = isset($aud->is_active)
-            ? (bool) $aud->is_active
-            : (!isset($aud->status) || in_array(strtolower((string) $aud->status), ['aktif', 'active', 'tersedia', '1'], true));
+        ? (bool) $aud->is_active
+        : (!isset($aud->status) || in_array(strtolower((string) $aud->status), ['aktif', 'active', 'tersedia', '1'], true));
 
         $rawPhoto = $aud->image ?? $aud->photo ?? $aud->foto ?? $aud->image_path ?? null;
         $photoPath = is_array($rawPhoto) ? ($rawPhoto[0] ?? null) : $rawPhoto;
         $photoUrl = null;
         if (!empty($photoPath) && is_string($photoPath)) {
-            if (\Illuminate\Support\Str::startsWith($photoPath, ['http://', 'https://', 'data:'])) {
-                $photoUrl = $photoPath;
-            } else {
-                $cleanPath = ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', $photoPath)), '/');
-                $photoUrl = asset('storage/' . $cleanPath);
-            }
+        if (\Illuminate\Support\Str::startsWith($photoPath, ['http://', 'https://', 'data:'])) {
+        $photoUrl = $photoPath;
+        } else {
+        $cleanPath = ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', $photoPath)), '/');
+        $photoUrl = asset('storage/' . $cleanPath);
+        }
         }
 
         $campusLocation = $toText($aud->campus_location ?? $aud->lokasi_kampus ?? $aud->location ?? null, 'UPN Veteran Jakarta');
@@ -890,12 +999,12 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         $descText = $toText($aud->description ?? $aud->deskripsi ?? null, 'Informasi kapasitas dan fasilitas menunggu konfirmasi pengelola.');
 
         $searchBlob = strtolower(implode(' ', [
-            $toText($aud->name ?? ''),
-            $campusLocation,
-            $buildingLocation,
-            $facilitiesText,
-            $descText,
-            $capacityVal ? $capacityVal . ' orang' : '',
+        $toText($aud->name ?? ''),
+        $campusLocation,
+        $buildingLocation,
+        $facilitiesText,
+        $descText,
+        $capacityVal ? $capacityVal . ' orang' : '',
         ]));
         @endphp
 
@@ -956,21 +1065,21 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
             {{-- TOMBOL AJUKAN PEMINJAMAN --}}
             <div class="ap-card-footer">
                 @if($isActive)
-                    @if($isProfileComplete)
-                    <a href="{{ route('borrower.booking.create', ['auditorium_id' => $aud->id]) }}"
-                        class="ap-cta">
-                        <i data-lucide="calendar-plus"></i>
-                        <span>Ajukan Peminjaman</span>
-                    </a>
-                    @else
-                    <button type="button"
-                        class="ap-cta"
-                        data-booking-url="{{ route('borrower.booking.create', ['auditorium_id' => $aud->id]) }}"
-                        onclick="handleProfileGuardedBooking(event, this.dataset.bookingUrl)">
-                        <i data-lucide="calendar-plus"></i>
-                        <span>Ajukan Peminjaman</span>
-                    </button>
-                    @endif
+                @if($isProfileComplete)
+                <a href="{{ route('borrower.booking.create', ['auditorium_id' => $aud->id]) }}"
+                    class="ap-cta">
+                    <i data-lucide="calendar-plus"></i>
+                    <span>Ajukan Peminjaman</span>
+                </a>
+                @else
+                <button type="button"
+                    class="ap-cta"
+                    data-booking-url="{{ route('borrower.booking.create', ['auditorium_id' => $aud->id]) }}"
+                    onclick="handleProfileGuardedBooking(event, this.dataset.bookingUrl)">
+                    <i data-lucide="calendar-plus"></i>
+                    <span>Ajukan Peminjaman</span>
+                </button>
+                @endif
                 @else
                 <span class="ap-cta is-disabled">
                     Tidak Tersedia untuk Dipinjam
@@ -1269,13 +1378,15 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
 
         function filterAuditoriums() {
             const q = (searchInput?.value || '').trim().toLowerCase();
+            const selectedAuditorium = (document.getElementById('auditoriumNameFilter')?.value || '').trim();
             const selectedStatus = (document.getElementById('auditoriumStatusFilter')?.value || '').trim();
             let visibleCount = 0;
 
             cards.forEach(card => {
                 const matchSearch = !q || (card.dataset.search || '').includes(q);
+                const matchAuditorium = !selectedAuditorium || card.dataset.auditoriumId === selectedAuditorium;
                 const matchStatus = !selectedStatus || card.dataset.status === selectedStatus;
-                const show = matchSearch && matchStatus;
+                const show = matchSearch && matchAuditorium && matchStatus;
                 card.style.display = show ? 'flex' : 'none';
                 if (show) visibleCount++;
             });
@@ -1286,7 +1397,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         }
 
         /* ==========================================================================
-           CUSTOM GLASS SELECT STATUS
+           CUSTOM GLASS SELECT (SINKRON DENGAN HALAMAN PEMINJAMAN SAYA)
            ========================================================================== */
         const allGlassSelects = Array.from(document.querySelectorAll('.aud-page [data-glass-select]'));
         const glassSelectControllers = {};
@@ -1306,7 +1417,24 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
             const trigger = selectEl.querySelector('[data-glass-trigger]');
             const labelSpan = selectEl.querySelector('[data-glass-label]');
             const options = Array.from(selectEl.querySelectorAll('.glass-select-option'));
+            const searchInputEl = selectEl.querySelector('[data-glass-search]');
+            const emptyEl = selectEl.querySelector('[data-glass-empty]');
             const placeholderText = trigger?.dataset.placeholder || '-- Pilih opsi --';
+
+            const applySearchFilter = () => {
+                if (!searchInputEl) return;
+                const query = searchInputEl.value.trim().toLowerCase();
+                let visibleCount = 0;
+
+                options.forEach(opt => {
+                    const hay = (opt.dataset.searchText || opt.dataset.name || opt.textContent || '').toLowerCase();
+                    const match = query === '' || hay.includes(query);
+                    opt.style.display = match ? '' : 'none';
+                    if (match) visibleCount++;
+                });
+
+                if (emptyEl) emptyEl.style.display = visibleCount === 0 ? '' : 'none';
+            };
 
             const setValue = (val, silent = false) => {
                 const matched = options.find(opt => opt.dataset.value === String(val));
@@ -1356,7 +1484,15 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
                 closeAllGlassSelects(willOpen ? selectEl : null);
                 selectEl.classList.toggle('is-open', willOpen);
                 trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                if (willOpen && searchInputEl) {
+                    searchInputEl.value = '';
+                    applySearchFilter();
+                    setTimeout(() => searchInputEl.focus(), 40);
+                }
             });
+
+            searchInputEl?.addEventListener('click', e => e.stopPropagation());
+            searchInputEl?.addEventListener('input', applySearchFilter);
 
             options.forEach(opt => {
                 opt.addEventListener('click', e => {
@@ -1378,6 +1514,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
 
         resetFilterBtn?.addEventListener('click', () => {
             if (searchInput) searchInput.value = '';
+            glassSelectControllers.auditoriumFilter?.setValue('', true);
             glassSelectControllers.statusFilter?.setValue('', true);
             filterAuditoriums();
         });
