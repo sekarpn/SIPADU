@@ -859,7 +859,17 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
 
         <div class="glass-select glass-select--filter" data-glass-select="auditoriumFilter">
             <input type="hidden" id="auditoriumNameFilter" value="" data-glass-input>
-            
+            <button type="button"
+                class="glass-select-trigger is-placeholder"
+                id="auditoriumFilterTrigger"
+                data-glass-trigger
+                data-placeholder="Semua Auditorium"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-label="Filter auditorium">
+                <span class="glass-select-value" data-glass-label>Semua Auditorium</span>
+                <i data-lucide="chevron-down" class="glass-select-chevron"></i>
+            </button>
             <div class="glass-select-menu {{ $auditoriums->count() > 5 ? 'has-search' : '' }}" role="listbox" data-glass-menu>
                 @if($auditoriums->count() > 5)
                 <div class="glass-select-search-wrap">
