@@ -885,7 +885,6 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
                 </div>
                 @endif
                 
-                @endforeach
                 @if($auditoriums->count() > 5)
                 <div class="glass-select-empty" data-glass-empty style="display:none;">Auditorium tidak ditemukan.</div>
                 @endif
