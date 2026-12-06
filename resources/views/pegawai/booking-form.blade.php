@@ -5,6 +5,7 @@
 $user = auth()->user();
 $isEmployee = true;
 $routePrefix = 'pegawai';
+$urlPrefix = 'pegawai';
 
 $isEditMode = isset($booking) && $booking instanceof \App\Models\Booking;
 $editBookingCode = $isEditMode
@@ -26,14 +27,49 @@ $latestRevisionNote = $stripped !== '' ? "[Pengajuan perlu revisi] {$stripped}" 
 }
 }
 
+$resolveBookingDocUrl = static function (bool $hasDoc, $bookingModel, string $prefix, string $urlSeg, array $routeCandidates): string {
+if (!$hasDoc || !$bookingModel) {
+return '';
+}
+foreach ($routeCandidates as $routeName) {
+if (\Illuminate\Support\Facades\Route::has($routeName)) {
+try {
+return route($routeName, $bookingModel);
+} catch (\Throwable) {
+// lanjut ke kandidat berikutnya
+}
+}
+}
+return url("/{$prefix}/pengajuan/{$bookingModel->id}/{$urlSeg}");
+};
+
 $hasExistingSurat = $isEditMode && filled($booking->surat_path);
 $hasExistingProposal = $isEditMode && filled($booking->proposal_path);
-$existingSuratUrl = ($hasExistingSurat && \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.letter"))
-? route("{$routePrefix}.booking.letter", $booking)
-: '';
-$existingProposalUrl = ($hasExistingProposal && \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.proposal"))
-? route("{$routePrefix}.booking.proposal", $booking)
-: '';
+
+$existingSuratUrl = $resolveBookingDocUrl(
+$hasExistingSurat,
+$isEditMode ? $booking : null,
+$urlPrefix,
+'surat',
+[
+"{$routePrefix}.booking.letter",
+"{$routePrefix}.bookings.letter",
+"{$routePrefix}.booking.surat",
+"{$routePrefix}.bookings.surat",
+]
+);
+
+$existingProposalUrl = $resolveBookingDocUrl(
+$hasExistingProposal,
+$isEditMode ? $booking : null,
+$urlPrefix,
+'proposal',
+[
+"{$routePrefix}.booking.proposal",
+"{$routePrefix}.bookings.proposal",
+]
+);
+
 $existingSuratName = $hasExistingSurat ? "Surat-Peminjaman-{$editBookingCode}.pdf" : '';
 $existingProposalName = $hasExistingProposal ? "Proposal-Kegiatan-{$editBookingCode}.pdf" : '';
 
@@ -1169,6 +1205,8 @@ $wizardSteps = [
     }
 
     .doc-existing-card {
+        position: relative;
+        z-index: 2;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -1207,35 +1245,6 @@ $wizardSteps = [
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-    }
-
-    .doc-existing-actions {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        flex-shrink: 0;
-    }
-
-    .doc-existing-btn {
-        height: 30px;
-        padding: 0 11px;
-        border-radius: 8px;
-        border: 1px solid rgba(47, 125, 88, .32);
-        background-color: #ffffff;
-        color: var(--bp-green);
-        font-family: inherit;
-        font-size: 11.5px;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        cursor: pointer;
-    }
-
-    .doc-existing-btn:hover {
-        background-color: var(--bp-green-mid);
-        border-color: var(--bp-green-mid);
-        color: #ffffff;
     }
 
     .doc-aud-upload-zone {
@@ -1352,6 +1361,13 @@ $wizardSteps = [
         font-weight: 600;
         color: var(--bp-subtle);
         white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .doc-uploaded-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         flex-shrink: 0;
     }
 
@@ -1761,14 +1777,14 @@ $wizardSteps = [
         align-items: center;
         justify-content: center;
         padding: 18px;
-        background-color: rgba(12, 28, 19, 0.36);
-        backdrop-filter: blur(2px);
-        -webkit-backdrop-filter: blur(2px);
+        background-color: rgba(12, 28, 19, 0.45);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
         overscroll-behavior: contain;
-        transition: opacity .26s ease, visibility .26s ease;
+        transition: opacity .24s ease, visibility .24s ease;
     }
 
     .profile-guard-backdrop {
@@ -1776,7 +1792,7 @@ $wizardSteps = [
     }
 
     .doc-preview-backdrop {
-        z-index: 99999;
+        z-index: 999999;
     }
 
     .profile-guard-backdrop.is-open,
@@ -1936,10 +1952,14 @@ $wizardSteps = [
     }
 
     .doc-preview-modal {
+        position: relative;
+        z-index: 2;
         width: min(860px, 100%);
         height: min(86vh, 760px);
         background-color: #ffffff;
+        border: 1px solid #dce5df;
         border-radius: 18px;
+        box-shadow: 0 24px 60px rgba(12, 32, 21, 0.28);
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -1953,6 +1973,7 @@ $wizardSteps = [
         gap: 12px;
         padding: 15px 20px;
         border-bottom: 1px solid #ebf0ed;
+        background-color: #ffffff;
     }
 
     .doc-preview-title-wrap {
@@ -1969,6 +1990,7 @@ $wizardSteps = [
         color: #b91c1c;
         font-size: 10.5px;
         font-weight: 800;
+        flex-shrink: 0;
     }
 
     .doc-preview-title {
@@ -1981,6 +2003,34 @@ $wizardSteps = [
         white-space: nowrap;
     }
 
+    .doc-preview-header-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    .doc-preview-newtab {
+        height: 32px;
+        padding: 0 11px;
+        border-radius: 9px;
+        border: 1px solid #dce5df;
+        background-color: #f6f9f7;
+        color: #163626 !important;
+        text-decoration: none !important;
+        font-size: 11.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .doc-preview-newtab:hover {
+        background-color: #e8f3ed;
+        border-color: #2f7d58;
+        color: #1f7a49 !important;
+    }
+
     .doc-preview-close {
         width: 32px;
         height: 32px;
@@ -1988,7 +2038,16 @@ $wizardSteps = [
         border: 1px solid #dce5df;
         background-color: #f6f9f7;
         color: #163626;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         cursor: pointer;
+    }
+
+    .doc-preview-close:hover {
+        background-color: #fee2e2;
+        border-color: #fecaca;
+        color: #b91c1c;
     }
 
     .doc-preview-body {
@@ -2100,7 +2159,7 @@ $wizardSteps = [
     data-missing-fields='@json($missingProfileFields)'>
     <div class="bp-page-head">
         <div>
-            <h1>{{ $isEditMode ? "Revisi Pengajuan ({$editBookingCode})" : 'Ajukan Peminjaman Pegawai' }}</h1>
+            <h1>{{ $isEditMode ? "Revisi Pengajuan ({$editBookingCode})" : 'Ajukan Peminjaman' }}</h1>
             <p>
                 {{ $isEditMode
                     ? 'Perbarui bagian data atau dokumen yang diminta admin, lalu kirim ulang pengajuan Anda.'
@@ -2137,8 +2196,10 @@ $wizardSteps = [
             data-draft-url="{{ $draftSyncUrl }}"
             data-csrf-token="{{ csrf_token() }}"
             data-server-draft='@json($activeDraftData)'
+            data-has-existing-surat="{{ $hasExistingSurat ? '1' : '0' }}"
             data-existing-surat-url="{{ $existingSuratUrl }}"
             data-existing-surat-name="{{ $existingSuratName }}"
+            data-has-existing-proposal="{{ $hasExistingProposal ? '1' : '0' }}"
             data-existing-proposal-url="{{ $existingProposalUrl }}"
             data-existing-proposal-name="{{ $existingProposalName }}"
             method="POST"
@@ -2331,8 +2392,8 @@ $wizardSteps = [
 
                         <div class="applicant-profile-notice">
                             <div class="applicant-profile-notice-text">
-                                <strong>Data pegawai belum sesuai atau belum lengkap?</strong>
-                                <span>Jika terdapat kesalahan atau data yang belum terisi pada profil pegawai, silakan perbarui di halaman profil.</span>
+                                <strong>Data peminjam belum sesuai atau belum lengkap?</strong>
+                                <span>Jika terdapat kesalahan atau data yang belum terisi pada profil pegawai, silakan lengkapi di halaman profil.</span>
                             </div>
                             <a href="{{ $profileEditUrl }}" class="btn-edit-profile-link">
                                 <i data-lucide="user-pen" style="width:14px;height:14px;"></i>
@@ -2351,7 +2412,7 @@ $wizardSteps = [
                         <div class="form-grid-2">
                             <div class="form-group">
                                 <label for="eventNameInput">Nama Kegiatan <span class="required-star">*</span></label>
-                                <input type="text" name="event_name" id="eventNameInput" value="{{ $initialEventName }}" placeholder="Contoh: Rapat Koordinasi Unit &amp; Seminar" required>
+                                <input type="text" name="event_name" id="eventNameInput" value="{{ $initialEventName }}" placeholder="Contoh: Rapat Koordinasi & Sosialisasi Akademik" required>
                                 @error('event_name') <p class="notice">{{ $message }}</p> @enderror
                             </div>
 
@@ -2377,7 +2438,7 @@ $wizardSteps = [
                                                 <input type="text"
                                                     class="glass-select-search-input"
                                                     data-glass-search
-                                                    placeholder="Cari unit kerja penyelenggara..."
+                                                    placeholder="Cari fakultas, biro, lembaga, atau UPA..."
                                                     aria-label="Cari unit kerja penyelenggara"
                                                     autocomplete="off">
                                             </div>
@@ -2402,7 +2463,7 @@ $wizardSteps = [
                                         @endforeach
                                         @endforeach
 
-                                        <div class="glass-select-empty" data-glass-empty style="display:none;">Unit kerja penyelenggara tidak ditemukan.</div>
+                                        <div class="glass-select-empty" data-glass-empty style="display:none;">Unit kerja tidak ditemukan.</div>
                                     </div>
                                 </div>
                                 <p id="organizationError" class="notice" style="display:none;">Silakan pilih unit kerja penyelenggara terlebih dahulu.</p>
@@ -2412,7 +2473,7 @@ $wizardSteps = [
 
                         <div class="form-group form-section-block">
                             <label for="eventDescriptionInput">Deskripsi Kegiatan <span class="required-star">*</span></label>
-                            <textarea name="event_description" id="eventDescriptionInput" placeholder="Jelaskan tujuan, susunan acara, serta kebutuhan peralatan..." required>{{ $initialEventDescription }}</textarea>
+                            <textarea name="event_description" id="eventDescriptionInput" placeholder="Jelaskan tujuan kegiatan, susunan acara, serta kebutuhan fasilitas auditorium..." required>{{ $initialEventDescription }}</textarea>
                             @error('event_description') <p class="notice">{{ $message }}</p> @enderror
                         </div>
                     </div>
@@ -2426,7 +2487,7 @@ $wizardSteps = [
 
                         <div class="template-box">
                             <div class="template-box-text">
-                                <strong>Template Surat Peminjaman Pegawai</strong>
+                                <strong>Template Surat Peminjaman</strong>
                                 <span>Unduh template resmi terlebih dahulu sebelum mengunggah surat bertanda tangan.</span>
                             </div>
                             <a href="{{ $templateDownloadUrl }}" class="btn-template">
@@ -2438,7 +2499,7 @@ $wizardSteps = [
                         <div class="form-grid-2">
                             <div class="form-group">
                                 <label for="suratNumberInput">Nomor Surat Peminjaman <span class="required-star">*</span></label>
-                                <input type="text" name="surat_number" id="suratNumberInput" value="{{ $initialSuratNumber }}" placeholder="Contoh: 012/UPNVJ/PEG/III/2026" required>
+                                <input type="text" name="surat_number" id="suratNumberInput" value="{{ $initialSuratNumber }}" placeholder="Contoh: B/012/UN61.1/TU/2026" required>
                                 @error('surat_number') <p class="notice">{{ $message }}</p> @enderror
                             </div>
 
@@ -2467,12 +2528,6 @@ $wizardSteps = [
                                         <span class="doc-existing-badge">File Terunggah</span>
                                         <span class="doc-existing-name" title="{{ $existingSuratName }}">{{ $existingSuratName }}</span>
                                     </div>
-                                    <div class="doc-existing-actions">
-                                        <button type="button" class="doc-existing-btn" id="previewExistingSuratBtn">
-                                            <i data-lucide="eye" style="width:13px;height:13px;"></i>
-                                            <span>Lihat</span>
-                                        </button>
-                                    </div>
                                 </div>
                                 @endif
 
@@ -2486,7 +2541,7 @@ $wizardSteps = [
                                         <span>pilih berkas</span>
                                     </div>
                                     <div class="doc-aud-upload-sub">
-                                        {{ $hasExistingSurat ? 'Opsional jika tidak mengganti · Format PDF · Maksimal 10 MB.' : 'Format PDF (.pdf) · Maksimal 10 MB.' }}
+                                        {{ $hasExistingSurat ? 'Opsional jika tidak mengganti · Otomatis mengganti file lama saat dipilih · Maksimal 10 MB.' : 'Format PDF (.pdf) · Maksimal 10 MB.' }}
                                     </div>
                                 </div>
                                 <div class="doc-uploaded-inline" id="suratUploadedBar">
@@ -2495,7 +2550,9 @@ $wizardSteps = [
                                         <span class="doc-uploaded-name" id="suratUploadedName">-</span>
                                         <span class="doc-uploaded-size" id="suratUploadedSize"></span>
                                     </div>
-                                    <button type="button" class="doc-uploaded-remove" id="removeSuratFileBtn">Hapus</button>
+                                    <div class="doc-uploaded-actions">
+                                        <button type="button" class="doc-uploaded-remove" id="removeSuratFileBtn">Hapus</button>
+                                    </div>
                                 </div>
                                 <div class="doc-upload-warning" id="suratUploadWarning" role="alert"></div>
                                 <p id="suratClientError" class="notice" style="display:none;">Silakan unggah dokumen Surat Peminjaman terlebih dahulu.</p>
@@ -2506,7 +2563,7 @@ $wizardSteps = [
                             <div class="upload-field-block">
                                 <div class="doc-upload-label-row">
                                     <label for="proposalFileInput">
-                                        Upload Proposal Kegiatan (PDF)
+                                        Upload Proposal / Kerangka Acuan Kegiatan (PDF)
                                         @if(!$hasExistingProposal)
                                         <span class="required-star">*</span>
                                         @endif
@@ -2519,12 +2576,6 @@ $wizardSteps = [
                                         <span class="doc-existing-badge">File Terunggah</span>
                                         <span class="doc-existing-name" title="{{ $existingProposalName }}">{{ $existingProposalName }}</span>
                                     </div>
-                                    <div class="doc-existing-actions">
-                                        <button type="button" class="doc-existing-btn" id="previewExistingProposalBtn">
-                                            <i data-lucide="eye" style="width:13px;height:13px;"></i>
-                                            <span>Lihat</span>
-                                        </button>
-                                    </div>
                                 </div>
                                 @endif
 
@@ -2534,11 +2585,11 @@ $wizardSteps = [
                                         <i data-lucide="upload-cloud" style="width:20px;height:20px;"></i>
                                     </div>
                                     <div class="doc-aud-upload-title">
-                                        {{ $hasExistingProposal ? 'Seret PDF baru untuk mengganti proposal, atau' : 'Seret proposal kegiatan PDF ke sini, atau' }}
+                                        {{ $hasExistingProposal ? 'Seret PDF baru untuk mengganti proposal/KAK, atau' : 'Seret proposal / KAK PDF ke sini, atau' }}
                                         <span>pilih berkas</span>
                                     </div>
                                     <div class="doc-aud-upload-sub">
-                                        {{ $hasExistingProposal ? 'Opsional jika tidak mengganti · Format PDF · Maksimal 10 MB.' : 'Format PDF (.pdf) · Maksimal 10 MB.' }}
+                                        {{ $hasExistingProposal ? 'Opsional jika tidak mengganti · Otomatis mengganti file lama saat dipilih · Maksimal 10 MB.' : 'Format PDF (.pdf) · Maksimal 10 MB.' }}
                                     </div>
                                 </div>
                                 <div class="doc-uploaded-inline" id="proposalUploadedBar">
@@ -2547,10 +2598,12 @@ $wizardSteps = [
                                         <span class="doc-uploaded-name" id="proposalUploadedName">-</span>
                                         <span class="doc-uploaded-size" id="proposalUploadedSize"></span>
                                     </div>
-                                    <button type="button" class="doc-uploaded-remove" id="removeProposalFileBtn">Hapus</button>
+                                    <div class="doc-uploaded-actions">
+                                        <button type="button" class="doc-uploaded-remove" id="removeProposalFileBtn">Hapus</button>
+                                    </div>
                                 </div>
                                 <div class="doc-upload-warning" id="proposalUploadWarning" role="alert"></div>
-                                <p id="proposalClientError" class="notice" style="display:none;">Silakan unggah dokumen Proposal Kegiatan terlebih dahulu.</p>
+                                <p id="proposalClientError" class="notice" style="display:none;">Silakan unggah dokumen Proposal / KAK terlebih dahulu.</p>
                                 @error('proposal') <p class="notice">{{ $message }}</p> @enderror
                             </div>
                         </div>
@@ -2619,7 +2672,7 @@ $wizardSteps = [
                                     <div class="review-field-item">
                                         <span class="review-field-label">Unit Kerja Penyelenggara</span>
                                         <span class="review-field-value">
-                                            <i data-lucide="building-2"></i>
+                                            <i data-lucide="building"></i>
                                             <span id="reviewOrganization">-</span>
                                         </span>
                                     </div>
@@ -2658,7 +2711,7 @@ $wizardSteps = [
                                         </button>
                                     </div>
                                     <div class="review-field-item">
-                                        <span class="review-field-label">Proposal Kegiatan (PDF)</span>
+                                        <span class="review-field-label">Proposal / KAK (PDF)</span>
                                         <button type="button" class="review-preview-btn" id="reviewProposalBtn">
                                             <i data-lucide="eye" style="width:14px;height:14px;"></i>
                                             <span id="reviewProposalFile">-</span>
@@ -2755,7 +2808,7 @@ $wizardSteps = [
         </div>
 
         <p class="profile-guard-desc">
-            Anda belum bisa masuk ke halaman pengajuan peminjaman karena data profil pegawai belum lengkap. Silakan lengkapi data berikut terlebih dahulu:
+            Anda belum bisa masuk ke halaman pengajuan peminjaman karena data profil pegawai Anda belum lengkap. Silakan lengkapi data berikut terlebih dahulu:
         </p>
 
         <div class="profile-guard-list-box">
@@ -2780,9 +2833,15 @@ $wizardSteps = [
                 <span class="doc-preview-badge">PDF</span>
                 <h3 class="doc-preview-title" id="docPreviewTitle">Pratinjau Dokumen</h3>
             </div>
-            <button type="button" class="doc-preview-close" id="closeDocPreviewBtn" aria-label="Tutup pratinjau">
-                <i data-lucide="x" style="width:16px;height:16px;"></i>
-            </button>
+            <div class="doc-preview-header-actions">
+                <a href="#" target="_blank" rel="noopener noreferrer" class="doc-preview-newtab" id="openDocNewTabBtn">
+                    <i data-lucide="external-link" style="width:13px;height:13px;"></i>
+                    <span>Tab Baru</span>
+                </a>
+                <button type="button" class="doc-preview-close" id="closeDocPreviewBtn" aria-label="Tutup pratinjau">
+                    <i data-lucide="x" style="width:16px;height:16px;"></i>
+                </button>
+            </div>
         </div>
         <div class="doc-preview-body">
             <iframe class="doc-preview-frame" id="docPreviewFrame" title="Pratinjau Dokumen PDF"></iframe>
@@ -2798,10 +2857,12 @@ $wizardSteps = [
         const bookingForm = document.getElementById('multiStepBookingForm');
         const isEditMode = bookingForm?.dataset.isEditMode === '1';
         const initialWizardStep = parseInt(bookingForm?.dataset.initialWizardStep || '1', 10) || 1;
-        const existingSuratUrl = bookingForm?.dataset.existingSuratUrl || '';
-        const existingSuratName = bookingForm?.dataset.existingSuratName || '';
-        const existingProposalUrl = bookingForm?.dataset.existingProposalUrl || '';
-        const existingProposalName = bookingForm?.dataset.existingProposalName || '';
+        const hasExistingSurat = bookingForm?.dataset.hasExistingSurat === '1';
+        const existingSuratUrl = (bookingForm?.dataset.existingSuratUrl || '').trim();
+        const existingSuratName = (bookingForm?.dataset.existingSuratName || '').trim();
+        const hasExistingProposal = bookingForm?.dataset.hasExistingProposal === '1';
+        const existingProposalUrl = (bookingForm?.dataset.existingProposalUrl || '').trim();
+        const existingProposalName = (bookingForm?.dataset.existingProposalName || '').trim();
 
         const parseJsonData = (raw, fallback) => {
             try {
@@ -2882,7 +2943,7 @@ $wizardSteps = [
             if (!profileGuardModal) return;
             if (profileGuardMissingList) {
                 const fields = Array.isArray(missingFields) && missingFields.length > 0 ?
-                    missingFields : ['Data Profil Pegawai'];
+                    missingFields : ['Data Profil'];
                 profileGuardMissingList.innerHTML = '';
                 fields.forEach(field => {
                     const chip = document.createElement('span');
@@ -3247,7 +3308,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-4. FILE UPLOAD & PDF PREVIEW
+4. FILE UPLOAD & PDF PREVIEW (STEP 5)
            ========================================================================== */
         const MAX_PDF_BYTES = 10 * 1024 * 1024;
         const formatBytes = bytes => {
@@ -3265,6 +3326,7 @@ $wizardSteps = [
         const docPreviewModal = document.getElementById('docPreviewModal');
         const docPreviewTitle = document.getElementById('docPreviewTitle');
         const docPreviewFrame = document.getElementById('docPreviewFrame');
+        const openDocNewTabBtn = document.getElementById('openDocNewTabBtn');
         let activePreviewBlobUrl = null;
 
         if (docPreviewModal && docPreviewModal.parentElement !== document.body) {
@@ -3279,13 +3341,20 @@ $wizardSteps = [
                 activePreviewBlobUrl = null;
             }
 
+            let resolvedSrc = '';
             if (typeof fileOrUrl === 'string') {
+                resolvedSrc = fileOrUrl.trim();
+                if (!resolvedSrc) return;
                 if (docPreviewTitle) docPreviewTitle.textContent = titleFallback;
-                docPreviewFrame.src = fileOrUrl;
             } else {
                 activePreviewBlobUrl = URL.createObjectURL(fileOrUrl);
+                resolvedSrc = activePreviewBlobUrl;
                 if (docPreviewTitle) docPreviewTitle.textContent = fileOrUrl.name || titleFallback;
-                docPreviewFrame.src = activePreviewBlobUrl;
+            }
+
+            docPreviewFrame.src = resolvedSrc;
+            if (openDocNewTabBtn) {
+                openDocNewTabBtn.href = resolvedSrc;
             }
 
             docPreviewModal.classList.add('is-open');
@@ -3295,6 +3364,7 @@ $wizardSteps = [
         const closeDocPreviewModal = () => {
             docPreviewModal?.classList.remove('is-open');
             if (docPreviewFrame) docPreviewFrame.src = 'about:blank';
+            if (openDocNewTabBtn) openDocNewTabBtn.href = '#';
             if (activePreviewBlobUrl) {
                 URL.revokeObjectURL(activePreviewBlobUrl);
                 activePreviewBlobUrl = null;
@@ -3322,7 +3392,8 @@ $wizardSteps = [
             sizeId,
             removeBtnId,
             warningId,
-            errorId
+            errorId,
+            existingCardId
         }) => {
             const input = document.getElementById(inputId);
             const dropzone = document.getElementById(dropzoneId);
@@ -3332,6 +3403,7 @@ $wizardSteps = [
             const removeBtn = document.getElementById(removeBtnId);
             const warningEl = document.getElementById(warningId);
             const errorEl = document.getElementById(errorId);
+            const existingCard = existingCardId ? document.getElementById(existingCardId) : null;
 
             const showWarning = msg => {
                 if (!warningEl) return;
@@ -3344,6 +3416,8 @@ $wizardSteps = [
                     if (input) input.value = '';
                     bar?.classList.remove('is-visible');
                     if (dropzone) dropzone.style.display = 'flex';
+                    // Kembalikan kartu file lama saat mode revisi jika file pengganti dihapus
+                    if (existingCard) existingCard.style.display = 'flex';
                     return;
                 }
 
@@ -3362,6 +3436,8 @@ $wizardSteps = [
 
                 showWarning('');
                 if (errorEl) errorEl.style.display = 'none';
+                // Otomatis sembunyikan kartu file lama agar langsung terganti dengan file baru
+                if (existingCard) existingCard.style.display = 'none';
                 if (nameEl) nameEl.textContent = file.name;
                 if (sizeEl) sizeEl.textContent = formatBytes(file.size) ? `(${formatBytes(file.size)})` : '';
                 bar?.classList.add('is-visible');
@@ -3410,6 +3486,9 @@ $wizardSteps = [
                 showError: () => {
                     if (errorEl) errorEl.style.display = 'block';
                 },
+                hideError: () => {
+                    if (errorEl) errorEl.style.display = 'none';
+                },
             };
         };
 
@@ -3422,6 +3501,7 @@ $wizardSteps = [
             removeBtnId: 'removeSuratFileBtn',
             warningId: 'suratUploadWarning',
             errorId: 'suratClientError',
+            existingCardId: 'existingSuratCard',
         });
 
         const proposalUploader = setupPdfDropzone({
@@ -3433,16 +3513,14 @@ $wizardSteps = [
             removeBtnId: 'removeProposalFileBtn',
             warningId: 'proposalUploadWarning',
             errorId: 'proposalClientError',
+            existingCardId: 'existingProposalCard',
         });
 
-        document.getElementById('previewExistingSuratBtn')?.addEventListener('click', () => {
-            if (existingSuratUrl) openDocPreviewModal(existingSuratUrl, existingSuratName || 'Surat Peminjaman');
-        });
-        document.getElementById('previewExistingProposalBtn')?.addEventListener('click', () => {
-            if (existingProposalUrl) openDocPreviewModal(existingProposalUrl, existingProposalName || 'Proposal Kegiatan');
-        });
+        if (hasExistingSurat) suratUploader.hideError();
+        if (hasExistingProposal) proposalUploader.hideError();
 
-        document.getElementById('reviewSuratBtn')?.addEventListener('click', () => {
+        document.getElementById('reviewSuratBtn')?.addEventListener('click', e => {
+            e.preventDefault();
             const newSurat = suratUploader.getFile();
             if (newSurat) {
                 openDocPreviewModal(newSurat);
@@ -3451,7 +3529,8 @@ $wizardSteps = [
             }
         });
 
-        document.getElementById('reviewProposalBtn')?.addEventListener('click', () => {
+        document.getElementById('reviewProposalBtn')?.addEventListener('click', e => {
+            e.preventDefault();
             const newProposal = proposalUploader.getFile();
             if (newProposal) {
                 openDocPreviewModal(newProposal);
@@ -3731,11 +3810,11 @@ $wizardSteps = [
                     sDateInput.reportValidity();
                     return false;
                 }
-                if (!suratUploader.getFile() && !existingSuratUrl) {
+                if (!suratUploader.getFile() && !hasExistingSurat && !existingSuratUrl) {
                     suratUploader.showError();
                     return false;
                 }
-                if (!proposalUploader.getFile() && !existingProposalUrl) {
+                if (!proposalUploader.getFile() && !hasExistingProposal && !existingProposalUrl) {
                     proposalUploader.showError();
                     return false;
                 }

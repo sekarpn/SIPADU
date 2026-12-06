@@ -6,6 +6,7 @@ $user = auth()->user();
 $role = strtolower((string) data_get($user, 'role', 'mahasiswa'));
 $isEmployee = in_array($role, ['pegawai', 'dosen', 'tendik', 'dosen & tendik'], true);
 $routePrefix = $isEmployee ? 'pegawai' : 'borrower';
+$urlPrefix = $isEmployee ? 'pegawai' : 'mahasiswa';
 
 $isEditMode = isset($booking) && $booking instanceof \App\Models\Booking;
 $editBookingCode = $isEditMode
@@ -27,14 +28,49 @@ $latestRevisionNote = $stripped !== '' ? "[Pengajuan perlu revisi] {$stripped}" 
 }
 }
 
+$resolveBookingDocUrl = static function (bool $hasDoc, $bookingModel, string $prefix, string $urlSeg, array $routeCandidates): string {
+if (!$hasDoc || !$bookingModel) {
+return '';
+}
+foreach ($routeCandidates as $routeName) {
+if (\Illuminate\Support\Facades\Route::has($routeName)) {
+try {
+return route($routeName, $bookingModel);
+} catch (\Throwable) {
+// lanjut ke kandidat berikutnya
+}
+}
+}
+return url("/{$prefix}/pengajuan/{$bookingModel->id}/{$urlSeg}");
+};
+
 $hasExistingSurat = $isEditMode && filled($booking->surat_path);
 $hasExistingProposal = $isEditMode && filled($booking->proposal_path);
-$existingSuratUrl = ($hasExistingSurat && \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.letter"))
-? route("{$routePrefix}.booking.letter", $booking)
-: '';
-$existingProposalUrl = ($hasExistingProposal && \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.proposal"))
-? route("{$routePrefix}.booking.proposal", $booking)
-: '';
+
+$existingSuratUrl = $resolveBookingDocUrl(
+$hasExistingSurat,
+$isEditMode ? $booking : null,
+$urlPrefix,
+'surat',
+[
+"{$routePrefix}.booking.letter",
+"{$routePrefix}.bookings.letter",
+"{$routePrefix}.booking.surat",
+"{$routePrefix}.bookings.surat",
+]
+);
+
+$existingProposalUrl = $resolveBookingDocUrl(
+$hasExistingProposal,
+$isEditMode ? $booking : null,
+$urlPrefix,
+'proposal',
+[
+"{$routePrefix}.booking.proposal",
+"{$routePrefix}.bookings.proposal",
+]
+);
+
 $existingSuratName = $hasExistingSurat ? "Surat-Peminjaman-{$editBookingCode}.pdf" : '';
 $existingProposalName = $hasExistingProposal ? "Proposal-Kegiatan-{$editBookingCode}.pdf" : '';
 
@@ -311,17 +347,18 @@ $wizardSteps = [
         background-image: none !important;
     }
 
-    html.bp-popup-locked,
-    html.bp-popup-locked body {
+    html.bp-popup-locked {
         overflow: hidden !important;
         overscroll-behavior: none !important;
-        padding-right: var(--bp-scrollbar-width, 0px) !important;
     }
 
-    html.bp-popup-locked .topbar,
-    html.bp-popup-locked header,
-    html.bp-popup-locked nav[style*="fixed"] {
-        padding-right: var(--bp-scrollbar-width, 0px);
+    body.bp-popup-locked {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        overflow-y: scroll !important;
+        overscroll-behavior: none !important;
     }
 
     /* ==========================================================================
@@ -1168,6 +1205,8 @@ $wizardSteps = [
     }
 
     .doc-existing-card {
+        position: relative;
+        z-index: 2;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -1206,35 +1245,6 @@ $wizardSteps = [
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-    }
-
-    .doc-existing-actions {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        flex-shrink: 0;
-    }
-
-    .doc-existing-btn {
-        height: 30px;
-        padding: 0 11px;
-        border-radius: 8px;
-        border: 1px solid rgba(47, 125, 88, .32);
-        background-color: #ffffff;
-        color: var(--bp-green);
-        font-family: inherit;
-        font-size: 11.5px;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        cursor: pointer;
-    }
-
-    .doc-existing-btn:hover {
-        background-color: var(--bp-green-mid);
-        border-color: var(--bp-green-mid);
-        color: #ffffff;
     }
 
     .doc-aud-upload-zone {
@@ -1351,6 +1361,13 @@ $wizardSteps = [
         font-weight: 600;
         color: var(--bp-subtle);
         white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .doc-uploaded-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         flex-shrink: 0;
     }
 
@@ -1750,7 +1767,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-8. POPUP PROFILE GUARD (SMOOTH SELARAS HALAMAN AUDITORIUM) & PDF MODAL
+8. POPUP PROFILE GUARD & PDF MODAL
        ========================================================================== */
     .profile-guard-backdrop,
     .doc-preview-backdrop {
@@ -1760,22 +1777,25 @@ $wizardSteps = [
         align-items: center;
         justify-content: center;
         padding: 18px;
-        background-color: rgba(12, 28, 19, 0.36);
-        backdrop-filter: blur(2px);
-        -webkit-backdrop-filter: blur(2px);
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
         overscroll-behavior: contain;
-        transition: opacity .26s ease, visibility .26s ease;
+        transition: opacity .24s ease, visibility .24s ease;
     }
 
     .profile-guard-backdrop {
         z-index: 99996;
+        background-color: rgba(12, 28, 19, 0.45);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
     }
 
     .doc-preview-backdrop {
-        z-index: 99999;
+        z-index: 999999;
+        background-color: rgba(12, 28, 19, 0.28);
+        backdrop-filter: blur(1.5px);
+        -webkit-backdrop-filter: blur(1.5px);
     }
 
     .profile-guard-backdrop.is-open,
@@ -1935,10 +1955,14 @@ $wizardSteps = [
     }
 
     .doc-preview-modal {
+        position: relative;
+        z-index: 2;
         width: min(860px, 100%);
         height: min(86vh, 760px);
         background-color: #ffffff;
+        border: 1px solid #dce5df;
         border-radius: 18px;
+        box-shadow: 0 24px 60px rgba(12, 32, 21, 0.24);
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -1952,6 +1976,7 @@ $wizardSteps = [
         gap: 12px;
         padding: 15px 20px;
         border-bottom: 1px solid #ebf0ed;
+        background-color: #ffffff;
     }
 
     .doc-preview-title-wrap {
@@ -1968,6 +1993,7 @@ $wizardSteps = [
         color: #b91c1c;
         font-size: 10.5px;
         font-weight: 800;
+        flex-shrink: 0;
     }
 
     .doc-preview-title {
@@ -1980,6 +2006,34 @@ $wizardSteps = [
         white-space: nowrap;
     }
 
+    .doc-preview-header-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    .doc-preview-newtab {
+        height: 32px;
+        padding: 0 11px;
+        border-radius: 9px;
+        border: 1px solid #dce5df;
+        background-color: #f6f9f7;
+        color: #163626 !important;
+        text-decoration: none !important;
+        font-size: 11.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .doc-preview-newtab:hover {
+        background-color: #e8f3ed;
+        border-color: #2f7d58;
+        color: #1f7a49 !important;
+    }
+
     .doc-preview-close {
         width: 32px;
         height: 32px;
@@ -1987,7 +2041,16 @@ $wizardSteps = [
         border: 1px solid #dce5df;
         background-color: #f6f9f7;
         color: #163626;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         cursor: pointer;
+    }
+
+    .doc-preview-close:hover {
+        background-color: #fee2e2;
+        border-color: #fecaca;
+        color: #b91c1c;
     }
 
     .doc-preview-body {
@@ -2136,8 +2199,10 @@ $wizardSteps = [
             data-draft-url="{{ $draftSyncUrl }}"
             data-csrf-token="{{ csrf_token() }}"
             data-server-draft='@json($activeDraftData)'
+            data-has-existing-surat="{{ $hasExistingSurat ? '1' : '0' }}"
             data-existing-surat-url="{{ $existingSuratUrl }}"
             data-existing-surat-name="{{ $existingSuratName }}"
+            data-has-existing-proposal="{{ $hasExistingProposal ? '1' : '0' }}"
             data-existing-proposal-url="{{ $existingProposalUrl }}"
             data-existing-proposal-name="{{ $existingProposalName }}"
             method="POST"
@@ -2466,12 +2531,6 @@ $wizardSteps = [
                                         <span class="doc-existing-badge">File Terunggah</span>
                                         <span class="doc-existing-name" title="{{ $existingSuratName }}">{{ $existingSuratName }}</span>
                                     </div>
-                                    <div class="doc-existing-actions">
-                                        <button type="button" class="doc-existing-btn" id="previewExistingSuratBtn">
-                                            <i data-lucide="eye" style="width:13px;height:13px;"></i>
-                                            <span>Lihat</span>
-                                        </button>
-                                    </div>
                                 </div>
                                 @endif
 
@@ -2485,7 +2544,7 @@ $wizardSteps = [
                                         <span>pilih berkas</span>
                                     </div>
                                     <div class="doc-aud-upload-sub">
-                                        {{ $hasExistingSurat ? 'Opsional jika tidak mengganti · Format PDF · Maksimal 10 MB.' : 'Format PDF (.pdf) · Maksimal 10 MB.' }}
+                                        {{ $hasExistingSurat ? 'Opsional jika tidak mengganti · Otomatis mengganti file lama saat dipilih · Maksimal 10 MB.' : 'Format PDF (.pdf) · Maksimal 10 MB.' }}
                                     </div>
                                 </div>
                                 <div class="doc-uploaded-inline" id="suratUploadedBar">
@@ -2494,7 +2553,9 @@ $wizardSteps = [
                                         <span class="doc-uploaded-name" id="suratUploadedName">-</span>
                                         <span class="doc-uploaded-size" id="suratUploadedSize"></span>
                                     </div>
-                                    <button type="button" class="doc-uploaded-remove" id="removeSuratFileBtn">Hapus</button>
+                                    <div class="doc-uploaded-actions">
+                                        <button type="button" class="doc-uploaded-remove" id="removeSuratFileBtn">Hapus</button>
+                                    </div>
                                 </div>
                                 <div class="doc-upload-warning" id="suratUploadWarning" role="alert"></div>
                                 <p id="suratClientError" class="notice" style="display:none;">Silakan unggah dokumen Surat Peminjaman terlebih dahulu.</p>
@@ -2518,12 +2579,6 @@ $wizardSteps = [
                                         <span class="doc-existing-badge">File Terunggah</span>
                                         <span class="doc-existing-name" title="{{ $existingProposalName }}">{{ $existingProposalName }}</span>
                                     </div>
-                                    <div class="doc-existing-actions">
-                                        <button type="button" class="doc-existing-btn" id="previewExistingProposalBtn">
-                                            <i data-lucide="eye" style="width:13px;height:13px;"></i>
-                                            <span>Lihat</span>
-                                        </button>
-                                    </div>
                                 </div>
                                 @endif
 
@@ -2537,7 +2592,7 @@ $wizardSteps = [
                                         <span>pilih berkas</span>
                                     </div>
                                     <div class="doc-aud-upload-sub">
-                                        {{ $hasExistingProposal ? 'Opsional jika tidak mengganti · Format PDF · Maksimal 10 MB.' : 'Format PDF (.pdf) · Maksimal 10 MB.' }}
+                                        {{ $hasExistingProposal ? 'Opsional jika tidak mengganti · Otomatis mengganti file lama saat dipilih · Maksimal 10 MB.' : 'Format PDF (.pdf) · Maksimal 10 MB.' }}
                                     </div>
                                 </div>
                                 <div class="doc-uploaded-inline" id="proposalUploadedBar">
@@ -2546,7 +2601,9 @@ $wizardSteps = [
                                         <span class="doc-uploaded-name" id="proposalUploadedName">-</span>
                                         <span class="doc-uploaded-size" id="proposalUploadedSize"></span>
                                     </div>
-                                    <button type="button" class="doc-uploaded-remove" id="removeProposalFileBtn">Hapus</button>
+                                    <div class="doc-uploaded-actions">
+                                        <button type="button" class="doc-uploaded-remove" id="removeProposalFileBtn">Hapus</button>
+                                    </div>
                                 </div>
                                 <div class="doc-upload-warning" id="proposalUploadWarning" role="alert"></div>
                                 <p id="proposalClientError" class="notice" style="display:none;">Silakan unggah dokumen Proposal Kegiatan terlebih dahulu.</p>
@@ -2743,7 +2800,7 @@ $wizardSteps = [
     </div>
 </div>
 
-{{-- POPUP GUARD KELENGKAPAN PROFIL (SMOOTH SELARAS HALAMAN AUDITORIUM & TAK BISA DICLOSE) --}}
+{{-- POPUP GUARD KELENGKAPAN PROFIL --}}
 <div class="profile-guard-backdrop" id="profileGuardModal" role="dialog" aria-modal="true" aria-labelledby="profileGuardTitle">
     <div class="profile-guard-modal" tabindex="-1">
         <div class="profile-guard-head">
@@ -2779,9 +2836,15 @@ $wizardSteps = [
                 <span class="doc-preview-badge">PDF</span>
                 <h3 class="doc-preview-title" id="docPreviewTitle">Pratinjau Dokumen</h3>
             </div>
-            <button type="button" class="doc-preview-close" id="closeDocPreviewBtn" aria-label="Tutup pratinjau">
-                <i data-lucide="x" style="width:16px;height:16px;"></i>
-            </button>
+            <div class="doc-preview-header-actions">
+                <a href="#" target="_blank" rel="noopener noreferrer" class="doc-preview-newtab" id="openDocNewTabBtn">
+                    <i data-lucide="external-link" style="width:13px;height:13px;"></i>
+                    <span>Tab Baru</span>
+                </a>
+                <button type="button" class="doc-preview-close" id="closeDocPreviewBtn" aria-label="Tutup pratinjau">
+                    <i data-lucide="x" style="width:16px;height:16px;"></i>
+                </button>
+            </div>
         </div>
         <div class="doc-preview-body">
             <iframe class="doc-preview-frame" id="docPreviewFrame" title="Pratinjau Dokumen PDF"></iframe>
@@ -2797,10 +2860,12 @@ $wizardSteps = [
         const bookingForm = document.getElementById('multiStepBookingForm');
         const isEditMode = bookingForm?.dataset.isEditMode === '1';
         const initialWizardStep = parseInt(bookingForm?.dataset.initialWizardStep || '1', 10) || 1;
-        const existingSuratUrl = bookingForm?.dataset.existingSuratUrl || '';
-        const existingSuratName = bookingForm?.dataset.existingSuratName || '';
-        const existingProposalUrl = bookingForm?.dataset.existingProposalUrl || '';
-        const existingProposalName = bookingForm?.dataset.existingProposalName || '';
+        const hasExistingSurat = bookingForm?.dataset.hasExistingSurat === '1';
+        const existingSuratUrl = (bookingForm?.dataset.existingSuratUrl || '').trim();
+        const existingSuratName = (bookingForm?.dataset.existingSuratName || '').trim();
+        const hasExistingProposal = bookingForm?.dataset.hasExistingProposal === '1';
+        const existingProposalUrl = (bookingForm?.dataset.existingProposalUrl || '').trim();
+        const existingProposalName = (bookingForm?.dataset.existingProposalName || '').trim();
 
         const parseJsonData = (raw, fallback) => {
             try {
@@ -2815,15 +2880,16 @@ $wizardSteps = [
            ========================================================================== */
         let popupWheelBlocker = null;
         let popupTouchBlocker = null;
+        let lockedScrollY = 0;
 
         const setPopupPageLock = shouldLock => {
             const htmlEl = document.documentElement;
             const bodyEl = document.body;
 
             if (shouldLock) {
-                if (!htmlEl.classList.contains('bp-popup-locked')) {
-                    const scrollbarWidth = Math.max(0, window.innerWidth - htmlEl.clientWidth);
-                    htmlEl.style.setProperty('--bp-scrollbar-width', `${scrollbarWidth}px`);
+                if (!bodyEl.classList.contains('bp-popup-locked')) {
+                    lockedScrollY = window.scrollY || window.pageYOffset || htmlEl.scrollTop || 0;
+                    bodyEl.style.top = `-${lockedScrollY}px`;
                 }
 
                 htmlEl.classList.add('bp-popup-locked');
@@ -2851,9 +2917,14 @@ $wizardSteps = [
                     });
                 }
             } else {
+                const wasLocked = bodyEl.classList.contains('bp-popup-locked');
                 htmlEl.classList.remove('bp-popup-locked');
                 bodyEl.classList.remove('bp-popup-locked');
-                htmlEl.style.removeProperty('--bp-scrollbar-width');
+                bodyEl.style.top = '';
+
+                if (wasLocked) {
+                    window.scrollTo(0, lockedScrollY);
+                }
 
                 if (popupWheelBlocker) {
                     window.removeEventListener('wheel', popupWheelBlocker);
@@ -3246,7 +3317,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-4. FILE UPLOAD & PDF PREVIEW
+4. FILE UPLOAD & PDF PREVIEW (STEP 5)
            ========================================================================== */
         const MAX_PDF_BYTES = 10 * 1024 * 1024;
         const formatBytes = bytes => {
@@ -3264,6 +3335,7 @@ $wizardSteps = [
         const docPreviewModal = document.getElementById('docPreviewModal');
         const docPreviewTitle = document.getElementById('docPreviewTitle');
         const docPreviewFrame = document.getElementById('docPreviewFrame');
+        const openDocNewTabBtn = document.getElementById('openDocNewTabBtn');
         let activePreviewBlobUrl = null;
 
         if (docPreviewModal && docPreviewModal.parentElement !== document.body) {
@@ -3278,13 +3350,20 @@ $wizardSteps = [
                 activePreviewBlobUrl = null;
             }
 
+            let resolvedSrc = '';
             if (typeof fileOrUrl === 'string') {
+                resolvedSrc = fileOrUrl.trim();
+                if (!resolvedSrc) return;
                 if (docPreviewTitle) docPreviewTitle.textContent = titleFallback;
-                docPreviewFrame.src = fileOrUrl;
             } else {
                 activePreviewBlobUrl = URL.createObjectURL(fileOrUrl);
+                resolvedSrc = activePreviewBlobUrl;
                 if (docPreviewTitle) docPreviewTitle.textContent = fileOrUrl.name || titleFallback;
-                docPreviewFrame.src = activePreviewBlobUrl;
+            }
+
+            docPreviewFrame.src = resolvedSrc;
+            if (openDocNewTabBtn) {
+                openDocNewTabBtn.href = resolvedSrc;
             }
 
             docPreviewModal.classList.add('is-open');
@@ -3294,6 +3373,7 @@ $wizardSteps = [
         const closeDocPreviewModal = () => {
             docPreviewModal?.classList.remove('is-open');
             if (docPreviewFrame) docPreviewFrame.src = 'about:blank';
+            if (openDocNewTabBtn) openDocNewTabBtn.href = '#';
             if (activePreviewBlobUrl) {
                 URL.revokeObjectURL(activePreviewBlobUrl);
                 activePreviewBlobUrl = null;
@@ -3321,7 +3401,8 @@ $wizardSteps = [
             sizeId,
             removeBtnId,
             warningId,
-            errorId
+            errorId,
+            existingCardId
         }) => {
             const input = document.getElementById(inputId);
             const dropzone = document.getElementById(dropzoneId);
@@ -3331,6 +3412,7 @@ $wizardSteps = [
             const removeBtn = document.getElementById(removeBtnId);
             const warningEl = document.getElementById(warningId);
             const errorEl = document.getElementById(errorId);
+            const existingCard = existingCardId ? document.getElementById(existingCardId) : null;
 
             const showWarning = msg => {
                 if (!warningEl) return;
@@ -3343,6 +3425,8 @@ $wizardSteps = [
                     if (input) input.value = '';
                     bar?.classList.remove('is-visible');
                     if (dropzone) dropzone.style.display = 'flex';
+                    // Kembalikan kartu file lama saat mode revisi jika file pengganti dihapus
+                    if (existingCard) existingCard.style.display = 'flex';
                     return;
                 }
 
@@ -3361,6 +3445,8 @@ $wizardSteps = [
 
                 showWarning('');
                 if (errorEl) errorEl.style.display = 'none';
+                // Otomatis sembunyikan kartu file lama agar langsung terganti dengan file baru
+                if (existingCard) existingCard.style.display = 'none';
                 if (nameEl) nameEl.textContent = file.name;
                 if (sizeEl) sizeEl.textContent = formatBytes(file.size) ? `(${formatBytes(file.size)})` : '';
                 bar?.classList.add('is-visible');
@@ -3409,6 +3495,9 @@ $wizardSteps = [
                 showError: () => {
                     if (errorEl) errorEl.style.display = 'block';
                 },
+                hideError: () => {
+                    if (errorEl) errorEl.style.display = 'none';
+                },
             };
         };
 
@@ -3421,6 +3510,7 @@ $wizardSteps = [
             removeBtnId: 'removeSuratFileBtn',
             warningId: 'suratUploadWarning',
             errorId: 'suratClientError',
+            existingCardId: 'existingSuratCard',
         });
 
         const proposalUploader = setupPdfDropzone({
@@ -3432,16 +3522,14 @@ $wizardSteps = [
             removeBtnId: 'removeProposalFileBtn',
             warningId: 'proposalUploadWarning',
             errorId: 'proposalClientError',
+            existingCardId: 'existingProposalCard',
         });
 
-        document.getElementById('previewExistingSuratBtn')?.addEventListener('click', () => {
-            if (existingSuratUrl) openDocPreviewModal(existingSuratUrl, existingSuratName || 'Surat Peminjaman');
-        });
-        document.getElementById('previewExistingProposalBtn')?.addEventListener('click', () => {
-            if (existingProposalUrl) openDocPreviewModal(existingProposalUrl, existingProposalName || 'Proposal Kegiatan');
-        });
+        if (hasExistingSurat) suratUploader.hideError();
+        if (hasExistingProposal) proposalUploader.hideError();
 
-        document.getElementById('reviewSuratBtn')?.addEventListener('click', () => {
+        document.getElementById('reviewSuratBtn')?.addEventListener('click', e => {
+            e.preventDefault();
             const newSurat = suratUploader.getFile();
             if (newSurat) {
                 openDocPreviewModal(newSurat);
@@ -3450,7 +3538,8 @@ $wizardSteps = [
             }
         });
 
-        document.getElementById('reviewProposalBtn')?.addEventListener('click', () => {
+        document.getElementById('reviewProposalBtn')?.addEventListener('click', e => {
+            e.preventDefault();
             const newProposal = proposalUploader.getFile();
             if (newProposal) {
                 openDocPreviewModal(newProposal);
@@ -3460,7 +3549,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-5. AUTO-SAVE DRAFT (7 DAYS TTL) - LANGSUNG TERSIMPAN SAAT HALAMAN DIBUKA
+5. AUTO-SAVE DRAFT (7 DAYS TTL)
            ========================================================================== */
         const CURRENT_USER_ID = bookingForm?.dataset.userId || 'guest';
         const DRAFT_SYNC_URL = bookingForm?.dataset.draftUrl || '';
@@ -3730,11 +3819,11 @@ $wizardSteps = [
                     sDateInput.reportValidity();
                     return false;
                 }
-                if (!suratUploader.getFile() && !existingSuratUrl) {
+                if (!suratUploader.getFile() && !hasExistingSurat && !existingSuratUrl) {
                     suratUploader.showError();
                     return false;
                 }
-                if (!proposalUploader.getFile() && !existingProposalUrl) {
+                if (!proposalUploader.getFile() && !hasExistingProposal && !existingProposalUrl) {
                     proposalUploader.showError();
                     return false;
                 }
@@ -3915,7 +4004,6 @@ $wizardSteps = [
         syncSessionCardUI();
         goToWizardStep(initialWizardStep, false);
 
-        // Langsung buat & simpan draft begitu halaman Ajukan Peminjaman dibuka
         if (!isEditMode && isProfileComplete) {
             saveBookingDraft(true);
         }
