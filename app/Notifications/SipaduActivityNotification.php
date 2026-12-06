@@ -13,7 +13,8 @@ class SipaduActivityNotification extends Notification
         protected string $type,
         protected string $title,
         protected string $message,
-        protected string $url = '#'
+        protected string $url = '#',
+        protected array $meta = []
     ) {}
 
     public function via(object $notifiable): array
@@ -23,11 +24,11 @@ class SipaduActivityNotification extends Notification
 
     public function toDatabase(object $notifiable): array
     {
-        return [
-            'type'    => $this->type,
-            'title'   => $this->title,
+        return array_merge([
+            'type' => $this->type,
+            'title' => $this->title,
             'message' => $this->message,
-            'url'     => $this->url,
-        ];
+            'url' => $this->url,
+        ], $this->meta);
     }
 }

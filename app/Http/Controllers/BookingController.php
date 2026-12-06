@@ -26,13 +26,23 @@ class BookingController extends Controller
 {
     private const DRAFT_TTL_DAYS = 7;
 
-    private const NOTE_PENDING        = '[Pengajuan menunggu verifikasi admin]';
-    private const NOTE_APPROVED       = '[Pengajuan disetujui admin]';
-    private const NOTE_REJECTED       = '[Pengajuan ditolak admin]';
-    private const NOTE_CONFLICT       = '[Pengajuan ditolak otomatis karena bentrok]';
-    private const NOTE_REVISION       = '[Pengajuan perlu revisi]';
-    private const NOTE_RESUBMIT       = '[Revisi pengajuan dikirim peminjam]';
-    private const NOTE_CANCELLED      = '[Pengajuan dibatalkan peminjam]';
+    private const NOTE_PENDING   = '[Pengajuan menunggu verifikasi admin]';
+    private const NOTE_APPROVED  = '[Pengajuan disetujui admin]';
+    private const NOTE_REJECTED  = '[Pengajuan ditolak admin]';
+    private const NOTE_CONFLICT  = '[Pengajuan ditolak otomatis karena bentrok]';
+    private const NOTE_REVISION  = '[Pengajuan perlu revisi]';
+    private const NOTE_RESUBMIT  = '[Revisi pengajuan dikirim peminjam]';
+    private const NOTE_CANCELLED = '[Pengajuan dibatalkan peminjam]';
+
+    private function isEmployeeUser(User $user): bool
+    {
+        return in_array(mb_strtolower(trim((string) $user->role)), ['pegawai', 'dosen', 'tendik', 'dosen & tendik'], true);
+    }
+
+    private function routePrefixForUser(User $user): string
+    {
+        return $this->isEmployeeUser($user) ? 'pegawai' : 'borrower';
+    }
 
     private function getMinimumBookingDate(): Carbon
     {
@@ -287,7 +297,8 @@ class BookingController extends Controller
         $user = $r->user();
 
         Booking::cancelExpiredPendingBookings();
-        $serverDrafts = $this->purgeExpiredDrafts($user->id);
+        $draftMap = $this->purgeExpiredDrafts($user->id);
+        $serverDrafts = array_values($draftMap);
 
         $allUserBookings = Booking::with([
             'auditorium',
@@ -297,9 +308,10 @@ class BookingController extends Controller
             ->latest()
             ->get();
 
-        $view = $user->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings';
+        $isEmployee = $this->isEmployeeUser($user);
+        $view = $isEmployee ? 'pegawai.bookings' : 'borrower.bookings';
 
-        return view($view, compact('allUserBookings', 'serverDrafts'));
+        return view($view, compact('allUserBookings', 'serverDrafts', 'isEmployee'));
     }
 
     private function profileIsComplete(User $user): bool
@@ -309,7 +321,7 @@ class BookingController extends Controller
 
     private function redirectToIncompleteProfile(User $user): RedirectResponse
     {
-        $route = $user->role === 'pegawai' ? 'pegawai.profile' : 'borrower.profile';
+        $route = $this->routePrefixForUser($user) . '.profile';
 
         return redirect()
             ->route($route)
@@ -320,6 +332,9 @@ class BookingController extends Controller
     {
         /** @var User $user */
         $user = $r->user();
+        $isEmployee = $this->isEmployeeUser($user);
+        $prefix = $this->routePrefixForUser($user);
+
         $profileComplete = $this->profileIsComplete($user);
         $auditoriums = Auditorium::where('is_active', true)->orderBy('name')->get();
         $selected = $r->query('auditorium') ?? $r->query('auditorium_id');
@@ -330,10 +345,9 @@ class BookingController extends Controller
             if ($requestedAuditorium && !$requestedAuditorium->is_active) {
                 $reason = trim((string) ($requestedAuditorium->deactivation_reason ?? ''));
                 $reasonText = $reason !== '' ? " Keterangan: {$reason}" : '';
-                $dashboardRoute = $user->role === 'pegawai' ? 'pegawai.dashboard' : 'borrower.dashboard';
 
                 return redirect()
-                    ->route($dashboardRoute)
+                    ->route("{$prefix}.dashboard")
                     ->with('error', "Auditorium {$requestedAuditorium->name} sedang dinonaktifkan dan tidak dapat diajukan.{$reasonText}");
             }
         }
@@ -354,14 +368,19 @@ class BookingController extends Controller
             $activeDraft['booking_date'] = '';
         }
 
-        $view = $user->role === 'pegawai' ? 'pegawai.booking-form' : 'borrower.booking-form';
+        $view = $isEmployee ? 'pegawai.booking-form' : 'borrower.booking-form';
         $studentOrganizations = config('organization.student_organizations', []);
+        $employeeUnits = config('organization.employee_units', []);
+        $positions = config('organization.positions', []);
 
         return view($view, compact(
             'auditoriums',
             'selected',
             'profileComplete',
+            'isEmployee',
             'studentOrganizations',
+            'employeeUnits',
+            'positions',
             'activeDraft',
             'draftId',
             'minBookingDate',
@@ -376,7 +395,8 @@ class BookingController extends Controller
 
         abort_unless((int) $booking->user_id === (int) $user->id, 403);
 
-        $bookingsRoute = $user->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings';
+        $isEmployee = $this->isEmployeeUser($user);
+        $bookingsRoute = $this->routePrefixForUser($user) . '.bookings';
 
         if ($booking->status !== 'Perlu Revisi') {
             return redirect()
@@ -408,9 +428,11 @@ class BookingController extends Controller
         $activeDraft = null;
         $draftId = '';
         $studentOrganizations = config('organization.student_organizations', []);
+        $employeeUnits = config('organization.employee_units', []);
+        $positions = config('organization.positions', []);
         $bookingCode = $this->formatBookingCode($booking);
 
-        $view = $user->role === 'pegawai' ? 'pegawai.booking-form' : 'borrower.booking-form';
+        $view = $isEmployee ? 'pegawai.booking-form' : 'borrower.booking-form';
 
         return view($view, compact(
             'booking',
@@ -418,7 +440,10 @@ class BookingController extends Controller
             'auditoriums',
             'selected',
             'profileComplete',
+            'isEmployee',
             'studentOrganizations',
+            'employeeUnits',
+            'positions',
             'activeDraft',
             'draftId',
             'minBookingDate',
@@ -433,7 +458,7 @@ class BookingController extends Controller
 
         abort_unless((int) $booking->user_id === (int) $user->id, 403);
 
-        $bookingsRoute = $user->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings';
+        $bookingsRoute = $this->routePrefixForUser($user) . '.bookings';
 
         if ($booking->status !== 'Perlu Revisi') {
             return redirect()
@@ -449,12 +474,12 @@ class BookingController extends Controller
         $minDateString = $minimumDate->toDateString();
 
         $suratRule = filled($booking->surat_path)
-            ? 'nullable|file|mimes:pdf|max:5120'
-            : 'required|file|mimes:pdf|max:5120';
+            ? 'nullable|file|mimes:pdf|max:10240'
+            : 'required|file|mimes:pdf|max:10240';
 
         $proposalRule = filled($booking->proposal_path)
-            ? 'nullable|file|mimes:pdf|max:5120'
-            : 'required|file|mimes:pdf|max:5120';
+            ? 'nullable|file|mimes:pdf|max:10240'
+            : 'required|file|mimes:pdf|max:10240';
 
         $data = $r->validate([
             'auditorium_id' => 'required|exists:auditoriums,id',
@@ -469,13 +494,13 @@ class BookingController extends Controller
             'surat' => $suratRule,
             'proposal' => $proposalRule,
         ], [
-            'booking_date.after_or_equal' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan maksimal dilakukan 7 hari sebelum kegiatan.',
+            'booking_date.after_or_equal' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan wajib dilakukan minimal 7 hari sebelum tanggal kegiatan.',
         ]);
 
         $requestedBookingDate = Carbon::parse($data['booking_date'], 'Asia/Jakarta')->startOfDay();
         if ($requestedBookingDate->lt($minimumDate)) {
             return back()->withInput()->withErrors([
-                'booking_date' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan maksimal dilakukan 7 hari sebelum kegiatan.',
+                'booking_date' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan wajib dilakukan minimal 7 hari sebelum tanggal kegiatan.',
             ]);
         }
 
@@ -650,7 +675,7 @@ class BookingController extends Controller
                 $val = '';
             }
             $payload[$field] = $val;
-            if ($field !== 'auditorium_name' && $val !== '') {
+            if (!in_array($field, ['auditorium_name'], true) && $val !== '') {
                 $hasValue = true;
             }
         }
@@ -743,16 +768,16 @@ class BookingController extends Controller
             'booking_date' => ['required', 'date', 'after_or_equal:' . $minDateString],
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'required|date_format:H:i|after:start_time',
-            'surat' => 'required|file|mimes:pdf|max:5120',
-            'proposal' => 'required|file|mimes:pdf|max:5120',
+            'surat' => 'required|file|mimes:pdf|max:10240',
+            'proposal' => 'required|file|mimes:pdf|max:10240',
         ], [
-            'booking_date.after_or_equal' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan maksimal dilakukan 7 hari sebelum kegiatan.',
+            'booking_date.after_or_equal' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan wajib dilakukan minimal 7 hari sebelum tanggal kegiatan.',
         ]);
 
         $requestedBookingDate = Carbon::parse($data['booking_date'], 'Asia/Jakarta')->startOfDay();
         if ($requestedBookingDate->lt($minimumDate)) {
             return back()->withInput()->withErrors([
-                'booking_date' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan maksimal dilakukan 7 hari sebelum kegiatan.',
+                'booking_date' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan wajib dilakukan minimal 7 hari sebelum tanggal kegiatan.',
             ]);
         }
 
@@ -862,7 +887,7 @@ class BookingController extends Controller
         }
 
         return redirect()
-            ->route($user->role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings')
+            ->route($this->routePrefixForUser($user) . '.bookings')
             ->with('success', 'Pengajuan berhasil dikirim dan menunggu verifikasi admin.');
     }
 
@@ -1209,7 +1234,7 @@ class BookingController extends Controller
     public function previewBorrowerLetter(Booking $booking)
     {
         abort_unless(Auth::check(), 403);
-        abort_unless(in_array(Auth::user()->role, ['mahasiswa', 'pegawai'], true), 403);
+        abort_unless(in_array(Auth::user()->role, ['mahasiswa', 'pegawai', 'dosen', 'tendik', 'dosen & tendik'], true), 403);
         abort_unless((int) $booking->user_id === (int) Auth::id(), 403);
         abort_unless($booking->surat_path && Storage::disk('local')->exists($booking->surat_path), 404, 'File surat peminjaman tidak ditemukan.');
 
@@ -1231,7 +1256,7 @@ class BookingController extends Controller
     public function previewBorrowerProposal(Booking $booking)
     {
         abort_unless(Auth::check(), 403);
-        abort_unless(in_array(Auth::user()->role, ['mahasiswa', 'pegawai'], true), 403);
+        abort_unless(in_array(Auth::user()->role, ['mahasiswa', 'pegawai', 'dosen', 'tendik', 'dosen & tendik'], true), 403);
         abort_unless((int) $booking->user_id === (int) Auth::id(), 403);
         abort_unless($booking->proposal_path && Storage::disk('local')->exists($booking->proposal_path), 404, 'File proposal kegiatan tidak ditemukan.');
 
@@ -1415,7 +1440,7 @@ class BookingController extends Controller
         $data = [
             'tanggal_surat' => Carbon::now('Asia/Jakarta')->translatedFormat('d F Y'),
             'nama_peminjam' => $user->name ?? '........................................',
-            'nomor_induk' => $user->nim ?? $user->nip ?? $user->nim_nip ?? '........................................',
+            'nomor_induk' => $user->nim_nip ?? $user->nip ?? $user->nim ?? '........................................',
             'no_telepon' => $user->phone ?? $user->no_telepon ?? '........................................',
         ];
 

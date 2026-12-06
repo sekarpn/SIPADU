@@ -8,8 +8,10 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,57 +32,105 @@ class AppServiceProvider extends ServiceProvider
                 return;
             }
 
-            $systemNotificationsEnabled = (bool) $user->system_notifications;
-            $notificationsEnabledAt = $user->system_notifications_enabled_at;
+            $systemNotificationsEnabled = (bool) ($user->system_notifications ?? true);
+            $notificationsEnabledAt = $user->system_notifications_enabled_at
+                ? Carbon::parse($user->system_notifications_enabled_at)
+                : null;
 
-            $notificationStates = DB::table('user_notification_states')
+            $notificationStates = Schema::hasTable('user_notification_states')
+                ? DB::table('user_notification_states')
                 ->where('user_id', $user->id)
                 ->get()
-                ->keyBy('notification_id');
-            $readIds = $notificationStates->filter(fn ($state) => !empty($state->read_at))->keys()->map('strval')->all();
-            $deletedIds = $notificationStates->filter(fn ($state) => !empty($state->deleted_at) && $state->notification_id !== '__all__')->keys()->map('strval')->all();
+                ->keyBy('notification_id')
+                : collect();
+
+            $readIds = $notificationStates
+                ->filter(fn($state) => !empty($state->read_at))
+                ->keys()
+                ->map('strval')
+                ->all();
+
+            $deletedIds = $notificationStates
+                ->filter(fn($state) => !empty($state->deleted_at) && $state->notification_id !== '__all__')
+                ->keys()
+                ->map('strval')
+                ->all();
+
             $clearedAt = optional($notificationStates->get('__all__'))->deleted_at
                 ? Carbon::parse($notificationStates->get('__all__')->deleted_at)->timestamp
                 : null;
-            $role = strtolower((string) $user->role);
 
+            $formatBookingCode = static function ($booking): string {
+                return !empty($booking->submission_code)
+                    ? (string) $booking->submission_code
+                    : 'SPD-' . str_pad((int) $booking->id, 4, '0', STR_PAD_LEFT);
+            };
+
+            $formatEventDate = static function ($booking): string {
+                $rawDate = $booking->booking_date ?? $booking->event_date ?? $booking->date ?? $booking->start_date ?? null;
+                if (empty($rawDate)) {
+                    return 'Tanggal belum ditentukan';
+                }
+
+                try {
+                    return Carbon::parse($rawDate)->locale('id')->translatedFormat('d M Y');
+                } catch (\Throwable) {
+                    return (string) $rawDate;
+                }
+            };
+
+            $role = strtolower((string) $user->role);
             $notifications = collect();
 
-            if ($systemNotificationsEnabled && $notificationsEnabledAt && $role === 'admin') {
+            if ($systemNotificationsEnabled && $role === 'admin') {
                 // Notifikasi Admin: Pengajuan baru berstatus Pending
                 $pendingBookings = Booking::with(['user', 'auditorium'])
                     ->where('status', 'Pending')
-                    ->when($notificationsEnabledAt, fn ($q) => $q->where('updated_at', '>=', $notificationsEnabledAt))
+                    ->when($notificationsEnabledAt, fn($q) => $q->where('updated_at', '>=', $notificationsEnabledAt))
                     ->latest('updated_at')
-                    ->take(10)
+                    ->take(15)
                     ->get();
 
                 foreach ($pendingBookings as $booking) {
-                    $code = 'SPD-' . str_pad((int) $booking->id, 4, '0', STR_PAD_LEFT);
-                    $notifId = 'admin-booking-' . $booking->id . '-' . $booking->updated_at?->timestamp;
+                    $code = $formatBookingCode($booking);
+                    $notifId = 'admin-booking-' . $booking->id . '-' . ($booking->updated_at?->timestamp ?? 0);
+
+                    $borrowerName = $booking->user->name ?? 'Peminjam';
+                    $eventName = $booking->event_name ?? 'Kegiatan';
+                    $auditoriumName = $booking->auditorium->name ?? 'Auditorium';
+                    $eventDate = $formatEventDate($booking);
 
                     $notifications->push([
                         'id' => $notifId,
+                        'booking_id' => (int) $booking->id,
+                        'code' => $code,
+                        'event_name' => $eventName,
+                        'auditorium_name' => $auditoriumName,
+                        'booking_date' => $eventDate,
+                        'borrower_name' => $borrowerName,
                         'type' => 'pengajuan',
                         'icon' => 'calendar-plus',
                         'title' => "Pengajuan Baru ({$code})",
-                        'message' => ($booking->user->name ?? 'Peminjam') . " mengajukan {$booking->event_name} di " . ($booking->auditorium->name ?? 'Auditorium') . '.',
-                        'time' => $booking->updated_at,
-                        'url' => route('admin.bookings', ['q' => $code]),
+                        'message' => "{$eventName} · {$auditoriumName} · {$eventDate}",
+                        'time' => $booking->updated_at ?? $booking->created_at,
+                        'url' => route('admin.bookings', [
+                            'booking_id' => $booking->id,
+                            'q' => $code,
+                        ]),
                         'is_read' => in_array($notifId, $readIds, true),
                     ]);
                 }
-            } elseif ($systemNotificationsEnabled && $notificationsEnabledAt) {
-                // Notifikasi Peminjam (Mahasiswa / Dosen & Tendik): Perubahan status & catatan admin
+            } elseif ($systemNotificationsEnabled) {
+                // Notifikasi Peminjam (Mahasiswa / Pegawai): Perubahan status & catatan admin
                 $bookingRoute = $role === 'pegawai'
                     ? 'pegawai.bookings'
                     : 'borrower.bookings';
 
                 $histories = BookingHistory::with(['booking.auditorium'])
-                    ->whereHas('booking', fn ($q) => $q->where('user_id', $user->id))
-                    ->when($notificationsEnabledAt, fn ($q) => $q->where('created_at', '>=', $notificationsEnabledAt))
+                    ->whereHas('booking', fn($q) => $q->where('user_id', $user->id))
+                    ->when($notificationsEnabledAt, fn($q) => $q->where('created_at', '>=', $notificationsEnabledAt))
                     ->latest('created_at')
-                    ->take(12)
+                    ->take(15)
                     ->get();
 
                 foreach ($histories as $history) {
@@ -89,8 +139,9 @@ class AppServiceProvider extends ServiceProvider
                         continue;
                     }
 
-                    $code = 'SPD-' . str_pad((int) $booking->id, 4, '0', STR_PAD_LEFT);
+                    $code = $formatBookingCode($booking);
                     $status = (string) ($history->to_status ?? $booking->status);
+                    $statusSlug = Str::slug($status) ?: 'info';
                     $notifId = 'user-history-' . $history->id;
 
                     $icon = match (strtolower(trim($status))) {
@@ -98,22 +149,37 @@ class AppServiceProvider extends ServiceProvider
                         'ditolak' => 'x-circle',
                         'perlu revisi' => 'file-edit',
                         'dibatalkan' => 'ban',
+                        'pending', 'menunggu' => 'clock-3',
                         default => 'bell-ring',
                     };
 
+                    $eventName = $booking->event_name ?? 'Kegiatan';
+                    $auditoriumName = $booking->auditorium->name ?? 'Auditorium';
+                    $eventDate = $formatEventDate($booking);
                     $notePreview = trim((string) ($history->note ?? ''));
+
+                    $baseSummary = "{$eventName} · {$auditoriumName} · {$eventDate}";
                     $detailText = $notePreview !== ''
-                        ? $notePreview
-                        : "Status pengajuan {$booking->event_name} diperbarui menjadi {$status}.";
+                        ? "{$baseSummary} — {$notePreview}"
+                        : $baseSummary;
 
                     $notifications->push([
                         'id' => $notifId,
-                        'type' => strtolower(trim($status)),
+                        'booking_id' => (int) $booking->id,
+                        'code' => $code,
+                        'event_name' => $eventName,
+                        'auditorium_name' => $auditoriumName,
+                        'booking_date' => $eventDate,
+                        'status_label' => $status,
+                        'type' => $statusSlug,
                         'icon' => $icon,
                         'title' => "{$code} · {$status}",
                         'message' => $detailText,
                         'time' => $history->created_at,
-                        'url' => route($bookingRoute, ['q' => $code]),
+                        'url' => route($bookingRoute, [
+                            'booking_id' => $booking->id,
+                            'q' => $code,
+                        ]),
                         'is_read' => in_array($notifId, $readIds, true),
                     ]);
                 }
@@ -132,7 +198,7 @@ class AppServiceProvider extends ServiceProvider
                         return false;
                     }
 
-                    if (!$notificationsEnabledAt || empty($item['created_at']) || Carbon::parse($item['created_at'])->lt($notificationsEnabledAt)) {
+                    if ($notificationsEnabledAt && !empty($item['created_at']) && Carbon::parse($item['created_at'])->lt($notificationsEnabledAt)) {
                         return false;
                     }
 
@@ -168,7 +234,12 @@ class AppServiceProvider extends ServiceProvider
 
                     return [
                         'id' => $notifId,
-                        'type' => (string) ($item['type'] ?? 'info'),
+                        'booking_id' => $item['booking_id'] ?? null,
+                        'code' => $item['code'] ?? null,
+                        'event_name' => $item['event_name'] ?? null,
+                        'auditorium_name' => $item['auditorium_name'] ?? null,
+                        'booking_date' => $item['booking_date'] ?? null,
+                        'type' => Str::slug((string) ($item['type'] ?? 'info')) ?: 'info',
                         'icon' => (string) ($item['icon'] ?? 'megaphone'),
                         'title' => (string) ($item['title'] ?? 'Pembaruan Sistem'),
                         'message' => (string) ($item['message'] ?? ''),

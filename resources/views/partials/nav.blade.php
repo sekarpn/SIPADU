@@ -1,24 +1,24 @@
 @php
-    $isAdmin = auth()->user()->role === 'admin';
-    $isEmployee = auth()->user()->role === 'pegawai';
-    $userRoutePrefix = $isEmployee ? 'pegawai.' : 'borrower.';
-    $settingsRouteName = $isAdmin ? 'admin.profile' : ($userRoutePrefix . 'profile');
-    $settingsUrl = route($settingsRouteName);
-    $isSettingsRoute = request()->routeIs($settingsRouteName . '*');
+$isAdmin = auth()->user()->role === 'admin';
+$isEmployee = auth()->user()->role === 'pegawai';
+$userRoutePrefix = $isEmployee ? 'pegawai.' : 'borrower.';
+$settingsRouteName = $isAdmin ? 'admin.profile' : ($userRoutePrefix . 'profile');
+$settingsUrl = route($settingsRouteName);
+$isSettingsRoute = request()->routeIs($settingsRouteName . '*');
 
-    $activeSettingsTab = request('tab', 'profil');
-    if ($errors->hasAny(['current_password', 'password', 'password_confirmation']) || session('password_success')) {
-        $activeSettingsTab = 'password';
-    } elseif (session('preferences_success')) {
-        $activeSettingsTab = 'notifikasi';
-    }
-    if (!in_array($activeSettingsTab, ['profil', 'password', 'notifikasi'], true)) {
-        $activeSettingsTab = 'profil';
-    }
+$activeSettingsTab = request('tab', 'profil');
+if ($errors->hasAny(['current_password', 'password', 'password_confirmation']) || session('password_success')) {
+$activeSettingsTab = 'password';
+} elseif (session('preferences_success')) {
+$activeSettingsTab = 'notifikasi';
+}
+if (!in_array($activeSettingsTab, ['profil', 'password', 'notifikasi'], true)) {
+$activeSettingsTab = 'profil';
+}
 
-    $pendingBookingsCount = $isAdmin
-        ? ($pendingBookingsCount ?? \App\Models\Booking::where('status', 'Pending')->count())
-        : 0;
+$pendingBookingsCount = $isAdmin
+? ($pendingBookingsCount ?? \App\Models\Booking::where('status', 'Pending')->count())
+: 0;
 @endphp
 
 <style>
@@ -37,15 +37,13 @@
         border-radius: 16px !important;
         overflow-y: auto !important;
         overflow-x: hidden !important;
-        background: linear-gradient(
-            145deg,
-            rgba(255,255,255,.54) 0%,
-            rgba(255,255,255,.30) 100%
-        ) !important;
+        background: linear-gradient(145deg,
+                rgba(255, 255, 255, .54) 0%,
+                rgba(255, 255, 255, .30) 100%) !important;
         backdrop-filter: blur(18px) saturate(150%) !important;
         -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
-        border: 1px solid rgba(255,255,255,.38) !important;
-        box-shadow: 0 8px 28px rgba(22,54,38,.06) !important;
+        border: 1px solid rgba(255, 255, 255, .38) !important;
+        box-shadow: 0 8px 28px rgba(22, 54, 38, .06) !important;
         box-sizing: border-box !important;
     }
 
@@ -58,7 +56,7 @@
         padding: 0 8px 11px !important;
         margin-bottom: 6px !important;
         text-decoration: none !important;
-        border-bottom: 1px solid rgba(22,54,38,.08) !important;
+        border-bottom: 1px solid rgba(22, 54, 38, .08) !important;
     }
 
     .sidebar .brand-icon {
@@ -151,9 +149,9 @@
     .sidebar .nav-link.active,
     .sidebar .nav-dropdown-toggle.active {
         position: relative !important;
-        background: rgba(33,128,77,.16) !important;
+        background: rgba(33, 128, 77, .16) !important;
         color: #1f7a49 !important;
-        border: 1px solid rgba(255,255,255,.35) !important;
+        border: 1px solid rgba(255, 255, 255, .35) !important;
         box-shadow: none !important;
     }
 
@@ -337,6 +335,7 @@
 
     /* RESPONSIVE (HANYA UNTUK LAYAR HP DI BAWAH 640px) */
     @media (max-width: 640px) {
+
         .sidebar,
         #mainSidebar {
             width: 248px !important;
@@ -346,7 +345,7 @@
             left: 0 !important;
             max-height: 100vh !important;
             border-radius: 0 16px 16px 0 !important;
-            background: rgba(255,255,255,.94) !important;
+            background: rgba(255, 255, 255, .94) !important;
         }
 
         .app-layout.sidebar-closed .sidebar .brand-text,
@@ -406,13 +405,11 @@
     <a
         class="brand sidebar-brand"
         href="{{ $isAdmin ? route('admin.dashboard') : route($userRoutePrefix . 'dashboard') }}"
-        title="SIPADU"
-    >
+        title="SIPADU">
         <span class="brand-icon">
             <img
                 src="{{ asset('images/logosipadu.png') }}"
-                alt="Logo SIPADU"
-            >
+                alt="Logo SIPADU">
         </span>
 
         <span class="brand-text">
@@ -429,115 +426,104 @@
     {{-- MENU ADMIN --}}
     @if ($isAdmin)
 
-        <a
-            class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"
-            href="{{ route('admin.dashboard') }}"
-            title="Dashboard"
-        >
-            <i data-lucide="layout-dashboard"></i>
-            <span>Dashboard</span>
-        </a>
+    <a
+        class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"
+        href="{{ route('admin.dashboard') }}"
+        title="Dashboard">
+        <i data-lucide="layout-dashboard"></i>
+        <span>Dashboard</span>
+    </a>
 
-        <a
-            class="nav-link {{ request()->routeIs('admin.bookings*') ? 'active' : '' }}"
-            href="{{ route('admin.bookings') }}"
-            title="Pengajuan"
-        >
-            <i data-lucide="clipboard-list"></i>
-            <span>Kelola Pengajuan</span>
+    <a
+        class="nav-link {{ request()->routeIs('admin.bookings*') ? 'active' : '' }}"
+        href="{{ route('admin.bookings') }}"
+        title="Pengajuan">
+        <i data-lucide="clipboard-list"></i>
+        <span>Kelola Pengajuan</span>
 
-            @if ($pendingBookingsCount > 0)
-                <small class="nav-badge">
-                    {{ $pendingBookingsCount > 99 ? '99+' : $pendingBookingsCount }}
-                </small>
-            @endif
-        </a>
+        @if ($pendingBookingsCount > 0)
+        <small class="nav-badge">
+            {{ $pendingBookingsCount > 99 ? '99+' : $pendingBookingsCount }}
+        </small>
+        @endif
+    </a>
 
-        <a
-            class="nav-link {{ request()->routeIs('admin.auditoriums*') ? 'active' : '' }}"
-            href="{{ route('admin.auditoriums') }}"
-            title="Data Auditorium"
-        >
-            <i data-lucide="building-2"></i>
-            <span>Data Auditorium</span>
-        </a>
+    <a
+        class="nav-link {{ request()->routeIs('admin.auditoriums*') ? 'active' : '' }}"
+        href="{{ route('admin.auditoriums') }}"
+        title="Data Auditorium">
+        <i data-lucide="building-2"></i>
+        <span>Data Auditorium</span>
+    </a>
 
-        <a
-            class="nav-link {{ request()->routeIs('admin.users*') ? 'active' : '' }}"
-            href="{{ route('admin.users') }}"
-            title="Data Pengguna"
-        >
-            <i data-lucide="users"></i>
-            <span>Data Pengguna</span>
-        </a>
+    <a
+        class="nav-link {{ request()->routeIs('admin.users*') ? 'active' : '' }}"
+        href="{{ route('admin.users') }}"
+        title="Data Pengguna">
+        <i data-lucide="users"></i>
+        <span>Data Pengguna</span>
+    </a>
 
-        <a
-            class="nav-link {{ request()->routeIs('admin.contents*') ? 'active' : '' }}"
-            href="{{ route('admin.contents') }}"
-            title="Konten Informasi"
-        >
-            <i data-lucide="book-open"></i>
-            <span>Konten Informasi</span>
-        </a>
+    <a
+        class="nav-link {{ request()->routeIs('admin.contents*') ? 'active' : '' }}"
+        href="{{ route('admin.contents') }}"
+        title="Konten Informasi">
+        <i data-lucide="book-open"></i>
+        <span>Konten Informasi</span>
+    </a>
 
-        <a
-            class="nav-link {{ request()->routeIs('admin.reports*') ? 'active' : '' }}"
-            href="{{ route('admin.reports') }}"
-            title="Laporan Riwayat Peminjaman"
-        >
-            <i data-lucide="file-text"></i>
-            <span>Laporan</span>
-        </a>
+    <a
+        class="nav-link {{ request()->routeIs('admin.reports*') ? 'active' : '' }}"
+        href="{{ route('admin.reports') }}"
+        title="Laporan Riwayat Peminjaman">
+        <i data-lucide="file-text"></i>
+        <span>Laporan</span>
+    </a>
 
     {{-- MENU PEMINJAM (MAHASISWA & PEGAWAI) --}}
     @else
 
-        <a
-            class="nav-link {{ request()->routeIs($userRoutePrefix . 'dashboard') ? 'active' : '' }}"
-            href="{{ route($userRoutePrefix . 'dashboard') }}"
-            title="Beranda"
-        >
-            <i data-lucide="house"></i>
-            <span>Beranda</span>
-        </a>
+    <a
+        class="nav-link {{ request()->routeIs($userRoutePrefix . 'dashboard') ? 'active' : '' }}"
+        href="{{ route($userRoutePrefix . 'dashboard') }}"
+        title="Beranda">
+        <i data-lucide="house"></i>
+        <span>Beranda</span>
+    </a>
 
-        @if (!$isEmployee)
-            <a
-                class="nav-link {{ request()->routeIs('borrower.auditoriums*') ? 'active' : '' }}"
-                href="{{ route('borrower.auditoriums') }}"
-                title="Data Auditorium"
-            >
-                <i data-lucide="building-2"></i>
-                <span>Data Auditorium</span>
-            </a>
-        @endif
+    {{-- DATA AUDITORIUM (MAHASISWA & PEGAWAI) --}}
+    <a
+        class="nav-link {{ request()->routeIs($userRoutePrefix . 'auditoriums*') ? 'active' : '' }}"
+        href="{{ route($userRoutePrefix . 'auditoriums') }}"
+        title="Data Auditorium">
+        <i data-lucide="building-2"></i>
+        <span>Data Auditorium</span>
+    </a>
 
-        <a
-            class="nav-link {{ request()->routeIs($userRoutePrefix . 'booking.create') ? 'active' : '' }}"
-            href="{{ route($userRoutePrefix . 'booking.create') }}"
-            title="Ajukan Peminjaman"
-        >
-            <i data-lucide="calendar-plus"></i>
-            <span>Ajukan Peminjaman</span>
-        </a>
+    {{-- PENGAJUAN PEMINJAMAN (MAHASISWA & PEGAWAI) --}}
+    <a
+        class="nav-link {{ request()->routeIs($userRoutePrefix . 'booking.create') ? 'active' : '' }}"
+        href="{{ route($userRoutePrefix . 'booking.create') }}"
+        title="Ajukan Peminjaman">
+        <i data-lucide="calendar-plus"></i>
+        <span>Ajukan Peminjaman</span>
+    </a>
 
-        <a
-            class="nav-link {{ request()->routeIs($userRoutePrefix . 'bookings*') ? 'active' : '' }}"
-            href="{{ route($userRoutePrefix . 'bookings') }}"
-            title="Peminjaman Saya"
-        >
-            <i data-lucide="clipboard-check"></i>
-            <span>Peminjaman Saya</span>
-        </a>
+    <a
+        class="nav-link {{ request()->routeIs($userRoutePrefix . 'bookings*') ? 'active' : '' }}"
+        href="{{ route($userRoutePrefix . 'bookings') }}"
+        title="Peminjaman Saya">
+        <i data-lucide="clipboard-check"></i>
+        <span>Peminjaman Saya</span>
+    </a>
 
-        <a
-            class="nav-link {{ request()->routeIs($userRoutePrefix . 'guides') ? 'active' : '' }}"
-            href="{{ route($userRoutePrefix . 'guides') }}"
-            title="SOP & FAQ"
-        >
-            <i data-lucide="book-open"></i>
-            <span>SOP & FAQ</span>
-        </a>
+    <a
+        class="nav-link {{ request()->routeIs($userRoutePrefix . 'guides') ? 'active' : '' }}"
+        href="{{ route($userRoutePrefix . 'guides') }}"
+        title="SOP & FAQ">
+        <i data-lucide="book-open"></i>
+        <span>SOP & FAQ</span>
+    </a>
 
     @endif
 
@@ -548,8 +534,7 @@
             class="nav-link nav-dropdown-toggle {{ $isSettingsRoute ? 'active is-open' : '' }}"
             id="sidebarSettingsToggle"
             aria-expanded="{{ $isSettingsRoute ? 'true' : 'false' }}"
-            title="Pengaturan"
-        >
+            title="Pengaturan">
             <i data-lucide="settings"></i>
             <span>Pengaturan</span>
             <i data-lucide="chevron-down" class="nav-dropdown-caret"></i>
@@ -560,8 +545,7 @@
                 class="nav-sublink {{ $isSettingsRoute && $activeSettingsTab === 'profil' ? 'active' : '' }}"
                 href="{{ $settingsUrl }}?tab=profil"
                 data-settings-sublink="profil"
-                title="Profil"
-            >
+                title="Profil">
                 <i data-lucide="user"></i>
                 <span>Profil Saya</span>
             </a>
@@ -570,8 +554,7 @@
                 class="nav-sublink {{ $isSettingsRoute && $activeSettingsTab === 'password' ? 'active' : '' }}"
                 href="{{ $settingsUrl }}?tab=password"
                 data-settings-sublink="password"
-                title="Password"
-            >
+                title="Password">
                 <i data-lucide="lock"></i>
                 <span>Password</span>
             </a>
@@ -580,8 +563,7 @@
                 class="nav-sublink {{ $isSettingsRoute && $activeSettingsTab === 'notifikasi' ? 'active' : '' }}"
                 href="{{ $settingsUrl }}?tab=notifikasi"
                 data-settings-sublink="notifikasi"
-                title="Notifikasi"
-            >
+                title="Notifikasi">
                 <i data-lucide="bell"></i>
                 <span>Notifikasi</span>
             </a>
@@ -594,56 +576,56 @@
 <script src="https://unpkg.com/lucide@latest" onload="if (window.lucide) { window.lucide.createIcons(); }"></script>
 
 <script>
-(function () {
-    function renderSidebarIcons() {
-        if (window.lucide) {
-            window.lucide.createIcons();
-        }
-    }
-
-    function initSidebarDropdown() {
-        const toggleBtn = document.getElementById('sidebarSettingsToggle');
-        const submenu = document.getElementById('sidebarSettingsSubmenu');
-        const sublinks = document.querySelectorAll('[data-settings-sublink]');
-
-        if (toggleBtn && submenu) {
-            toggleBtn.addEventListener('click', function () {
-                const nextOpen = !submenu.classList.contains('is-open');
-                submenu.classList.toggle('is-open', nextOpen);
-                toggleBtn.classList.toggle('is-open', nextOpen);
-                toggleBtn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
-            });
+    (function() {
+        function renderSidebarIcons() {
+            if (window.lucide) {
+                window.lucide.createIcons();
+            }
         }
 
-        sublinks.forEach(function (link) {
-            link.addEventListener('click', function (e) {
-                const targetTab = link.dataset.settingsSublink;
-                if (typeof window.sipaduActivateSettingsTab === 'function' && targetTab) {
-                    e.preventDefault();
-                    window.sipaduActivateSettingsTab(targetTab);
-                    sublinks.forEach(function (item) {
-                        item.classList.toggle('active', item.dataset.settingsSublink === targetTab);
-                    });
-                    if (window.history && window.history.replaceState) {
-                        const url = new URL(window.location.href);
-                        url.searchParams.set('tab', targetTab);
-                        window.history.replaceState({}, '', url.toString());
+        function initSidebarDropdown() {
+            const toggleBtn = document.getElementById('sidebarSettingsToggle');
+            const submenu = document.getElementById('sidebarSettingsSubmenu');
+            const sublinks = document.querySelectorAll('[data-settings-sublink]');
+
+            if (toggleBtn && submenu) {
+                toggleBtn.addEventListener('click', function() {
+                    const nextOpen = !submenu.classList.contains('is-open');
+                    submenu.classList.toggle('is-open', nextOpen);
+                    toggleBtn.classList.toggle('is-open', nextOpen);
+                    toggleBtn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+                });
+            }
+
+            sublinks.forEach(function(link) {
+                link.addEventListener('click', function(e) {
+                    const targetTab = link.dataset.settingsSublink;
+                    if (typeof window.sipaduActivateSettingsTab === 'function' && targetTab) {
+                        e.preventDefault();
+                        window.sipaduActivateSettingsTab(targetTab);
+                        sublinks.forEach(function(item) {
+                            item.classList.toggle('active', item.dataset.settingsSublink === targetTab);
+                        });
+                        if (window.history && window.history.replaceState) {
+                            const url = new URL(window.location.href);
+                            url.searchParams.set('tab', targetTab);
+                            window.history.replaceState({}, '', url.toString());
+                        }
                     }
-                }
+                });
             });
-        });
-    }
+        }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function() {
+                renderSidebarIcons();
+                initSidebarDropdown();
+            });
+        } else {
             renderSidebarIcons();
             initSidebarDropdown();
-        });
-    } else {
-        renderSidebarIcons();
-        initSidebarDropdown();
-    }
+        }
 
-    window.addEventListener('load', renderSidebarIcons);
-})();
+        window.addEventListener('load', renderSidebarIcons);
+    })();
 </script>

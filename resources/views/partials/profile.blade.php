@@ -3,81 +3,81 @@
 @section('panel')
 
 @php
-    $user = auth()->user();
-    $role = strtolower((string) data_get($user, 'role', 'mahasiswa'));
-    $isAdmin = $role === 'admin';
-    $isEmployee = $role === 'pegawai';
+$user = auth()->user();
+$role = strtolower((string) data_get($user, 'role', 'mahasiswa'));
+$isAdmin = $role === 'admin';
+$isEmployee = $role === 'pegawai';
 
-    $profileUpdateRoute = $isAdmin
-        ? route('admin.profile.update')
-        : ($isEmployee ? route('pegawai.profile.update') : route('borrower.profile.update'));
+$profileUpdateRoute = $isAdmin
+? route('admin.profile.update')
+: ($isEmployee ? route('pegawai.profile.update') : route('borrower.profile.update'));
 
-    $profilePasswordRoute = $isAdmin
-        ? route('admin.profile.password')
-        : ($isEmployee ? route('pegawai.profile.password') : route('borrower.profile.password'));
+$profilePasswordRoute = $isAdmin
+? route('admin.profile.password')
+: ($isEmployee ? route('pegawai.profile.password') : route('borrower.profile.password'));
 
-    $profilePreferencesRoute = $isAdmin
-        ? route('admin.profile.preferences')
-        : ($isEmployee ? route('pegawai.profile.preferences') : route('borrower.profile.preferences'));
+$profilePreferencesRoute = $isAdmin
+? route('admin.profile.preferences')
+: ($isEmployee ? route('pegawai.profile.preferences') : route('borrower.profile.preferences'));
 
-    $userName = (string) data_get($user, 'name', 'Pengguna');
-    $userEmail = (string) data_get($user, 'email', '');
-    $initial = mb_strtoupper(mb_substr(trim($userName) !== '' ? trim($userName) : 'U', 0, 2));
+$userName = (string) data_get($user, 'name', 'Pengguna');
+$userEmail = (string) data_get($user, 'email', '');
+$initial = mb_strtoupper(mb_substr(trim($userName) !== '' ? trim($userName) : 'U', 0, 2));
 
-    $rawPhotoPath = trim((string) data_get($user, 'profile_photo_path', ''));
-    $cleanPhotoPath = ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', $rawPhotoPath)), '/');
+$rawPhotoPath = trim((string) data_get($user, 'profile_photo_path', ''));
+$cleanPhotoPath = ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', $rawPhotoPath)), '/');
 
-    $photoUrl = null;
-    if ($cleanPhotoPath !== '') {
-        if (\Illuminate\Support\Str::startsWith($rawPhotoPath, ['http://', 'https://', 'data:'])) {
-            $photoUrl = $rawPhotoPath;
-        } else {
-            $publicStorageFile = public_path('storage/' . $cleanPhotoPath);
-            $appStorageFile = storage_path('app/public/' . $cleanPhotoPath);
+$photoUrl = null;
+if ($cleanPhotoPath !== '') {
+if (\Illuminate\Support\Str::startsWith($rawPhotoPath, ['http://', 'https://', 'data:'])) {
+$photoUrl = $rawPhotoPath;
+} else {
+$publicStorageFile = public_path('storage/' . $cleanPhotoPath);
+$appStorageFile = storage_path('app/public/' . $cleanPhotoPath);
 
-            if (is_file($publicStorageFile)) {
-                $photoUrl = asset('storage/' . $cleanPhotoPath) . '?v=' . filemtime($publicStorageFile);
-            } elseif (is_file($appStorageFile)) {
-                $mime = @mime_content_type($appStorageFile) ?: 'image/jpeg';
-                $photoUrl = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($appStorageFile));
-            }
-        }
-    }
+if (is_file($publicStorageFile)) {
+$photoUrl = asset('storage/' . $cleanPhotoPath) . '?v=' . filemtime($publicStorageFile);
+} elseif (is_file($appStorageFile)) {
+$mime = @mime_content_type($appStorageFile) ?: 'image/jpeg';
+$photoUrl = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($appStorageFile));
+}
+}
+}
 
-    $roleBadgeLabel = $isAdmin ? 'ADMINISTRATOR' : ($isEmployee ? 'DOSEN & TENDIK' : 'MAHASISWA');
+$roleBadgeLabel = $isAdmin ? 'ADMINISTRATOR' : ($isEmployee ? 'DOSEN & TENDIK' : 'MAHASISWA');
 
-    $faculties = config('organization.faculties', []);
-    $studyProgramsByFaculty = config('organization.study_programs', []);
-    $employeeUnits = config('organization.employee_units', []);
-    $positions = config('organization.positions', []);
+$faculties = config('organization.faculties', []);
+$studyProgramsByFaculty = config('organization.study_programs', []);
+$employeeUnits = config('organization.employee_units', []);
+$positions = config('organization.positions', []);
 
-    $selectedFaculty = (string) old('faculty', data_get($user, 'faculty', ''));
-    $selectedStudyProgram = (string) old('study_program', data_get($user, 'study_program', ''));
-    $selectedEmployeeUnit = (string) old('employee_unit', data_get($user, 'employee_unit', ''));
-    $selectedPosition = (string) old('position', data_get($user, 'position', ''));
+$selectedFaculty = (string) old('faculty', data_get($user, 'faculty', ''));
+$selectedStudyProgram = (string) old('study_program', data_get($user, 'study_program', ''));
+$selectedEmployeeUnit = (string) old('employee_unit', data_get($user, 'employee_unit', ''));
+$selectedPosition = (string) old('position', data_get($user, 'position', ''));
 
-    $availableStudyPrograms = $selectedFaculty !== '' && isset($studyProgramsByFaculty[$selectedFaculty])
-        ? $studyProgramsByFaculty[$selectedFaculty]
-        : [];
+$availableStudyPrograms = $selectedFaculty !== '' && isset($studyProgramsByFaculty[$selectedFaculty])
+? $studyProgramsByFaculty[$selectedFaculty]
+: [];
 
-    $submittedSection = (string) old('_profile_section', '');
-    $hasIdentityErrors = $errors->hasAny(['profile_photo']) || $submittedSection === 'identity';
-    $hasPersonalErrors = $errors->hasAny(['name', 'email', 'phone']) || $submittedSection === 'personal';
-    $hasOrgErrors = $errors->hasAny(['nim_nip', 'faculty', 'study_program', 'employee_unit', 'position']) || $submittedSection === 'organization';
+$submittedSection = (string) old('_profile_section', '');
+$hasIdentityErrors = $errors->hasAny(['profile_photo']) || $submittedSection === 'identity';
+$hasPersonalErrors = $errors->hasAny(['name', 'email', 'phone']) || $submittedSection === 'personal';
+$hasOrgErrors = $errors->hasAny(['nim_nip', 'faculty', 'study_program', 'employee_unit', 'position']) || $submittedSection === 'organization';
 
-    $initIdentityEdit = $hasIdentityErrors;
-    $initPersonalEdit = $hasPersonalErrors;
-    $initOrgEdit = $hasOrgErrors;
+$initIdentityEdit = $hasIdentityErrors;
+$initPersonalEdit = $hasPersonalErrors;
+$initOrgEdit = $hasOrgErrors;
 
-    $activeTab = request('tab', 'profil');
-    if ($errors->hasAny(['current_password', 'password', 'password_confirmation']) || session('password_success')) {
-        $activeTab = 'password';
-    } elseif (session('preferences_success')) {
-        $activeTab = 'notifikasi';
-    }
-    if (!in_array($activeTab, ['profil', 'password', 'notifikasi'], true)) {
-        $activeTab = 'profil';
-    }
+$activeTab = request('tab', 'profil');
+if ($errors->hasAny(['current_password', 'password', 'password_confirmation']) || session('password_success')) {
+$activeTab = 'password';
+} elseif (session('preferences_success')) {
+$activeTab = 'notifikasi';
+}
+if (!in_array($activeTab, ['profil', 'password', 'notifikasi'], true)) {
+$activeTab = 'profil';
+}
 @endphp
 
 <style>
@@ -101,6 +101,15 @@
         overflow-y: auto !important;
         overflow-x: hidden !important;
         scrollbar-gutter: stable;
+    }
+
+    /* SAAT DROPDOWN TERBUKA, KUNCI SCROLL HALAMAN UTAMA AGAR TIDAK MEMUNCULKAN SCROLLBAR VERTIKAL TAMBAHAN */
+    body.dropdown-scroll-locked,
+    body.dropdown-scroll-locked .panel-shell,
+    body.dropdown-scroll-locked .panel-main,
+    body.dropdown-scroll-locked .panel-content,
+    body.dropdown-scroll-locked main {
+        overflow-y: hidden !important;
     }
 
     .settings-shell {
@@ -1006,7 +1015,7 @@
         color: #2f7d58;
     }
 
-    /* MENU DROPDOWN GLASSMORPHISM TANPA SCROLLBAR GANDA */
+    /* MENU DROPDOWN GLASSMORPHISM: DIBATASI UKURANNYA AGAR SCROLL HANYA DI DALAM DROPDOWN */
     .glass-select-menu {
         position: absolute;
         left: 0;
@@ -1014,20 +1023,17 @@
         top: calc(100% + 6px);
         bottom: auto;
         z-index: 80;
-        max-height: none;
-        overflow: visible;
-        padding: 6px;
+        padding: 8px;
         border-radius: 12px;
-        background: rgba(255, 255, 255, .96);
+        background: rgba(255, 255, 255, .97);
         background-image: none;
         backdrop-filter: blur(22px) saturate(160%);
         -webkit-backdrop-filter: blur(22px) saturate(160%);
-        border: 1px solid rgba(255, 255, 255, .85);
+        border: 1px solid rgba(22, 54, 38, .12);
         box-shadow: 0 12px 28px rgba(15, 23, 42, .12), inset 0 1px 0 rgba(255, 255, 255, .9);
         box-sizing: border-box;
     }
 
-    /* OTOMATIS BUKA KE ATAS JIKA RUANG BAWAH SEMPIT AGAR TIDAK MEMICU SCROLLBAR TAMBAHAN */
     .glass-select.open-upward .glass-select-menu {
         top: auto;
         bottom: calc(100% + 6px);
@@ -1044,10 +1050,81 @@
         display: none !important;
     }
 
+    .glass-select-search-wrap {
+        position: relative;
+        margin-bottom: 6px;
+    }
+
+    .glass-select-search-icon {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 14px;
+        height: 14px;
+        color: #68736c;
+        pointer-events: none;
+    }
+
+    .settings-field .glass-select-search {
+        width: 100%;
+        height: 34px;
+        box-sizing: border-box;
+        padding: 0 10px 0 32px;
+        border-radius: 8px;
+        border: 1px solid #dce5e0;
+        background: #f8fbf9 !important;
+        color: #172b20 !important;
+        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font-size: 12px;
+        font-weight: 400;
+        outline: none;
+        caret-color: #172b20 !important;
+        cursor: text !important;
+        transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+
+    .settings-field .glass-select-search::placeholder {
+        color: #8c9991;
+    }
+
+    .settings-field .glass-select-search:focus {
+        background: #ffffff !important;
+        border-color: #2f7d58 !important;
+        box-shadow: 0 0 0 2px rgba(47, 125, 88, .12) !important;
+    }
+
+    .glass-select-options {
+        max-height: 152px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        padding-right: 2px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(47, 125, 88, .38) transparent;
+    }
+
+    .glass-select-options::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .glass-select-options::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .glass-select-options::-webkit-scrollbar-thumb {
+        background: rgba(47, 125, 88, .35);
+        border-radius: 999px;
+    }
+
+    .glass-select-options::-webkit-scrollbar-thumb:hover {
+        background: rgba(47, 125, 88, .55);
+    }
+
     .glass-select-option {
         width: 100%;
         box-sizing: border-box;
-        padding: 9px 11px;
+        padding: 8px 11px;
         border: 0;
         border-radius: 8px;
         background: transparent;
@@ -1062,6 +1139,10 @@
         gap: 10px;
         cursor: pointer;
         transition: background .15s ease, color .15s ease;
+    }
+
+    .glass-select-option[hidden] {
+        display: none !important;
     }
 
     .glass-select-option:hover,
@@ -1184,7 +1265,7 @@
         padding-bottom: 0;
     }
 
-    .notification-setting-row + .notification-setting-row {
+    .notification-setting-row+.notification-setting-row {
         border-top: 1px solid var(--st-line);
     }
 
@@ -1242,11 +1323,11 @@
         box-shadow: 0 1px 3px rgba(15, 23, 42, .16);
     }
 
-    .setting-switch input:checked + .setting-slider {
+    .setting-switch input:checked+.setting-slider {
         background: #2f7d58;
     }
 
-    .setting-switch input:checked + .setting-slider::before {
+    .setting-switch input:checked+.setting-slider::before {
         transform: translateX(20px);
     }
 
@@ -1283,32 +1364,32 @@
     </div>
 
     @if(session('profile_incomplete'))
-        <div class="settings-alert error">
-            {{ session('profile_incomplete') }} Lengkapi data identitas yang masih kosong, lalu simpan perubahan.
-        </div>
+    <div class="settings-alert error">
+        {{ session('profile_incomplete') }} Lengkapi data identitas yang masih kosong, lalu simpan perubahan.
+    </div>
     @endif
 
     @if(session('success'))
-        <div class="settings-alert success">{{ session('success') }}</div>
+    <div class="settings-alert success">{{ session('success') }}</div>
     @endif
 
     @if(session('password_success'))
-        <div class="settings-alert success">{{ session('password_success') }}</div>
+    <div class="settings-alert success">{{ session('password_success') }}</div>
     @endif
 
     @if(session('preferences_success'))
-        <div class="settings-alert success">{{ session('preferences_success') }}</div>
+    <div class="settings-alert success">{{ session('preferences_success') }}</div>
     @endif
 
     @if($errors->any())
-        <div class="settings-alert error">
-            <strong>Periksa kembali data yang dimasukkan:</strong>
-            <ul style="margin:6px 0 0 18px;padding:0;font-weight:500;">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
+    <div class="settings-alert error">
+        <strong>Periksa kembali data yang dimasukkan:</strong>
+        <ul style="margin:6px 0 0 18px;padding:0;font-weight:500;">
+            @foreach($errors->all() as $error)
+            <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
     @endif
 
     {{-- KONTAINER UTAMA PEMBUNGKUS PROFIL, PASSWORD, DAN NOTIFIKASI --}}
@@ -1327,15 +1408,15 @@
             </div>
 
             <div id="profileSettingsStack"
-                 class="settings-stack"
-                 data-study-programs="{{ json_encode($studyProgramsByFaculty, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
+                class="settings-stack"
+                data-study-programs="{{ json_encode($studyProgramsByFaculty, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
 
                 {{-- KARTU 1: RINGKASAN AKUN & FOTO PROFIL (FORM MANDIRI) --}}
                 <form method="POST"
-                      action="{{ $profileUpdateRoute }}"
-                      enctype="multipart/form-data"
-                      class="settings-inner-card {{ $initIdentityEdit ? 'is-card-editing' : '' }}"
-                      data-profile-card="identity">
+                    action="{{ $profileUpdateRoute }}"
+                    enctype="multipart/form-data"
+                    class="settings-inner-card {{ $initIdentityEdit ? 'is-card-editing' : '' }}"
+                    data-profile-card="identity">
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="_profile_section" value="identity">
@@ -1347,21 +1428,21 @@
                         <div class="settings-identity-left">
                             <div class="settings-avatar-wrap">
                                 <div class="settings-avatar {{ $photoUrl ? 'has-photo' : '' }}"
-                                     id="settingsAvatarBox"
-                                     data-user-name="{{ $userName }}"
-                                     data-user-initial="{{ $initial }}"
-                                     data-saved-photo="{{ $photoUrl ?? '' }}"
-                                     title="{{ $photoUrl ? 'Klik untuk preview foto profil' : $userName }}">
+                                    id="settingsAvatarBox"
+                                    data-user-name="{{ $userName }}"
+                                    data-user-initial="{{ $initial }}"
+                                    data-saved-photo="{{ $photoUrl ?? '' }}"
+                                    title="{{ $photoUrl ? 'Klik untuk preview foto profil' : $userName }}">
                                     <img id="settingsAvatarImg" src="{{ $photoUrl ?? '' }}" alt="Foto profil {{ $userName }}" {{ $photoUrl ? '' : 'hidden' }}>
                                     <span id="settingsAvatarInitial" {{ $photoUrl ? 'hidden' : '' }}>{{ $initial }}</span>
                                 </div>
                                 <button type="button"
-                                        class="settings-avatar-cam"
-                                        id="avatarCameraBtn"
-                                        data-pick-photo
-                                        title="Ubah foto profil"
-                                        aria-label="Ubah foto profil"
-                                        {{ $initIdentityEdit ? '' : 'hidden' }}>
+                                    class="settings-avatar-cam"
+                                    id="avatarCameraBtn"
+                                    data-pick-photo
+                                    title="Ubah foto profil"
+                                    aria-label="Ubah foto profil"
+                                    {{ $initIdentityEdit ? '' : 'hidden' }}>
                                     <i data-lucide="camera"></i>
                                 </button>
                             </div>
@@ -1375,10 +1456,10 @@
                                         {{ $roleBadgeLabel }}
                                     </span>
                                     <button type="button"
-                                            class="btn-view-photo-pill"
-                                            id="quickViewPhotoBtn"
-                                            data-open-photo-modal
-                                            {{ $photoUrl ? '' : 'hidden' }}>
+                                        class="btn-view-photo-pill"
+                                        id="quickViewPhotoBtn"
+                                        data-open-photo-modal
+                                        {{ $photoUrl ? '' : 'hidden' }}>
                                         <i data-lucide="eye"></i>
                                         <span>Lihat Foto</span>
                                     </button>
@@ -1405,7 +1486,7 @@
                                 </div>
 
                                 @error('profile_photo')
-                                    <div class="settings-error">{{ $message }}</div>
+                                <div class="settings-error">{{ $message }}</div>
                                 @enderror
                             </div>
                         </div>
@@ -1424,9 +1505,9 @@
 
                 {{-- KARTU 2: INFORMASI PRIBADI (FORM MANDIRI) --}}
                 <form method="POST"
-                      action="{{ $profileUpdateRoute }}"
-                      class="settings-inner-card {{ $initPersonalEdit ? 'is-card-editing' : '' }}"
-                      data-profile-card="personal">
+                    action="{{ $profileUpdateRoute }}"
+                    class="settings-inner-card {{ $initPersonalEdit ? 'is-card-editing' : '' }}"
+                    data-profile-card="personal">
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="_profile_section" value="personal">
@@ -1445,53 +1526,53 @@
                         <div class="settings-field">
                             <label for="profileName">Nama Lengkap</label>
                             <input id="profileName"
-                                   type="text"
-                                   name="name"
-                                   value="{{ $submittedSection === 'personal' ? old('name', $userName) : $userName }}"
-                                   data-edit-placeholder="Masukkan nama lengkap"
-                                   placeholder="{{ $initPersonalEdit ? 'Masukkan nama lengkap' : '' }}"
-                                   {{ $initPersonalEdit ? '' : 'readonly tabindex=-1' }}
-                                   required>
+                                type="text"
+                                name="name"
+                                value="{{ $submittedSection === 'personal' ? old('name', $userName) : $userName }}"
+                                data-edit-placeholder="Masukkan nama lengkap"
+                                placeholder="{{ $initPersonalEdit ? 'Masukkan nama lengkap' : '' }}"
+                                {{ $initPersonalEdit ? '' : 'readonly tabindex=-1' }}
+                                required>
                             @error('name')
-                                <div class="settings-error">{{ $message }}</div>
+                            <div class="settings-error">{{ $message }}</div>
                             @enderror
                         </div>
 
                         <div class="settings-field">
                             <label for="profileEmail">Alamat Email</label>
                             <input id="profileEmail"
-                                   type="email"
-                                   name="email"
-                                   value="{{ $submittedSection === 'personal' ? old('email', $userEmail) : $userEmail }}"
-                                   data-edit-placeholder="Masukkan email"
-                                   placeholder="{{ $initPersonalEdit ? 'Masukkan email' : '' }}"
-                                   {{ $initPersonalEdit ? '' : 'readonly tabindex=-1' }}
-                                   required>
+                                type="email"
+                                name="email"
+                                value="{{ $submittedSection === 'personal' ? old('email', $userEmail) : $userEmail }}"
+                                data-edit-placeholder="Masukkan email"
+                                placeholder="{{ $initPersonalEdit ? 'Masukkan email' : '' }}"
+                                {{ $initPersonalEdit ? '' : 'readonly tabindex=-1' }}
+                                required>
                             @error('email')
-                                <div class="settings-error">{{ $message }}</div>
+                            <div class="settings-error">{{ $message }}</div>
                             @enderror
                         </div>
 
                         <div class="settings-field {{ $isAdmin ? '' : 'full-span' }}">
                             <label for="profilePhone">Nomor Telepon</label>
                             <input id="profilePhone"
-                                   type="tel"
-                                   name="phone"
-                                   value="{{ $submittedSection === 'personal' ? old('phone', data_get($user, 'phone')) : data_get($user, 'phone') }}"
-                                   data-edit-placeholder="Masukkan nomor telepon (contoh: 081234567890)"
-                                   placeholder="{{ $initPersonalEdit ? 'Masukkan nomor telepon (contoh: 081234567890)' : '' }}"
-                                   {{ $initPersonalEdit ? '' : 'readonly tabindex=-1' }}
-                                   {{ $isAdmin ? '' : 'required' }}>
+                                type="tel"
+                                name="phone"
+                                value="{{ $submittedSection === 'personal' ? old('phone', data_get($user, 'phone')) : data_get($user, 'phone') }}"
+                                data-edit-placeholder="Masukkan nomor telepon (contoh: 081234567890)"
+                                placeholder="{{ $initPersonalEdit ? 'Masukkan nomor telepon (contoh: 081234567890)' : '' }}"
+                                {{ $initPersonalEdit ? '' : 'readonly tabindex=-1' }}
+                                {{ $isAdmin ? '' : 'required' }}>
                             @error('phone')
-                                <div class="settings-error">{{ $message }}</div>
+                            <div class="settings-error">{{ $message }}</div>
                             @enderror
                         </div>
 
                         @if($isAdmin)
-                            <div class="settings-field">
-                                <label>Peran Akun</label>
-                                <input type="text" value="Administrator" readonly tabindex="-1">
-                            </div>
+                        <div class="settings-field">
+                            <label>Peran Akun</label>
+                            <input type="text" value="Administrator" readonly tabindex="-1">
+                        </div>
                         @endif
                     </div>
 
@@ -1503,9 +1584,9 @@
 
                 {{-- KARTU 3: INFORMASI AKADEMIK / KEPEGAWAIAN / ADMINISTRATOR (FORM MANDIRI) --}}
                 <form method="POST"
-                      action="{{ $profileUpdateRoute }}"
-                      class="settings-inner-card {{ $initOrgEdit ? 'is-card-editing' : '' }}"
-                      data-profile-card="organization">
+                    action="{{ $profileUpdateRoute }}"
+                    class="settings-inner-card {{ $initOrgEdit ? 'is-card-editing' : '' }}"
+                    data-profile-card="organization">
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="_profile_section" value="organization">
@@ -1522,192 +1603,216 @@
 
                     <div class="settings-fields-grid">
                         @if($isAdmin)
-                            <div class="settings-field">
-                                <label for="profileAdminNip">NIP</label>
-                                <input id="profileAdminNip"
-                                       type="text"
-                                       name="nim_nip"
-                                       value="{{ $submittedSection === 'organization' ? old('nim_nip', data_get($user, 'nim_nip')) : data_get($user, 'nim_nip') }}"
-                                       data-edit-placeholder="Masukkan NIP"
-                                       placeholder="{{ $initOrgEdit ? 'Masukkan NIP' : '' }}"
-                                       {{ $initOrgEdit ? '' : 'readonly tabindex=-1' }}>
-                                @error('nim_nip')
-                                    <div class="settings-error">{{ $message }}</div>
-                                @enderror
-                            </div>
+                        <div class="settings-field">
+                            <label for="profileAdminNip">NIP</label>
+                            <input id="profileAdminNip"
+                                type="text"
+                                name="nim_nip"
+                                value="{{ $submittedSection === 'organization' ? old('nim_nip', data_get($user, 'nim_nip')) : data_get($user, 'nim_nip') }}"
+                                data-edit-placeholder="Masukkan NIP"
+                                placeholder="{{ $initOrgEdit ? 'Masukkan NIP' : '' }}"
+                                {{ $initOrgEdit ? '' : 'readonly tabindex=-1' }}>
+                            @error('nim_nip')
+                            <div class="settings-error">{{ $message }}</div>
+                            @enderror
+                        </div>
 
-                            <div class="settings-field">
-                                <label>Instansi</label>
-                                <input type="text" value="UPN Veteran Jakarta" readonly tabindex="-1">
-                            </div>
+                        <div class="settings-field">
+                            <label>Instansi</label>
+                            <input type="text" value="UPN Veteran Jakarta" readonly tabindex="-1">
+                        </div>
                         @elseif($isEmployee)
-                            <div class="settings-field">
-                                <label for="profileNimNip">NIP</label>
-                                <input id="profileNimNip"
-                                       type="text"
-                                       name="nim_nip"
-                                       value="{{ $submittedSection === 'organization' ? old('nim_nip', data_get($user, 'nim_nip')) : data_get($user, 'nim_nip') }}"
-                                       data-edit-placeholder="Masukkan NIP"
-                                       placeholder="{{ $initOrgEdit ? 'Masukkan NIP' : '' }}"
-                                       {{ $initOrgEdit ? '' : 'readonly tabindex=-1' }}
-                                       required>
-                                @error('nim_nip')
-                                    <div class="settings-error">{{ $message }}</div>
-                                @enderror
-                            </div>
+                        <div class="settings-field">
+                            <label for="profileNimNip">NIP</label>
+                            <input id="profileNimNip"
+                                type="text"
+                                name="nim_nip"
+                                value="{{ $submittedSection === 'organization' ? old('nim_nip', data_get($user, 'nim_nip')) : data_get($user, 'nim_nip') }}"
+                                data-edit-placeholder="Masukkan NIP"
+                                placeholder="{{ $initOrgEdit ? 'Masukkan NIP' : '' }}"
+                                {{ $initOrgEdit ? '' : 'readonly tabindex=-1' }}
+                                required>
+                            @error('nim_nip')
+                            <div class="settings-error">{{ $message }}</div>
+                            @enderror
+                        </div>
 
-                            {{-- DROPDOWN JABATAN --}}
-                            <div class="settings-field">
-                                <label id="labelProfilePosition">Jabatan</label>
-                                <div class="glass-select {{ $initOrgEdit ? '' : 'is-locked' }}" data-glass-select="position">
-                                    <input type="hidden" name="position" value="{{ $selectedPosition }}" data-glass-input>
-                                    <button type="button"
-                                            class="glass-select-trigger {{ $selectedPosition === '' ? 'is-placeholder' : '' }}"
-                                            data-glass-trigger
-                                            data-placeholder="Pilih jabatan"
-                                            aria-haspopup="listbox"
-                                            aria-expanded="false"
-                                            aria-labelledby="labelProfilePosition"
-                                            {{ $initOrgEdit ? '' : 'tabindex=-1' }}>
-                                        <span class="glass-select-value" data-glass-label>{{ $selectedPosition !== '' ? $selectedPosition : ($initOrgEdit ? 'Pilih jabatan' : '') }}</span>
-                                        <i data-lucide="chevron-down" class="glass-select-chevron"></i>
-                                    </button>
-                                    <div class="glass-select-menu" role="listbox" data-glass-menu hidden>
+                        {{-- DROPDOWN JABATAN --}}
+                        <div class="settings-field">
+                            <label id="labelProfilePosition">Jabatan</label>
+                            <div class="glass-select {{ $initOrgEdit ? '' : 'is-locked' }}" data-glass-select="position">
+                                <input type="hidden" name="position" value="{{ $selectedPosition }}" data-glass-input>
+                                <button type="button"
+                                    class="glass-select-trigger {{ $selectedPosition === '' ? 'is-placeholder' : '' }}"
+                                    data-glass-trigger
+                                    data-placeholder="Pilih jabatan"
+                                    aria-haspopup="listbox"
+                                    aria-expanded="false"
+                                    aria-labelledby="labelProfilePosition"
+                                    {{ $initOrgEdit ? '' : 'tabindex=-1' }}>
+                                    <span class="glass-select-value" data-glass-label>{{ $selectedPosition !== '' ? $selectedPosition : ($initOrgEdit ? 'Pilih jabatan' : '') }}</span>
+                                    <i data-lucide="chevron-down" class="glass-select-chevron"></i>
+                                </button>
+                                <div class="glass-select-menu" role="listbox" data-glass-menu hidden>
+                                    <div class="glass-select-search-wrap">
+                                        <i data-lucide="search" class="glass-select-search-icon"></i>
+                                        <input type="text" class="glass-select-search" placeholder="Cari jabatan..." autocomplete="off" data-glass-search>
+                                    </div>
+                                    <div class="glass-select-options" data-glass-options>
                                         @foreach($positions as $posItem)
-                                            <button type="button"
-                                                    class="glass-select-option {{ $selectedPosition === $posItem ? 'is-selected' : '' }}"
-                                                    role="option"
-                                                    aria-selected="{{ $selectedPosition === $posItem ? 'true' : 'false' }}"
-                                                    data-value="{{ $posItem }}">
-                                                <span>{{ $posItem }}</span>
-                                                <span class="glass-option-check" aria-hidden="true"><i data-lucide="check"></i></span>
-                                            </button>
+                                        <button type="button"
+                                            class="glass-select-option {{ $selectedPosition === $posItem ? 'is-selected' : '' }}"
+                                            role="option"
+                                            aria-selected="{{ $selectedPosition === $posItem ? 'true' : 'false' }}"
+                                            data-value="{{ $posItem }}">
+                                            <span>{{ $posItem }}</span>
+                                            <span class="glass-option-check" aria-hidden="true"><i data-lucide="check"></i></span>
+                                        </button>
                                         @endforeach
                                     </div>
                                 </div>
-                                @error('position')
-                                    <div class="settings-error">{{ $message }}</div>
-                                @enderror
                             </div>
+                            @error('position')
+                            <div class="settings-error">{{ $message }}</div>
+                            @enderror
+                        </div>
 
-                            {{-- DROPDOWN UNIT / BIRO KERJA --}}
-                            <div class="settings-field full-span">
-                                <label id="labelProfileEmployeeUnit">Unit / Biro Kerja</label>
-                                <div class="glass-select {{ $initOrgEdit ? '' : 'is-locked' }}" data-glass-select="employee_unit">
-                                    <input type="hidden" name="employee_unit" value="{{ $selectedEmployeeUnit }}" data-glass-input>
-                                    <button type="button"
-                                            class="glass-select-trigger {{ $selectedEmployeeUnit === '' ? 'is-placeholder' : '' }}"
-                                            data-glass-trigger
-                                            data-placeholder="Pilih unit atau biro kerja"
-                                            aria-haspopup="listbox"
-                                            aria-expanded="false"
-                                            aria-labelledby="labelProfileEmployeeUnit"
-                                            {{ $initOrgEdit ? '' : 'tabindex=-1' }}>
-                                        <span class="glass-select-value" data-glass-label>{{ $selectedEmployeeUnit !== '' ? $selectedEmployeeUnit : ($initOrgEdit ? 'Pilih unit atau biro kerja' : '') }}</span>
-                                        <i data-lucide="chevron-down" class="glass-select-chevron"></i>
-                                    </button>
-                                    <div class="glass-select-menu" role="listbox" data-glass-menu hidden>
+                        {{-- DROPDOWN UNIT / BIRO KERJA --}}
+                        <div class="settings-field full-span">
+                            <label id="labelProfileEmployeeUnit">Unit / Biro Kerja</label>
+                            <div class="glass-select {{ $initOrgEdit ? '' : 'is-locked' }}" data-glass-select="employee_unit">
+                                <input type="hidden" name="employee_unit" value="{{ $selectedEmployeeUnit }}" data-glass-input>
+                                <button type="button"
+                                    class="glass-select-trigger {{ $selectedEmployeeUnit === '' ? 'is-placeholder' : '' }}"
+                                    data-glass-trigger
+                                    data-placeholder="Pilih unit atau biro kerja"
+                                    aria-haspopup="listbox"
+                                    aria-expanded="false"
+                                    aria-labelledby="labelProfileEmployeeUnit"
+                                    {{ $initOrgEdit ? '' : 'tabindex=-1' }}>
+                                    <span class="glass-select-value" data-glass-label>{{ $selectedEmployeeUnit !== '' ? $selectedEmployeeUnit : ($initOrgEdit ? 'Pilih unit atau biro kerja' : '') }}</span>
+                                    <i data-lucide="chevron-down" class="glass-select-chevron"></i>
+                                </button>
+                                <div class="glass-select-menu" role="listbox" data-glass-menu hidden>
+                                    <div class="glass-select-search-wrap">
+                                        <i data-lucide="search" class="glass-select-search-icon"></i>
+                                        <input type="text" class="glass-select-search" placeholder="Cari unit atau biro kerja..." autocomplete="off" data-glass-search>
+                                    </div>
+                                    <div class="glass-select-options" data-glass-options>
                                         @foreach($employeeUnits as $unitItem)
-                                            <button type="button"
-                                                    class="glass-select-option {{ $selectedEmployeeUnit === $unitItem ? 'is-selected' : '' }}"
-                                                    role="option"
-                                                    aria-selected="{{ $selectedEmployeeUnit === $unitItem ? 'true' : 'false' }}"
-                                                    data-value="{{ $unitItem }}">
-                                                <span>{{ $unitItem }}</span>
-                                                <span class="glass-option-check" aria-hidden="true"><i data-lucide="check"></i></span>
-                                            </button>
+                                        <button type="button"
+                                            class="glass-select-option {{ $selectedEmployeeUnit === $unitItem ? 'is-selected' : '' }}"
+                                            role="option"
+                                            aria-selected="{{ $selectedEmployeeUnit === $unitItem ? 'true' : 'false' }}"
+                                            data-value="{{ $unitItem }}">
+                                            <span>{{ $unitItem }}</span>
+                                            <span class="glass-option-check" aria-hidden="true"><i data-lucide="check"></i></span>
+                                        </button>
                                         @endforeach
                                     </div>
                                 </div>
-                                @error('employee_unit')
-                                    <div class="settings-error">{{ $message }}</div>
-                                @enderror
                             </div>
+                            @error('employee_unit')
+                            <div class="settings-error">{{ $message }}</div>
+                            @enderror
+                        </div>
                         @else
-                            <div class="settings-field">
-                                <label for="profileNimNip">NIM</label>
-                                <input id="profileNimNip"
-                                       type="text"
-                                       name="nim_nip"
-                                       value="{{ $submittedSection === 'organization' ? old('nim_nip', data_get($user, 'nim_nip')) : data_get($user, 'nim_nip') }}"
-                                       data-edit-placeholder="Masukkan NIM"
-                                       placeholder="{{ $initOrgEdit ? 'Masukkan NIM' : '' }}"
-                                       {{ $initOrgEdit ? '' : 'readonly tabindex=-1' }}
-                                       required>
-                                @error('nim_nip')
-                                    <div class="settings-error">{{ $message }}</div>
-                                @enderror
-                            </div>
+                        <div class="settings-field">
+                            <label for="profileNimNip">NIM</label>
+                            <input id="profileNimNip"
+                                type="text"
+                                name="nim_nip"
+                                value="{{ $submittedSection === 'organization' ? old('nim_nip', data_get($user, 'nim_nip')) : data_get($user, 'nim_nip') }}"
+                                data-edit-placeholder="Masukkan NIM"
+                                placeholder="{{ $initOrgEdit ? 'Masukkan NIM' : '' }}"
+                                {{ $initOrgEdit ? '' : 'readonly tabindex=-1' }}
+                                required>
+                            @error('nim_nip')
+                            <div class="settings-error">{{ $message }}</div>
+                            @enderror
+                        </div>
 
-                            {{-- DROPDOWN FAKULTAS --}}
-                            <div class="settings-field">
-                                <label id="labelProfileFaculty">Fakultas</label>
-                                <div class="glass-select {{ $initOrgEdit ? '' : 'is-locked' }}" data-glass-select="faculty">
-                                    <input type="hidden" name="faculty" value="{{ $selectedFaculty }}" data-glass-input>
-                                    <button type="button"
-                                            class="glass-select-trigger {{ $selectedFaculty === '' ? 'is-placeholder' : '' }}"
-                                            data-glass-trigger
-                                            data-placeholder="Pilih fakultas"
-                                            aria-haspopup="listbox"
-                                            aria-expanded="false"
-                                            aria-labelledby="labelProfileFaculty"
-                                            {{ $initOrgEdit ? '' : 'tabindex=-1' }}>
-                                        <span class="glass-select-value" data-glass-label>{{ $selectedFaculty !== '' ? $selectedFaculty : ($initOrgEdit ? 'Pilih fakultas' : '') }}</span>
-                                        <i data-lucide="chevron-down" class="glass-select-chevron"></i>
-                                    </button>
-                                    <div class="glass-select-menu" role="listbox" data-glass-menu hidden>
+                        {{-- DROPDOWN FAKULTAS --}}
+                        <div class="settings-field">
+                            <label id="labelProfileFaculty">Fakultas</label>
+                            <div class="glass-select {{ $initOrgEdit ? '' : 'is-locked' }}" data-glass-select="faculty">
+                                <input type="hidden" name="faculty" value="{{ $selectedFaculty }}" data-glass-input>
+                                <button type="button"
+                                    class="glass-select-trigger {{ $selectedFaculty === '' ? 'is-placeholder' : '' }}"
+                                    data-glass-trigger
+                                    data-placeholder="Pilih fakultas"
+                                    aria-haspopup="listbox"
+                                    aria-expanded="false"
+                                    aria-labelledby="labelProfileFaculty"
+                                    {{ $initOrgEdit ? '' : 'tabindex=-1' }}>
+                                    <span class="glass-select-value" data-glass-label>{{ $selectedFaculty !== '' ? $selectedFaculty : ($initOrgEdit ? 'Pilih fakultas' : '') }}</span>
+                                    <i data-lucide="chevron-down" class="glass-select-chevron"></i>
+                                </button>
+                                <div class="glass-select-menu" role="listbox" data-glass-menu hidden>
+                                    <div class="glass-select-search-wrap">
+                                        <i data-lucide="search" class="glass-select-search-icon"></i>
+                                        <input type="text" class="glass-select-search" placeholder="Cari fakultas..." autocomplete="off" data-glass-search>
+                                    </div>
+                                    <div class="glass-select-options" data-glass-options>
                                         @foreach($faculties as $facultyItem)
-                                            <button type="button"
-                                                    class="glass-select-option {{ $selectedFaculty === $facultyItem ? 'is-selected' : '' }}"
-                                                    role="option"
-                                                    aria-selected="{{ $selectedFaculty === $facultyItem ? 'true' : 'false' }}"
-                                                    data-value="{{ $facultyItem }}">
-                                                <span>{{ $facultyItem }}</span>
-                                                <span class="glass-option-check" aria-hidden="true"><i data-lucide="check"></i></span>
-                                            </button>
+                                        <button type="button"
+                                            class="glass-select-option {{ $selectedFaculty === $facultyItem ? 'is-selected' : '' }}"
+                                            role="option"
+                                            aria-selected="{{ $selectedFaculty === $facultyItem ? 'true' : 'false' }}"
+                                            data-value="{{ $facultyItem }}">
+                                            <span>{{ $facultyItem }}</span>
+                                            <span class="glass-option-check" aria-hidden="true"><i data-lucide="check"></i></span>
+                                        </button>
                                         @endforeach
                                     </div>
                                 </div>
-                                @error('faculty')
-                                    <div class="settings-error">{{ $message }}</div>
-                                @enderror
                             </div>
+                            @error('faculty')
+                            <div class="settings-error">{{ $message }}</div>
+                            @enderror
+                        </div>
 
-                            {{-- DROPDOWN PROGRAM STUDI (TERKAIT FAKULTAS) --}}
-                            <div class="settings-field full-span">
-                                <label id="labelProfileStudyProgram">Program Studi</label>
-                                <div class="glass-select {{ $initOrgEdit ? '' : 'is-locked' }}" data-glass-select="study_program">
-                                    <input type="hidden" name="study_program" value="{{ $selectedStudyProgram }}" data-glass-input>
-                                    <button type="button"
-                                            class="glass-select-trigger {{ $selectedStudyProgram === '' ? 'is-placeholder' : '' }}"
-                                            data-glass-trigger
-                                            data-placeholder="Pilih program studi"
-                                            aria-haspopup="listbox"
-                                            aria-expanded="false"
-                                            aria-labelledby="labelProfileStudyProgram"
-                                            {{ $initOrgEdit ? '' : 'tabindex=-1' }}>
-                                        <span class="glass-select-value" data-glass-label>{{ $selectedStudyProgram !== '' ? $selectedStudyProgram : ($initOrgEdit ? 'Pilih program studi' : '') }}</span>
-                                        <i data-lucide="chevron-down" class="glass-select-chevron"></i>
-                                    </button>
-                                    <div class="glass-select-menu" role="listbox" data-glass-menu hidden>
+                        {{-- DROPDOWN PROGRAM STUDI (TERKAIT FAKULTAS) --}}
+                        <div class="settings-field full-span">
+                            <label id="labelProfileStudyProgram">Program Studi</label>
+                            <div class="glass-select {{ $initOrgEdit ? '' : 'is-locked' }}" data-glass-select="study_program">
+                                <input type="hidden" name="study_program" value="{{ $selectedStudyProgram }}" data-glass-input>
+                                <button type="button"
+                                    class="glass-select-trigger {{ $selectedStudyProgram === '' ? 'is-placeholder' : '' }}"
+                                    data-glass-trigger
+                                    data-placeholder="Pilih program studi"
+                                    aria-haspopup="listbox"
+                                    aria-expanded="false"
+                                    aria-labelledby="labelProfileStudyProgram"
+                                    {{ $initOrgEdit ? '' : 'tabindex=-1' }}>
+                                    <span class="glass-select-value" data-glass-label>{{ $selectedStudyProgram !== '' ? $selectedStudyProgram : ($initOrgEdit ? 'Pilih program studi' : '') }}</span>
+                                    <i data-lucide="chevron-down" class="glass-select-chevron"></i>
+                                </button>
+                                <div class="glass-select-menu" role="listbox" data-glass-menu hidden>
+                                    <div class="glass-select-search-wrap">
+                                        <i data-lucide="search" class="glass-select-search-icon"></i>
+                                        <input type="text" class="glass-select-search" placeholder="Cari program studi..." autocomplete="off" data-glass-search>
+                                    </div>
+                                    <div class="glass-select-options" data-glass-options>
                                         @forelse($availableStudyPrograms as $programItem)
-                                            <button type="button"
-                                                    class="glass-select-option {{ $selectedStudyProgram === $programItem ? 'is-selected' : '' }}"
-                                                    role="option"
-                                                    aria-selected="{{ $selectedStudyProgram === $programItem ? 'true' : 'false' }}"
-                                                    data-value="{{ $programItem }}">
-                                                <span>{{ $programItem }}</span>
-                                                <span class="glass-option-check" aria-hidden="true"><i data-lucide="check"></i></span>
-                                            </button>
+                                        <button type="button"
+                                            class="glass-select-option {{ $selectedStudyProgram === $programItem ? 'is-selected' : '' }}"
+                                            role="option"
+                                            aria-selected="{{ $selectedStudyProgram === $programItem ? 'true' : 'false' }}"
+                                            data-value="{{ $programItem }}">
+                                            <span>{{ $programItem }}</span>
+                                            <span class="glass-option-check" aria-hidden="true"><i data-lucide="check"></i></span>
+                                        </button>
                                         @empty
-                                            <div class="glass-select-empty">Pilih fakultas terlebih dahulu</div>
+                                        <div class="glass-select-empty">Pilih fakultas terlebih dahulu</div>
                                         @endforelse
                                     </div>
                                 </div>
-                                @error('study_program')
-                                    <div class="settings-error">{{ $message }}</div>
-                                @enderror
                             </div>
+                            @error('study_program')
+                            <div class="settings-error">{{ $message }}</div>
+                            @enderror
+                        </div>
                         @endif
                     </div>
 
@@ -1741,17 +1846,17 @@
                             <label for="currentPasswordInput">Password Lama</label>
                             <div class="settings-input-wrap">
                                 <input id="currentPasswordInput"
-                                       type="password"
-                                       name="current_password"
-                                       placeholder="Masukkan password lama"
-                                       required
-                                       autocomplete="current-password">
+                                    type="password"
+                                    name="current_password"
+                                    placeholder="Masukkan password lama"
+                                    required
+                                    autocomplete="current-password">
                                 <button type="button" class="settings-eye-btn" data-toggle-password="currentPasswordInput" aria-label="Tampilkan password" aria-pressed="false">
                                     <i data-lucide="eye"></i>
                                 </button>
                             </div>
                             @error('current_password')
-                                <div class="settings-error">{{ $message }}</div>
+                            <div class="settings-error">{{ $message }}</div>
                             @enderror
                         </div>
 
@@ -1759,18 +1864,18 @@
                             <label for="newPasswordInput">Password Baru</label>
                             <div class="settings-input-wrap">
                                 <input id="newPasswordInput"
-                                       type="password"
-                                       name="password"
-                                       placeholder="Minimal 8 karakter"
-                                       minlength="8"
-                                       required
-                                       autocomplete="new-password">
+                                    type="password"
+                                    name="password"
+                                    placeholder="Minimal 8 karakter"
+                                    minlength="8"
+                                    required
+                                    autocomplete="new-password">
                                 <button type="button" class="settings-eye-btn" data-toggle-password="newPasswordInput" aria-label="Tampilkan password" aria-pressed="false">
                                     <i data-lucide="eye"></i>
                                 </button>
                             </div>
                             @error('password')
-                                <div class="settings-error">{{ $message }}</div>
+                            <div class="settings-error">{{ $message }}</div>
                             @enderror
                         </div>
 
@@ -1778,18 +1883,18 @@
                             <label for="confirmPasswordInput">Konfirmasi Password Baru</label>
                             <div class="settings-input-wrap">
                                 <input id="confirmPasswordInput"
-                                       type="password"
-                                       name="password_confirmation"
-                                       placeholder="Ulangi password baru"
-                                       minlength="8"
-                                       required
-                                       autocomplete="new-password">
+                                    type="password"
+                                    name="password_confirmation"
+                                    placeholder="Ulangi password baru"
+                                    minlength="8"
+                                    required
+                                    autocomplete="new-password">
                                 <button type="button" class="settings-eye-btn" data-toggle-password="confirmPasswordInput" aria-label="Tampilkan password" aria-pressed="false">
                                     <i data-lucide="eye"></i>
                                 </button>
                             </div>
                             @error('password_confirmation')
-                                <div class="settings-error">{{ $message }}</div>
+                            <div class="settings-error">{{ $message }}</div>
                             @enderror
                         </div>
                     </div>
@@ -1909,838 +2014,924 @@
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const panes = document.querySelectorAll('[data-settings-pane]');
+    document.addEventListener('DOMContentLoaded', function() {
+        const panes = document.querySelectorAll('[data-settings-pane]');
 
-    window.sipaduActivateSettingsTab = function (tabKey) {
-        panes.forEach(function (pane) {
-            pane.hidden = pane.dataset.settingsPane !== tabKey;
-        });
-    };
+        window.sipaduActivateSettingsTab = function(tabKey) {
+            panes.forEach(function(pane) {
+                pane.hidden = pane.dataset.settingsPane !== tabKey;
+            });
+        };
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const initialParamTab = urlParams.get('tab');
-    if (initialParamTab && ['profil', 'password', 'notifikasi'].includes(initialParamTab)) {
-        window.sipaduActivateSettingsTab(initialParamTab);
-    }
-
-    const profileStack = document.getElementById('profileSettingsStack');
-    let studyProgramsMap = {};
-    if (profileStack && profileStack.dataset.studyPrograms) {
-        try {
-            studyProgramsMap = JSON.parse(profileStack.dataset.studyPrograms);
-        } catch (e) {
-            studyProgramsMap = {};
-        }
-    }
-
-    /* HELPER: FOKUS & TARUH CURSOR GARIS DI UJUNG KANAN TULISAN TANPA MENGGESER SCROLL UTAMA */
-    function focusAtEnd(input) {
-        if (!input) return;
-        const scrollX = window.scrollX;
-        const scrollY = window.scrollY;
-        try {
-            input.focus({ preventScroll: true });
-        } catch (e) {
-            input.focus();
-        }
-        const val = input.value || '';
-        const len = val.length;
-        try {
-            input.setSelectionRange(len, len);
-        } catch (e) {
-            input.value = '';
-            input.value = val;
-        }
-        if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
-            window.scrollTo(scrollX, scrollY);
-        }
-    }
-
-    /* CUSTOM GLASSMORPHISM DROPDOWN */
-    function closeAllGlassSelects(exceptSelect) {
-        document.querySelectorAll('[data-glass-select].is-open').forEach(function (sel) {
-            if (exceptSelect && sel === exceptSelect) return;
-            sel.classList.remove('is-open', 'open-upward');
-            const card = sel.closest('.settings-inner-card');
-            if (card) card.classList.remove('has-open-dropdown');
-            const trig = sel.querySelector('[data-glass-trigger]');
-            const menu = sel.querySelector('[data-glass-menu]');
-            if (trig) trig.setAttribute('aria-expanded', 'false');
-            if (menu) menu.hidden = true;
-        });
-    }
-
-    function setGlassSelectValue(selectRoot, newValue, triggerChange) {
-        if (!selectRoot) return;
-        const hiddenInput = selectRoot.querySelector('[data-glass-input]');
-        const trigger = selectRoot.querySelector('[data-glass-trigger]');
-        const labelEl = selectRoot.querySelector('[data-glass-label]');
-        const menu = selectRoot.querySelector('[data-glass-menu]');
-        const isLocked = selectRoot.classList.contains('is-locked');
-        const placeholder = trigger ? (trigger.dataset.placeholder || 'Pilih opsi') : 'Pilih opsi';
-
-        if (hiddenInput) {
-            hiddenInput.value = newValue || '';
+        const urlParams = new URLSearchParams(window.location.search);
+        const initialParamTab = urlParams.get('tab');
+        if (initialParamTab && ['profil', 'password', 'notifikasi'].includes(initialParamTab)) {
+            window.sipaduActivateSettingsTab(initialParamTab);
         }
 
-        if (labelEl && trigger) {
-            if (newValue) {
-                labelEl.textContent = newValue;
-                trigger.classList.remove('is-placeholder');
-            } else {
-                labelEl.textContent = isLocked ? '' : placeholder;
-                trigger.classList.add('is-placeholder');
+        const profileStack = document.getElementById('profileSettingsStack');
+        let studyProgramsMap = {};
+        if (profileStack && profileStack.dataset.studyPrograms) {
+            try {
+                studyProgramsMap = JSON.parse(profileStack.dataset.studyPrograms);
+            } catch (e) {
+                studyProgramsMap = {};
             }
         }
 
-        if (menu) {
-            menu.querySelectorAll('.glass-select-option').forEach(function (opt) {
-                const isMatch = opt.dataset.value === newValue;
-                opt.classList.toggle('is-selected', isMatch);
-                opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+        /* HELPER: FOKUS & TARUH CURSOR GARIS DI UJUNG KANAN TULISAN TANPA MENGGESER SCROLL UTAMA */
+        function focusAtEnd(input) {
+            if (!input) return;
+            const scrollX = window.scrollX;
+            const scrollY = window.scrollY;
+            try {
+                input.focus({
+                    preventScroll: true
+                });
+            } catch (e) {
+                input.focus();
+            }
+            const val = input.value || '';
+            const len = val.length;
+            try {
+                input.setSelectionRange(len, len);
+            } catch (e) {
+                input.value = '';
+                input.value = val;
+            }
+            if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
+                window.scrollTo(scrollX, scrollY);
+            }
+        }
+
+        /* CUSTOM GLASSMORPHISM DROPDOWN */
+        function syncDropdownScrollLock() {
+            const hasOpen = Boolean(document.querySelector('[data-glass-select].is-open'));
+            document.body.classList.toggle('dropdown-scroll-locked', hasOpen);
+        }
+
+        function filterGlassSelectOptions(selectRoot, keyword) {
+            if (!selectRoot) return;
+            const optionsWrap = selectRoot.querySelector('[data-glass-options]');
+            if (!optionsWrap) return;
+
+            const query = (keyword || '').trim().toLowerCase();
+            const options = Array.from(optionsWrap.querySelectorAll('.glass-select-option'));
+            let visibleCount = 0;
+
+            options.forEach(function(opt) {
+                const text = (opt.textContent || '').trim().toLowerCase();
+                const val = (opt.dataset.value || '').trim().toLowerCase();
+                const matched = query === '' || text.includes(query) || val.includes(query);
+                opt.hidden = !matched;
+                if (matched) visibleCount += 1;
             });
+
+            let noMatchEl = optionsWrap.querySelector('.glass-select-search-empty');
+            if (options.length > 0 && visibleCount === 0) {
+                if (!noMatchEl) {
+                    noMatchEl = document.createElement('div');
+                    noMatchEl.className = 'glass-select-empty glass-select-search-empty';
+                    noMatchEl.textContent = 'Tidak ada hasil yang cocok';
+                    optionsWrap.appendChild(noMatchEl);
+                }
+                noMatchEl.hidden = false;
+            } else if (noMatchEl) {
+                noMatchEl.hidden = true;
+            }
         }
 
-        if (triggerChange && selectRoot.dataset.glassSelect === 'faculty') {
-            populateStudyPrograms(newValue, '');
+        function resetGlassSelectSearch(selectRoot) {
+            if (!selectRoot) return;
+            const searchInp = selectRoot.querySelector('[data-glass-search]');
+            if (searchInp) searchInp.value = '';
+            filterGlassSelectOptions(selectRoot, '');
         }
-    }
 
-    function populateStudyPrograms(facultyName, selectedProgram) {
-        const prodiSelect = document.querySelector('[data-glass-select="study_program"]');
-        if (!prodiSelect) return;
+        function closeAllGlassSelects(exceptSelect) {
+            document.querySelectorAll('[data-glass-select].is-open').forEach(function(sel) {
+                if (exceptSelect && sel === exceptSelect) return;
+                sel.classList.remove('is-open', 'open-upward');
+                const card = sel.closest('.settings-inner-card');
+                if (card) card.classList.remove('has-open-dropdown');
+                const trig = sel.querySelector('[data-glass-trigger]');
+                const menu = sel.querySelector('[data-glass-menu]');
+                if (trig) trig.setAttribute('aria-expanded', 'false');
+                if (menu) menu.hidden = true;
+                resetGlassSelectSearch(sel);
+            });
+            syncDropdownScrollLock();
+        }
 
-        const menu = prodiSelect.querySelector('[data-glass-menu]');
-        const programs = (facultyName && Array.isArray(studyProgramsMap[facultyName]))
-            ? studyProgramsMap[facultyName]
-            : [];
+        function setGlassSelectValue(selectRoot, newValue, triggerChange) {
+            if (!selectRoot) return;
+            const hiddenInput = selectRoot.querySelector('[data-glass-input]');
+            const trigger = selectRoot.querySelector('[data-glass-trigger]');
+            const labelEl = selectRoot.querySelector('[data-glass-label]');
+            const menu = selectRoot.querySelector('[data-glass-menu]');
+            const isLocked = selectRoot.classList.contains('is-locked');
+            const placeholder = trigger ? (trigger.dataset.placeholder || 'Pilih opsi') : 'Pilih opsi';
 
-        if (menu) {
-            const frag = document.createDocumentFragment();
-            if (programs.length === 0) {
-                const empty = document.createElement('div');
-                empty.className = 'glass-select-empty';
-                empty.textContent = 'Pilih fakultas terlebih dahulu';
-                frag.appendChild(empty);
-            } else {
-                programs.forEach(function (prog) {
-                    const isMatch = selectedProgram === prog;
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'glass-select-option' + (isMatch ? ' is-selected' : '');
-                    btn.setAttribute('role', 'option');
-                    btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
-                    btn.dataset.value = prog;
+            if (hiddenInput) {
+                hiddenInput.value = newValue || '';
+            }
 
-                    const span = document.createElement('span');
-                    span.textContent = prog;
-                    btn.appendChild(span);
+            if (labelEl && trigger) {
+                if (newValue) {
+                    labelEl.textContent = newValue;
+                    trigger.classList.remove('is-placeholder');
+                } else {
+                    labelEl.textContent = isLocked ? '' : placeholder;
+                    trigger.classList.add('is-placeholder');
+                }
+            }
 
-                    const checkWrap = document.createElement('span');
-                    checkWrap.className = 'glass-option-check';
-                    checkWrap.setAttribute('aria-hidden', 'true');
-                    checkWrap.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
-                    btn.appendChild(checkWrap);
-
-                    frag.appendChild(btn);
+            if (menu) {
+                menu.querySelectorAll('.glass-select-option').forEach(function(opt) {
+                    const isMatch = opt.dataset.value === newValue;
+                    opt.classList.toggle('is-selected', isMatch);
+                    opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
                 });
             }
-            menu.replaceChildren(frag);
+
+            if (triggerChange && selectRoot.dataset.glassSelect === 'faculty') {
+                populateStudyPrograms(newValue, '');
+            }
         }
 
-        const validSelection = programs.includes(selectedProgram) ? selectedProgram : '';
-        setGlassSelectValue(prodiSelect, validSelection, false);
-    }
+        function populateStudyPrograms(facultyName, selectedProgram) {
+            const prodiSelect = document.querySelector('[data-glass-select="study_program"]');
+            if (!prodiSelect) return;
 
-    document.querySelectorAll('[data-glass-select]').forEach(function (selectRoot) {
-        const trigger = selectRoot.querySelector('[data-glass-trigger]');
-        const menu = selectRoot.querySelector('[data-glass-menu]');
+            const optionsWrap = prodiSelect.querySelector('[data-glass-options]');
+            const programs = (facultyName && Array.isArray(studyProgramsMap[facultyName])) ?
+                studyProgramsMap[facultyName] :
+                [];
 
-        if (trigger && menu) {
-            trigger.addEventListener('click', function (e) {
-                e.stopPropagation();
-                if (selectRoot.classList.contains('is-locked')) return;
-
-                const scrollX = window.scrollX;
-                const scrollY = window.scrollY;
-                const willOpen = !selectRoot.classList.contains('is-open');
-                closeAllGlassSelects(selectRoot);
-
-                selectRoot.classList.toggle('is-open', willOpen);
-                const card = selectRoot.closest('.settings-inner-card');
-                if (card) card.classList.toggle('has-open-dropdown', willOpen);
-                trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-                menu.hidden = !willOpen;
-
-                if (willOpen) {
-                    selectRoot.classList.remove('open-upward');
-                    const trigRect = trigger.getBoundingClientRect();
-                    const menuHeight = menu.offsetHeight || 280;
-                    const spaceBelow = window.innerHeight - trigRect.bottom - 16;
-                    const spaceAbove = trigRect.top - 84;
-                    if (spaceBelow < menuHeight && spaceAbove > spaceBelow) {
-                        selectRoot.classList.add('open-upward');
-                    }
+            if (optionsWrap) {
+                const frag = document.createDocumentFragment();
+                if (programs.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'glass-select-empty';
+                    empty.textContent = 'Pilih fakultas terlebih dahulu';
+                    frag.appendChild(empty);
                 } else {
-                    selectRoot.classList.remove('open-upward');
-                }
+                    programs.forEach(function(prog) {
+                        const isMatch = selectedProgram === prog;
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'glass-select-option' + (isMatch ? ' is-selected' : '');
+                        btn.setAttribute('role', 'option');
+                        btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+                        btn.dataset.value = prog;
 
-                if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
-                    window.scrollTo(scrollX, scrollY);
-                }
-            });
+                        const span = document.createElement('span');
+                        span.textContent = prog;
+                        btn.appendChild(span);
 
-            menu.addEventListener('click', function (e) {
-                const option = e.target.closest('.glass-select-option');
-                if (!option) return;
-                setGlassSelectValue(selectRoot, option.dataset.value || '', true);
-                closeAllGlassSelects();
-                try {
-                    trigger.focus({ preventScroll: true });
-                } catch (err) {
-                    trigger.focus();
+                        const checkWrap = document.createElement('span');
+                        checkWrap.className = 'glass-option-check';
+                        checkWrap.setAttribute('aria-hidden', 'true');
+                        checkWrap.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                        btn.appendChild(checkWrap);
+
+                        frag.appendChild(btn);
+                    });
                 }
-            });
+                optionsWrap.replaceChildren(frag);
+            }
+
+            const searchInp = prodiSelect.querySelector('[data-glass-search]');
+            if (searchInp) searchInp.value = '';
+
+            const validSelection = programs.includes(selectedProgram) ? selectedProgram : '';
+            setGlassSelectValue(prodiSelect, validSelection, false);
         }
-    });
 
-    document.addEventListener('click', function () {
-        closeAllGlassSelects();
-    });
+        document.querySelectorAll('[data-glass-select]').forEach(function(selectRoot) {
+            const trigger = selectRoot.querySelector('[data-glass-trigger]');
+            const menu = selectRoot.querySelector('[data-glass-menu]');
+            const searchInp = selectRoot.querySelector('[data-glass-search]');
 
-    /* FOTO PROFIL, MODAL LIHAT & MODAL CROP/ZOOM SEBELUM SAVE */
-    const photoInput = document.getElementById('profilePhotoInput');
-    const removePhotoInput = document.getElementById('removeProfilePhotoInput');
-    const avatarBox = document.getElementById('settingsAvatarBox');
-    const avatarImg = document.getElementById('settingsAvatarImg');
-    const avatarInitial = document.getElementById('settingsAvatarInitial');
-    const avatarCameraBtn = document.getElementById('avatarCameraBtn');
-    const photoEditor = document.getElementById('profilePhotoEditor');
-    const quickViewPhotoBtn = document.getElementById('quickViewPhotoBtn');
-    const viewPhotoBtn = document.getElementById('viewProfilePhotoBtn');
-    const adjustPhotoBtn = document.getElementById('adjustProfilePhotoBtn');
-    const removePhotoBtn = document.getElementById('removeProfilePhotoBtn');
-    const pickPhotoLabel = document.getElementById('pickPhotoBtnLabel');
-    const photoHint = document.getElementById('profilePhotoHint');
-    const photoClientError = document.getElementById('profilePhotoClientError');
-    const photoModal = document.getElementById('settingsPhotoModal');
-    const modalPhotoImg = document.getElementById('modalSettingsPhotoImg');
+            if (trigger && menu) {
+                trigger.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    if (selectRoot.classList.contains('is-locked')) return;
 
-    /* ELEMEN MODAL CROP / ZOOM */
-    const cropModal = document.getElementById('photoCropModal');
-    const cropStage = document.getElementById('photoCropStage');
-    const cropCanvas = document.getElementById('photoCropCanvas');
-    const cropCtx = cropCanvas ? cropCanvas.getContext('2d') : null;
-    const zoomRange = document.getElementById('photoZoomRange');
-    const zoomOutBtn = document.getElementById('photoZoomOutBtn');
-    const zoomInBtn = document.getElementById('photoZoomInBtn');
-    const zoomPct = document.getElementById('photoZoomPct');
-    const resetCropBtn = document.getElementById('resetPhotoCropBtn');
-    const cancelCropBtn = document.getElementById('cancelPhotoCropBtn');
-    const closeCropModalBtn = document.getElementById('closePhotoCropModal');
-    const applyCropBtn = document.getElementById('applyPhotoCropBtn');
+                    const scrollX = window.scrollX;
+                    const scrollY = window.scrollY;
+                    const willOpen = !selectRoot.classList.contains('is-open');
+                    closeAllGlassSelects(selectRoot);
 
-    if (photoModal && photoModal.parentElement !== document.body) {
-        document.body.appendChild(photoModal);
-    }
-    if (cropModal && cropModal.parentElement !== document.body) {
-        document.body.appendChild(cropModal);
-    }
+                    selectRoot.classList.remove('open-upward');
+                    selectRoot.classList.toggle('is-open', willOpen);
+                    const card = selectRoot.closest('.settings-inner-card');
+                    if (card) card.classList.toggle('has-open-dropdown', willOpen);
+                    trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                    menu.hidden = !willOpen;
 
-    const userDisplayName = avatarBox ? (avatarBox.dataset.userName || '') : '';
-    const userInitialText = avatarBox ? (avatarBox.dataset.userInitial || 'U') : 'U';
-    const savedPhotoUrl = avatarBox && avatarBox.dataset.savedPhoto ? avatarBox.dataset.savedPhoto : null;
-    let currentPhotoUrl = savedPhotoUrl;
+                    if (willOpen) {
+                        const trigRect = trigger.getBoundingClientRect();
+                        const menuHeight = menu.offsetHeight || 215;
+                        const spaceBelow = window.innerHeight - trigRect.bottom - 12;
+                        const spaceAbove = trigRect.top - 76;
+                        if (spaceBelow < menuHeight && spaceAbove > spaceBelow) {
+                            selectRoot.classList.add('open-upward');
+                        }
 
-    /* SINKRONKAN AVATAR DI TOPBAR JIKA GAMBARNYA BROKEN ATAU BELUM TERMUAT */
-    function syncTopbarAvatar(src) {
-        document.querySelectorAll('header img, nav img, [class*="topbar"] img, [class*="avatar"] img').forEach(function (img) {
-            if (img === avatarImg || img === modalPhotoImg) return;
-            const altText = (img.getAttribute('alt') || '').trim();
-            const imgSrc = (img.getAttribute('src') || '').trim();
-            const isUserAvatar =
-                img.hasAttribute('data-topbar-avatar-img') ||
-                (userDisplayName && altText.toLowerCase() === userDisplayName.toLowerCase()) ||
-                imgSrc.includes('/storage/') ||
-                imgSrc.includes('profile_photo');
-
-            if (!isUserAvatar) return;
-
-            const parent = img.parentElement;
-            if (src) {
-                img.src = src;
-                img.style.display = 'block';
-                img.hidden = false;
-                if (parent) {
-                    const fallbackSpan = parent.querySelector('span');
-                    if (fallbackSpan) fallbackSpan.style.display = 'none';
-                }
-            } else {
-                img.style.display = 'none';
-                img.hidden = true;
-                if (parent) {
-                    let fallbackSpan = parent.querySelector('span');
-                    if (!fallbackSpan) {
-                        fallbackSpan = document.createElement('span');
-                        fallbackSpan.textContent = userInitialText;
-                        parent.appendChild(fallbackSpan);
+                        if (searchInp) {
+                            searchInp.value = '';
+                            filterGlassSelectOptions(selectRoot, '');
+                            try {
+                                searchInp.focus({
+                                    preventScroll: true
+                                });
+                            } catch (err) {
+                                searchInp.focus();
+                            }
+                        }
                     }
-                    fallbackSpan.style.display = 'flex';
-                    fallbackSpan.style.alignItems = 'center';
-                    fallbackSpan.style.justifyContent = 'center';
-                    fallbackSpan.style.width = '100%';
-                    fallbackSpan.style.height = '100%';
+
+                    syncDropdownScrollLock();
+
+                    if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
+                        window.scrollTo(scrollX, scrollY);
+                    }
+                });
+
+                if (searchInp) {
+                    searchInp.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                    });
+                    searchInp.addEventListener('input', function() {
+                        filterGlassSelectOptions(selectRoot, searchInp.value);
+                    });
                 }
+
+                menu.addEventListener('click', function(e) {
+                    if (e.target.closest('.glass-select-search-wrap')) {
+                        e.stopPropagation();
+                        return;
+                    }
+                    const option = e.target.closest('.glass-select-option');
+                    if (!option) return;
+                    setGlassSelectValue(selectRoot, option.dataset.value || '', true);
+                    closeAllGlassSelects();
+                    try {
+                        trigger.focus({
+                            preventScroll: true
+                        });
+                    } catch (err) {
+                        trigger.focus();
+                    }
+                });
             }
         });
-    }
 
-    /* SINKRONISASI AWAL SAAT HALAMAN DIMUAT */
-    syncTopbarAvatar(savedPhotoUrl);
+        document.addEventListener('click', function() {
+            closeAllGlassSelects();
+        });
 
-    /* STATE UNTUK EDITOR ZOOM & POSISI FOTO */
-    let rawCropImage = null;
-    let rawFileName = 'profile.jpg';
-    let rawFileType = 'image/jpeg';
-    let cropScale = 1;
-    let cropOffsetX = 0;
-    let cropOffsetY = 0;
-    let isDraggingCrop = false;
-    let dragStartX = 0;
-    let dragStartY = 0;
+        /* FOTO PROFIL, MODAL LIHAT & MODAL CROP/ZOOM SEBELUM SAVE */
+        const photoInput = document.getElementById('profilePhotoInput');
+        const removePhotoInput = document.getElementById('removeProfilePhotoInput');
+        const avatarBox = document.getElementById('settingsAvatarBox');
+        const avatarImg = document.getElementById('settingsAvatarImg');
+        const avatarInitial = document.getElementById('settingsAvatarInitial');
+        const avatarCameraBtn = document.getElementById('avatarCameraBtn');
+        const photoEditor = document.getElementById('profilePhotoEditor');
+        const quickViewPhotoBtn = document.getElementById('quickViewPhotoBtn');
+        const viewPhotoBtn = document.getElementById('viewProfilePhotoBtn');
+        const adjustPhotoBtn = document.getElementById('adjustProfilePhotoBtn');
+        const removePhotoBtn = document.getElementById('removeProfilePhotoBtn');
+        const pickPhotoLabel = document.getElementById('pickPhotoBtnLabel');
+        const photoHint = document.getElementById('profilePhotoHint');
+        const photoClientError = document.getElementById('profilePhotoClientError');
+        const photoModal = document.getElementById('settingsPhotoModal');
+        const modalPhotoImg = document.getElementById('modalSettingsPhotoImg');
 
-    function isAnyPhotoModalOpen() {
-        return Boolean(
-            (photoModal && photoModal.classList.contains('is-open')) ||
-            (cropModal && cropModal.classList.contains('is-open'))
-        );
-    }
+        /* ELEMEN MODAL CROP / ZOOM */
+        const cropModal = document.getElementById('photoCropModal');
+        const cropStage = document.getElementById('photoCropStage');
+        const cropCanvas = document.getElementById('photoCropCanvas');
+        const cropCtx = cropCanvas ? cropCanvas.getContext('2d') : null;
+        const zoomRange = document.getElementById('photoZoomRange');
+        const zoomOutBtn = document.getElementById('photoZoomOutBtn');
+        const zoomInBtn = document.getElementById('photoZoomInBtn');
+        const zoomPct = document.getElementById('photoZoomPct');
+        const resetCropBtn = document.getElementById('resetPhotoCropBtn');
+        const cancelCropBtn = document.getElementById('cancelPhotoCropBtn');
+        const closeCropModalBtn = document.getElementById('closePhotoCropModal');
+        const applyCropBtn = document.getElementById('applyPhotoCropBtn');
 
-    function syncBodyScrollLock() {
-        const locked = isAnyPhotoModalOpen();
-        document.documentElement.classList.toggle('modal-scroll-locked', locked);
-        document.body.classList.toggle('modal-scroll-locked', locked);
-    }
+        if (photoModal && photoModal.parentElement !== document.body) {
+            document.body.appendChild(photoModal);
+        }
+        if (cropModal && cropModal.parentElement !== document.body) {
+            document.body.appendChild(cropModal);
+        }
 
-    /* CEGAH WHEEL / TOUCH SCROLL MENEMBUS KE BACKGROUND SAAT MODAL TERBUKA */
-    function preventBackgroundScroll(e) {
-        if (!isAnyPhotoModalOpen()) return;
-        if (cropStage && cropStage.contains(e.target)) return;
-        e.preventDefault();
-    }
+        const userDisplayName = avatarBox ? (avatarBox.dataset.userName || '') : '';
+        const userInitialText = avatarBox ? (avatarBox.dataset.userInitial || 'U') : 'U';
+        const savedPhotoUrl = avatarBox && avatarBox.dataset.savedPhoto ? avatarBox.dataset.savedPhoto : null;
+        let currentPhotoUrl = savedPhotoUrl;
 
-    window.addEventListener('wheel', preventBackgroundScroll, { passive: false });
-    window.addEventListener('touchmove', preventBackgroundScroll, { passive: false });
+        /* SINKRONKAN AVATAR DI TOPBAR JIKA GAMBARNYA BROKEN ATAU BELUM TERMUAT */
+        function syncTopbarAvatar(src) {
+            document.querySelectorAll('header img, nav img, [class*="topbar"] img, [class*="avatar"] img').forEach(function(img) {
+                if (img === avatarImg || img === modalPhotoImg) return;
+                const altText = (img.getAttribute('alt') || '').trim();
+                const imgSrc = (img.getAttribute('src') || '').trim();
+                const isUserAvatar =
+                    img.hasAttribute('data-topbar-avatar-img') ||
+                    (userDisplayName && altText.toLowerCase() === userDisplayName.toLowerCase()) ||
+                    imgSrc.includes('/storage/') ||
+                    imgSrc.includes('profile_photo');
 
-    function updatePhotoPreview(src, hasPendingAdjustedFile) {
-        currentPhotoUrl = src || null;
-        const hasPhoto = Boolean(currentPhotoUrl);
+                if (!isUserAvatar) return;
 
+                const parent = img.parentElement;
+                if (src) {
+                    img.src = src;
+                    img.style.display = 'block';
+                    img.hidden = false;
+                    if (parent) {
+                        const fallbackSpan = parent.querySelector('span');
+                        if (fallbackSpan) fallbackSpan.style.display = 'none';
+                    }
+                } else {
+                    img.style.display = 'none';
+                    img.hidden = true;
+                    if (parent) {
+                        let fallbackSpan = parent.querySelector('span');
+                        if (!fallbackSpan) {
+                            fallbackSpan = document.createElement('span');
+                            fallbackSpan.textContent = userInitialText;
+                            parent.appendChild(fallbackSpan);
+                        }
+                        fallbackSpan.style.display = 'flex';
+                        fallbackSpan.style.alignItems = 'center';
+                        fallbackSpan.style.justifyContent = 'center';
+                        fallbackSpan.style.width = '100%';
+                        fallbackSpan.style.height = '100%';
+                    }
+                }
+            });
+        }
+
+        /* SINKRONISASI AWAL SAAT HALAMAN DIMUAT */
+        syncTopbarAvatar(savedPhotoUrl);
+
+        /* STATE UNTUK EDITOR ZOOM & POSISI FOTO */
+        let rawCropImage = null;
+        let rawFileName = 'profile.jpg';
+        let rawFileType = 'image/jpeg';
+        let cropScale = 1;
+        let cropOffsetX = 0;
+        let cropOffsetY = 0;
+        let isDraggingCrop = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+
+        function isAnyPhotoModalOpen() {
+            return Boolean(
+                (photoModal && photoModal.classList.contains('is-open')) ||
+                (cropModal && cropModal.classList.contains('is-open'))
+            );
+        }
+
+        function syncBodyScrollLock() {
+            const locked = isAnyPhotoModalOpen();
+            document.documentElement.classList.toggle('modal-scroll-locked', locked);
+            document.body.classList.toggle('modal-scroll-locked', locked);
+        }
+
+        /* CEGAH WHEEL / TOUCH SCROLL MENEMBUS KE BACKGROUND SAAT MODAL TERBUKA */
+        function preventBackgroundScroll(e) {
+            if (!isAnyPhotoModalOpen()) return;
+            if (cropStage && cropStage.contains(e.target)) return;
+            e.preventDefault();
+        }
+
+        window.addEventListener('wheel', preventBackgroundScroll, {
+            passive: false
+        });
+        window.addEventListener('touchmove', preventBackgroundScroll, {
+            passive: false
+        });
+
+        function updatePhotoPreview(src, hasPendingAdjustedFile) {
+            currentPhotoUrl = src || null;
+            const hasPhoto = Boolean(currentPhotoUrl);
+
+            if (avatarImg) {
+                avatarImg.src = hasPhoto ? currentPhotoUrl : '';
+                avatarImg.hidden = !hasPhoto;
+            }
+            if (avatarInitial) {
+                avatarInitial.hidden = hasPhoto;
+            }
+            if (modalPhotoImg) {
+                modalPhotoImg.src = hasPhoto ? currentPhotoUrl : '';
+            }
+            if (avatarBox) {
+                avatarBox.classList.toggle('has-photo', hasPhoto);
+                avatarBox.title = hasPhoto ? 'Klik untuk preview foto profil' : userDisplayName;
+            }
+            if (quickViewPhotoBtn) {
+                quickViewPhotoBtn.hidden = !hasPhoto;
+            }
+            if (viewPhotoBtn) {
+                viewPhotoBtn.hidden = !hasPhoto;
+            }
+            if (adjustPhotoBtn) {
+                adjustPhotoBtn.hidden = !Boolean(hasPendingAdjustedFile && rawCropImage);
+            }
+            if (removePhotoBtn) {
+                removePhotoBtn.hidden = !hasPhoto;
+            }
+            if (pickPhotoLabel) {
+                pickPhotoLabel.textContent = hasPhoto ? 'Ubah Foto' : 'Unggah Foto';
+            }
+        }
+
+        /* FALLBACK JIKA FILE GAMBAR GAGAL DIMUAT */
         if (avatarImg) {
-            avatarImg.src = hasPhoto ? currentPhotoUrl : '';
-            avatarImg.hidden = !hasPhoto;
+            avatarImg.addEventListener('error', function() {
+                if (!avatarImg.getAttribute('src')) return;
+                updatePhotoPreview(null, false);
+                syncTopbarAvatar(null);
+            });
         }
-        if (avatarInitial) {
-            avatarInitial.hidden = hasPhoto;
+
+        function openPhotoModal() {
+            if (!currentPhotoUrl || !photoModal) return;
+            photoModal.setAttribute('aria-hidden', 'false');
+            requestAnimationFrame(function() {
+                photoModal.classList.add('is-open');
+                syncBodyScrollLock();
+            });
         }
-        if (modalPhotoImg) {
-            modalPhotoImg.src = hasPhoto ? currentPhotoUrl : '';
+
+        function closePhotoModal() {
+            if (!photoModal) return;
+            photoModal.classList.remove('is-open');
+            photoModal.setAttribute('aria-hidden', 'true');
+            syncBodyScrollLock();
         }
-        if (avatarBox) {
-            avatarBox.classList.toggle('has-photo', hasPhoto);
-            avatarBox.title = hasPhoto ? 'Klik untuk preview foto profil' : userDisplayName;
+
+        function clampCropOffsets() {
+            if (!rawCropImage || !cropCanvas) return;
+            const size = cropCanvas.width;
+            const baseScale = Math.max(size / rawCropImage.width, size / rawCropImage.height);
+            const drawW = rawCropImage.width * baseScale * cropScale;
+            const drawH = rawCropImage.height * baseScale * cropScale;
+            const maxOffsetX = Math.max(0, (drawW - size) / 2);
+            const maxOffsetY = Math.max(0, (drawH - size) / 2);
+
+            cropOffsetX = Math.min(maxOffsetX, Math.max(-maxOffsetX, cropOffsetX));
+            cropOffsetY = Math.min(maxOffsetY, Math.max(-maxOffsetY, cropOffsetY));
         }
-        if (quickViewPhotoBtn) {
-            quickViewPhotoBtn.hidden = !hasPhoto;
+
+        function renderCropCanvas() {
+            if (!rawCropImage || !cropCanvas || !cropCtx) return;
+            const size = cropCanvas.width;
+            clampCropOffsets();
+
+            cropCtx.clearRect(0, 0, size, size);
+            cropCtx.fillStyle = '#102118';
+            cropCtx.fillRect(0, 0, size, size);
+
+            const baseScale = Math.max(size / rawCropImage.width, size / rawCropImage.height);
+            const drawW = rawCropImage.width * baseScale * cropScale;
+            const drawH = rawCropImage.height * baseScale * cropScale;
+            const drawX = (size - drawW) / 2 + cropOffsetX;
+            const drawY = (size - drawH) / 2 + cropOffsetY;
+
+            cropCtx.imageSmoothingEnabled = true;
+            cropCtx.imageSmoothingQuality = 'high';
+            cropCtx.drawImage(rawCropImage, drawX, drawY, drawW, drawH);
+
+            if (zoomRange) zoomRange.value = String(cropScale);
+            if (zoomPct) zoomPct.textContent = Math.round(cropScale * 100) + '%';
         }
-        if (viewPhotoBtn) {
-            viewPhotoBtn.hidden = !hasPhoto;
+
+        function openCropModal(resetPosition) {
+            if (!rawCropImage || !cropModal) return;
+            if (resetPosition) {
+                cropScale = 1;
+                cropOffsetX = 0;
+                cropOffsetY = 0;
+            }
+            renderCropCanvas();
+            cropModal.setAttribute('aria-hidden', 'false');
+            requestAnimationFrame(function() {
+                cropModal.classList.add('is-open');
+                syncBodyScrollLock();
+            });
+        }
+
+        function closeCropModal() {
+            if (!cropModal) return;
+            cropModal.classList.remove('is-open');
+            cropModal.setAttribute('aria-hidden', 'true');
+            isDraggingCrop = false;
+            if (cropStage) cropStage.classList.remove('is-dragging');
+            syncBodyScrollLock();
+        }
+
+        function setZoomLevel(nextScale) {
+            cropScale = Math.min(3, Math.max(1, Number(nextScale) || 1));
+            renderCropCanvas();
+        }
+
+        if (zoomRange) {
+            zoomRange.addEventListener('input', function() {
+                setZoomLevel(zoomRange.value);
+            });
+        }
+        if (zoomOutBtn) {
+            zoomOutBtn.addEventListener('click', function() {
+                setZoomLevel(cropScale - 0.15);
+            });
+        }
+        if (zoomInBtn) {
+            zoomInBtn.addEventListener('click', function() {
+                setZoomLevel(cropScale + 0.15);
+            });
+        }
+        if (resetCropBtn) {
+            resetCropBtn.addEventListener('click', function() {
+                cropScale = 1;
+                cropOffsetX = 0;
+                cropOffsetY = 0;
+                renderCropCanvas();
+            });
+        }
+
+        if (cropStage) {
+            cropStage.addEventListener('pointerdown', function(e) {
+                if (!rawCropImage) return;
+                isDraggingCrop = true;
+                dragStartX = e.clientX - cropOffsetX;
+                dragStartY = e.clientY - cropOffsetY;
+                cropStage.classList.add('is-dragging');
+                cropStage.setPointerCapture(e.pointerId);
+            });
+
+            cropStage.addEventListener('pointermove', function(e) {
+                if (!isDraggingCrop) return;
+                cropOffsetX = e.clientX - dragStartX;
+                cropOffsetY = e.clientY - dragStartY;
+                renderCropCanvas();
+            });
+
+            function endCropDrag(e) {
+                if (!isDraggingCrop) return;
+                isDraggingCrop = false;
+                cropStage.classList.remove('is-dragging');
+                if (e && e.pointerId !== undefined) {
+                    try {
+                        cropStage.releasePointerCapture(e.pointerId);
+                    } catch (err) {}
+                }
+            }
+
+            cropStage.addEventListener('pointerup', endCropDrag);
+            cropStage.addEventListener('pointercancel', endCropDrag);
+
+            cropStage.addEventListener('wheel', function(e) {
+                e.preventDefault();
+                const delta = e.deltaY < 0 ? 0.1 : -0.1;
+                setZoomLevel(cropScale + delta);
+            }, {
+                passive: false
+            });
+        }
+
+        if (applyCropBtn) {
+            applyCropBtn.addEventListener('click', function() {
+                if (!rawCropImage || !cropCanvas) return;
+
+                const outputSize = 512;
+                const outCanvas = document.createElement('canvas');
+                outCanvas.width = outputSize;
+                outCanvas.height = outputSize;
+                const outCtx = outCanvas.getContext('2d');
+
+                const stageSize = cropCanvas.width;
+                const ratio = outputSize / stageSize;
+                const baseScale = Math.max(stageSize / rawCropImage.width, stageSize / rawCropImage.height);
+                const drawW = rawCropImage.width * baseScale * cropScale * ratio;
+                const drawH = rawCropImage.height * baseScale * cropScale * ratio;
+                const drawX = (outputSize - drawW) / 2 + cropOffsetX * ratio;
+                const drawY = (outputSize - drawH) / 2 + cropOffsetY * ratio;
+
+                outCtx.imageSmoothingEnabled = true;
+                outCtx.imageSmoothingQuality = 'high';
+                outCtx.drawImage(rawCropImage, drawX, drawY, drawW, drawH);
+
+                const exportMime = (rawFileType === 'image/png' || rawFileType === 'image/webp') ?
+                    rawFileType :
+                    'image/jpeg';
+
+                outCanvas.toBlob(function(blob) {
+                    if (!blob) return;
+
+                    if (photoInput && typeof DataTransfer !== 'undefined') {
+                        const dt = new DataTransfer();
+                        const croppedFile = new File([blob], rawFileName, {
+                            type: exportMime,
+                            lastModified: Date.now()
+                        });
+                        dt.items.add(croppedFile);
+                        photoInput.files = dt.files;
+                    }
+
+                    if (removePhotoInput) removePhotoInput.value = '0';
+
+                    const previewDataUrl = outCanvas.toDataURL(exportMime, 0.92);
+                    updatePhotoPreview(previewDataUrl, true);
+                    if (photoHint) {
+                        photoHint.textContent = 'Foto siap disimpan: ' + rawFileName + ' (klik Simpan Perubahan).';
+                    }
+                    closeCropModal();
+                }, exportMime, 0.92);
+            });
+        }
+
+        if (cancelCropBtn) {
+            cancelCropBtn.addEventListener('click', function() {
+                closeCropModal();
+                if (photoInput && !photoInput.files.length) {
+                    setTimeout(function() {
+                        if (!cropModal.classList.contains('is-open')) {
+                            rawCropImage = null;
+                        }
+                    }, 280);
+                }
+            });
+        }
+        if (closeCropModalBtn) {
+            closeCropModalBtn.addEventListener('click', closeCropModal);
+        }
+        if (cropModal) {
+            cropModal.addEventListener('click', function(e) {
+                if (e.target === cropModal) closeCropModal();
+            });
         }
         if (adjustPhotoBtn) {
-            adjustPhotoBtn.hidden = !Boolean(hasPendingAdjustedFile && rawCropImage);
-        }
-        if (removePhotoBtn) {
-            removePhotoBtn.hidden = !hasPhoto;
-        }
-        if (pickPhotoLabel) {
-            pickPhotoLabel.textContent = hasPhoto ? 'Ubah Foto' : 'Unggah Foto';
-        }
-    }
-
-    /* FALLBACK JIKA FILE GAMBAR GAGAL DIMUAT */
-    if (avatarImg) {
-        avatarImg.addEventListener('error', function () {
-            if (!avatarImg.getAttribute('src')) return;
-            updatePhotoPreview(null, false);
-            syncTopbarAvatar(null);
-        });
-    }
-
-    function openPhotoModal() {
-        if (!currentPhotoUrl || !photoModal) return;
-        photoModal.setAttribute('aria-hidden', 'false');
-        requestAnimationFrame(function () {
-            photoModal.classList.add('is-open');
-            syncBodyScrollLock();
-        });
-    }
-
-    function closePhotoModal() {
-        if (!photoModal) return;
-        photoModal.classList.remove('is-open');
-        photoModal.setAttribute('aria-hidden', 'true');
-        syncBodyScrollLock();
-    }
-
-    function clampCropOffsets() {
-        if (!rawCropImage || !cropCanvas) return;
-        const size = cropCanvas.width;
-        const baseScale = Math.max(size / rawCropImage.width, size / rawCropImage.height);
-        const drawW = rawCropImage.width * baseScale * cropScale;
-        const drawH = rawCropImage.height * baseScale * cropScale;
-        const maxOffsetX = Math.max(0, (drawW - size) / 2);
-        const maxOffsetY = Math.max(0, (drawH - size) / 2);
-
-        cropOffsetX = Math.min(maxOffsetX, Math.max(-maxOffsetX, cropOffsetX));
-        cropOffsetY = Math.min(maxOffsetY, Math.max(-maxOffsetY, cropOffsetY));
-    }
-
-    function renderCropCanvas() {
-        if (!rawCropImage || !cropCanvas || !cropCtx) return;
-        const size = cropCanvas.width;
-        clampCropOffsets();
-
-        cropCtx.clearRect(0, 0, size, size);
-        cropCtx.fillStyle = '#102118';
-        cropCtx.fillRect(0, 0, size, size);
-
-        const baseScale = Math.max(size / rawCropImage.width, size / rawCropImage.height);
-        const drawW = rawCropImage.width * baseScale * cropScale;
-        const drawH = rawCropImage.height * baseScale * cropScale;
-        const drawX = (size - drawW) / 2 + cropOffsetX;
-        const drawY = (size - drawH) / 2 + cropOffsetY;
-
-        cropCtx.imageSmoothingEnabled = true;
-        cropCtx.imageSmoothingQuality = 'high';
-        cropCtx.drawImage(rawCropImage, drawX, drawY, drawW, drawH);
-
-        if (zoomRange) zoomRange.value = String(cropScale);
-        if (zoomPct) zoomPct.textContent = Math.round(cropScale * 100) + '%';
-    }
-
-    function openCropModal(resetPosition) {
-        if (!rawCropImage || !cropModal) return;
-        if (resetPosition) {
-            cropScale = 1;
-            cropOffsetX = 0;
-            cropOffsetY = 0;
-        }
-        renderCropCanvas();
-        cropModal.setAttribute('aria-hidden', 'false');
-        requestAnimationFrame(function () {
-            cropModal.classList.add('is-open');
-            syncBodyScrollLock();
-        });
-    }
-
-    function closeCropModal() {
-        if (!cropModal) return;
-        cropModal.classList.remove('is-open');
-        cropModal.setAttribute('aria-hidden', 'true');
-        isDraggingCrop = false;
-        if (cropStage) cropStage.classList.remove('is-dragging');
-        syncBodyScrollLock();
-    }
-
-    function setZoomLevel(nextScale) {
-        cropScale = Math.min(3, Math.max(1, Number(nextScale) || 1));
-        renderCropCanvas();
-    }
-
-    if (zoomRange) {
-        zoomRange.addEventListener('input', function () {
-            setZoomLevel(zoomRange.value);
-        });
-    }
-    if (zoomOutBtn) {
-        zoomOutBtn.addEventListener('click', function () {
-            setZoomLevel(cropScale - 0.15);
-        });
-    }
-    if (zoomInBtn) {
-        zoomInBtn.addEventListener('click', function () {
-            setZoomLevel(cropScale + 0.15);
-        });
-    }
-    if (resetCropBtn) {
-        resetCropBtn.addEventListener('click', function () {
-            cropScale = 1;
-            cropOffsetX = 0;
-            cropOffsetY = 0;
-            renderCropCanvas();
-        });
-    }
-
-    if (cropStage) {
-        cropStage.addEventListener('pointerdown', function (e) {
-            if (!rawCropImage) return;
-            isDraggingCrop = true;
-            dragStartX = e.clientX - cropOffsetX;
-            dragStartY = e.clientY - cropOffsetY;
-            cropStage.classList.add('is-dragging');
-            cropStage.setPointerCapture(e.pointerId);
-        });
-
-        cropStage.addEventListener('pointermove', function (e) {
-            if (!isDraggingCrop) return;
-            cropOffsetX = e.clientX - dragStartX;
-            cropOffsetY = e.clientY - dragStartY;
-            renderCropCanvas();
-        });
-
-        function endCropDrag(e) {
-            if (!isDraggingCrop) return;
-            isDraggingCrop = false;
-            cropStage.classList.remove('is-dragging');
-            if (e && e.pointerId !== undefined) {
-                try { cropStage.releasePointerCapture(e.pointerId); } catch (err) {}
-            }
-        }
-
-        cropStage.addEventListener('pointerup', endCropDrag);
-        cropStage.addEventListener('pointercancel', endCropDrag);
-
-        cropStage.addEventListener('wheel', function (e) {
-            e.preventDefault();
-            const delta = e.deltaY < 0 ? 0.1 : -0.1;
-            setZoomLevel(cropScale + delta);
-        }, { passive: false });
-    }
-
-    if (applyCropBtn) {
-        applyCropBtn.addEventListener('click', function () {
-            if (!rawCropImage || !cropCanvas) return;
-
-            const outputSize = 512;
-            const outCanvas = document.createElement('canvas');
-            outCanvas.width = outputSize;
-            outCanvas.height = outputSize;
-            const outCtx = outCanvas.getContext('2d');
-
-            const stageSize = cropCanvas.width;
-            const ratio = outputSize / stageSize;
-            const baseScale = Math.max(stageSize / rawCropImage.width, stageSize / rawCropImage.height);
-            const drawW = rawCropImage.width * baseScale * cropScale * ratio;
-            const drawH = rawCropImage.height * baseScale * cropScale * ratio;
-            const drawX = (outputSize - drawW) / 2 + cropOffsetX * ratio;
-            const drawY = (outputSize - drawH) / 2 + cropOffsetY * ratio;
-
-            outCtx.imageSmoothingEnabled = true;
-            outCtx.imageSmoothingQuality = 'high';
-            outCtx.drawImage(rawCropImage, drawX, drawY, drawW, drawH);
-
-            const exportMime = (rawFileType === 'image/png' || rawFileType === 'image/webp')
-                ? rawFileType
-                : 'image/jpeg';
-
-            outCanvas.toBlob(function (blob) {
-                if (!blob) return;
-
-                if (photoInput && typeof DataTransfer !== 'undefined') {
-                    const dt = new DataTransfer();
-                    const croppedFile = new File([blob], rawFileName, {
-                        type: exportMime,
-                        lastModified: Date.now()
-                    });
-                    dt.items.add(croppedFile);
-                    photoInput.files = dt.files;
-                }
-
-                if (removePhotoInput) removePhotoInput.value = '0';
-
-                const previewDataUrl = outCanvas.toDataURL(exportMime, 0.92);
-                updatePhotoPreview(previewDataUrl, true);
-                if (photoHint) {
-                    photoHint.textContent = 'Foto siap disimpan: ' + rawFileName + ' (klik Simpan Perubahan).';
-                }
-                closeCropModal();
-            }, exportMime, 0.92);
-        });
-    }
-
-    if (cancelCropBtn) {
-        cancelCropBtn.addEventListener('click', function () {
-            closeCropModal();
-            if (photoInput && !photoInput.files.length) {
-                setTimeout(function () {
-                    if (!cropModal.classList.contains('is-open')) {
-                        rawCropImage = null;
-                    }
-                }, 280);
-            }
-        });
-    }
-    if (closeCropModalBtn) {
-        closeCropModalBtn.addEventListener('click', closeCropModal);
-    }
-    if (cropModal) {
-        cropModal.addEventListener('click', function (e) {
-            if (e.target === cropModal) closeCropModal();
-        });
-    }
-    if (adjustPhotoBtn) {
-        adjustPhotoBtn.addEventListener('click', function () {
-            openCropModal(false);
-        });
-    }
-
-    document.querySelectorAll('[data-open-photo-modal]').forEach(function (btn) {
-        btn.addEventListener('click', openPhotoModal);
-    });
-
-    if (avatarBox) {
-        avatarBox.addEventListener('click', function () {
-            if (currentPhotoUrl) openPhotoModal();
-        });
-    }
-
-    /* MODE EDIT & SUBMIT MANDIRI PER MASING-MASING KONTAINER KARTU */
-    document.querySelectorAll('[data-profile-card]').forEach(function (card) {
-        const cardKey = card.dataset.profileCard;
-        const editBtn = card.querySelector('[data-card-edit-btn]');
-        const actionBar = card.querySelector('[data-card-actions]');
-        const cancelBtn = card.querySelector('[data-card-cancel-btn]');
-
-        const textInputs = Array.from(card.querySelectorAll('.settings-fields-grid input[name]:not([type="hidden"]):not([type="file"])'));
-        const glassSelects = Array.from(card.querySelectorAll('[data-glass-select]'));
-
-        const originalInputValues = new Map(textInputs.map(function (inp) {
-            return [inp, inp.value];
-        }));
-        const originalSelectValues = new Map(glassSelects.map(function (sel) {
-            const hiddenInp = sel.querySelector('[data-glass-input]');
-            return [sel, hiddenInp ? hiddenInp.value : ''];
-        }));
-
-        function setCardEditMode(editing, focusFirst) {
-            closeAllGlassSelects();
-            card.classList.toggle('is-card-editing', editing);
-
-            textInputs.forEach(function (inp) {
-                if (editing) {
-                    inp.removeAttribute('readonly');
-                    inp.removeAttribute('tabindex');
-                    inp.placeholder = inp.dataset.editPlaceholder || '';
-                } else {
-                    inp.setAttribute('readonly', 'readonly');
-                    inp.setAttribute('tabindex', '-1');
-                    inp.placeholder = '';
-                }
+            adjustPhotoBtn.addEventListener('click', function() {
+                openCropModal(false);
             });
+        }
 
-            glassSelects.forEach(function (sel) {
-                sel.classList.toggle('is-locked', !editing);
-                const trig = sel.querySelector('[data-glass-trigger]');
+        document.querySelectorAll('[data-open-photo-modal]').forEach(function(btn) {
+            btn.addEventListener('click', openPhotoModal);
+        });
+
+        if (avatarBox) {
+            avatarBox.addEventListener('click', function() {
+                if (currentPhotoUrl) openPhotoModal();
+            });
+        }
+
+        /* MODE EDIT & SUBMIT MANDIRI PER MASING-MASING KONTAINER KARTU */
+        document.querySelectorAll('[data-profile-card]').forEach(function(card) {
+            const cardKey = card.dataset.profileCard;
+            const editBtn = card.querySelector('[data-card-edit-btn]');
+            const actionBar = card.querySelector('[data-card-actions]');
+            const cancelBtn = card.querySelector('[data-card-cancel-btn]');
+
+            const textInputs = Array.from(card.querySelectorAll('.settings-fields-grid input[name]:not([type="hidden"]):not([type="file"])'));
+            const glassSelects = Array.from(card.querySelectorAll('[data-glass-select]'));
+
+            const originalInputValues = new Map(textInputs.map(function(inp) {
+                return [inp, inp.value];
+            }));
+            const originalSelectValues = new Map(glassSelects.map(function(sel) {
                 const hiddenInp = sel.querySelector('[data-glass-input]');
-                if (trig) {
-                    if (editing) {
-                        trig.removeAttribute('tabindex');
-                    } else {
-                        trig.setAttribute('tabindex', '-1');
-                    }
-                }
-                setGlassSelectValue(sel, hiddenInp ? hiddenInp.value : '', false);
-            });
+                return [sel, hiddenInp ? hiddenInp.value : ''];
+            }));
 
-            if (cardKey === 'identity') {
-                if (avatarCameraBtn) avatarCameraBtn.hidden = !editing;
-                if (photoEditor) photoEditor.hidden = !editing;
+            function setCardEditMode(editing, focusFirst) {
+                closeAllGlassSelects();
+                card.classList.toggle('is-card-editing', editing);
+
+                textInputs.forEach(function(inp) {
+                    if (editing) {
+                        inp.removeAttribute('readonly');
+                        inp.removeAttribute('tabindex');
+                        inp.placeholder = inp.dataset.editPlaceholder || '';
+                    } else {
+                        inp.setAttribute('readonly', 'readonly');
+                        inp.setAttribute('tabindex', '-1');
+                        inp.placeholder = '';
+                    }
+                });
+
+                glassSelects.forEach(function(sel) {
+                    sel.classList.toggle('is-locked', !editing);
+                    const trig = sel.querySelector('[data-glass-trigger]');
+                    const hiddenInp = sel.querySelector('[data-glass-input]');
+                    if (trig) {
+                        if (editing) {
+                            trig.removeAttribute('tabindex');
+                        } else {
+                            trig.setAttribute('tabindex', '-1');
+                        }
+                    }
+                    setGlassSelectValue(sel, hiddenInp ? hiddenInp.value : '', false);
+                });
+
+                if (cardKey === 'identity') {
+                    if (avatarCameraBtn) avatarCameraBtn.hidden = !editing;
+                    if (photoEditor) photoEditor.hidden = !editing;
+                }
+
+                if (editBtn) {
+                    editBtn.classList.toggle('is-editing', editing);
+                }
+
+                if (actionBar) {
+                    actionBar.classList.toggle('is-hidden', !editing);
+                }
+
+                if (editing && focusFirst && textInputs.length > 0) {
+                    focusAtEnd(textInputs[0]);
+                }
             }
 
             if (editBtn) {
-                editBtn.classList.toggle('is-editing', editing);
-            }
-
-            if (actionBar) {
-                actionBar.classList.toggle('is-hidden', !editing);
-            }
-
-            if (editing && focusFirst && textInputs.length > 0) {
-                focusAtEnd(textInputs[0]);
-            }
-        }
-
-        if (editBtn) {
-            editBtn.addEventListener('click', function () {
-                const isAlreadyEditing = card.classList.contains('is-card-editing');
-                if (!isAlreadyEditing) {
-                    setCardEditMode(true, true);
-                } else if (textInputs.length > 0) {
-                    focusAtEnd(textInputs[0]);
-                }
-            });
-        }
-
-        if (cancelBtn) {
-            cancelBtn.addEventListener('click', function () {
-                textInputs.forEach(function (inp) {
-                    if (originalInputValues.has(inp)) {
-                        inp.value = originalInputValues.get(inp);
+                editBtn.addEventListener('click', function() {
+                    const isAlreadyEditing = card.classList.contains('is-card-editing');
+                    if (!isAlreadyEditing) {
+                        setCardEditMode(true, true);
+                    } else if (textInputs.length > 0) {
+                        focusAtEnd(textInputs[0]);
                     }
                 });
+            }
 
-                if (cardKey === 'organization') {
-                    const facultySel = card.querySelector('[data-glass-select="faculty"]');
-                    const prodiSel = card.querySelector('[data-glass-select="study_program"]');
-                    if (facultySel && prodiSel) {
-                        const origFaculty = originalSelectValues.get(facultySel) || '';
-                        const origProdi = originalSelectValues.get(prodiSel) || '';
-                        setGlassSelectValue(facultySel, origFaculty, false);
-                        populateStudyPrograms(origFaculty, origProdi);
-                    } else {
-                        glassSelects.forEach(function (sel) {
-                            setGlassSelectValue(sel, originalSelectValues.get(sel) || '', false);
-                        });
+            if (cancelBtn) {
+                cancelBtn.addEventListener('click', function() {
+                    textInputs.forEach(function(inp) {
+                        if (originalInputValues.has(inp)) {
+                            inp.value = originalInputValues.get(inp);
+                        }
+                    });
+
+                    if (cardKey === 'organization') {
+                        const facultySel = card.querySelector('[data-glass-select="faculty"]');
+                        const prodiSel = card.querySelector('[data-glass-select="study_program"]');
+                        if (facultySel && prodiSel) {
+                            const origFaculty = originalSelectValues.get(facultySel) || '';
+                            const origProdi = originalSelectValues.get(prodiSel) || '';
+                            setGlassSelectValue(facultySel, origFaculty, false);
+                            populateStudyPrograms(origFaculty, origProdi);
+                        } else {
+                            glassSelects.forEach(function(sel) {
+                                setGlassSelectValue(sel, originalSelectValues.get(sel) || '', false);
+                            });
+                        }
                     }
+
+                    if (cardKey === 'identity') {
+                        rawCropImage = null;
+                        if (photoInput) photoInput.value = '';
+                        if (removePhotoInput) removePhotoInput.value = '0';
+                        if (photoClientError) {
+                            photoClientError.hidden = true;
+                            photoClientError.textContent = '';
+                        }
+                        if (photoHint) {
+                            photoHint.textContent = 'Format JPG, JPEG, PNG, atau WEBP (maks. 2 MB).';
+                        }
+                        updatePhotoPreview(savedPhotoUrl, false);
+                    }
+
+                    setCardEditMode(false, false);
+                });
+            }
+        });
+
+        document.querySelectorAll('[data-pick-photo]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                if (photoInput) {
+                    photoInput.value = '';
+                    photoInput.click();
+                }
+            });
+        });
+
+        if (photoInput) {
+            photoInput.addEventListener('change', function() {
+                if (photoClientError) {
+                    photoClientError.hidden = true;
+                    photoClientError.textContent = '';
                 }
 
-                if (cardKey === 'identity') {
-                    rawCropImage = null;
-                    if (photoInput) photoInput.value = '';
-                    if (removePhotoInput) removePhotoInput.value = '0';
+                const file = photoInput.files && photoInput.files[0];
+                if (!file) return;
+
+                const allowedMimes = ['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/png', 'image/webp'];
+                const allowedExts = /\.(jpe?g|png|webp)$/i;
+                if (!allowedMimes.includes(file.type) && !allowedExts.test(file.name)) {
+                    photoInput.value = '';
                     if (photoClientError) {
-                        photoClientError.hidden = true;
-                        photoClientError.textContent = '';
+                        photoClientError.textContent = 'Format foto harus JPG, JPEG, PNG, atau WEBP.';
+                        photoClientError.hidden = false;
                     }
-                    if (photoHint) {
-                        photoHint.textContent = 'Format JPG, JPEG, PNG, atau WEBP (maks. 2 MB).';
-                    }
-                    updatePhotoPreview(savedPhotoUrl, false);
+                    return;
                 }
 
-                setCardEditMode(false, false);
+                if (file.size > 2 * 1024 * 1024) {
+                    photoInput.value = '';
+                    if (photoClientError) {
+                        photoClientError.textContent = 'Ukuran foto profil maksimal 2 MB.';
+                        photoClientError.hidden = false;
+                    }
+                    return;
+                }
+
+                rawFileName = file.name || 'profile.jpg';
+                rawFileType = (file.type === 'image/png' || file.type === 'image/webp') ? file.type : 'image/jpeg';
+
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    const img = new Image();
+                    img.onload = function() {
+                        rawCropImage = img;
+                        openCropModal(true);
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
             });
         }
-    });
 
-    document.querySelectorAll('[data-pick-photo]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            if (photoInput) {
-                photoInput.value = '';
-                photoInput.click();
-            }
-        });
-    });
-
-    if (photoInput) {
-        photoInput.addEventListener('change', function () {
-            if (photoClientError) {
-                photoClientError.hidden = true;
-                photoClientError.textContent = '';
-            }
-
-            const file = photoInput.files && photoInput.files[0];
-            if (!file) return;
-
-            const allowedMimes = ['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/png', 'image/webp'];
-            const allowedExts = /\.(jpe?g|png|webp)$/i;
-            if (!allowedMimes.includes(file.type) && !allowedExts.test(file.name)) {
-                photoInput.value = '';
-                if (photoClientError) {
-                    photoClientError.textContent = 'Format foto harus JPG, JPEG, PNG, atau WEBP.';
-                    photoClientError.hidden = false;
+        if (removePhotoBtn) {
+            removePhotoBtn.addEventListener('click', function() {
+                rawCropImage = null;
+                if (photoInput) photoInput.value = '';
+                if (removePhotoInput) removePhotoInput.value = '1';
+                updatePhotoPreview(null, false);
+                if (photoHint) {
+                    photoHint.textContent = 'Foto profil akan dihapus setelah klik Simpan Perubahan.';
                 }
-                return;
-            }
+            });
+        }
 
-            if (file.size > 2 * 1024 * 1024) {
-                photoInput.value = '';
-                if (photoClientError) {
-                    photoClientError.textContent = 'Ukuran foto profil maksimal 2 MB.';
-                    photoClientError.hidden = false;
+        const closeModal1 = document.getElementById('closeSettingsPhotoModal');
+        const closeModal2 = document.getElementById('closeSettingsPhotoModalBtn');
+        if (closeModal1) closeModal1.addEventListener('click', closePhotoModal);
+        if (closeModal2) closeModal2.addEventListener('click', closePhotoModal);
+        if (photoModal) {
+            photoModal.addEventListener('click', function(e) {
+                if (e.target === photoModal) closePhotoModal();
+            });
+        }
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeCropModal();
+                closePhotoModal();
+                closeAllGlassSelects();
+            }
+        });
+
+        /* TOGGLE LIHAT PASSWORD (DISAMAKAN DENGAN HALAMAN LOGIN) */
+        document.querySelectorAll('[data-toggle-password]').forEach(function(button) {
+            button.addEventListener('click', function() {
+                const input = document.getElementById(button.dataset.togglePassword);
+                if (!input) return;
+
+                const showing = input.type === 'password';
+                input.type = showing ? 'text' : 'password';
+
+                button.setAttribute(
+                    'aria-label',
+                    showing ? 'Sembunyikan password' : 'Tampilkan password'
+                );
+
+                button.setAttribute(
+                    'aria-pressed',
+                    showing ? 'true' : 'false'
+                );
+
+                button.innerHTML = showing ?
+                    '<i data-lucide="eye-off"></i>' :
+                    '<i data-lucide="eye"></i>';
+
+                if (window.lucide) {
+                    window.lucide.createIcons();
                 }
-                return;
-            }
-
-            rawFileName = file.name || 'profile.jpg';
-            rawFileType = (file.type === 'image/png' || file.type === 'image/webp') ? file.type : 'image/jpeg';
-
-            const reader = new FileReader();
-            reader.onload = function (ev) {
-                const img = new Image();
-                img.onload = function () {
-                    rawCropImage = img;
-                    openCropModal(true);
-                };
-                img.src = ev.target.result;
-            };
-            reader.readAsDataURL(file);
+            });
         });
-    }
 
-    if (removePhotoBtn) {
-        removePhotoBtn.addEventListener('click', function () {
-            rawCropImage = null;
-            if (photoInput) photoInput.value = '';
-            if (removePhotoInput) removePhotoInput.value = '1';
-            updatePhotoPreview(null, false);
-            if (photoHint) {
-                photoHint.textContent = 'Foto profil akan dihapus setelah klik Simpan Perubahan.';
-            }
-        });
-    }
-
-    const closeModal1 = document.getElementById('closeSettingsPhotoModal');
-    const closeModal2 = document.getElementById('closeSettingsPhotoModalBtn');
-    if (closeModal1) closeModal1.addEventListener('click', closePhotoModal);
-    if (closeModal2) closeModal2.addEventListener('click', closePhotoModal);
-    if (photoModal) {
-        photoModal.addEventListener('click', function (e) {
-            if (e.target === photoModal) closePhotoModal();
-        });
-    }
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-            closeCropModal();
-            closePhotoModal();
-            closeAllGlassSelects();
+        if (window.lucide) {
+            window.lucide.createIcons();
         }
     });
-
-    /* TOGGLE LIHAT PASSWORD (DISAMAKAN DENGAN HALAMAN LOGIN) */
-    document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
-        button.addEventListener('click', function () {
-            const input = document.getElementById(button.dataset.togglePassword);
-            if (!input) return;
-
-            const showing = input.type === 'password';
-            input.type = showing ? 'text' : 'password';
-
-            button.setAttribute(
-                'aria-label',
-                showing ? 'Sembunyikan password' : 'Tampilkan password'
-            );
-
-            button.setAttribute(
-                'aria-pressed',
-                showing ? 'true' : 'false'
-            );
-
-            button.innerHTML = showing
-                ? '<i data-lucide="eye-off"></i>'
-                : '<i data-lucide="eye"></i>';
-
-            if (window.lucide) {
-                window.lucide.createIcons();
-            }
-        });
-    });
-
-    if (window.lucide) {
-        window.lucide.createIcons();
-    }
-});
 </script>
 
 @endsection

@@ -190,8 +190,6 @@ str_contains(mb_strtolower($trimmed), 'ditolak otomatis karena bentrok')
 || str_contains(mb_strtolower($trimmed), 'bentrok')
 );
 
-// Catatan otomatis untuk status Pending selalu diseragamkan.
-// Catatan lama yang tersimpan tidak ditampilkan sebagai keterangan Pending.
 $cleanText = strtolower(trim((string) $toStatus)) === 'pending'
 ? $defaultStatusNote($toStatus)
 : ($trimmed !== '' ? $simplifyAutoNote($trimmed) : '');
@@ -342,7 +340,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
             }
 
-            /* Cegah ikon SVG pagination / lucide membengkak di dalam area halaman */
             .booking-page svg {
                 max-width: 100%;
                 max-height: 100%;
@@ -474,7 +471,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 flex-shrink: 0;
             }
 
-            /* TOMBOL DOWNLOAD DATA */
             .booking-page .bp-download-btn {
                 display: inline-flex;
                 align-items: center;
@@ -499,7 +495,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
             .booking-page .bp-download-btn:hover {
                 background: #176139;
                 transform: translateY(-1px);
-                box-shadow: none;
             }
 
             .booking-page .bp-download-btn svg {
@@ -509,12 +504,10 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
 
             .booking-page .reports-download-actions .reports-pdf-btn {
                 background: #b83232;
-                box-shadow: none;
             }
 
             .booking-page .reports-download-actions .reports-pdf-btn:hover {
                 background: #992727;
-                box-shadow: none;
             }
 
             /* ALERT BANNERS */
@@ -667,7 +660,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 height: 16px;
             }
 
-            /* STATUS FILTER TABS + SLIDING INDICATOR SMOOTH */
+            /* STATUS FILTER TABS */
             .booking-page .bp-tabs {
                 position: relative;
                 display: flex;
@@ -734,7 +727,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 border-bottom-color: transparent !important;
             }
 
-            /* Fallback underline sebelum JS indikator aktif */
             .booking-page .bp-tabs:not(.has-indicator) .bp-tab.active {
                 border-bottom: 2.5px solid #237c4d !important;
             }
@@ -759,7 +751,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 font-weight: 700;
             }
 
-            /* ANIMASI HALUS SAAT BARIS TABEL BERGANTI */
             @keyframes bpTableSmoothIn {
                 from {
                     opacity: 0;
@@ -782,7 +773,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 -webkit-overflow-scrolling: touch;
             }
 
-            /* DROPDOWN TAMPILKAN DATA DI ATAS HEADER TABEL */
             .booking-page .bp-table-top-controls {
                 display: flex;
                 align-items: center;
@@ -801,15 +791,17 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 color: var(--bp-muted);
             }
 
+            /* TABEL & JARAK ANTAR SEL YANG PAS */
             .booking-page table {
                 width: 100%;
                 border-collapse: collapse;
+                table-layout: fixed;
                 min-width: 960px;
                 font-size: 13px;
             }
 
             .booking-page th {
-                padding: 13px 15px;
+                padding: 13px 16px;
                 text-align: left;
                 background: rgba(255, 255, 255, .44);
                 border-bottom: 1px solid var(--bp-line);
@@ -822,46 +814,53 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
             }
 
             .booking-page td {
-                padding: 13px 15px;
+                padding: 14px 16px;
                 border-bottom: 1px solid rgba(22, 54, 38, .06);
                 vertical-align: middle;
                 font-size: 12.5px;
                 line-height: 1.5;
                 color: var(--bp-ink);
+                overflow-wrap: break-word;
                 transition: background .18s ease;
             }
 
-            /* PROPORSI LEBAR KOLOM TABEL */
+            /* Proporsi kolom pas 100% */
             .booking-page th:nth-child(1),
             .booking-page td:nth-child(1) {
-                width: 20%;
+                width: 24%;
             }
 
             .booking-page th:nth-child(2),
             .booking-page td:nth-child(2) {
-                width: 18%;
+                width: 20%;
             }
 
             .booking-page th:nth-child(3),
             .booking-page td:nth-child(3) {
-                width: 22%;
+                width: 24%;
             }
 
-            /* KOLOM STATUS RATA KIRI SEJAJAR DENGAN HEADER */
             .booking-page th:nth-child(4),
             .booking-page td:nth-child(4) {
-                width: 12%;
+                width: 16%;
                 text-align: left;
                 white-space: nowrap;
             }
 
-            /* KOLOM AKSI MERAPAT KE KANAN TANPA SISA SPACE KOSONG */
+            /* Kolom Aksi rata kiri sejajar header judul */
             .booking-page th:last-child,
             .booking-page td:last-child {
-                width: 10%;
+                width: 16%;
                 white-space: nowrap;
-                text-align: right;
-                padding-right: 15px;
+                text-align: left;
+                padding: 14px 16px;
+            }
+
+            .booking-page td.bp-empty-cell {
+                width: auto !important;
+                text-align: center !important;
+                white-space: normal !important;
+                padding: 16px;
             }
 
             .booking-page tbody tr:hover td {
@@ -884,10 +883,10 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 font-weight: 700;
                 color: var(--bp-ink);
                 display: block;
-                max-width: 240px;
+                max-width: 100%;
                 white-space: normal;
                 line-height: 1.45;
-                margin-top: 2px;
+                margin-top: 3px;
             }
 
             .booking-page .bp-sub {
@@ -1000,12 +999,10 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
             .bp-approve {
                 background: #1f7a49;
                 color: #fff;
-                box-shadow: none;
             }
 
             .bp-approve:hover {
                 background: #176139;
-                box-shadow: none;
             }
 
             .bp-reject {
@@ -1046,7 +1043,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 color: var(--bp-green);
             }
 
-            /* PAGINATION & DROPDOWN TAMPILKAN X DATA */
+            /* PAGINATION */
             .booking-page .bp-pagination {
                 padding: 14px 18px;
                 border-top: 1px solid var(--bp-line);
@@ -1144,7 +1141,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 border-color: #1f7a49;
                 color: #ffffff;
                 font-weight: 700;
-                box-shadow: none;
                 cursor: default;
             }
 
@@ -1152,7 +1148,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 opacity: .42;
                 cursor: not-allowed;
                 background: rgba(255, 255, 255, .65);
-                box-shadow: none;
             }
 
             .booking-page .bp-page-btn.is-dots {
@@ -1178,9 +1173,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 height: 11px;
             }
 
-            /* ==========================================================================
-   DRAWER TINJAU PENGAJUAN & PRIORITAS + BACKDROP BLUR (TANPA GESER LAYOUT)
-   ========================================================================== */
+            /* DRAWER & MODALS */
             .sipadu-booking-overlay {
                 position: fixed;
                 inset: 0;
@@ -1326,7 +1319,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 background: transparent;
             }
 
-            /* KARTU UTAMA PENGAJUAN */
             .bp-drawer-summary {
                 padding: 20px;
                 border: 1px solid rgba(22, 54, 38, .12);
@@ -1364,7 +1356,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 font-weight: 500;
             }
 
-            /* RIWAYAT CATATAN ADMIN DI DALAM KARTU DETAIL */
             .bp-drawer-admin-notes {
                 margin-top: 14px;
                 padding: 14px;
@@ -1493,7 +1484,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 overflow-wrap: anywhere;
             }
 
-            /* PENGAJUAN BENTROK */
             .bp-conflict-section {
                 margin-top: 20px;
             }
@@ -1584,7 +1574,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 font-weight: 700;
             }
 
-            /* RIWAYAT KEPUTUSAN - HORIZONTAL STEPPER (SAMA DENGAN PEMINJAMAN SAYA) */
             .bp-drawer-history {
                 margin-top: 18px;
                 padding-top: 14px;
@@ -1707,7 +1696,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 overflow-wrap: anywhere;
             }
 
-            /* PENAMPIL PDF + BLUR */
             .sipadu-pdf-backdrop {
                 position: fixed;
                 inset: 0;
@@ -1770,7 +1758,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 background: #eef1ef;
             }
 
-            /* MODAL KEPUTUSAN + BLUR */
             .sipadu-decision-backdrop {
                 position: fixed;
                 inset: 0;
@@ -1875,12 +1862,13 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 color: #3c5446;
             }
 
-            /* Detail button mengikuti gaya soft-green Data Pengguna */
+            /* Detail button rata kiri sejajar header judul Aksi */
             .booking-page .bp-detail-open {
                 display: inline-flex;
                 align-items: center;
-                justify-content: center;
+                justify-content: flex-start;
                 gap: 7px;
+                margin: 0;
                 width: max-content;
                 min-width: max-content;
                 min-height: 34px;
@@ -2001,7 +1989,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 height: 14px;
             }
 
-            /* RESPONSIVE */
             @media (max-width: 960px) {
                 .booking-page .reports-top-bar {
                     align-items: stretch;
@@ -2355,7 +2342,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="5" style="text-align: center; width: auto; white-space: normal;">
+                                <td colspan="5" class="bp-empty-cell">
                                     <div class="bp-empty">
                                         <div class="bp-empty-icon">
                                             <i data-lucide="inbox"></i>
@@ -2371,7 +2358,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
 
                             @if($bookings->count() > 0)
                             <tr id="bookingClientEmptyRow" style="display: none;">
-                                <td colspan="5" style="text-align: center; width: auto; white-space: normal;">
+                                <td colspan="5" class="bp-empty-cell">
                                     <div class="bp-empty">
                                         <div class="bp-empty-icon">
                                             <i data-lucide="inbox"></i>
@@ -2778,9 +2765,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 });
             }
 
-            /* ==========================================================================
-               SEMBUNYIKAN SCROLLBAR UTAMA & KUNCI BACKGROUND/TOPBAR TANPA BERGESER
-               ========================================================================== */
             let isBookingScrollLocked = false;
             let lockedWindowX = 0;
             let lockedWindowY = 0;
@@ -3102,9 +3086,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 unlockPageScroll();
             }
 
-            /* ==========================================================================
-               PERPINDAHAN TAB STATUS SMOOTH + SLIDING INDICATOR + IN-FLIGHT CACHE
-               ========================================================================== */
             (function() {
                 const form = document.getElementById('bookingFilterForm');
                 const searchInput = document.getElementById('bookingSearchInput');

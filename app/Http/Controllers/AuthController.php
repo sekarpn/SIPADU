@@ -54,17 +54,16 @@ class AuthController extends Controller
             ? 'mahasiswa'
             : 'pegawai';
 
-        $user = User::create([
+        User::create([
             'name' => trim($validated['name']),
             'email' => $email,
             'password' => Hash::make($validated['password']),
             'role' => $role,
         ]);
 
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        return redirect()->route($role === 'pegawai' ? 'pegawai.dashboard' : 'borrower.dashboard');
+        return redirect()
+            ->route('login')
+            ->with('success', 'Akun berhasil dibuat. Silakan login menggunakan email dan password Anda.');
     }
 
     public function login(Request $request)

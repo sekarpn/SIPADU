@@ -98,22 +98,31 @@
         animation: authSlide 20s infinite;
     }
 
-    .auth-slideshow img:nth-child(1) { animation-delay: 0s; }
-    .auth-slideshow img:nth-child(2) { animation-delay: 5s; }
-    .auth-slideshow img:nth-child(3) { animation-delay: 10s; }
-    .auth-slideshow img:nth-child(4) { animation-delay: 15s; }
+    .auth-slideshow img:nth-child(1) {
+        animation-delay: 0s;
+    }
+
+    .auth-slideshow img:nth-child(2) {
+        animation-delay: 5s;
+    }
+
+    .auth-slideshow img:nth-child(3) {
+        animation-delay: 10s;
+    }
+
+    .auth-slideshow img:nth-child(4) {
+        animation-delay: 15s;
+    }
 
     .auth-art::after {
         content: "";
         position: absolute;
         inset: 0;
         z-index: -1;
-        background: linear-gradient(
-            180deg,
-            rgba(12, 48, 29, .20) 0%,
-            rgba(12, 48, 29, .35) 40%,
-            rgba(12, 48, 29, .88) 100%
-        );
+        background: linear-gradient(180deg,
+                rgba(12, 48, 29, .20) 0%,
+                rgba(12, 48, 29, .35) 40%,
+                rgba(12, 48, 29, .88) 100%);
     }
 
     .auth-art-copy {
@@ -138,7 +147,7 @@
         letter-spacing: -1.2px;
     }
 
-    .auth-art-copy > p:last-child {
+    .auth-art-copy>p:last-child {
         max-width: 430px;
         margin: 0;
         color: rgba(255, 255, 255, .9);
@@ -147,9 +156,21 @@
     }
 
     @keyframes authSlide {
-        0%, 5% { opacity: 0; }
-        10%, 27% { opacity: 1; }
-        32%, 100% { opacity: 0; }
+
+        0%,
+        5% {
+            opacity: 0;
+        }
+
+        10%,
+        27% {
+            opacity: 1;
+        }
+
+        32%,
+        100% {
+            opacity: 0;
+        }
     }
 
     /* FORM PANEL */
@@ -211,10 +232,23 @@
     }
 
     .auth-intro {
-        margin: 0 0 26px;
+        margin: 0 0 20px;
         color: #68736c;
         font-size: 13px;
         line-height: 1.6;
+    }
+
+    /* NOTIFIKASI SUKSES SETELAH REGISTRASI */
+    .auth-alert-success {
+        margin: 0 0 18px;
+        padding: 11px 14px;
+        border: 1px solid #b7dec9;
+        border-radius: 8px;
+        background: #eaf6ef;
+        color: #1c5439;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.5;
     }
 
     .auth-form form {
@@ -222,7 +256,7 @@
         flex-direction: column;
     }
 
-    .auth-form form > label {
+    .auth-form form>label {
         margin: 0 0 8px;
         color: #20372a;
         font-size: 12px;
@@ -362,8 +396,8 @@
         font-size: 11px;
     }
 
-    .auth-page ~ .flash,
-    body > .flash {
+    .auth-page~.flash,
+    body>.flash {
         position: fixed;
         z-index: 50;
         top: 12px;
@@ -397,6 +431,11 @@
             margin-bottom: 14px;
         }
 
+        .auth-alert-success {
+            margin-bottom: 12px;
+            padding: 9px 12px;
+        }
+
         .auth-form input:not([type=checkbox]) {
             height: 40px;
             margin-bottom: 12px;
@@ -421,6 +460,7 @@
 
     /* TABLET & MOBILE */
     @media (max-width: 760px) {
+
         html,
         body {
             height: auto;
@@ -458,7 +498,7 @@
             font-size: clamp(21px, 4vw, 30px);
         }
 
-        .auth-art-copy > p:last-child {
+        .auth-art-copy>p:last-child {
             font-size: 12px;
         }
 
@@ -498,7 +538,7 @@
             margin-bottom: 6px;
         }
 
-        .auth-art-copy > p:last-child {
+        .auth-art-copy>p:last-child {
             font-size: 11px;
             line-height: 1.45;
         }
@@ -574,6 +614,12 @@
                     Masuk menggunakan email dan password akun Anda.
                 </p>
 
+                @if (session('success'))
+                <div class="auth-alert-success" role="alert">
+                    {{ session('success') }}
+                </div>
+                @endif
+
                 <form method="POST" action="{{ route('login.post') }}">
                     @csrf
 
@@ -586,11 +632,10 @@
                         placeholder="Masukkan email"
                         autocomplete="username"
                         required
-                        autofocus
-                    >
+                        autofocus>
 
                     @error('email')
-                        <p class="auth-error">{{ $message }}</p>
+                    <p class="auth-error">{{ $message }}</p>
                     @enderror
 
                     <label for="password">Password</label>
@@ -602,22 +647,20 @@
                             type="password"
                             placeholder="Masukkan password"
                             autocomplete="current-password"
-                            required
-                        >
+                            required>
 
                         <button
                             class="password-toggle"
                             type="button"
                             data-toggle-password="password"
                             aria-label="Tampilkan password"
-                            aria-pressed="false"
-                        >
+                            aria-pressed="false">
                             <i data-lucide="eye"></i>
                         </button>
                     </div>
 
                     @error('password')
-                        <p class="auth-error">{{ $message }}</p>
+                    <p class="auth-error">{{ $message }}</p>
                     @enderror
 
                     <div class="remember-row">
@@ -626,8 +669,7 @@
                                 type="checkbox"
                                 name="remember"
                                 value="1"
-                                {{ old('remember') ? 'checked' : '' }}
-                            >
+                                {{ old('remember') ? 'checked' : '' }}>
                             Ingat saya
                         </label>
                     </div>
@@ -649,11 +691,11 @@
 <script src="https://unpkg.com/lucide@latest"></script>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function() {
         if (window.lucide) window.lucide.createIcons();
 
-        document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
-            button.addEventListener('click', function () {
+        document.querySelectorAll('[data-toggle-password]').forEach(function(button) {
+            button.addEventListener('click', function() {
                 const input = document.getElementById(button.dataset.togglePassword);
                 const showing = input.type === 'password';
 
@@ -669,9 +711,9 @@
                     showing ? 'true' : 'false'
                 );
 
-                button.innerHTML = showing
-                    ? '<i data-lucide="eye-off"></i>'
-                    : '<i data-lucide="eye"></i>';
+                button.innerHTML = showing ?
+                    '<i data-lucide="eye-off"></i>' :
+                    '<i data-lucide="eye"></i>';
 
                 if (window.lucide) window.lucide.createIcons();
             });

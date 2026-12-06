@@ -68,20 +68,22 @@ Route::middleware(['auth', 'role:mahasiswa'])
     ->name('borrower.')
     ->group(function () {
         Route::get('/', [DashboardController::class, 'borrower'])->name('dashboard');
+
+        // DATA AUDITORIUM
         Route::get('/auditorium', function () {
             $auditoriums = \App\Models\Auditorium::orderBy('name')->get();
-            return view('borrower.index', compact('auditoriums'));
+            return view('borrower.auditoriums', compact('auditoriums'));
         })->name('auditoriums');
+
         Route::get('/pengajuan', [BookingController::class, 'index'])->name('bookings');
+        Route::get('/pengajuan/{booking}/edit', [BookingController::class, 'edit'])->name('booking.edit');
+        Route::match(['put', 'patch'], '/pengajuan/{booking}', [BookingController::class, 'update'])->name('booking.update');
         Route::get('/ajukan', [BookingController::class, 'create'])->name('booking.create');
         Route::post('/ajukan', [BookingController::class, 'store'])->name('booking.store');
-        Route::get('/pengajuan/{booking}/edit', [BookingController::class, 'edit'])->name('booking.edit');
-        Route::put('/pengajuan/{booking}', [BookingController::class, 'update'])->name('booking.update');
         Route::post('/ajukan/draft', [BookingController::class, 'saveDraft'])->name('booking.draft');
         Route::delete('/ajukan/draft/{draftKey}', [BookingController::class, 'deleteDraft'])->name('booking.draft.delete');
         Route::patch('/pengajuan/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
         Route::get('/pengajuan/{booking}/surat', [BookingController::class, 'previewBorrowerLetter'])->name('booking.letter');
-        Route::get('/pengajuan/{booking}/proposal', [BookingController::class, 'previewBorrowerProposal'])->name('booking.proposal');
         Route::get('/template-surat', [BookingController::class, 'downloadTemplateSurat'])->name('booking.template');
         Route::get('/panduan', [DashboardController::class, 'guides'])->name('guides');
         Route::get('/profil', [DashboardController::class, 'profile'])->name('profile');
@@ -96,16 +98,22 @@ Route::middleware(['auth', 'role:pegawai'])
     ->name('pegawai.')
     ->group(function () {
         Route::get('/', [DashboardController::class, 'borrower'])->name('dashboard');
+
+        // DATA AUDITORIUM
+        Route::get('/auditorium', function () {
+            $auditoriums = \App\Models\Auditorium::orderBy('name')->get();
+            return view('pegawai.auditoriums', compact('auditoriums'));
+        })->name('auditoriums');
+
         Route::get('/pengajuan', [BookingController::class, 'index'])->name('bookings');
+        Route::get('/pengajuan/{booking}/edit', [BookingController::class, 'edit'])->name('booking.edit');
+        Route::match(['put', 'patch'], '/pengajuan/{booking}', [BookingController::class, 'update'])->name('booking.update');
         Route::get('/ajukan', [BookingController::class, 'create'])->name('booking.create');
         Route::post('/ajukan', [BookingController::class, 'store'])->name('booking.store');
-        Route::get('/pengajuan/{booking}/edit', [BookingController::class, 'edit'])->name('booking.edit');
-        Route::put('/pengajuan/{booking}', [BookingController::class, 'update'])->name('booking.update');
         Route::post('/ajukan/draft', [BookingController::class, 'saveDraft'])->name('booking.draft');
         Route::delete('/ajukan/draft/{draftKey}', [BookingController::class, 'deleteDraft'])->name('booking.draft.delete');
         Route::patch('/pengajuan/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
         Route::get('/pengajuan/{booking}/surat', [BookingController::class, 'previewBorrowerLetter'])->name('booking.letter');
-        Route::get('/pengajuan/{booking}/proposal', [BookingController::class, 'previewBorrowerProposal'])->name('booking.proposal');
         Route::get('/template-surat', [BookingController::class, 'downloadTemplateSurat'])->name('booking.template');
         Route::get('/panduan', [DashboardController::class, 'guides'])->name('guides');
         Route::get('/profil', [DashboardController::class, 'profile'])->name('profile');

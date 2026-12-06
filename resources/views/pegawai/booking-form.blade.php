@@ -1,127 +1,510 @@
 @extends('layouts.panel')
 
 @section('panel')
+@php
+$user = auth()->user();
+$isEmployee = true;
+$routePrefix = 'pegawai';
+
+$isEditMode = isset($booking) && $booking instanceof \App\Models\Booking;
+$editBookingCode = $isEditMode
+? ($bookingCode ?? (!empty($booking->submission_code) ? (string) $booking->submission_code : 'SPD-' . str_pad((int) $booking->id, 4, '0', STR_PAD_LEFT)))
+: '';
+
+$latestRevisionNote = '';
+if ($isEditMode) {
+$revHistory = $booking->relationLoaded('histories')
+? $booking->histories->sortBy([['created_at', 'desc'], ['id', 'desc']])->firstWhere('to_status', 'Perlu Revisi')
+: $booking->histories()->where('to_status', 'Perlu Revisi')->orderByDesc('created_at')->orderByDesc('id')->first();
+
+$rawRev = trim((string) ($revHistory->note ?? $booking->admin_note ?? ''));
+if ($rawRev !== '') {
+$parts = preg_split("/\r\n\r\n|\n\n/", $rawRev) ?: [];
+$lastPart = trim((string) (end($parts) ?: $rawRev));
+$stripped = trim((string) preg_replace('/^\[[^\]]+\]\s*/u', '', $lastPart));
+$latestRevisionNote = $stripped !== '' ? "[Pengajuan perlu revisi] {$stripped}" : '[Pengajuan perlu revisi]';
+}
+}
+
+$hasExistingSurat = $isEditMode && filled($booking->surat_path);
+$hasExistingProposal = $isEditMode && filled($booking->proposal_path);
+$existingSuratUrl = ($hasExistingSurat && \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.letter"))
+? route("{$routePrefix}.booking.letter", $booking)
+: '';
+$existingProposalUrl = ($hasExistingProposal && \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.proposal"))
+? route("{$routePrefix}.booking.proposal", $booking)
+: '';
+$existingSuratName = $hasExistingSurat ? "Surat-Peminjaman-{$editBookingCode}.pdf" : '';
+$existingProposalName = $hasExistingProposal ? "Proposal-Kegiatan-{$editBookingCode}.pdf" : '';
+
+$draftSyncUrl = (!$isEditMode && \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.draft"))
+? route("{$routePrefix}.booking.draft")
+: '';
+$templateDownloadUrl = \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.template")
+? route("{$routePrefix}.booking.template")
+: '#';
+
+$rawName = trim((string) data_get($user, 'name', ''));
+$rawNimNip = trim((string) data_get($user, 'nim_nip', ''));
+$rawEmail = trim((string) data_get($user, 'email', ''));
+$rawPhone = trim((string) (
+data_get($user, 'phone')
+?: (data_get($user, 'phone_number')
+?: (data_get($user, 'no_telepon')
+?: data_get($user, 'no_hp', '')))
+));
+$rawUnit = trim((string) data_get($user, 'employee_unit', ''));
+$rawPosition = trim((string) data_get($user, 'position', ''));
+
+$applicantName = $rawName !== '' ? $rawName : '-';
+$applicantIdLabel = 'NIP';
+$applicantIdValue = $rawNimNip !== '' ? $rawNimNip : '-';
+$applicantEmail = $rawEmail !== '' ? $rawEmail : 'Belum diisi pada profil';
+$applicantPhone = $rawPhone !== '' ? $rawPhone : 'Belum diisi pada profil';
+
+$applicantAffiliationLabel = 'Unit / Biro';
+$applicantAffiliationValue = $rawUnit !== '' ? $rawUnit : 'Belum diisi pada profil';
+
+$applicantRoleDetailLabel = 'Jabatan';
+$applicantRoleDetailValue = $rawPosition !== '' ? $rawPosition : 'Belum diisi pada profil';
+
+$missingProfileFields = array_values(array_filter([
+$rawName === '' ? 'Nama Lengkap' : null,
+$rawNimNip === '' ? $applicantIdLabel : null,
+$rawEmail === '' ? 'Email' : null,
+$rawPhone === '' ? 'Nomor Telepon' : null,
+$rawUnit === '' ? $applicantAffiliationLabel : null,
+$rawPosition === '' ? $applicantRoleDetailLabel : null,
+]));
+
+$isProfileComplete = count($missingProfileFields) === 0;
+$profileEditUrl = route("{$routePrefix}.profile");
+
+$applicantSummaryRows = array_values(array_filter([
+['label' => 'Nama Lengkap', 'icon' => 'user', 'text' => $applicantName],
+['label' => $applicantIdLabel, 'icon' => 'id-card', 'text' => $applicantIdValue],
+['label' => 'Email', 'icon' => 'mail', 'text' => $applicantEmail],
+['label' => 'Nomor Telepon', 'icon' => 'phone', 'text' => $applicantPhone],
+['label' => $applicantAffiliationLabel, 'icon' => 'building', 'text' => $applicantAffiliationValue],
+['label' => $applicantRoleDetailLabel, 'icon' => 'briefcase', 'text' => $applicantRoleDetailValue],
+], static fn ($item) => trim((string) ($item['text'] ?? '')) !== ''));
+
+// Cek masa berlaku draft (7 hari) — hanya aktif di mode buat pengajuan baru
+$requestedDraftId = trim((string) request()->query('draft_id', $draftId ?? ''));
+$draftExpirationCutoff = \Carbon\Carbon::now('Asia/Jakarta')->subDays(7);
+$rawActiveDraft = (!$isEditMode && $requestedDraftId !== '' && is_array($activeDraft ?? null)) ? $activeDraft : [];
+$isServerDraftExpired = false;
+
+if (!empty($rawActiveDraft)) {
+$draftUpdatedRaw = $rawActiveDraft['updated_at'] ?? null;
+if (!empty($draftUpdatedRaw)) {
+try {
+$isServerDraftExpired = \Carbon\Carbon::parse($draftUpdatedRaw, 'Asia/Jakarta')->lt($draftExpirationCutoff);
+} catch (\Throwable) {
+$isServerDraftExpired = true;
+}
+} elseif (!empty($rawActiveDraft['id']) && preg_match('/^draft_(\d+)$/', (string) $rawActiveDraft['id'], $draftIdMatch)) {
+$rawTs = (int) $draftIdMatch[1];
+$epochSec = $rawTs > 9999999999 ? (int) floor($rawTs / 1000) : $rawTs;
+$isServerDraftExpired = \Carbon\Carbon::createFromTimestamp($epochSec, 'Asia/Jakarta')->lt($draftExpirationCutoff);
+}
+}
+
+$activeDraftData = $isServerDraftExpired ? [] : $rawActiveDraft;
+$effectiveDraftId = ($isEditMode || $isServerDraftExpired) ? '' : $requestedDraftId;
+
+$preselectedAuditorium = (string) ($selected ?? request()->query('selected', request()->query('auditorium_id', '')));
+$defaultAuditoriumId = $isEditMode
+? (string) $booking->auditorium_id
+: (string) ($activeDraftData['auditorium_id'] ?? $preselectedAuditorium);
+$selectedAuditoriumId = (string) old('auditorium_id', $defaultAuditoriumId);
+$selectedAuditoriumModel = $auditoriums->firstWhere('id', (int) $selectedAuditoriumId)
+?: $auditoriums->first(static fn ($item) => (string) $item->id === $selectedAuditoriumId);
+$selectedAuditoriumLabel = $selectedAuditoriumModel ? $selectedAuditoriumModel->name : '';
+
+$defaultEmployeeUnits = [
+'Bagian Akademik',
+'Bagian Umum',
+'Biro Akademik, Kemahasiswaan, dan Kerjasama',
+'Biro Perencanaan, Keuangan, dan Umum',
+'Dewan Pertimbangan',
+'Fakultas Ekonomi dan Bisnis',
+'Fakultas Hukum',
+'Fakultas Ilmu Kesehatan',
+'Fakultas Ilmu Komputer',
+'Fakultas Ilmu Sosial dan Ilmu Politik',
+'Fakultas Kedokteran',
+'Fakultas Teknik',
+'Kelompok Jabatan Fungsional',
+'Lembaga Penjaminan Mutu dan Pengembangan Pembelajaran',
+'Lembaga Penelitian dan Pengabdian kepada Masyarakat',
+'Rektorat',
+'Satuan Pengawas Internal',
+'Senat',
+'Subbagian Pengadaan Barang dan Jasa',
+'UPA Bahasa',
+'UPA Laboratorium Terpadu',
+'UPA Layanan Uji Kompetensi',
+'UPA Pengembangan Karier dan Kewirausahaan',
+'UPA Perpustakaan',
+'UPA Teknologi Informasi dan Komunikasi',
+];
+
+$defaultPositions = [
+'Anggota Dewan Pertimbangan',
+'Anggota Senat',
+'Dekan',
+'Dosen',
+'Kepala Bagian',
+'Kepala Biro',
+'Kepala Lembaga',
+'Kepala Satuan Pengawas Internal',
+'Kepala Subbagian',
+'Kepala UPA',
+'Ketua Dewan Pertimbangan',
+'Ketua Program Studi',
+'Ketua Senat',
+'Pejabat Fungsional',
+'Rektor',
+'Sekretaris Program Studi',
+'Staf / Pelaksana',
+'Tenaga Kependidikan',
+'Wakil Dekan',
+'Wakil Rektor',
+];
+
+$configuredUnits = config('organization.employee_units');
+$configuredPositions = config('organization.positions');
+
+$employeeUnitList = (is_array($configuredUnits) && count($configuredUnits) > 0)
+? array_values(array_filter($configuredUnits, static fn ($v) => is_string($v) && trim($v) !== ''))
+: $defaultEmployeeUnits;
+
+$employeePositionList = (is_array($configuredPositions) && count($configuredPositions) > 0)
+? array_values(array_filter($configuredPositions, static fn ($v) => is_string($v) && trim($v) !== ''))
+: $defaultPositions;
+
+$organizationGroups = [
+'Unit Kerja Penyelenggara' => $employeeUnitList,
+];
+
+$defaultOrganization = $isEditMode
+? (string) ($booking->organization ?? '')
+: (string) ($activeDraftData['organization'] ?? '');
+$selectedOrganization = (string) old('organization', $defaultOrganization);
+
+if ($selectedOrganization !== '') {
+$orgFound = false;
+foreach ($organizationGroups as $items) {
+if (in_array($selectedOrganization, $items, true)) {
+$orgFound = true;
+break;
+}
+}
+if (!$orgFound) {
+$organizationGroups = array_merge(
+['Pilihan Tersimpan' => [$selectedOrganization]],
+$organizationGroups
+);
+}
+}
+
+$todayJakarta = \Carbon\Carbon::now('Asia/Jakarta')->startOfDay();
+$minBookingCarbon = $todayJakarta->copy()->addDays(7);
+$minBookingDate = $minBookingCarbon->toDateString();
+$minBookingDateFormatted = $minBookingCarbon->translatedFormat('d F Y');
+
+$existingBookingDate = ($isEditMode && !empty($booking->booking_date))
+? \Carbon\Carbon::parse($booking->booking_date)->toDateString()
+: (string) ($activeDraftData['booking_date'] ?? '');
+
+$rawInitialBookingDate = (string) old('booking_date', $existingBookingDate);
+$initialBookingDate = ($isEditMode || ($rawInitialBookingDate !== '' && $rawInitialBookingDate >= $minBookingDate))
+? $rawInitialBookingDate
+: '';
+
+$initialStartTime = (string) old(
+'start_time',
+$isEditMode ? substr((string) $booking->start_time, 0, 5) : ($activeDraftData['start_time'] ?? '')
+);
+$initialEndTime = (string) old(
+'end_time',
+$isEditMode ? substr((string) $booking->end_time, 0, 5) : ($activeDraftData['end_time'] ?? '')
+);
+
+$initialEventName = (string) old(
+'event_name',
+$isEditMode ? ($booking->event_name ?? '') : ($activeDraftData['event_name'] ?? '')
+);
+$initialEventDescription = (string) old(
+'event_description',
+$isEditMode ? ($booking->event_description ?? '') : ($activeDraftData['event_description'] ?? '')
+);
+$initialSuratNumber = (string) old(
+'surat_number',
+$isEditMode ? ($booking->surat_number ?? '') : ($activeDraftData['surat_number'] ?? '')
+);
+$existingSuratDate = ($isEditMode && !empty($booking->surat_date))
+? \Carbon\Carbon::parse($booking->surat_date)->toDateString()
+: (string) ($activeDraftData['surat_date'] ?? '');
+$initialSuratDate = (string) old('surat_date', $existingSuratDate);
+
+$initialWizardStep = match (true) {
+$errors->hasAny(['auditorium_id', 'booking_date', 'start_time', 'end_time']) => 1,
+$errors->hasAny(['event_name', 'organization', 'event_description']) => 3,
+$errors->hasAny(['surat_number', 'surat_date', 'surat', 'proposal']) => 4,
+default => 1,
+};
+
+$wizardSteps = [
+1 => 'Informasi Peminjaman',
+2 => 'Data Peminjam',
+3 => 'Informasi Kegiatan',
+4 => 'Upload Dokumen',
+5 => 'Ringkasan Pengajuan',
+];
+@endphp
 
 <style>
+    /* ==========================================================================
+1. VARIABLES, RESET & WATERMARK REMOVAL
+       ========================================================================== */
     .booking-page-wrapper {
-        --bp-ink: #163626;
-        --bp-muted: #4c6456;
-        --bp-subtle: #64786c;
-        --bp-green: #237c4d;
-        --bp-green-dark: #19613b;
-        --bp-line: rgba(22, 54, 38, 0.10);
+        --bp-ink: #172b20;
+        --bp-muted: #556b5f;
+        --bp-subtle: #68736c;
+        --bp-line: rgba(22, 54, 38, .10);
+        --bp-green: #1f7a49;
+        --bp-green-mid: #2f7d58;
+        --bp-green-dark: #276b4c;
+        --bp-green-soft: rgba(47, 125, 88, .12);
+        --bp-glass-base: rgba(255, 255, 255, .66);
+        --bp-glass-top: rgba(255, 255, 255, .92);
+        --bp-border: 1px solid rgba(255, 255, 255, .78);
+        --bp-shadow: 0 8px 24px rgba(15, 23, 42, .05), inset 0 1px 0 rgba(255, 255, 255, .90);
+        --bp-ease: cubic-bezier(.22, 1, .36, 1);
         width: 100%;
         max-width: 100%;
-        box-sizing: border-box;
-        color: var(--bp-ink);
+        padding: clamp(4px, 1vw, 10px) clamp(2px, 0.8vw, 6px) clamp(28px, 4vw, 44px);
         overflow-x: clip;
+        color: var(--bp-ink);
+        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
     }
 
-    /* HEADER */
+    .booking-page-wrapper,
+    .booking-page-wrapper *,
+    .booking-page-wrapper *::before,
+    .booking-page-wrapper *::after {
+        box-sizing: border-box;
+    }
+
+    .booking-page-wrapper *:not(.preview-media-overlay),
+    .booking-page-wrapper *:not(.preview-media-overlay)::before,
+    .booking-page-wrapper *:not(.preview-media-overlay)::after,
+    .profile-guard-backdrop,
+    .profile-guard-backdrop *,
+    .profile-guard-backdrop *::before,
+    .profile-guard-backdrop *::after,
+    .doc-preview-backdrop,
+    .doc-preview-backdrop *,
+    .doc-preview-backdrop *::before,
+    .doc-preview-backdrop *::after {
+        background-image: none !important;
+    }
+
+    html.bp-popup-locked,
+    html.bp-popup-locked body {
+        overflow: hidden !important;
+        overscroll-behavior: none !important;
+        padding-right: var(--bp-scrollbar-width, 0px) !important;
+    }
+
+    html.bp-popup-locked .topbar,
+    html.bp-popup-locked header,
+    html.bp-popup-locked nav[style*="fixed"] {
+        padding-right: var(--bp-scrollbar-width, 0px);
+    }
+
+    /* ==========================================================================
+2. LAYOUT & CONTAINERS
+       ========================================================================== */
     .bp-page-head {
+        margin: 0 0 clamp(18px, 2.4vw, 24px);
         display: flex;
-        align-items: flex-end;
+        align-items: flex-start;
         justify-content: space-between;
-        gap: 16px;
-        margin: 0 0 20px;
+        gap: 14px;
+        flex-wrap: wrap;
     }
 
     .bp-page-head h1 {
         margin: 0;
-        font-size: clamp(20px, 2.2vw, 25px);
+        font-size: clamp(20px, 2.4vw, 25px);
         font-weight: 800;
-        letter-spacing: -0.03em;
+        letter-spacing: -.03em;
+        line-height: 1.25;
         color: var(--bp-ink);
-        line-height: 1.2;
     }
 
     .bp-page-head p {
-        margin: 5px 0 0;
-        font-size: clamp(12px, 1.1vw, 13px);
+        margin: 6px 0 0;
+        font-size: clamp(12.5px, 1.4vw, 13.5px);
+        line-height: 1.55;
         color: var(--bp-muted);
-        line-height: 1.45;
     }
 
-    /* LAYOUT 2 KOLOM */
+    .bp-back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 40px;
+        padding: 0 15px;
+        border-radius: 11px;
+        border: 1px solid rgba(22, 54, 38, .14);
+        background-color: rgba(255, 255, 255, .86);
+        color: var(--bp-ink) !important;
+        font-size: 12.5px;
+        font-weight: 700;
+        text-decoration: none !important;
+        white-space: nowrap;
+        transition: background-color .18s ease, border-color .18s ease;
+    }
+
+    .bp-back-link:hover {
+        background-color: #ffffff;
+        border-color: var(--bp-green-mid);
+        color: var(--bp-green) !important;
+    }
+
+    .bp-revision-banner {
+        display: flex;
+        align-items: flex-start;
+        gap: 13px;
+        margin-bottom: 18px;
+        padding: 15px 18px;
+        border-radius: 15px;
+        background-color: #fffbeb;
+        border: 1px solid rgba(217, 119, 6, .35);
+        border-left: 4px solid #d97706;
+        color: #92400e;
+    }
+
+    .bp-revision-banner-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background-color: #fef3c7;
+        color: #b45309;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+    }
+
+    .bp-revision-banner-body {
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .bp-revision-banner-body strong {
+        display: block;
+        font-size: 13px;
+        font-weight: 800;
+        margin-bottom: 3px;
+    }
+
+    .bp-revision-banner-body p {
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.5;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
     .booking-layout {
         display: flex;
         flex-direction: row;
         flex-wrap: nowrap;
         align-items: flex-start;
-        gap: 0px;
+        gap: 0;
         width: 100%;
-        box-sizing: border-box;
-        transition: gap 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        min-width: 0;
+        transition: gap .42s var(--bp-ease);
     }
 
     .booking-layout.has-sidebar {
-        gap: clamp(16px, 1.8vw, 22px);
+        gap: clamp(18px, 2.2vw, 26px);
     }
 
-    /* KOLOM KIRI: FORMULIR GLASS */
     .booking-form-col {
         flex: 1 1 auto;
         min-width: 0;
         width: 100%;
         margin: 0;
-        padding: clamp(18px, 2.2vw, 28px);
-        border-radius: 18px;
-        background: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.56) 100%);
+        padding: clamp(16px, 2.2vw, 26px);
+        border-radius: 20px;
+        background-color: var(--bp-glass-base);
         backdrop-filter: blur(18px) saturate(150%);
         -webkit-backdrop-filter: blur(18px) saturate(150%);
-        border: 1px solid rgba(255, 255, 255, 0.65);
-        box-shadow: 0 10px 30px rgba(22, 54, 38, 0.06);
-        box-sizing: border-box;
-        transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        border: var(--bp-border);
+        box-shadow: var(--bp-shadow);
     }
 
-    /* MULTI-STEP WIZARD STEPPER (HORIZONTAL DASHED) */
+    .bp-glass-white-layer {
+        background-color: var(--bp-glass-top);
+        backdrop-filter: blur(16px) saturate(155%);
+        -webkit-backdrop-filter: blur(16px) saturate(155%);
+        border: 1px solid rgba(255, 255, 255, .90);
+        border-radius: 16px;
+        padding: clamp(18px, 2.4vw, 26px);
+        box-shadow: 0 4px 16px rgba(15, 23, 42, .04), inset 0 1px 0 rgba(255, 255, 255, .95);
+        min-width: 0;
+    }
+
+    .bp-stepper-container {
+        padding: clamp(16px, 2vw, 22px);
+        margin-bottom: clamp(16px, 2vw, 22px);
+    }
+
+    /* ==========================================================================
+3. WIZARD STEPPER & TRANSITIONS
+       ========================================================================== */
     .wizard-stepper {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 0;
-        padding: 4px 6px 22px;
-        margin-bottom: 22px;
-        border-bottom: 1px solid var(--bp-line);
-        overflow-x: auto;
-        scrollbar-width: none;
-    }
-
-    .wizard-stepper::-webkit-scrollbar {
-        display: none;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        align-items: start;
+        gap: 6px;
+        padding: 2px;
+        width: 100%;
     }
 
     .wizard-step-item {
         position: relative;
-        flex: 1 1 0;
-        min-width: 92px;
+        min-width: 0;
+        width: 100%;
         display: flex;
         flex-direction: column;
         align-items: center;
         text-align: center;
-        background: none;
-        border: none;
-        padding: 0 6px;
+        background-color: transparent;
+        border: 0;
+        padding: 4px;
         cursor: pointer;
         font-family: inherit;
-        appearance: none;
-        -webkit-appearance: none;
     }
 
     .wizard-step-item:not(:last-child)::after {
         content: "";
         position: absolute;
-        top: 17px;
-        left: calc(50% + 22px);
-        width: calc(100% - 44px);
-        border-top: 2px dashed rgba(22, 54, 38, 0.18);
+        top: 21px;
+        left: calc(50% + 20px);
+        width: calc(100% - 40px);
+        border-top: 2px dashed rgba(22, 54, 38, .18);
         pointer-events: none;
-        transition: border-color 0.25s ease;
+        transition: border-color .35s var(--bp-ease);
     }
 
     .wizard-step-item.is-completed:not(:last-child)::after {
-        border-top: 2px dashed var(--bp-green);
+        border-top-color: var(--bp-green-mid);
     }
 
     .wizard-step-circle {
@@ -132,32 +515,47 @@
         border-radius: 50%;
         display: grid;
         place-items: center;
-        background: rgba(22, 54, 38, 0.08);
+        background-color: #ffffff;
         color: var(--bp-subtle);
-        border: 1.5px solid transparent;
-        transition: all 0.25s ease;
+        border: 1.5px solid #dce5e0;
+        font-size: 13px;
+        font-weight: 800;
+        line-height: 1;
         flex-shrink: 0;
+        transition: all .3s var(--bp-ease);
     }
 
-    .wizard-step-circle svg {
-        width: 15px;
-        height: 15px;
+    .wizard-step-circle .step-check-icon {
+        display: none;
+        width: 16px;
+        height: 16px;
         stroke-width: 2.6;
     }
 
+    .wizard-step-item.is-completed .wizard-step-circle .step-number {
+        display: none;
+    }
+
+    .wizard-step-item.is-completed .wizard-step-circle .step-check-icon {
+        display: block;
+    }
+
     .wizard-step-label {
-        margin-top: 9px;
-        font-size: 12px;
+        margin-top: 8px;
+        font-size: 11.5px;
         font-weight: 600;
-        line-height: 1.35;
+        line-height: 1.32;
         color: var(--bp-subtle);
-        transition: color 0.25s ease;
+        max-width: 100%;
+        overflow-wrap: anywhere;
     }
 
     .wizard-step-item.is-active .wizard-step-circle {
-        background: var(--bp-green);
+        background-color: var(--bp-green-mid);
+        border-color: var(--bp-green-mid);
         color: #ffffff;
-        box-shadow: 0 0 0 4px rgba(35, 124, 77, 0.16);
+        transform: scale(1.04);
+        box-shadow: 0 0 0 4px rgba(47, 125, 88, .16);
     }
 
     .wizard-step-item.is-active .wizard-step-label {
@@ -166,9 +564,9 @@
     }
 
     .wizard-step-item.is-completed .wizard-step-circle {
-        background: #dcfce7;
+        background-color: rgba(47, 125, 88, .14);
+        border-color: rgba(47, 125, 88, .45);
         color: var(--bp-green);
-        border-color: rgba(35, 124, 77, 0.45);
     }
 
     .wizard-step-item.is-completed .wizard-step-label {
@@ -176,28 +574,57 @@
         font-weight: 700;
     }
 
-    .wizard-step-item:hover:not(.is-active) .wizard-step-circle {
-        border-color: rgba(35, 124, 77, 0.4);
+    .wizard-steps-viewport {
+        position: relative;
+        width: 100%;
+        transition: height .38s var(--bp-ease);
     }
 
-    /* STEP PANEL */
+    .wizard-steps-viewport.is-animating {
+        overflow: hidden;
+    }
+
     .form-step-panel {
         display: none;
-        animation: stepPanelFadeIn 0.24s ease;
+        opacity: 0;
     }
 
     .form-step-panel.is-active {
         display: block;
+        opacity: 1;
     }
 
-    @keyframes stepPanelFadeIn {
+    .form-step-panel.is-entering-next {
+        display: block;
+        animation: stepSlideInNext .36s var(--bp-ease) forwards;
+    }
+
+    .form-step-panel.is-entering-prev {
+        display: block;
+        animation: stepSlideInPrev .36s var(--bp-ease) forwards;
+    }
+
+    @keyframes stepSlideInNext {
         from {
             opacity: 0;
-            transform: translateY(5px);
+            transform: translate3d(16px, 0, 0);
         }
+
         to {
             opacity: 1;
-            transform: translateY(0);
+            transform: translate3d(0, 0, 0);
+        }
+    }
+
+    @keyframes stepSlideInPrev {
+        from {
+            opacity: 0;
+            transform: translate3d(-16px, 0, 0);
+        }
+
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
         }
     }
 
@@ -205,100 +632,341 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px 12px;
-        margin-bottom: 18px;
         flex-wrap: wrap;
+        gap: 10px 14px;
+        margin-bottom: 22px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--bp-line);
     }
 
     .step-panel-header h3 {
         margin: 0;
-        font-size: clamp(15px, 1.5vw, 16.5px);
+        font-size: clamp(15.5px, 1.8vw, 17px);
         font-weight: 800;
         color: var(--bp-ink);
-        letter-spacing: -0.015em;
     }
 
     .step-counter-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 12px;
+        border: 1px solid rgba(217, 119, 6, .28);
+        border-radius: 999px;
+        background-color: #fef3c7;
+        color: #92400e;
         font-size: 11.5px;
         font-weight: 700;
-        color: var(--bp-green);
-        background: rgba(35, 124, 77, 0.11);
-        padding: 4px 11px;
-        border-radius: 999px;
         white-space: nowrap;
     }
 
-    /* GRID INPUT 2 KOLOM */
+    /* ==========================================================================
+4. FORM FIELDS & CUSTOM GLASS SELECT
+       ========================================================================== */
     .form-grid-2 {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px 16px;
+        gap: 18px 22px;
+        margin-bottom: 18px;
+        align-items: start;
+    }
+
+    .form-grid-2:last-child,
+    .form-grid-2 .form-group {
+        margin-bottom: 0;
     }
 
     .form-group {
-        margin-bottom: 14px;
         min-width: 0;
+        width: 100%;
+        margin-bottom: 18px;
     }
 
     .form-group:last-child {
         margin-bottom: 0;
     }
 
+    .form-section-block {
+        margin-top: 22px;
+    }
+
     .booking-form label {
         display: block;
-        margin: 0 0 6px;
+        margin: 0 0 8px;
         font-size: 12.5px;
         font-weight: 700;
-        color: var(--bp-ink);
+        color: #20372a;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .required-star {
+        color: #dc2626;
+        font-weight: 800;
     }
 
     .booking-form input[type="text"],
     .booking-form input[type="date"],
-    .booking-form input:not([type]),
     .booking-form select,
     .booking-form textarea {
         width: 100%;
+        max-width: 100%;
         min-width: 0;
-        padding: 10px 14px;
-        border: 1px solid rgba(22, 54, 38, 0.15);
-        border-radius: 11px;
-        background: rgba(255, 255, 255, 0.92);
+        padding: 0 14px;
+        border: 1px solid #dce5e0;
+        border-radius: 9px;
+        background-color: #ffffff;
         color: var(--bp-ink);
+        font-family: inherit;
+        font-size: 14px;
+        outline: none;
+        transition: border-color .22s var(--bp-ease), box-shadow .22s var(--bp-ease);
+    }
+
+    .booking-form input[type="text"],
+    .booking-form input[type="date"] {
+        height: 46px;
+    }
+
+    .booking-form textarea {
+        min-height: 112px;
+        padding: 12px 14px;
+        resize: vertical;
+        line-height: 1.55;
+    }
+
+    .booking-form input::placeholder,
+    .booking-form textarea::placeholder {
+        color: #8c9991;
         font-size: 13px;
-        font-weight: 500;
-        box-sizing: border-box;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
 
     .booking-form input:focus,
-    .booking-form select:focus,
     .booking-form textarea:focus {
-        outline: none;
-        background: #ffffff;
-        border-color: var(--bp-green);
-        box-shadow: 0 0 0 3px rgba(35, 124, 77, 0.14);
+        border-color: var(--bp-green-mid);
+        box-shadow: 0 0 0 3px rgba(47, 125, 88, .14);
     }
 
-    .booking-form select#auditoriumSelect {
-        appearance: none;
-        -webkit-appearance: none;
-        padding-right: 42px;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23163626' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-position: right 15px center;
-        background-size: 16px 16px;
+    .date-rule-hint,
+    .field-hint,
+    .error-message {
+        margin: 6px 0 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--bp-subtle);
+        line-height: 1.45;
+    }
+
+    .glass-select {
+        position: relative;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .glass-select-trigger {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        height: 46px;
+        padding: 0 38px 0 14px;
+        border-radius: 9px;
+        border: 1px solid #dce5e0;
+        background-color: #ffffff;
+        color: #172b20;
+        font-family: inherit;
+        font-size: 13.5px;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
         cursor: pointer;
     }
 
-    /* KARTU DATA PEMINJAM (COMPACT GRID) */
+    .glass-select-trigger.is-placeholder {
+        color: #8c9991;
+    }
+
+    .glass-select.is-open .glass-select-trigger,
+    .glass-select-trigger:focus-visible {
+        border-color: #2f7d58;
+        box-shadow: 0 0 0 3px rgba(47, 125, 88, .14);
+        outline: none;
+    }
+
+    .glass-select-value {
+        display: block;
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .glass-select-chevron {
+        position: absolute;
+        right: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 16px;
+        height: 16px;
+        color: #68736c;
+        pointer-events: none;
+        transition: transform .25s var(--bp-ease);
+    }
+
+    .glass-select.is-open .glass-select-chevron {
+        transform: translateY(-50%) rotate(180deg);
+        color: #2f7d58;
+    }
+
+    .glass-select-menu {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 6px);
+        z-index: 95;
+        max-width: min(100%, 520px);
+        max-height: 248px;
+        overflow-y: auto;
+        padding: 6px;
+        border-radius: 12px;
+        background-color: #ffffff;
+        border: 1px solid #d6e0da;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, .12);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(-6px);
+        transition: opacity .22s var(--bp-ease), transform .22s var(--bp-ease), visibility .22s var(--bp-ease);
+    }
+
+    .glass-select.is-open .glass-select-menu {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0);
+    }
+
+    .glass-select-menu.has-search {
+        padding-top: 0;
+        max-height: 280px;
+    }
+
+    .glass-select-search-wrap {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background-color: #ffffff;
+        padding: 7px 2px 6px;
+        margin-bottom: 4px;
+        border-bottom: 1px solid #e7eee9;
+    }
+
+    .glass-select-search-box {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .glass-select-search-icon {
+        position: absolute;
+        left: 10px;
+        width: 14px;
+        height: 14px;
+        color: #68736c;
+        pointer-events: none;
+    }
+
+    .booking-form input.glass-select-search-input {
+        width: 100%;
+        height: 36px;
+        padding: 0 10px 0 31px;
+        border-radius: 8px;
+        border: 1px solid #d6e0da;
+        background-color: #f7faf8;
+        font-size: 12.5px;
+    }
+
+    .glass-select-group-label {
+        padding: 7px 10px 4px;
+        font-size: 10.5px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: var(--bp-green);
+    }
+
+    .glass-select-group-label:not(:first-of-type) {
+        margin-top: 4px;
+        border-top: 1px dashed #e6ede9;
+        padding-top: 8px;
+    }
+
+    .glass-select-empty {
+        padding: 14px 10px;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--bp-subtle);
+    }
+
+    .glass-select-option {
+        width: 100%;
+        padding: 9px 11px;
+        border: 0;
+        border-radius: 8px;
+        background-color: transparent;
+        color: var(--bp-ink);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        cursor: pointer;
+    }
+
+    .glass-select-option span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .glass-select-option:hover,
+    .glass-select-option:focus-visible {
+        background-color: #eaf4ef;
+        color: #2f7d58;
+        outline: none;
+    }
+
+    .glass-select-option.is-selected {
+        background-color: rgba(47, 125, 88, .14);
+        color: #2f7d58;
+        font-weight: 700;
+    }
+
+    .glass-select-option svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+        color: #2f7d58;
+    }
+
+    /* ==========================================================================
+5. APPLICANT CARD, SESSIONS & UPLOAD DROPZONES
+       ========================================================================== */
     .applicant-card {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px 18px;
-        padding: 18px 20px;
-        background: rgba(242, 249, 245, 0.85);
-        border: 1px solid rgba(35, 124, 77, 0.16);
-        border-radius: 13px;
+        gap: 18px 22px;
+        padding: 20px 22px;
+        background-color: rgba(244, 249, 246, .90);
+        border: 1px solid #dce5e0;
+        border-radius: 14px;
     }
 
     .applicant-item {
@@ -310,7 +978,7 @@
         font-size: 11px;
         font-weight: 600;
         color: var(--bp-subtle);
-        margin-bottom: 3px;
+        margin-bottom: 4px;
     }
 
     .applicant-item strong {
@@ -318,257 +986,518 @@
         font-size: 13.5px;
         font-weight: 700;
         color: var(--bp-ink);
-        word-break: break-word;
+        overflow-wrap: anywhere;
     }
 
-    /* PILIHAN SESI */
+    .applicant-profile-notice,
+    .template-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px 18px;
+        flex-wrap: wrap;
+        min-width: 0;
+        padding: 15px 18px;
+        border-radius: 12px;
+        background-color: rgba(254, 243, 199, .72);
+        border: 1px solid rgba(217, 119, 6, .28);
+    }
+
+    .applicant-profile-notice {
+        margin-top: 18px;
+    }
+
+    .template-box {
+        margin-bottom: 22px;
+        padding: 16px 18px;
+    }
+
+    .applicant-profile-notice-text,
+    .template-box-text {
+        flex: 1 1 240px;
+        min-width: 0;
+    }
+
+    .applicant-profile-notice-text strong,
+    .template-box-text strong {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--bp-ink);
+        margin-bottom: 3px;
+    }
+
+    .applicant-profile-notice-text span,
+    .template-box-text span {
+        display: block;
+        font-size: 12px;
+        color: var(--bp-muted);
+        line-height: 1.5;
+    }
+
+    .btn-edit-profile-link,
+    .btn-template {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 40px;
+        padding: 8px 16px;
+        border-radius: 8px;
+        border: 1px solid rgba(47, 125, 88, .35);
+        background-color: #ffffff;
+        color: var(--bp-green) !important;
+        text-decoration: none !important;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: all .22s var(--bp-ease);
+    }
+
+    .btn-edit-profile-link:hover,
+    .btn-template:hover {
+        background-color: var(--bp-green-mid);
+        border-color: var(--bp-green-mid);
+        color: #ffffff !important;
+    }
+
     .session-help {
         color: var(--bp-subtle);
         font-size: 12px;
-        margin: -2px 0 10px;
+        margin: 0 0 14px;
     }
 
     .session-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
+        gap: 14px;
     }
 
     .session-card {
         position: relative;
         min-width: 0;
-        border: 1px solid transparent;
+        min-height: 82px;
+        border: 1.5px solid #dce5e0;
         border-radius: 12px;
-        background: transparent;
-        padding: 15px 10px;
+        background-color: #ffffff;
+        padding: 15px 14px;
         cursor: pointer;
         text-align: center;
-        transition: all 0.2s ease;
+        font-family: inherit;
         color: var(--bp-ink);
-        appearance: none;
-        -webkit-appearance: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        transition: all .22s var(--bp-ease);
     }
 
     .session-card:hover {
-        border-color: transparent;
-        background: transparent;
-        transform: none;
+        border-color: rgba(47, 125, 88, .45);
+        background-color: #f7fbf9;
     }
 
     .session-card.active,
     .session-card.active:hover {
-        border-color: transparent;
-        background: transparent;
-        color: var(--bp-ink);
-        box-shadow: none;
+        border-color: var(--bp-green-mid);
+        background-color: rgba(47, 125, 88, .08);
+        box-shadow: 0 0 0 3px rgba(47, 125, 88, .12);
     }
 
     .session-card strong {
-        display: block;
         font-size: 13.5px;
         font-weight: 800;
-        margin-bottom: 4px;
+        white-space: nowrap;
     }
 
-    .session-card span {
-        display: block;
-        font-size: 12.5px;
+    .session-card span:not(.session-check) {
+        font-size: 12px;
         font-weight: 600;
         color: var(--bp-muted);
+        white-space: nowrap;
     }
 
     .session-card.active strong,
-    .session-card.active span {
-        color: #14532d;
+    .session-card.active span:not(.session-check) {
+        color: var(--bp-green);
     }
 
     .session-card .session-check {
-        display: none;
         position: absolute;
-        top: 9px;
+        top: 10px;
         right: 10px;
-        width: 9px;
-        height: 9px;
-        border: 1.5px solid rgba(35, 124, 77, 0.45);
+        width: 10px;
+        height: 10px;
         border-radius: 50%;
-        background: #ffffff;
+        background-color: #16a34a;
+        opacity: 0;
+        transform: scale(.4);
+        transition: all .22s var(--bp-ease);
     }
 
     .session-card.active .session-check {
-        display: block;
-        border-color: #237c4d;
-        background: #237c4d;
-        box-shadow: none;
+        opacity: 1;
+        transform: scale(1);
     }
 
-    /* UPLOAD SURAT, PROPOSAL & TEMPLATE */
-    .letter-upload {
-        padding: clamp(14px, 1.8vw, 18px);
-        background: rgba(255, 255, 255, 0.72);
-        border: 1px solid rgba(22, 54, 38, 0.12);
-        border-radius: 13px;
-    }
-
-    .template-box {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 14px;
-        padding: 12px 14px;
-        margin-bottom: 16px;
-        background: #eef9f2;
-        border: 1px solid #bfe7ce;
-        border-radius: 10px;
-        flex-wrap: wrap;
-    }
-
-    .template-box-text {
-        flex: 1 1 220px;
+    .upload-field-block {
         min-width: 0;
+        max-width: 100%;
     }
 
-    .template-box-text strong {
-        display: block;
-        font-size: 13px;
-        font-weight: 750;
-        color: #14532d;
-        margin-bottom: 2px;
-    }
-
-    .template-box-text span {
-        display: block;
-        font-size: 12px;
-        color: #1f6b43;
-        line-height: 1.45;
-    }
-
-    .btn-template {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        padding: 8px 14px;
-        background: var(--bp-green);
-        color: #ffffff !important;
-        text-decoration: none;
-        font-size: 12.5px;
-        font-weight: 700;
-        border-radius: 9px;
-        white-space: nowrap;
-        transition: background 0.2s ease, transform 0.2s ease;
-    }
-
-    .btn-template:hover {
-        background: var(--bp-green-dark);
-        transform: none;
-    }
-
-    .upload-field-block + .upload-field-block {
-        margin-top: 16px;
-        padding-top: 16px;
-        border-top: 1px dashed rgba(22, 54, 38, 0.14);
+    .upload-field-block+.upload-field-block {
+        margin-top: 22px;
+        padding-top: 22px;
+        border-top: 1px solid var(--bp-line);
     }
 
     .letter-upload input[type="file"] {
         display: none;
     }
 
-    .letter-upload small {
-        display: block;
-        color: var(--bp-subtle);
-        font-size: 11.5px;
-        margin-top: 6px;
+    .doc-upload-label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 0 0 10px;
     }
 
-    .required-star {
-        color: #dc2626 !important;
+    .doc-upload-label-row label {
+        margin: 0 !important;
+    }
+
+    .doc-existing-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+        padding: 11px 14px;
+        border-radius: 11px;
+        background-color: #f0fdf4;
+        border: 1px solid #bbf7d0;
+    }
+
+    .doc-existing-meta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .doc-existing-badge {
+        padding: 2px 8px;
+        border-radius: 999px;
+        background-color: #dcfce7;
+        color: #166534;
+        font-size: 10.5px;
         font-weight: 800;
+        white-space: nowrap;
+        flex-shrink: 0;
     }
 
-    .document-upload-zone {
+    .doc-existing-name {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #163626;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .doc-existing-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        flex-shrink: 0;
+    }
+
+    .doc-existing-btn {
+        height: 30px;
+        padding: 0 11px;
+        border-radius: 8px;
+        border: 1px solid rgba(47, 125, 88, .32);
+        background-color: #ffffff;
+        color: var(--bp-green);
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+    }
+
+    .doc-existing-btn:hover {
+        background-color: var(--bp-green-mid);
+        border-color: var(--bp-green-mid);
+        color: #ffffff;
+    }
+
+    .doc-aud-upload-zone {
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         text-align: center;
-        gap: 8px;
-        padding: 20px 16px;
-        border: 1.5px dashed #3e9b6b;
+        padding: 24px 20px;
+        border: 1.5px dashed #3e9b6b !important;
         border-radius: 16px;
-        background: #f2f8f4;
+        background-color: #f2f8f4;
         color: #163626;
         cursor: pointer;
-        box-sizing: border-box;
-        transition: background .2s, border-color .2s;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
     }
 
-    .document-upload-zone:hover {
-        background: #e7f3ec;
-        border-color: #237c4d;
+    .doc-aud-upload-zone.is-dragover {
+        background-color: #dff1e7;
+        border-color: #1b663f !important;
     }
 
-    .document-upload-zone .upload-symbol {
-        width: 40px;
-        height: 40px;
-        border-radius: 12px;
-        background: #dcefe4;
+    .doc-aud-upload-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        background-color: #dcefe4;
         color: #237c4d;
-        display: flex;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
+        margin-bottom: 11px;
     }
 
-    .document-upload-zone strong {
+    .doc-aud-upload-title {
         font-size: 13px;
-        line-height: 1.4;
+        font-weight: 700;
+        color: #163626;
     }
 
-    .document-upload-zone em {
+    .doc-aud-upload-title span {
         color: #237c4d;
-        font-style: normal;
         text-decoration: underline;
     }
 
-    .document-upload-zone small {
-        margin: 0;
+    .doc-aud-upload-sub {
+        margin-top: 5px;
+        font-size: 11.5px;
+        color: #566e60;
     }
 
-    .document-upload-zone .selected-file {
-        font-size: 12px;
-        color: #237c4d;
+    .doc-upload-warning {
+        display: none;
+        margin-top: 10px;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background-color: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #991b1b;
+        font-size: 11.5px;
+        font-weight: 600;
+    }
+
+    .doc-uploaded-inline {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background-color: #ffffff;
+        border: 1px solid #dce5e0;
+    }
+
+    .doc-uploaded-inline.is-visible {
+        display: flex;
+    }
+
+    .doc-uploaded-inline>* {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .doc-uploaded-meta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .doc-uploaded-pdf-icon {
+        color: var(--bp-green);
+        display: inline-flex;
+        flex-shrink: 0;
+    }
+
+    .doc-uploaded-name {
+        font-size: 13px;
         font-weight: 700;
-        word-break: break-word;
+        color: var(--bp-ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
-    .btn-template,
-    .btn-wizard-prev,
-    .btn-wizard-next,
-    .btn-submit-booking,
-    button {
-        box-shadow: none !important;
+    .doc-uploaded-size {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--bp-subtle);
+        white-space: nowrap;
+        flex-shrink: 0;
     }
 
-    /* FOOTER NAVIGASI STEP & SUBMIT */
+    .doc-uploaded-remove {
+        height: 30px;
+        padding: 0 11px;
+        border: 1px solid #fecaca;
+        border-radius: 7px;
+        background-color: #fef2f2;
+        color: #b91c1c;
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .doc-uploaded-remove:hover {
+        background-color: #dc2626;
+        border-color: #dc2626;
+        color: #ffffff;
+    }
+
+    /* ==========================================================================
+6. REVIEW SUMMARY & WIZARD NAVIGATION
+       ========================================================================== */
+    .review-sections-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .review-group-card {
+        padding: 16px 18px;
+        border-radius: 13px;
+        background-color: rgba(244, 249, 246, .85);
+        border: 1px solid #dce5e0;
+    }
+
+    .review-group-title {
+        margin: 0 0 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px dashed var(--bp-line);
+        font-size: 12.5px;
+        font-weight: 800;
+        color: var(--bp-green);
+        text-transform: uppercase;
+        letter-spacing: .04em;
+    }
+
+    .review-grid-rows {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 20px;
+    }
+
+    .review-field-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .review-field-item.is-full {
+        grid-column: 1 / -1;
+    }
+
+    .review-field-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--bp-subtle);
+    }
+
+    .review-field-value {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--bp-ink);
+        overflow-wrap: anywhere;
+    }
+
+    .review-field-value svg {
+        width: 14px;
+        height: 14px;
+        color: var(--bp-green);
+        flex-shrink: 0;
+    }
+
+    .review-preview-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        max-width: 100%;
+        padding: 7px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(47, 125, 88, .35);
+        background-color: #ffffff;
+        color: var(--bp-green);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        cursor: pointer;
+    }
+
+    .review-preview-btn span:first-of-type {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .review-preview-btn:hover {
+        background-color: var(--bp-green-mid);
+        border-color: var(--bp-green-mid);
+        color: #ffffff;
+    }
+
     .submit-note-banner {
         margin: 18px 0 0;
-        padding: 12px 14px;
+        padding: 14px 16px;
         border-radius: 11px;
-        background: rgba(242, 249, 245, 0.9);
-        border: 1px solid rgba(35, 124, 77, 0.16);
+        background-color: #fef3c7;
+        border: 1px solid rgba(217, 119, 6, .28);
         font-size: 12px;
-        color: var(--bp-muted);
-        line-height: 1.5;
+        color: #92400e;
+        line-height: 1.55;
+    }
+
+    .notice {
+        margin: 8px 0 0;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #b32e2e;
     }
 
     .wizard-nav-footer {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        margin-top: 22px;
+        flex-wrap: wrap;
+        gap: 12px 14px;
+        margin-top: 24px;
         padding-top: 18px;
         border-top: 1px solid var(--bp-line);
-        flex-wrap: wrap;
     }
 
     .wizard-nav-footer.is-first-step {
@@ -578,183 +1507,183 @@
     .btn-wizard-prev {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
         gap: 7px;
-        padding: 10px 18px;
-        border-radius: 11px;
-        border: 1px solid rgba(22, 54, 38, 0.16);
-        background: rgba(255, 255, 255, 0.9);
-        color: var(--bp-ink);
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 9px;
+        border: 1px solid #dce5e0;
+        background-color: #ffffff;
+        color: var(--bp-muted);
+        font-family: inherit;
         font-size: 13px;
         font-weight: 700;
         cursor: pointer;
-        transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-    }
-
-    .btn-wizard-prev:hover {
-        background: #ffffff;
-        border-color: var(--bp-green);
-        color: var(--bp-green);
-        transform: none;
     }
 
     .btn-wizard-next,
     .btn-submit-booking {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
-        gap: 8px;
-        padding: 11px 22px;
-        border-radius: 11px;
-        border: none;
-        background: var(--bp-green);
+        gap: 7px;
+        min-height: 44px;
+        padding: 0 22px;
+        border-radius: 9px;
+        border: 1px solid var(--bp-green-dark);
+        background-color: var(--bp-green-mid);
         color: #ffffff;
+        font-family: inherit;
         font-size: 13px;
         font-weight: 700;
         cursor: pointer;
-        box-shadow: none !important;
-        transition: background 0.2s ease;
     }
 
     .btn-wizard-next:hover,
     .btn-submit-booking:hover {
-        background: var(--bp-green-dark);
-        transform: none;
+        background-color: var(--bp-green-dark);
     }
 
-    /* KOLOM KANAN: PREVIEW FOTO AUDITORIUM & RINGKASAN LIVE */
+    /* ==========================================================================
+7. SIDEBAR AUDITORIUM PREVIEW
+       ========================================================================== */
     .booking-summary-col {
-        flex: 0 0 0px;
-        width: 0px;
-        max-width: 0px;
+        flex: 0 0 0;
+        width: 0;
+        max-width: 0;
         opacity: 0;
         overflow: hidden;
         pointer-events: none;
-        transform: translateX(16px);
         position: sticky;
         top: 90px;
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-        box-sizing: border-box;
-        transition:
-            flex-basis 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-            width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-            max-width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-            opacity 0.3s ease 0.08s,
-            transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        transition: all .42s var(--bp-ease);
     }
 
     .booking-summary-col.is-visible {
-        flex: 0 0 min(365px, 36vw);
-        width: min(365px, 36vw);
+        flex: 0 0 clamp(300px, 29vw, 360px);
+        width: clamp(300px, 29vw, 360px);
         max-width: 38%;
         opacity: 1;
         overflow: visible;
         pointer-events: auto;
-        transform: translateX(0);
     }
 
     .summary-sidebar-inner {
         width: 100%;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
+        padding: clamp(14px, 1.6vw, 18px);
+        border-radius: 20px;
+        background-color: var(--bp-glass-base);
+        backdrop-filter: blur(18px) saturate(150%);
+        border: var(--bp-border);
+        box-shadow: var(--bp-shadow);
     }
 
-    /* KARTU FOTO & DETAIL AUDITORIUM */
     .auditorium-preview {
         width: 100%;
-        background: rgba(255, 255, 255, 0.94);
-        border: 1px solid rgba(255, 255, 255, 0.7);
+        background-color: var(--bp-glass-top);
+        border: 1px solid rgba(255, 255, 255, .90);
         border-radius: 16px;
         overflow: hidden;
-        box-shadow: 0 10px 26px rgba(22, 54, 38, 0.08);
-        box-sizing: border-box;
         display: none;
     }
 
     .preview-media {
         position: relative;
         width: 100%;
-        height: 195px;
-        background: linear-gradient(135deg, #d8ede1 0%, #b7dec8 100%);
+        height: 176px;
+        background-color: #cfe8da;
         overflow: hidden;
     }
 
-    .preview-media img {
+    .preview-slides-track {
+        position: relative;
+        width: 100%;
+        height: 100%;
+    }
+
+    .preview-slide-img {
+        position: absolute;
+        inset: 0;
         width: 100%;
         height: 100%;
         object-fit: cover;
-        display: block;
-        transition: transform 0.35s ease;
+        opacity: 0;
+        transition: opacity .65s var(--bp-ease);
     }
 
-    .auditorium-preview:hover .preview-media img {
-        transform: scale(1.03);
+    .preview-slide-img.is-active {
+        opacity: 1;
+    }
+
+    .preview-slide-dots {
+        position: absolute;
+        top: 10px;
+        right: 12px;
+        z-index: 3;
+        display: flex;
+        gap: 5px;
+        padding: 4px 7px;
+        border-radius: 999px;
+        background-color: rgba(13, 35, 24, .38);
+    }
+
+    .preview-slide-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        border: 0;
+        padding: 0;
+        background-color: rgba(255, 255, 255, .48);
+        cursor: pointer;
+    }
+
+    .preview-slide-dot.is-active {
+        width: 16px;
+        background-color: #ffffff;
     }
 
     .preview-media-fallback {
-        width: 100%;
-        height: 100%;
+        position: absolute;
+        inset: 0;
+        z-index: 1;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         gap: 6px;
-        color: #1f6b43;
+        color: var(--bp-green);
+        background-color: #e6f2eb;
         font-size: 12px;
         font-weight: 700;
+        user-select: none;
     }
 
-    /* Bayangan gelap gradasi pada foto auditorium sama seperti overlay slideshow login */
     .preview-media-overlay {
         position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-end;
-        padding: 18px 16px 14px;
-        background: linear-gradient(
-            180deg,
-            rgba(12, 48, 29, 0.20) 0%,
-            rgba(12, 48, 29, 0.35) 40%,
-            rgba(12, 48, 29, 0.88) 100%
-        );
+        inset: auto 0 0 0;
+        z-index: 2;
+        padding: 26px 15px 11px;
+        background-image: linear-gradient(180deg, rgba(12, 48, 29, .20) 0%, rgba(12, 48, 29, .35) 40%, rgba(12, 48, 29, .88) 100%);
         color: #ffffff;
-        pointer-events: none;
     }
 
     .preview-media-overlay h4 {
         margin: 0;
-        font-size: 15.5px;
+        font-size: 15px;
         font-weight: 800;
         color: #ffffff;
-        line-height: 1.3;
-    }
-
-    .preview-media-overlay span {
-        display: block;
-        margin-top: 3px;
-        font-size: 11.5px;
-        color: rgba(255, 255, 255, 0.9);
-        line-height: 1.4;
     }
 
     .preview-info {
-        padding: 14px 16px 16px;
+        padding: 15px 16px 16px;
     }
 
     .preview-meta-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
-        padding-bottom: 10px;
-        margin-bottom: 10px;
-        border-bottom: 1px dashed rgba(22, 54, 38, 0.12);
-        font-size: 12.5px;
+        padding-bottom: 11px;
+        margin-bottom: 11px;
+        border-bottom: 1px dashed var(--bp-line);
+        font-size: 12px;
     }
 
     .preview-meta-row span {
@@ -764,12 +1693,38 @@
 
     .preview-meta-row strong {
         color: var(--bp-green);
-        font-weight: 800;
-        background: #eaf7ef;
+        background-color: var(--bp-green-soft);
         padding: 3px 10px;
         border-radius: 999px;
+        font-size: 11.5px;
+    }
+
+    .preview-detail-list {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        padding-bottom: 11px;
+        margin-bottom: 11px;
+        border-bottom: 1px dashed var(--bp-line);
+    }
+
+    .preview-detail-row {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .preview-detail-label {
+        font-size: 10.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--bp-subtle);
+    }
+
+    .preview-detail-value {
         font-size: 12px;
-        white-space: nowrap;
+        font-weight: 700;
+        color: var(--bp-ink);
     }
 
     .preview-facilities-label {
@@ -777,9 +1732,8 @@
         font-size: 11px;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.04em;
         color: var(--bp-subtle);
-        margin-bottom: 7px;
+        margin-bottom: 8px;
     }
 
     .preview-facility-tags {
@@ -791,91 +1745,275 @@
     .preview-facility-tag {
         padding: 4px 9px;
         border-radius: 7px;
-        background: #f1f6f3;
-        color: #294735;
+        background-color: #f1f6f3;
         font-size: 11.5px;
         font-weight: 600;
     }
 
-    /* KARTU RINGKASAN PEMINJAMAN LIVE */
-    .summary-card {
-        background: rgba(255, 255, 255, 0.94);
-        border: 1px solid rgba(35, 124, 77, 0.22);
-        border-radius: 16px;
-        padding: 18px;
-        box-shadow: 0 8px 24px rgba(22, 54, 38, 0.06);
-        display: none;
-    }
-
-    .summary-card-header {
+    /* ==========================================================================
+8. POPUP PROFILE GUARD & PDF MODAL
+       ========================================================================== */
+    .profile-guard-backdrop,
+    .doc-preview-backdrop {
+        position: fixed;
+        inset: 0;
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        padding-bottom: 11px;
-        margin-bottom: 12px;
-        border-bottom: 1px solid rgba(22, 54, 38, 0.09);
+        justify-content: center;
+        padding: 18px;
+        background-color: rgba(12, 28, 19, 0.36);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        overscroll-behavior: contain;
+        transition: opacity .26s ease, visibility .26s ease;
     }
 
-    .summary-card-header h3 {
-        margin: 0;
-        font-size: 15px;
-        font-weight: 800;
-        color: var(--bp-ink);
+    .profile-guard-backdrop {
+        z-index: 99996;
     }
 
-    .summary-badge {
-        background: #dcfce7;
-        color: #15803d;
-        font-size: 10.5px;
-        font-weight: 800;
-        padding: 3px 9px;
-        border-radius: 999px;
+    .doc-preview-backdrop {
+        z-index: 99999;
     }
 
-    .summary-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        font-size: 13px;
+    .profile-guard-backdrop.is-open,
+    .doc-preview-backdrop.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
     }
 
-    .summary-item {
-        display: none;
-        flex-direction: column;
-        gap: 2px;
-        padding-bottom: 8px;
-        border-bottom: 1px dashed rgba(22, 54, 38, 0.12);
+    .profile-guard-backdrop.is-open.is-animating-in {
+        animation: profileGuardBackdropIn .28s ease forwards;
     }
 
-    .summary-label {
-        font-size: 10.5px;
-        font-weight: 700;
-        color: var(--bp-subtle);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+    .profile-guard-modal {
+        width: min(460px, 100%);
+        max-height: calc(100dvh - 36px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background-color: #ffffff;
+        border: 1px solid #e2ebe5;
+        border-radius: 20px;
+        padding: 24px;
+        box-shadow: 0 20px 48px rgba(12, 32, 21, 0.22);
+        opacity: 0;
+        transform: translate3d(0, 12px, 0) scale(0.98);
+        transition: opacity .28s cubic-bezier(.22, 1, .36, 1), transform .28s cubic-bezier(.22, 1, .36, 1);
+        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
     }
 
-    .summary-value {
-        font-weight: 700;
-        color: var(--bp-ink);
-        word-break: break-word;
+    .profile-guard-backdrop.is-open .profile-guard-modal {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
     }
 
-    /* RESPONSIVE UNTUK SEMUA UKURAN LAYAR */
-    @media (max-width: 1180px) {
-        .booking-summary-col.is-visible {
-            flex: 0 0 320px;
-            width: 320px;
-            max-width: 36%;
+    .profile-guard-backdrop.is-open.is-animating-in .profile-guard-modal {
+        animation: profileGuardModalIn .32s cubic-bezier(.22, 1, .36, 1) forwards;
+    }
+
+    @keyframes profileGuardBackdropIn {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
         }
     }
 
-    @media (max-width: 980px) {
+    @keyframes profileGuardModalIn {
+        from {
+            opacity: 0;
+            transform: translate3d(0, 12px, 0) scale(0.98);
+        }
+
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+    }
+
+    .profile-guard-head {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .profile-guard-icon-wrap {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background-color: #fef3c7;
+        border: 1px solid rgba(217, 119, 6, .28);
+        color: #b45309;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .profile-guard-title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 800;
+        line-height: 1.3;
+        color: #163626;
+    }
+
+    .profile-guard-desc {
+        margin: 0 0 14px;
+        font-size: 13px;
+        line-height: 1.55;
+        color: #4c6456;
+    }
+
+    .profile-guard-list-box {
+        padding: 12px 14px;
+        border-radius: 12px;
+        background-color: #fef9ec;
+        border: 1px solid rgba(217, 119, 6, .26);
+        margin-bottom: 20px;
+    }
+
+    .profile-guard-list-title {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 800;
+        color: #92400e;
+        margin-bottom: 8px;
+    }
+
+    .profile-guard-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .profile-guard-chip {
+        padding: 4px 10px;
+        border-radius: 999px;
+        background-color: #ffffff;
+        border: 1px solid rgba(217, 119, 6, .35);
+        color: #92400e;
+        font-size: 11.5px;
+        font-weight: 700;
+    }
+
+    .profile-guard-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .profile-guard-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        width: 100%;
+        min-height: 40px;
+        padding: 0 18px;
+        border-radius: 10px;
+        border: 1px solid #176139;
+        background-color: #1f7a49;
+        color: #ffffff !important;
+        text-decoration: none !important;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+    }
+
+    .profile-guard-btn-primary:hover {
+        background-color: #176139;
+    }
+
+    .doc-preview-modal {
+        width: min(860px, 100%);
+        height: min(86vh, 760px);
+        background-color: #ffffff;
+        border-radius: 18px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        overscroll-behavior: contain;
+    }
+
+    .doc-preview-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 15px 20px;
+        border-bottom: 1px solid #ebf0ed;
+    }
+
+    .doc-preview-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .doc-preview-badge {
+        padding: 3px 8px;
+        border-radius: 6px;
+        background-color: #fee2e2;
+        color: #b91c1c;
+        font-size: 10.5px;
+        font-weight: 800;
+    }
+
+    .doc-preview-title {
+        margin: 0;
+        font-size: 14.5px;
+        font-weight: 800;
+        color: #163626;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .doc-preview-close {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        border: 1px solid #dce5df;
+        background-color: #f6f9f7;
+        color: #163626;
+        cursor: pointer;
+    }
+
+    .doc-preview-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        background-color: #f1f5f3;
+    }
+
+    .doc-preview-frame {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+    }
+
+    /* ==========================================================================
+9. RESPONSIVE MEDIA QUERIES
+       ========================================================================== */
+    @media (max-width: 1180px) {
+
         .booking-layout,
         .booking-layout.has-sidebar {
             flex-direction: column;
             flex-wrap: wrap;
-            gap: 18px;
+            gap: 20px;
         }
 
         .booking-summary-col {
@@ -883,927 +2021,1904 @@
         }
 
         .booking-summary-col.is-visible {
-            display: flex;
+            display: block;
             flex: 1 1 100%;
             width: 100%;
             max-width: 100%;
             position: static;
-            transform: none;
-        }
-
-        .summary-sidebar-inner {
-            min-width: 0;
-            width: 100%;
         }
     }
 
-    @media (max-width: 640px) {
-        .booking-form-col {
-            padding: 16px 14px;
-            border-radius: 14px;
+    @media (max-width: 768px) {
+
+        .booking-form .form-grid-2,
+        .review-grid-rows {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 14px;
         }
 
-        .wizard-stepper {
-            padding: 2px 2px 16px;
-            margin-bottom: 18px;
+        .booking-form .session-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
         }
+    }
 
-        .wizard-step-item {
-            min-width: 72px;
-            padding: 0 3px;
+    @media (max-width: 600px) {
+        .wizard-step-item:not(:last-child)::after {
+            top: 15px;
+            left: calc(50% + 14px);
+            width: calc(100% - 26px);
         }
 
         .wizard-step-circle {
-            width: 30px;
-            height: 30px;
-        }
-
-        .wizard-step-item:not(:last-child)::after {
-            top: 15px;
-            left: calc(50% + 18px);
-            width: calc(100% - 36px);
+            width: 26px;
+            height: 26px;
+            font-size: 11px;
         }
 
         .wizard-step-label {
-            font-size: 10.5px;
-            margin-top: 7px;
-        }
-
-        .form-grid-2,
-        .applicant-card {
-            grid-template-columns: 1fr;
-            gap: 12px;
+            font-size: 9px;
         }
 
         .applicant-card {
-            padding: 14px;
-        }
-
-        .session-grid {
             grid-template-columns: 1fr;
-            gap: 8px;
         }
 
-        .session-card {
-            padding: 12px 12px;
-            text-align: left;
-        }
-
-        .template-box {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .btn-template {
-            width: 100%;
-        }
-
-        .wizard-nav-footer {
-            flex-direction: column-reverse;
-            align-items: stretch;
-            gap: 10px;
-        }
-
-        .btn-wizard-prev,
-        .btn-wizard-next,
-        .btn-submit-booking {
-            width: 100%;
-        }
-
-        .preview-media {
-            height: 170px;
+        .profile-guard-modal {
+            padding: 20px 18px;
         }
     }
 
-    @media (max-width: 380px) {
-        .wizard-step-item {
-            min-width: 64px;
+    @media (max-width: 480px) {
+        .booking-form .session-grid {
+            grid-template-columns: minmax(0, 1fr);
         }
 
-        .wizard-step-label {
-            font-size: 10px;
+        .booking-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        .booking-form select,
+        .booking-form textarea {
+            font-size: 13px;
         }
 
-        .document-upload-zone {
-            padding: 16px 12px;
+        .booking-form .glass-select-trigger {
+            min-height: 44px;
+            padding-left: 11px;
+            padding-right: 34px;
+        }
+
+        .booking-form .doc-uploaded-inline {
+            align-items: flex-start;
+            flex-wrap: wrap;
         }
     }
 </style>
 
-<div class="booking-page-wrapper">
+<div class="booking-page-wrapper"
+    id="bookingPageWrapper"
+    data-profile-complete="{{ $isProfileComplete ? '1' : '0' }}"
+    data-profile-url="{{ $profileEditUrl }}"
+    data-missing-fields='@json($missingProfileFields)'>
     <div class="bp-page-head">
         <div>
-            <h1>Ajukan Peminjaman</h1>
-            <p>Isi informasi kegiatan dan jadwal auditorium yang dibutuhkan.</p>
+            <h1>{{ $isEditMode ? "Revisi Pengajuan ({$editBookingCode})" : 'Ajukan Peminjaman Pegawai' }}</h1>
+            <p>
+                {{ $isEditMode
+                    ? 'Perbarui bagian data atau dokumen yang diminta admin, lalu kirim ulang pengajuan Anda.'
+                    : 'Isi informasi kegiatan dan jadwal auditorium yang dibutuhkan oleh pegawai.' }}
+            </p>
         </div>
+
+        @if($isEditMode)
+        <a href="{{ route("{$routePrefix}.bookings") }}" class="bp-back-link">
+            <i data-lucide="arrow-left" style="width:15px;height:15px;"></i>
+            <span>Kembali ke Daftar Pengajuan</span>
+        </a>
+        @endif
     </div>
 
+    @if($isEditMode && $latestRevisionNote !== '')
+    <div class="bp-revision-banner" role="alert">
+        <div class="bp-revision-banner-icon" aria-hidden="true">
+            <i data-lucide="alert-circle" style="width:18px;height:18px;"></i>
+        </div>
+        <div class="bp-revision-banner-body">
+            <strong>Catatan Revisi dari Admin</strong>
+            <p>{{ $latestRevisionNote }}</p>
+        </div>
+    </div>
+    @endif
+
     <div class="booking-layout" id="bookingLayout">
-
-        {{-- KOLOM KIRI: FORM PENGAJUAN PEGAWAI MULTI-STEP --}}
         <form class="booking-form booking-form-col"
-              id="multiStepBookingForm"
-              data-initial-wizard-step="{{ $errors->hasAny(['auditorium_id', 'booking_date', 'start_time', 'end_time']) ? 1 : ($errors->hasAny(['event_name', 'organization', 'event_description']) ? 3 : ($errors->hasAny(['surat_number', 'surat_date', 'surat', 'proposal']) ? 4 : 1)) }}"
-              method="POST"
-              action="{{ route('pegawai.booking.store') }}"
-              enctype="multipart/form-data">
+            id="multiStepBookingForm"
+            data-is-edit-mode="{{ $isEditMode ? '1' : '0' }}"
+            data-initial-wizard-step="{{ $initialWizardStep }}"
+            data-user-id="{{ auth()->id() }}"
+            data-draft-url="{{ $draftSyncUrl }}"
+            data-csrf-token="{{ csrf_token() }}"
+            data-server-draft='@json($activeDraftData)'
+            data-existing-surat-url="{{ $existingSuratUrl }}"
+            data-existing-surat-name="{{ $existingSuratName }}"
+            data-existing-proposal-url="{{ $existingProposalUrl }}"
+            data-existing-proposal-name="{{ $existingProposalName }}"
+            method="POST"
+            action="{{ $isEditMode ? route("{$routePrefix}.booking.update", $booking) : route("{$routePrefix}.booking.store") }}"
+            enctype="multipart/form-data">
             @csrf
+            @if($isEditMode)
+            @method('PUT')
+            @else
+            <input type="hidden" name="draft_id" id="draftIdInput" value="{{ old('draft_id', $effectiveDraftId) }}">
+            @endif
 
-            {{-- STEPPER INDICATOR HORIZONTAL --}}
-            <div class="wizard-stepper" id="wizardStepper" role="tablist" aria-label="Tahapan pengajuan peminjaman">
-                <button type="button" class="wizard-step-item is-active" data-step-target="1" aria-current="step">
-                    <span class="wizard-step-circle">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8 13h2M14 13h2M8 16.5h2"/></svg>
-                    </span>
-                    <span class="wizard-step-label">Informasi Peminjaman</span>
-                </button>
-
-                <button type="button" class="wizard-step-item" data-step-target="2">
-                    <span class="wizard-step-circle">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-3.2 2.8-5 6.5-5s5.9 1.8 6.5 5"/></svg>
-                    </span>
-                    <span class="wizard-step-label">Data Peminjam</span>
-                </button>
-
-                <button type="button" class="wizard-step-item" data-step-target="3">
-                    <span class="wizard-step-circle">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>
-                    </span>
-                    <span class="wizard-step-label">Informasi Kegiatan</span>
-                </button>
-
-                <button type="button" class="wizard-step-item" data-step-target="4">
-                    <span class="wizard-step-circle">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4.5M8 8.5l4-4 4 4"/><path d="M4.5 14.5v4a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-4"/></svg>
-                    </span>
-                    <span class="wizard-step-label">PJ &amp; Dokumen</span>
-                </button>
-            </div>
-
-            {{-- STEP 1: INFORMASI PEMINJAMAN --}}
-            <div class="form-step-panel is-active" data-step-panel="1">
-                <div class="step-panel-header">
-                    <h3>Informasi Peminjaman</h3>
-                    <span class="step-counter-pill">Langkah 1 dari 4</span>
-                </div>
-
-                <div class="form-grid-2">
-                    <div class="form-group">
-                        <label for="auditoriumSelect">Pilih Auditorium <span class="required-star">*</span></label>
-                        <select name="auditorium_id" id="auditoriumSelect" required>
-                            <option value="">-- Pilih auditorium --</option>
-                            @foreach($auditoriums as $a)
-                                @php
-                                    $rawImg = trim((string) ($a->image_path ?? ''));
-                                    $cleanImg = ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', $rawImg)), '/');
-                                    $imgUrl = $cleanImg !== ''
-                                        ? (\Illuminate\Support\Str::startsWith($rawImg, ['http://', 'https://', 'data:']) ? $rawImg : asset('storage/' . $cleanImg))
-                                        : '';
-                                @endphp
-                                <option
-                                    value="{{ $a->id }}"
-                                    data-name="{{ $a->name }}"
-                                    data-image="{{ $imgUrl }}"
-                                    data-location="{{ $a->location ?: 'Lokasi belum ditentukan' }}"
-                                    data-capacity="{{ $a->capacity ?: 'Belum ditentukan' }}"
-                                    data-facilities="{{ implode('|', $a->facilities ?? []) }}"
-                                    @selected((string) old('auditorium_id', $selected) === (string) $a->id)
-                                >
-                                    {{ $a->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('auditorium_id')
-                            <p class="notice">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="form-group">
-                        <label for="bookingDateInput">Tanggal Peminjaman <span class="required-star">*</span></label>
-                        <input
-                            type="date"
-                            name="booking_date"
-                            id="bookingDateInput"
-                            min="{{ \Carbon\Carbon::now('Asia/Jakarta')->addDays(7)->toDateString() }}"
-                            value="{{ old('booking_date') }}"
-                            required
-                        >
-                        @error('booking_date')
-                            <p class="notice">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </div>
-
-                <p id="bookingDateWarning" class="notice" style="display:none;margin-top:8px;" role="alert">
-                    Tanggal acara harus minimal 7 hari dari tanggal pengajuan. Silakan pilih tanggal yang memenuhi batas H-7.
-                </p>
-
-                <div class="form-group" style="margin-top:14px;">
-                    <label>Pilih Sesi Peminjaman <span class="required-star">*</span></label>
-                    <p class="session-help">Pilih salah satu sesi waktu yang tersedia (maksimal H-7 sebelum acara).</p>
-
-                    <div class="session-grid">
-                        @foreach (config('booking_sessions.sessions') as $session)
-                            <button type="button" class="session-card" data-label="{{ $session['label'] }}" data-start="{{ $session['start'] }}" data-end="{{ $session['end'] }}">
-                                <span class="session-check" aria-hidden="true"></span>
-                                <strong>{{ $session['label'] }}</strong>
-                                <span>{{ $session['start'] }} - {{ $session['end'] }}</span>
-                            </button>
-                        @endforeach
-                    </div>
-
-                    <input type="hidden" name="start_time" id="start_time" value="{{ old('start_time') }}">
-                    <input type="hidden" name="end_time" id="end_time" value="{{ old('end_time') }}">
-
-                    <p id="sessionError" class="notice" style="display:none;margin-top:8px;">
-                        Silakan pilih salah satu sesi peminjaman.
-                    </p>
-
-                    @error('start_time') <p class="notice">{{ $message }}</p> @enderror
-                    @error('end_time') <p class="notice">{{ $message }}</p> @enderror
+            <div class="bp-glass-white-layer bp-stepper-container">
+                <div class="wizard-stepper" id="wizardStepper" role="tablist" aria-label="Tahapan pengajuan peminjaman">
+                    @foreach($wizardSteps as $stepNum => $stepTitle)
+                    <button type="button"
+                        class="wizard-step-item {{ $stepNum === 1 ? 'is-active' : '' }}"
+                        data-step-target="{{ $stepNum }}"
+                        {!! $stepNum===1 ? 'aria-current="step"' : '' !!}>
+                        <span class="wizard-step-circle">
+                            <span class="step-number">{{ $stepNum }}</span>
+                            <i data-lucide="check" class="step-check-icon"></i>
+                        </span>
+                        <span class="wizard-step-label">{{ $stepTitle }}</span>
+                    </button>
+                    @endforeach
                 </div>
             </div>
 
-            {{-- STEP 2: DATA PEMINJAM (DOSEN & TENDIK) --}}
-            <div class="form-step-panel" data-step-panel="2">
-                <div class="step-panel-header">
-                    <h3>Data Peminjam</h3>
-                    <span class="step-counter-pill">Langkah 2 dari 4</span>
-                </div>
+            <div class="bp-glass-white-layer">
+                <div class="wizard-steps-viewport" id="wizardStepsViewport">
 
-                <div class="applicant-card">
-                    <div class="applicant-item">
-                        <small>Nama Lengkap</small>
-                        <strong>{{ auth()->user()->name }}</strong>
-                    </div>
-                    <div class="applicant-item">
-                        <small>Jenis Akun &amp; NIP</small>
-                        <strong>Dosen &amp; Tendik · {{ auth()->user()->nim_nip }}</strong>
-                    </div>
-                    <div class="applicant-item">
-                        <small>Unit / Biro / Fakultas</small>
-                        <strong>{{ auth()->user()->employee_unit ?: 'Belum diisi pada profil' }}</strong>
-                    </div>
-                    <div class="applicant-item">
-                        <small>Jabatan</small>
-                        <strong>{{ auth()->user()->position ?: 'Belum diisi pada profil' }}</strong>
-                    </div>
-                </div>
-            </div>
-
-            {{-- STEP 3: INFORMASI KEGIATAN --}}
-            <div class="form-step-panel" data-step-panel="3">
-                <div class="step-panel-header">
-                    <h3>Informasi Kegiatan</h3>
-                    <span class="step-counter-pill">Langkah 3 dari 4</span>
-                </div>
-
-                <div class="form-grid-2">
-                    <div class="form-group">
-                        <label for="eventNameInput">Nama Kegiatan <span class="required-star">*</span></label>
-                        <input name="event_name" id="eventNameInput" value="{{ old('event_name') }}" placeholder="Contoh: Rapat Kerja Fakultas / Seminar Akademik" required>
-                        @error('event_name')
-                            <p class="notice">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="form-group">
-                        <label for="organizationInput">Unit Kerja / Fakultas <span class="required-star">*</span></label>
-                        <input name="organization" id="organizationInput" value="{{ old('organization') }}" placeholder="Contoh: Fakultas Ilmu Komputer, Biro Umum, LPPM, dll." required>
-                        @error('organization')
-                            <p class="notice">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="eventDescriptionInput">Deskripsi Kegiatan</label>
-                    <textarea name="event_description" id="eventDescriptionInput" rows="4" placeholder="Jelaskan secara singkat tujuan dan rangkaian kegiatan...">{{ old('event_description') }}</textarea>
-                    @error('event_description')
-                        <p class="notice">{{ $message }}</p>
-                    @enderror
-                </div>
-            </div>
-
-            {{-- STEP 4: PENANGGUNG JAWAB & DOKUMEN --}}
-            <div class="form-step-panel" data-step-panel="4">
-                <div class="step-panel-header">
-                    <h3>Upload Dokumen Surat &amp; Proposal</h3>
-                    <span class="step-counter-pill">Langkah 4 dari 4</span>
-                </div>
-                <div class="letter-upload">
-                    <div class="template-box">
-                        <div class="template-box-text">
-                            <strong>Belum punya format Surat Peminjaman?</strong>
-                            <span>Unduh template resmi UPNVJ, isi detail acara, dan mintakan tanda tangan pimpinan unit sebelum diunggah.</span>
+                    {{-- STEP 1 --}}
+                    <div class="form-step-panel is-active" data-step-panel="1">
+                        <div class="step-panel-header">
+                            <h3>Informasi Peminjaman</h3>
+                            <span class="step-counter-pill">Langkah 1 dari 5</span>
                         </div>
-                        <a href="{{ route('pegawai.booking.template') }}" class="btn-template">
-                            ↓ Download Template Surat
-                        </a>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label id="labelAuditoriumSelect">Pilih Auditorium <span class="required-star">*</span></label>
+                                <div class="glass-select" data-glass-select="auditorium">
+                                    <input type="hidden" name="auditorium_id" id="auditoriumSelect" value="{{ $selectedAuditoriumId }}" data-glass-input>
+                                    <button type="button"
+                                        class="glass-select-trigger {{ $selectedAuditoriumId === '' ? 'is-placeholder' : '' }}"
+                                        id="auditoriumSelectTrigger"
+                                        data-glass-trigger
+                                        data-placeholder="-- Pilih auditorium --"
+                                        aria-haspopup="listbox"
+                                        aria-expanded="false"
+                                        aria-labelledby="labelAuditoriumSelect">
+                                        <span class="glass-select-value" data-glass-label>{{ $selectedAuditoriumLabel !== '' ? $selectedAuditoriumLabel : '-- Pilih auditorium --' }}</span>
+                                        <i data-lucide="chevron-down" class="glass-select-chevron"></i>
+                                    </button>
+                                    <div class="glass-select-menu" role="listbox" data-glass-menu>
+                                        @foreach($auditoriums as $a)
+                                        @php
+                                        $normalizeImgUrl = static function ($path): string {
+                                        $raw = trim((string) $path);
+                                        if ($raw === '') return '';
+                                        if (\Illuminate\Support\Str::startsWith($raw, ['http://', 'https://', 'data:'])) {
+                                        return $raw;
+                                        }
+                                        $clean = ltrim((string) preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', $raw)), '/');
+                                        return $clean !== '' ? asset('storage/' . $clean) : '';
+                                        };
+
+                                        $collectedImages = [];
+                                        foreach ([$a->images ?? null, $a->photos ?? null, $a->gallery ?? null, $a->image_paths ?? null, $a->image_path ?? null] as $source) {
+                                        if (empty($source)) continue;
+                                        $items = is_string($source)
+                                        ? (is_array($decoded = json_decode($source, true)) ? $decoded : [$source])
+                                        : ($source instanceof \Illuminate\Support\Collection ? $source->all() : (is_array($source) ? $source : []));
+
+                                        foreach ($items as $entry) {
+                                        $pathVal = is_array($entry)
+                                        ? ($entry['image_path'] ?? $entry['path'] ?? $entry['url'] ?? '')
+                                        : (is_object($entry) ? ($entry->image_path ?? $entry->path ?? $entry->url ?? '') : $entry);
+                                        $resolved = $normalizeImgUrl($pathVal);
+                                        if ($resolved !== '' && !in_array($resolved, $collectedImages, true)) {
+                                        $collectedImages[] = $resolved;
+                                        }
+                                        }
+                                        }
+
+                                        $imgUrl = $collectedImages[0] ?? '';
+                                        $isSelectedAud = $selectedAuditoriumId === (string) $a->id;
+
+                                        $rawFacilities = $a->facilities;
+                                        if (is_string($rawFacilities)) {
+                                        $decodedFac = json_decode($rawFacilities, true);
+                                        $rawFacilities = is_array($decodedFac)
+                                        ? $decodedFac
+                                        : array_filter(array_map('trim', explode(',', $rawFacilities)));
+                                        }
+                                        $facilitiesArray = array_values(array_filter(
+                                        is_array($rawFacilities) ? $rawFacilities : [],
+                                        static fn ($item) => is_scalar($item) && trim((string) $item) !== ''
+                                        ));
+
+                                        $jamMulaiFmt = !empty($a->jam_mulai) ? \Carbon\Carbon::parse($a->jam_mulai)->format('H:i') : '';
+                                        $jamSelesaiFmt = !empty($a->jam_selesai) ? \Carbon\Carbon::parse($a->jam_selesai)->format('H:i') : '';
+                                        $jamOperasionalFmt = ($jamMulaiFmt && $jamSelesaiFmt) ? "{$jamMulaiFmt} - {$jamSelesaiFmt}" : 'Belum diisi';
+                                        @endphp
+                                        <button type="button"
+                                            class="glass-select-option {{ $isSelectedAud ? 'is-selected' : '' }}"
+                                            role="option"
+                                            aria-selected="{{ $isSelectedAud ? 'true' : 'false' }}"
+                                            data-value="{{ $a->id }}"
+                                            data-name="{{ $a->name }}"
+                                            data-image="{{ $imgUrl }}"
+                                            data-images='@json($collectedImages)'
+                                            data-campus="{{ $a->lokasi_kampus ?: ($a->location ?: 'Belum diisi') }}"
+                                            data-building="{{ $a->lokasi_gedung ?: 'Belum diisi' }}"
+                                            data-hours="{{ $jamOperasionalFmt }}"
+                                            data-capacity="{{ !empty($a->capacity) ? $a->capacity : 'Belum Tersedia' }}"
+                                            data-facilities="{{ implode('|', $facilitiesArray) }}"
+                                            data-description="{{ $a->description ?: 'Belum ada deskripsi' }}">
+                                            <span>{{ $a->name }}</span>
+                                            @if($isSelectedAud)
+                                            <i data-lucide="check" class="glass-check-svg"></i>
+                                            @endif
+                                        </button>
+                                        @endforeach
+                                    </div>
+                                </div>
+                                <p id="auditoriumError" class="notice" style="display:none;">Silakan pilih auditorium terlebih dahulu.</p>
+                                @error('auditorium_id') <p class="notice">{{ $message }}</p> @enderror
+                            </div>
+
+                            <div class="form-group">
+                                <label for="bookingDateInput">Tanggal Kegiatan <span class="required-star">*</span></label>
+                                <input type="date"
+                                    name="booking_date"
+                                    id="bookingDateInput"
+                                    min="{{ $minBookingDate }}"
+                                    data-min-date="{{ $minBookingDate }}"
+                                    data-min-date-label="{{ $minBookingDateFormatted }}"
+                                    value="{{ $initialBookingDate }}"
+                                    required>
+                                <p class="date-rule-hint">Pengajuan wajib minimal H-7 sebelum kegiatan.</p>
+                                @error('booking_date') <p class="notice">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+
+                        <p id="bookingDateWarning" class="notice" style="display:none;" role="alert">
+                            Tanggal kegiatan tidak memenuhi batas H-7. Pengajuan wajib dilakukan minimal 7 hari sebelum tanggal kegiatan.
+                        </p>
+
+                        <div class="form-group form-section-block">
+                            <label>Pilih Sesi Peminjaman <span class="required-star">*</span></label>
+                            <p class="session-help">Pilih salah satu sesi waktu yang tersedia (minimal H-7 sebelum acara).</p>
+                            <div class="session-grid">
+                                @foreach (config('booking_sessions.sessions', []) as $session)
+                                <button type="button"
+                                    class="session-card"
+                                    data-label="{{ $session['label'] }}"
+                                    data-start="{{ $session['start'] }}"
+                                    data-end="{{ $session['end'] }}">
+                                    <span class="session-check" aria-hidden="true"></span>
+                                    <strong>{{ $session['label'] }}</strong>
+                                    <span>{{ $session['start'] }} - {{ $session['end'] }}</span>
+                                </button>
+                                @endforeach
+                            </div>
+                            <input type="hidden" name="start_time" id="start_time" value="{{ $initialStartTime }}">
+                            <input type="hidden" name="end_time" id="end_time" value="{{ $initialEndTime }}">
+                            <p id="sessionError" class="notice" style="display:none;">Silakan pilih salah satu sesi peminjaman.</p>
+                            @error('start_time') <p class="notice">{{ $message }}</p> @enderror
+                            @error('end_time') <p class="notice">{{ $message }}</p> @enderror
+                        </div>
                     </div>
 
-                    <div class="upload-field-block">
-                        <div class="form-grid-2" style="margin-bottom:14px;">
+                    {{-- STEP 2 --}}
+                    <div class="form-step-panel" data-step-panel="2">
+                        <div class="step-panel-header">
+                            <h3>Data Peminjam (Pegawai)</h3>
+                            <span class="step-counter-pill">Langkah 2 dari 5</span>
+                        </div>
+
+                        <div class="applicant-card">
+                            @foreach($applicantSummaryRows as $row)
+                            <div class="applicant-item">
+                                <small>{{ $row['label'] }}</small>
+                                <strong>{{ $row['text'] }}</strong>
+                            </div>
+                            @endforeach
+                        </div>
+
+                        <div class="applicant-profile-notice">
+                            <div class="applicant-profile-notice-text">
+                                <strong>Data pegawai belum sesuai atau belum lengkap?</strong>
+                                <span>Jika terdapat kesalahan atau data yang belum terisi pada profil pegawai, silakan perbarui di halaman profil.</span>
+                            </div>
+                            <a href="{{ $profileEditUrl }}" class="btn-edit-profile-link">
+                                <i data-lucide="user-pen" style="width:14px;height:14px;"></i>
+                                <span>Perbaiki Profil</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    {{-- STEP 3 --}}
+                    <div class="form-step-panel" data-step-panel="3">
+                        <div class="step-panel-header">
+                            <h3>Informasi Kegiatan</h3>
+                            <span class="step-counter-pill">Langkah 3 dari 5</span>
+                        </div>
+
+                        <div class="form-grid-2">
                             <div class="form-group">
-                                <label for="surat_number">Nomor Surat <span class="required-star">*</span></label>
-                                <input type="text" name="surat_number" id="surat_number" value="{{ old('surat_number') }}" placeholder="Nomor surat resmi" required>
+                                <label for="eventNameInput">Nama Kegiatan <span class="required-star">*</span></label>
+                                <input type="text" name="event_name" id="eventNameInput" value="{{ $initialEventName }}" placeholder="Contoh: Rapat Koordinasi Unit &amp; Seminar" required>
+                                @error('event_name') <p class="notice">{{ $message }}</p> @enderror
+                            </div>
+
+                            <div class="form-group">
+                                <label id="labelOrganizationSelect">Unit Kerja Penyelenggara <span class="required-star">*</span></label>
+                                <div class="glass-select" data-glass-select="organization">
+                                    <input type="hidden" name="organization" id="organizationInput" value="{{ $selectedOrganization }}" data-glass-input>
+                                    <button type="button"
+                                        class="glass-select-trigger {{ $selectedOrganization === '' ? 'is-placeholder' : '' }}"
+                                        id="organizationSelectTrigger"
+                                        data-glass-trigger
+                                        data-placeholder="-- Pilih unit kerja penyelenggara --"
+                                        aria-haspopup="listbox"
+                                        aria-expanded="false"
+                                        aria-labelledby="labelOrganizationSelect">
+                                        <span class="glass-select-value" data-glass-label>{{ $selectedOrganization !== '' ? $selectedOrganization : '-- Pilih unit kerja penyelenggara --' }}</span>
+                                        <i data-lucide="chevron-down" class="glass-select-chevron"></i>
+                                    </button>
+                                    <div class="glass-select-menu has-search" role="listbox" data-glass-menu>
+                                        <div class="glass-select-search-wrap">
+                                            <div class="glass-select-search-box">
+                                                <i data-lucide="search" class="glass-select-search-icon"></i>
+                                                <input type="text"
+                                                    class="glass-select-search-input"
+                                                    data-glass-search
+                                                    placeholder="Cari unit kerja penyelenggara..."
+                                                    aria-label="Cari unit kerja penyelenggara"
+                                                    autocomplete="off">
+                                            </div>
+                                        </div>
+
+                                        @foreach($organizationGroups as $groupLabel => $groupItems)
+                                        <div class="glass-select-group-label" data-group-label="{{ strtolower($groupLabel) }}">{{ $groupLabel }}</div>
+                                        @foreach($groupItems as $orgName)
+                                        @php $isSelectedOrg = $selectedOrganization === $orgName; @endphp
+                                        <button type="button"
+                                            class="glass-select-option {{ $isSelectedOrg ? 'is-selected' : '' }}"
+                                            role="option"
+                                            aria-selected="{{ $isSelectedOrg ? 'true' : 'false' }}"
+                                            data-value="{{ $orgName }}"
+                                            data-name="{{ $orgName }}"
+                                            data-search-text="{{ strtolower($orgName . ' ' . $groupLabel) }}">
+                                            <span>{{ $orgName }}</span>
+                                            @if($isSelectedOrg)
+                                            <i data-lucide="check" class="glass-check-svg"></i>
+                                            @endif
+                                        </button>
+                                        @endforeach
+                                        @endforeach
+
+                                        <div class="glass-select-empty" data-glass-empty style="display:none;">Unit kerja penyelenggara tidak ditemukan.</div>
+                                    </div>
+                                </div>
+                                <p id="organizationError" class="notice" style="display:none;">Silakan pilih unit kerja penyelenggara terlebih dahulu.</p>
+                                @error('organization') <p class="notice">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+
+                        <div class="form-group form-section-block">
+                            <label for="eventDescriptionInput">Deskripsi Kegiatan <span class="required-star">*</span></label>
+                            <textarea name="event_description" id="eventDescriptionInput" placeholder="Jelaskan tujuan, susunan acara, serta kebutuhan peralatan..." required>{{ $initialEventDescription }}</textarea>
+                            @error('event_description') <p class="notice">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
+                    {{-- STEP 4 --}}
+                    <div class="form-step-panel" data-step-panel="4">
+                        <div class="step-panel-header">
+                            <h3>Upload Dokumen</h3>
+                            <span class="step-counter-pill">Langkah 4 dari 5</span>
+                        </div>
+
+                        <div class="template-box">
+                            <div class="template-box-text">
+                                <strong>Template Surat Peminjaman Pegawai</strong>
+                                <span>Unduh template resmi terlebih dahulu sebelum mengunggah surat bertanda tangan.</span>
+                            </div>
+                            <a href="{{ $templateDownloadUrl }}" class="btn-template">
+                                <i data-lucide="download" style="width:14px;height:14px;"></i>
+                                <span>Download Template Surat</span>
+                            </a>
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="suratNumberInput">Nomor Surat Peminjaman <span class="required-star">*</span></label>
+                                <input type="text" name="surat_number" id="suratNumberInput" value="{{ $initialSuratNumber }}" placeholder="Contoh: 012/UPNVJ/PEG/III/2026" required>
                                 @error('surat_number') <p class="notice">{{ $message }}</p> @enderror
                             </div>
+
                             <div class="form-group">
-                                <label for="surat_date">Tanggal Surat <span class="required-star">*</span></label>
-                                <input type="date" name="surat_date" id="surat_date" value="{{ old('surat_date') }}" required>
+                                <label for="suratDateInput">Tanggal Surat <span class="required-star">*</span></label>
+                                <input type="date" name="surat_date" id="suratDateInput" value="{{ $initialSuratDate }}" required>
                                 @error('surat_date') <p class="notice">{{ $message }}</p> @enderror
                             </div>
                         </div>
-                        <label for="surat">Upload Surat Peminjaman (PDF) <span class="required-star">*</span></label>
-                        <label class="document-upload-zone" for="surat">
-                            <span class="upload-symbol" aria-hidden="true"><i class="bi bi-cloud-arrow-up"></i></span>
-                            <strong>Unggah file di sini, atau <em>pilih file</em></strong>
-                            <small>PDF, maksimal 5 MB</small>
-                            <span class="selected-file" id="suratFileName">Belum ada file dipilih</span>
-                        </label>
-                        <input type="file" name="surat" id="surat" accept=".pdf,application/pdf" required>
-                        @error('surat') <p class="notice">{{ $message }}</p> @enderror
+
+                        <div class="letter-upload form-section-block">
+                            {{-- UPLOAD SURAT PEMINJAMAN --}}
+                            <div class="upload-field-block">
+                                <div class="doc-upload-label-row">
+                                    <label for="suratFileInput">
+                                        Upload Surat Peminjaman (PDF)
+                                        @if(!$hasExistingSurat)
+                                        <span class="required-star">*</span>
+                                        @endif
+                                    </label>
+                                </div>
+
+                                @if($hasExistingSurat)
+                                <div class="doc-existing-card" id="existingSuratCard">
+                                    <div class="doc-existing-meta">
+                                        <span class="doc-existing-badge">File Terunggah</span>
+                                        <span class="doc-existing-name" title="{{ $existingSuratName }}">{{ $existingSuratName }}</span>
+                                    </div>
+                                    <div class="doc-existing-actions">
+                                        <button type="button" class="doc-existing-btn" id="previewExistingSuratBtn">
+                                            <i data-lucide="eye" style="width:13px;height:13px;"></i>
+                                            <span>Lihat</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                @endif
+
+                                <input type="file" id="suratFileInput" name="surat" accept="application/pdf,.pdf" {{ $hasExistingSurat ? '' : 'required' }}>
+                                <div class="doc-aud-upload-zone" id="suratDropzone" role="button" tabindex="0">
+                                    <div class="doc-aud-upload-icon">
+                                        <i data-lucide="upload-cloud" style="width:20px;height:20px;"></i>
+                                    </div>
+                                    <div class="doc-aud-upload-title">
+                                        {{ $hasExistingSurat ? 'Seret PDF baru untuk mengganti surat, atau' : 'Seret surat peminjaman PDF ke sini, atau' }}
+                                        <span>pilih berkas</span>
+                                    </div>
+                                    <div class="doc-aud-upload-sub">
+                                        {{ $hasExistingSurat ? 'Opsional jika tidak mengganti · Format PDF · Maksimal 10 MB.' : 'Format PDF (.pdf) · Maksimal 10 MB.' }}
+                                    </div>
+                                </div>
+                                <div class="doc-uploaded-inline" id="suratUploadedBar">
+                                    <div class="doc-uploaded-meta">
+                                        <span class="doc-uploaded-pdf-icon"><i data-lucide="file-text" style="width:16px;height:16px;"></i></span>
+                                        <span class="doc-uploaded-name" id="suratUploadedName">-</span>
+                                        <span class="doc-uploaded-size" id="suratUploadedSize"></span>
+                                    </div>
+                                    <button type="button" class="doc-uploaded-remove" id="removeSuratFileBtn">Hapus</button>
+                                </div>
+                                <div class="doc-upload-warning" id="suratUploadWarning" role="alert"></div>
+                                <p id="suratClientError" class="notice" style="display:none;">Silakan unggah dokumen Surat Peminjaman terlebih dahulu.</p>
+                                @error('surat') <p class="notice">{{ $message }}</p> @enderror
+                            </div>
+
+                            {{-- UPLOAD PROPOSAL KEGIATAN --}}
+                            <div class="upload-field-block">
+                                <div class="doc-upload-label-row">
+                                    <label for="proposalFileInput">
+                                        Upload Proposal Kegiatan (PDF)
+                                        @if(!$hasExistingProposal)
+                                        <span class="required-star">*</span>
+                                        @endif
+                                    </label>
+                                </div>
+
+                                @if($hasExistingProposal)
+                                <div class="doc-existing-card" id="existingProposalCard">
+                                    <div class="doc-existing-meta">
+                                        <span class="doc-existing-badge">File Terunggah</span>
+                                        <span class="doc-existing-name" title="{{ $existingProposalName }}">{{ $existingProposalName }}</span>
+                                    </div>
+                                    <div class="doc-existing-actions">
+                                        <button type="button" class="doc-existing-btn" id="previewExistingProposalBtn">
+                                            <i data-lucide="eye" style="width:13px;height:13px;"></i>
+                                            <span>Lihat</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                @endif
+
+                                <input type="file" id="proposalFileInput" name="proposal" accept="application/pdf,.pdf" {{ $hasExistingProposal ? '' : 'required' }}>
+                                <div class="doc-aud-upload-zone" id="proposalDropzone" role="button" tabindex="0">
+                                    <div class="doc-aud-upload-icon">
+                                        <i data-lucide="upload-cloud" style="width:20px;height:20px;"></i>
+                                    </div>
+                                    <div class="doc-aud-upload-title">
+                                        {{ $hasExistingProposal ? 'Seret PDF baru untuk mengganti proposal, atau' : 'Seret proposal kegiatan PDF ke sini, atau' }}
+                                        <span>pilih berkas</span>
+                                    </div>
+                                    <div class="doc-aud-upload-sub">
+                                        {{ $hasExistingProposal ? 'Opsional jika tidak mengganti · Format PDF · Maksimal 10 MB.' : 'Format PDF (.pdf) · Maksimal 10 MB.' }}
+                                    </div>
+                                </div>
+                                <div class="doc-uploaded-inline" id="proposalUploadedBar">
+                                    <div class="doc-uploaded-meta">
+                                        <span class="doc-uploaded-pdf-icon"><i data-lucide="file-text" style="width:16px;height:16px;"></i></span>
+                                        <span class="doc-uploaded-name" id="proposalUploadedName">-</span>
+                                        <span class="doc-uploaded-size" id="proposalUploadedSize"></span>
+                                    </div>
+                                    <button type="button" class="doc-uploaded-remove" id="removeProposalFileBtn">Hapus</button>
+                                </div>
+                                <div class="doc-upload-warning" id="proposalUploadWarning" role="alert"></div>
+                                <p id="proposalClientError" class="notice" style="display:none;">Silakan unggah dokumen Proposal Kegiatan terlebih dahulu.</p>
+                                @error('proposal') <p class="notice">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="upload-field-block">
-                        <label for="proposal">Upload Proposal Kegiatan (PDF) <span class="required-star">*</span></label>
-                        <label class="document-upload-zone" for="proposal">
-                            <span class="upload-symbol" aria-hidden="true"><i class="bi bi-cloud-arrow-up"></i></span>
-                            <strong>Unggah file di sini, atau <em>pilih file</em></strong>
-                            <small>PDF, maksimal 5 MB</small>
-                            <span class="selected-file" id="proposalFileName">Belum ada file dipilih</span>
-                        </label>
-                        <input type="file" name="proposal" id="proposal" accept=".pdf,application/pdf" required>
-                        @error('proposal') <p class="notice">{{ $message }}</p> @enderror
+                    {{-- STEP 5 --}}
+                    <div class="form-step-panel" data-step-panel="5">
+                        <div class="step-panel-header">
+                            <h3>Ringkasan Pengajuan</h3>
+                            <span class="step-counter-pill">Langkah 5 dari 5</span>
+                        </div>
+
+                        <div class="review-sections-stack">
+                            <div class="review-group-card">
+                                <h4 class="review-group-title">Informasi Peminjaman</h4>
+                                <div class="review-grid-rows">
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Auditorium</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="building-2"></i>
+                                            <span id="reviewAuditorium">-</span>
+                                        </span>
+                                    </div>
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Tanggal Kegiatan</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="calendar"></i>
+                                            <span id="reviewDate">-</span>
+                                        </span>
+                                    </div>
+                                    <div class="review-field-item is-full">
+                                        <span class="review-field-label">Sesi Waktu</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="clock"></i>
+                                            <span id="reviewSession">-</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="review-group-card">
+                                <h4 class="review-group-title">Data Peminjam (Pegawai)</h4>
+                                <div class="review-grid-rows">
+                                    @foreach($applicantSummaryRows as $row)
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">{{ $row['label'] }}</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="{{ $row['icon'] }}"></i>
+                                            <span>{{ $row['text'] }}</span>
+                                        </span>
+                                    </div>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            <div class="review-group-card">
+                                <h4 class="review-group-title">Informasi Kegiatan</h4>
+                                <div class="review-grid-rows">
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Nama Kegiatan</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="sparkles"></i>
+                                            <span id="reviewEventName">-</span>
+                                        </span>
+                                    </div>
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Unit Kerja Penyelenggara</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="building-2"></i>
+                                            <span id="reviewOrganization">-</span>
+                                        </span>
+                                    </div>
+                                    <div class="review-field-item is-full">
+                                        <span class="review-field-label">Deskripsi Kegiatan</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="align-left"></i>
+                                            <span id="reviewDescription">-</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="review-group-card">
+                                <h4 class="review-group-title">Dokumen Pengajuan</h4>
+                                <div class="review-grid-rows">
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Nomor Surat Peminjaman</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="hash"></i>
+                                            <span id="reviewSuratNumber">-</span>
+                                        </span>
+                                    </div>
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Tanggal Surat</span>
+                                        <span class="review-field-value">
+                                            <i data-lucide="calendar-check"></i>
+                                            <span id="reviewSuratDate">-</span>
+                                        </span>
+                                    </div>
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Surat Peminjaman (PDF)</span>
+                                        <button type="button" class="review-preview-btn" id="reviewSuratBtn">
+                                            <i data-lucide="eye" style="width:14px;height:14px;"></i>
+                                            <span id="reviewSuratFile">-</span>
+                                        </button>
+                                    </div>
+                                    <div class="review-field-item">
+                                        <span class="review-field-label">Proposal Kegiatan (PDF)</span>
+                                        <button type="button" class="review-preview-btn" id="reviewProposalBtn">
+                                            <i data-lucide="eye" style="width:14px;height:14px;"></i>
+                                            <span id="reviewProposalFile">-</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="submit-note-banner">
+                            {!! $isEditMode
+                            ? 'Pastikan seluruh perbaikan sudah sesuai catatan admin sebelum menekan tombol <strong>Kirim Revisi Pengajuan</strong>.'
+                            : 'Pengajuan akan otomatis berstatus <strong>Pending</strong> setelah dikirim dan dapat dipantau melalui menu <strong>Peminjaman Saya</strong>.' !!}
+                        </p>
                     </div>
                 </div>
 
-                <div class="submit-note-banner">
-                    Pengajuan akan diperiksa Admin terlebih dahulu. Jadwal dianggap bentrok hanya jika sudah ada peminjaman lain yang <strong>Disetujui</strong> pada waktu yang sama.
+                <div class="wizard-nav-footer is-first-step" id="wizardNavFooter">
+                    <button type="button" class="btn-wizard-prev" id="wizardPrevBtn" style="display:none;">
+                        <i data-lucide="arrow-left" style="width:15px;height:15px;"></i>
+                        <span>Sebelumnya</span>
+                    </button>
+                    <button type="button" class="btn-wizard-next" id="wizardNextBtn">
+                        <span>Selanjutnya</span>
+                        <i data-lucide="arrow-right" style="width:15px;height:15px;"></i>
+                    </button>
+                    <button type="submit" class="btn-submit-booking" id="wizardSubmitBtn" style="display:none;">
+                        <i data-lucide="send" style="width:15px;height:15px;"></i>
+                        <span>{{ $isEditMode ? 'Kirim Revisi Pengajuan' : 'Kirim Pengajuan' }}</span>
+                    </button>
                 </div>
-            </div>
-
-            {{-- FOOTER TOMBOL NAVIGASI STEP --}}
-            <div class="wizard-nav-footer is-first-step" id="wizardNavFooter">
-                <button type="button" class="btn-wizard-prev" id="btnPrevStep" style="display:none;">
-                    Sebelumnya
-                </button>
-
-                <button type="button" class="btn-wizard-next" id="btnNextStep">
-                    Selanjutnya
-                </button>
-
-                <button type="submit" class="btn-submit-booking" id="btnSubmitBooking" style="display:none;">
-                    Kirim Pengajuan
-                </button>
             </div>
         </form>
 
-        {{-- KOLOM KANAN: PREVIEW FOTO AUDITORIUM & RINGKASAN LIVE --}}
-        <aside class="booking-summary-col" id="summarySidebar">
+        <aside class="booking-summary-col" id="bookingSummaryCol" aria-label="Pratinjau Auditorium">
             <div class="summary-sidebar-inner">
-
-                {{-- KARTU 1: FOTO & DETAIL AUDITORIUM DIPILIH --}}
-                <div class="auditorium-preview" id="auditoriumPreviewCard">
+                <div id="auditoriumPreviewCard" class="auditorium-preview">
                     <div class="preview-media">
-                        <img id="previewImage" src="" alt="Foto auditorium" style="display:none;">
-                        <div class="preview-media-fallback" id="previewFallback" style="display:none;">
+                        <div class="preview-slides-track" id="previewSlidesTrack"></div>
+                        <div class="preview-slide-dots" id="previewSlideDots"></div>
+                        <div id="previewImageFallback" class="preview-media-fallback">
                             <i data-lucide="building-2" style="width:28px;height:28px;"></i>
                             <span>Foto auditorium belum tersedia</span>
                         </div>
                         <div class="preview-media-overlay">
-                            <h4 id="previewName"></h4>
-                            <span id="previewLocation"></span>
+                            <h4 id="previewTitle">-</h4>
                         </div>
                     </div>
 
                     <div class="preview-info">
                         <div class="preview-meta-row">
-                            <span>Kapasitas Ruangan</span>
-                            <strong id="previewCapacity"></strong>
+                            <span>Kapasitas</span>
+                            <strong id="previewCapacity">-</strong>
                         </div>
-                        <span class="preview-facilities-label">Fasilitas Tersedia</span>
-                        <div class="preview-facility-tags" id="previewFacilities"></div>
-                    </div>
-                </div>
 
-                {{-- KARTU 2: RINGKASAN PEMINJAMAN (LIVE) --}}
-                <div class="summary-card" id="summaryCard">
-                    <div class="summary-card-header">
-                        <h3>Ringkasan Peminjaman</h3>
-                        <span class="summary-badge">Draft</span>
-                    </div>
+                        <div class="preview-detail-list">
+                            <div class="preview-detail-row">
+                                <span class="preview-detail-label">Lokasi Kampus</span>
+                                <span class="preview-detail-value" id="previewCampus">-</span>
+                            </div>
+                            <div class="preview-detail-row">
+                                <span class="preview-detail-label">Lokasi Gedung</span>
+                                <span class="preview-detail-value" id="previewBuilding">-</span>
+                            </div>
+                            <div class="preview-detail-row">
+                                <span class="preview-detail-label">Jam Operasional</span>
+                                <span class="preview-detail-value" id="previewHours">-</span>
+                            </div>
+                            <div class="preview-detail-row">
+                                <span class="preview-detail-label">Deskripsi</span>
+                                <span class="preview-detail-value" id="previewDescription">-</span>
+                            </div>
+                        </div>
 
-                    <div class="summary-list">
-                        <div class="summary-item" id="rowAuditorium">
-                            <span class="summary-label">Auditorium</span>
-                            <span class="summary-value" id="sumAuditorium"></span>
-                        </div>
-                        <div class="summary-item" id="rowDateTime">
-                            <span class="summary-label">Tanggal &amp; Sesi</span>
-                            <span class="summary-value" id="sumDateTime"></span>
-                        </div>
-                        <div class="summary-item" id="rowEventName">
-                            <span class="summary-label">Nama Kegiatan</span>
-                            <span class="summary-value" id="sumEventName"></span>
-                        </div>
-                        <div class="summary-item" id="rowOrganization">
-                            <span class="summary-label">Unit Kerja / Fakultas</span>
-                            <span class="summary-value" id="sumOrganization"></span>
-                        </div>
-                        <div class="summary-item" id="rowPic">
-                            <span class="summary-label">Penanggung Jawab</span>
-                            <span class="summary-value" id="sumPic"></span>
-                        </div>
-                        <div class="summary-item" id="rowFile">
-                            <span class="summary-label">Surat Peminjaman (PDF)</span>
-                            <span class="summary-value" id="sumFile"></span>
-                        </div>
-                        <div class="summary-item" id="rowProposal">
-                            <span class="summary-label">Proposal Kegiatan (PDF)</span>
-                            <span class="summary-value" id="sumProposal"></span>
+                        <div>
+                            <span class="preview-facilities-label">Fasilitas Tersedia</span>
+                            <div class="preview-facility-tags" id="previewFacilities"></div>
                         </div>
                     </div>
                 </div>
-
             </div>
         </aside>
-
     </div>
+</div>
 
-    @if(!$profileComplete)
-        <div class="profile-required-overlay" role="dialog" aria-modal="true" aria-labelledby="profileRequiredTitle">
-            <div class="profile-required-modal">
-                <div class="profile-required-icon">
-                    <i data-lucide="user-round-check"></i>
-                </div>
-                <h2 id="profileRequiredTitle">Lengkapi Profil Terlebih Dahulu</h2>
-                <p>
-                    Sebelum mengajukan peminjaman auditorium, lengkapi data identitas kepegawaian pada profil akun Anda terlebih dahulu.
-                </p>
-                <a href="{{ route('pegawai.profile') }}" class="profile-required-button">
-                    Lengkapi Profil
-                </a>
+{{-- POPUP GUARD KELENGKAPAN PROFIL --}}
+<div class="profile-guard-backdrop" id="profileGuardModal" role="dialog" aria-modal="true" aria-labelledby="profileGuardTitle">
+    <div class="profile-guard-modal" tabindex="-1">
+        <div class="profile-guard-head">
+            <div class="profile-guard-icon-wrap" aria-hidden="true">
+                <i data-lucide="user-x" style="width:20px;height:20px;"></i>
             </div>
+            <h3 class="profile-guard-title" id="profileGuardTitle">Data Profil Pegawai Belum Lengkap</h3>
         </div>
 
-        <style>
-            html.profile-modal-open,
-            body.profile-modal-open {
-                overflow: hidden !important;
-                overscroll-behavior: none !important;
-            }
+        <p class="profile-guard-desc">
+            Anda belum bisa masuk ke halaman pengajuan peminjaman karena data profil pegawai belum lengkap. Silakan lengkapi data berikut terlebih dahulu:
+        </p>
 
-            .profile-required-overlay {
-                position: fixed;
-                inset: 0;
-                z-index: 99999;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                padding: 20px;
-                box-sizing: border-box;
-                background: rgba(15, 23, 42, .58);
-                -webkit-backdrop-filter: blur(3px);
-                backdrop-filter: blur(3px);
-                opacity: 0;
-                visibility: hidden;
-                pointer-events: none;
-                transition: opacity .28s ease, visibility .28s ease;
-            }
+        <div class="profile-guard-list-box">
+            <span class="profile-guard-list-title">Field yang belum dilengkapi:</span>
+            <div class="profile-guard-chips" id="profileGuardMissingList"></div>
+        </div>
 
-            .profile-required-overlay.is-visible {
-                opacity: 1;
-                visibility: visible;
-                pointer-events: auto;
-            }
+        <div class="profile-guard-actions">
+            <a href="{{ $profileEditUrl }}" class="profile-guard-btn-primary" id="profileGuardGoBtn">
+                <i data-lucide="user-pen" style="width:15px;height:15px;"></i>
+                <span>Lengkapi Profil</span>
+            </a>
+        </div>
+    </div>
+</div>
 
-            .profile-required-modal {
-                width: min(100%, 430px);
-                padding: clamp(22px, 4vw, 32px) clamp(18px, 3.5vw, 30px);
-                box-sizing: border-box;
-                border: 1px solid #e2e8f0;
-                border-radius: 18px;
-                background: #fff;
-                box-shadow: 0 24px 70px rgba(15, 23, 42, .20);
-                text-align: center;
-                opacity: 0;
-                transform: translate3d(0, 12px, 0) scale(.985);
-                transition: opacity .28s ease, transform .36s cubic-bezier(.2, .75, .25, 1);
-            }
-
-            .profile-required-overlay.is-visible .profile-required-modal {
-                opacity: 1;
-                transform: translate3d(0, 0, 0) scale(1);
-            }
-
-            .profile-required-icon {
-                display: grid;
-                place-items: center;
-                width: 58px;
-                height: 58px;
-                margin: 0 auto 17px;
-                border-radius: 50%;
-                background: #eaf5ee;
-                color: #16834a;
-            }
-
-            .profile-required-icon svg {
-                width: 27px;
-                height: 27px;
-            }
-
-            .profile-required-modal h2 {
-                margin: 0 0 10px;
-                color: #172b20;
-                font-size: clamp(18px, 2vw, 21px);
-                font-weight: 750;
-                line-height: 1.35;
-            }
-
-            .profile-required-modal p {
-                margin: 0 0 23px;
-                color: #64736a;
-                font-size: 13px;
-                line-height: 1.7;
-            }
-
-            .profile-required-button {
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                width: 100%;
-                min-height: 44px;
-                padding: 10px 18px;
-                box-sizing: border-box;
-                border: 1px solid #11643a;
-                border-radius: 9px;
-                background: #16834a;
-                color: #fff !important;
-                font-size: 13px;
-                font-weight: 700;
-                text-decoration: none !important;
-                transition: background .2s ease, transform .2s ease;
-            }
-
-            .profile-required-button:hover {
-                background: #11643a;
-                transform: none;
-            }
-        </style>
-
-        <script>
-            (function () {
-                document.documentElement.classList.add('profile-modal-open');
-                document.body.classList.add('profile-modal-open');
-                const overlay = document.querySelector('.profile-required-overlay');
-                if (overlay) {
-                    requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add('is-visible')));
-                }
-            })();
-        </script>
-    @endif
+{{-- MODAL PRATINJAU PDF --}}
+<div class="doc-preview-backdrop" id="docPreviewModal" role="dialog" aria-modal="true" aria-labelledby="docPreviewTitle">
+    <div class="doc-preview-modal">
+        <div class="doc-preview-header">
+            <div class="doc-preview-title-wrap">
+                <span class="doc-preview-badge">PDF</span>
+                <h3 class="doc-preview-title" id="docPreviewTitle">Pratinjau Dokumen</h3>
+            </div>
+            <button type="button" class="doc-preview-close" id="closeDocPreviewBtn" aria-label="Tutup pratinjau">
+                <i data-lucide="x" style="width:16px;height:16px;"></i>
+            </button>
+        </div>
+        <div class="doc-preview-body">
+            <iframe class="doc-preview-frame" id="docPreviewFrame" title="Pratinjau Dokumen PDF"></iframe>
+        </div>
+    </div>
 </div>
 
 <script>
-    const bookingLayout = document.getElementById('bookingLayout');
-    const auditoriumSelect = document.getElementById('auditoriumSelect');
-    const bookingDateInput = document.getElementById('bookingDateInput');
-    const eventNameInput = document.getElementById('eventNameInput');
-    const organizationInput = document.getElementById('organizationInput');
-    const suratInput = document.getElementById('surat');
-    const proposalInput = document.getElementById('proposal');
-    const suratFileName = document.getElementById('suratFileName');
-    const proposalFileName = document.getElementById('proposalFileName');
+    document.addEventListener('DOMContentLoaded', () => {
+        window.lucide?.createIcons();
 
-    const summarySidebar = document.getElementById('summarySidebar');
-    const summaryCard = document.getElementById('summaryCard');
-    const auditoriumPreviewCard = document.getElementById('auditoriumPreviewCard');
+        const bookingWrapper = document.getElementById('bookingPageWrapper');
+        const bookingForm = document.getElementById('multiStepBookingForm');
+        const isEditMode = bookingForm?.dataset.isEditMode === '1';
+        const initialWizardStep = parseInt(bookingForm?.dataset.initialWizardStep || '1', 10) || 1;
+        const existingSuratUrl = bookingForm?.dataset.existingSuratUrl || '';
+        const existingSuratName = bookingForm?.dataset.existingSuratName || '';
+        const existingProposalUrl = bookingForm?.dataset.existingProposalUrl || '';
+        const existingProposalName = bookingForm?.dataset.existingProposalName || '';
 
-    const sumAuditorium = document.getElementById('sumAuditorium');
-    const sumDateTime = document.getElementById('sumDateTime');
-    const sumEventName = document.getElementById('sumEventName');
-    const sumOrganization = document.getElementById('sumOrganization');
-    const sumPic = document.getElementById('sumPic');
-    const sumFile = document.getElementById('sumFile');
-    const sumProposal = document.getElementById('sumProposal');
-
-    const previewImage = document.getElementById('previewImage');
-    const previewFallback = document.getElementById('previewFallback');
-    const previewName = document.getElementById('previewName');
-    const previewLocation = document.getElementById('previewLocation');
-    const previewCapacity = document.getElementById('previewCapacity');
-    const previewFacilities = document.getElementById('previewFacilities');
-
-    let selectedSessionLabel = '';
-
-    function toggleSummaryItem(rowId, valueEl, text) {
-        const row = document.getElementById(rowId);
-        if (text && text.trim() !== '') {
-            valueEl.textContent = text;
-            row.style.display = 'flex';
-            row.classList.add('visible');
-        } else {
-            valueEl.textContent = '';
-            row.style.display = 'none';
-            row.classList.remove('visible');
-        }
-        refreshSidebarVisibility();
-    }
-
-    function refreshSidebarVisibility() {
-        const visibleItems = document.querySelectorAll('#summaryCard .summary-item.visible');
-        const hasSummaryItems = visibleItems.length > 0;
-        const hasAuditoriumPreview = auditoriumPreviewCard.style.display === 'block';
-        const shouldShow = hasSummaryItems || hasAuditoriumPreview;
-
-        summaryCard.style.display = hasSummaryItems ? 'block' : 'none';
-
-        if (shouldShow) {
-            bookingLayout.classList.add('has-sidebar');
-            summarySidebar.classList.add('is-visible');
-        } else {
-            bookingLayout.classList.remove('has-sidebar');
-            summarySidebar.classList.remove('is-visible');
-        }
-
-        visibleItems.forEach((item, index) => {
-            item.style.borderBottom = (index === visibleItems.length - 1) ? 'none' : '1px dashed rgba(22, 54, 38, 0.12)';
-            item.style.paddingBottom = (index === visibleItems.length - 1) ? '0' : '8px';
-        });
-    }
-
-    function updateSummarySchedule() {
-        const rawDate = bookingDateInput.value;
-        let formattedDate = '';
-        if (rawDate) {
-            const parts = rawDate.split('-');
-            formattedDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
-        }
-
-        const start = startTimeInput.value;
-        const end = endTimeInput.value;
-        const sessionText = (start && end) ? `${selectedSessionLabel} (${start} - ${end})` : '';
-
-        const combined = [formattedDate, sessionText].filter(Boolean).join(' • ');
-        toggleSummaryItem('rowDateTime', sumDateTime, combined);
-    }
-
-    function updateSummaryInputs(includePic = true) {
-        toggleSummaryItem('rowEventName', sumEventName, eventNameInput.value);
-        toggleSummaryItem('rowOrganization', sumOrganization, organizationInput.value);
-
-        toggleSummaryItem('rowPic', sumPic, '');
-    }
-
-    function updateAuditoriumPreview() {
-        const selectedOption = auditoriumSelect.options[auditoriumSelect.selectedIndex];
-
-        if (!selectedOption || !selectedOption.value) {
-            auditoriumPreviewCard.style.display = 'none';
-            previewImage.style.display = 'none';
-            previewFallback.style.display = 'none';
-            toggleSummaryItem('rowAuditorium', sumAuditorium, '');
-            return;
-        }
-
-        const image = selectedOption.dataset.image;
-        if (image) {
-            previewImage.src = image;
-            previewImage.style.display = 'block';
-            previewFallback.style.display = 'none';
-            previewImage.onerror = function () {
-                previewImage.style.display = 'none';
-                previewFallback.style.display = 'flex';
-            };
-        } else {
-            previewImage.style.display = 'none';
-            previewFallback.style.display = 'flex';
-        }
-
-        previewName.textContent = selectedOption.dataset.name;
-        previewLocation.textContent = selectedOption.dataset.location;
-        previewCapacity.textContent = selectedOption.dataset.capacity + ' Orang';
-
-        const facilitiesRaw = (selectedOption.dataset.facilities || '').split('|').filter(Boolean);
-        previewFacilities.innerHTML = '';
-        if (facilitiesRaw.length > 0) {
-            facilitiesRaw.forEach(item => {
-                const chip = document.createElement('span');
-                chip.className = 'preview-facility-tag';
-                chip.textContent = item;
-                previewFacilities.appendChild(chip);
-            });
-        } else {
-            const emptyChip = document.createElement('span');
-            emptyChip.className = 'preview-facility-tag';
-            emptyChip.textContent = 'Fasilitas standar';
-            previewFacilities.appendChild(emptyChip);
-        }
-
-        auditoriumPreviewCard.style.display = 'block';
-        toggleSummaryItem('rowAuditorium', sumAuditorium, selectedOption.dataset.name);
-    }
-
-    auditoriumSelect.addEventListener('change', updateAuditoriumPreview);
-
-    const bookingDateWarning = document.getElementById('bookingDateWarning');
-    function validateBookingDateSelection() {
-        const selectedDate = bookingDateInput.value;
-        const minimumDate = bookingDateInput.min;
-        if (selectedDate && minimumDate && selectedDate < minimumDate) {
-            bookingDateInput.value = '';
-            bookingDateWarning.style.display = 'block';
-            bookingDateWarning.textContent = 'Tanggal acara terlalu dekat. Pengajuan wajib dilakukan minimal H-7 dari tanggal acara. Pilih tanggal ' + minimumDate + ' atau setelahnya.';
-            updateSummarySchedule();
-            return false;
-        }
-        bookingDateWarning.style.display = 'none';
-        updateSummarySchedule();
-        return true;
-    }
-
-    bookingDateInput.addEventListener('change', validateBookingDateSelection);
-    bookingDateInput.addEventListener('input', validateBookingDateSelection);
-    eventNameInput.addEventListener('input', () => updateSummaryInputs(true));
-    organizationInput.addEventListener('input', () => updateSummaryInputs(true));
-
-    suratInput.addEventListener('change', function () {
-        if (suratFileName) suratFileName.textContent = this.files?.[0]?.name || 'Belum ada file dipilih';
-
-        const fileName = this.files && this.files[0] ? this.files[0].name : '';
-        toggleSummaryItem('rowFile', sumFile, fileName);
-    });
-
-    proposalInput.addEventListener('change', function () {
-        if (proposalFileName) proposalFileName.textContent = this.files?.[0]?.name || 'Belum ada file dipilih';
-
-        const fileName = this.files && this.files[0] ? this.files[0].name : '';
-        toggleSummaryItem('rowProposal', sumProposal, fileName);
-    });
-
-    const sessionCards = document.querySelectorAll('.session-card');
-    const startTimeInput = document.getElementById('start_time');
-    const endTimeInput = document.getElementById('end_time');
-    const sessionError = document.getElementById('sessionError');
-    const bookingForm = document.getElementById('multiStepBookingForm');
-
-    function selectSession(card) {
-        sessionCards.forEach(item => item.classList.remove('active'));
-        card.classList.add('active');
-
-        startTimeInput.value = card.dataset.start;
-        endTimeInput.value = card.dataset.end;
-        selectedSessionLabel = card.dataset.label;
-
-        sessionError.style.display = 'none';
-        updateSummarySchedule();
-    }
-
-    sessionCards.forEach(card => {
-        card.addEventListener('click', function () {
-            selectSession(this);
-        });
-    });
-
-    const oldStart = startTimeInput.value;
-    const oldEnd = endTimeInput.value;
-    if (oldStart && oldEnd) {
-        const oldCard = Array.from(sessionCards).find(card =>
-            card.dataset.start === oldStart && card.dataset.end === oldEnd
-        );
-        if (oldCard) selectSession(oldCard);
-    }
-
-    /* MULTI-STEP WIZARD LOGIC */
-    let currentStep = 1;
-    const totalSteps = 4;
-    const stepItems = document.querySelectorAll('.wizard-step-item');
-    const stepPanels = document.querySelectorAll('.form-step-panel');
-    const wizardNavFooter = document.getElementById('wizardNavFooter');
-    const btnPrevStep = document.getElementById('btnPrevStep');
-    const btnNextStep = document.getElementById('btnNextStep');
-    const btnSubmitBooking = document.getElementById('btnSubmitBooking');
-
-    function validateStep(step) {
-        if (step === 1) {
-            if (!auditoriumSelect.value) {
-                auditoriumSelect.reportValidity();
-                return false;
+        const parseJsonData = (raw, fallback) => {
+            try {
+                return JSON.parse(raw || '') ?? fallback;
+            } catch {
+                return fallback;
             }
-            if (!validateBookingDateSelection() || !bookingDateInput.value) {
-                bookingDateInput.reportValidity();
-                return false;
-            }
-            if (!startTimeInput.value || !endTimeInput.value) {
-                sessionError.style.display = 'block';
-                sessionError.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                return false;
-            }
-            return true;
-        }
+        };
 
-        if (step === 2) {
-            return true;
-        }
+        /* ==========================================================================
+0. POPUP SCROLL LOCK & LOCKED PROFILE GUARD
+           ========================================================================== */
+        let popupWheelBlocker = null;
+        let popupTouchBlocker = null;
 
-        if (step === 3) {
-            if (!eventNameInput.value.trim()) {
-                eventNameInput.reportValidity();
-                return false;
-            }
-            if (!organizationInput.value.trim()) {
-                organizationInput.reportValidity();
-                return false;
-            }
-            return true;
-        }
+        const setPopupPageLock = shouldLock => {
+            const htmlEl = document.documentElement;
+            const bodyEl = document.body;
 
-        return true;
-    }
+            if (shouldLock) {
+                if (!htmlEl.classList.contains('bp-popup-locked')) {
+                    const scrollbarWidth = Math.max(0, window.innerWidth - htmlEl.clientWidth);
+                    htmlEl.style.setProperty('--bp-scrollbar-width', `${scrollbarWidth}px`);
+                }
 
-    function goToStep(targetStep) {
-        if (targetStep < 1 || targetStep > totalSteps) return;
+                htmlEl.classList.add('bp-popup-locked');
+                bodyEl.classList.add('bp-popup-locked');
 
-        currentStep = targetStep;
+                if (!popupWheelBlocker) {
+                    popupWheelBlocker = e => {
+                        if (!e.target.closest('.profile-guard-modal, .doc-preview-modal')) {
+                            e.preventDefault();
+                        }
+                    };
+                    window.addEventListener('wheel', popupWheelBlocker, {
+                        passive: false
+                    });
+                }
 
-        stepPanels.forEach(panel => {
-            const panelStep = parseInt(panel.dataset.stepPanel, 10);
-            panel.classList.toggle('is-active', panelStep === currentStep);
-        });
-
-        stepItems.forEach(item => {
-            const itemStep = parseInt(item.dataset.stepTarget, 10);
-            item.classList.toggle('is-active', itemStep === currentStep);
-            item.classList.toggle('is-completed', itemStep < currentStep);
-            if (itemStep === currentStep) {
-                item.setAttribute('aria-current', 'step');
+                if (!popupTouchBlocker) {
+                    popupTouchBlocker = e => {
+                        if (!e.target.closest('.profile-guard-modal, .doc-preview-modal')) {
+                            e.preventDefault();
+                        }
+                    };
+                    window.addEventListener('touchmove', popupTouchBlocker, {
+                        passive: false
+                    });
+                }
             } else {
-                item.removeAttribute('aria-current');
+                htmlEl.classList.remove('bp-popup-locked');
+                bodyEl.classList.remove('bp-popup-locked');
+                htmlEl.style.removeProperty('--bp-scrollbar-width');
+
+                if (popupWheelBlocker) {
+                    window.removeEventListener('wheel', popupWheelBlocker);
+                    popupWheelBlocker = null;
+                }
+                if (popupTouchBlocker) {
+                    window.removeEventListener('touchmove', popupTouchBlocker);
+                    popupTouchBlocker = null;
+                }
+            }
+        };
+
+        const isProfileComplete = bookingWrapper?.dataset.profileComplete === '1';
+        const missingFields = parseJsonData(bookingWrapper?.dataset.missingFields, []);
+        const profileGuardModal = document.getElementById('profileGuardModal');
+        const profileGuardMissingList = document.getElementById('profileGuardMissingList');
+
+        if (profileGuardModal && profileGuardModal.parentElement !== document.body) {
+            document.body.appendChild(profileGuardModal);
+        }
+
+        let profileGuardAnimTimer = null;
+
+        const openProfileGuardModal = () => {
+            if (!profileGuardModal) return;
+            if (profileGuardMissingList) {
+                const fields = Array.isArray(missingFields) && missingFields.length > 0 ?
+                    missingFields : ['Data Profil Pegawai'];
+                profileGuardMissingList.innerHTML = '';
+                fields.forEach(field => {
+                    const chip = document.createElement('span');
+                    chip.className = 'profile-guard-chip';
+                    chip.textContent = field;
+                    profileGuardMissingList.appendChild(chip);
+                });
+            }
+            window.lucide?.createIcons();
+            const modalBox = profileGuardModal.querySelector('.profile-guard-modal');
+            if (modalBox) modalBox.scrollTop = 0;
+
+            clearTimeout(profileGuardAnimTimer);
+            profileGuardModal.classList.remove('is-animating-in');
+            profileGuardModal.classList.add('is-open');
+            setPopupPageLock(true);
+
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    profileGuardModal.classList.add('is-animating-in');
+                    profileGuardAnimTimer = setTimeout(() => {
+                        profileGuardModal.classList.remove('is-animating-in');
+                    }, 340);
+                });
+            });
+        };
+
+        if (!isProfileComplete && !isEditMode) {
+            openProfileGuardModal();
+        }
+
+        /* ==========================================================================
+1. CUSTOM GLASS SELECT
+           ========================================================================== */
+        const allGlassSelects = Array.from(document.querySelectorAll('.booking-page-wrapper [data-glass-select]'));
+        const glassSelectControllers = {};
+
+        const closeAllGlassSelects = (exceptEl = null) => {
+            allGlassSelects.forEach(selectEl => {
+                if (selectEl !== exceptEl) {
+                    selectEl.classList.remove('is-open');
+                    selectEl.querySelector('[data-glass-trigger]')?.setAttribute('aria-expanded', 'false');
+                }
+            });
+        };
+
+        allGlassSelects.forEach(selectEl => {
+            const key = selectEl.dataset.glassSelect;
+            const hiddenInput = selectEl.querySelector('[data-glass-input]');
+            const trigger = selectEl.querySelector('[data-glass-trigger]');
+            const labelSpan = selectEl.querySelector('[data-glass-label]');
+            const options = Array.from(selectEl.querySelectorAll('.glass-select-option'));
+            const groupLabels = Array.from(selectEl.querySelectorAll('.glass-select-group-label'));
+            const searchInput = selectEl.querySelector('[data-glass-search]');
+            const emptyEl = selectEl.querySelector('[data-glass-empty]');
+            const placeholderText = trigger?.dataset.placeholder || '-- Pilih opsi --';
+
+            const applySearchFilter = () => {
+                if (!searchInput) return;
+                const query = searchInput.value.trim().toLowerCase();
+                let visibleCount = 0;
+
+                options.forEach(opt => {
+                    const hay = (opt.dataset.searchText || opt.dataset.name || opt.textContent || '').toLowerCase();
+                    const match = query === '' || hay.includes(query);
+                    opt.style.display = match ? '' : 'none';
+                    if (match) visibleCount++;
+                });
+
+                groupLabels.forEach(lbl => {
+                    let next = lbl.nextElementSibling;
+                    let hasVisibleOption = false;
+                    while (next && !next.classList.contains('glass-select-group-label') && !next.classList.contains('glass-select-empty')) {
+                        if (next.classList.contains('glass-select-option') && next.style.display !== 'none') {
+                            hasVisibleOption = true;
+                            break;
+                        }
+                        next = next.nextElementSibling;
+                    }
+                    lbl.style.display = hasVisibleOption ? '' : 'none';
+                });
+
+                if (emptyEl) emptyEl.style.display = visibleCount === 0 ? '' : 'none';
+            };
+
+            const setValue = (val, silent = false) => {
+                const matched = options.find(opt => opt.dataset.value === String(val));
+                if (hiddenInput) hiddenInput.value = matched ? matched.dataset.value : '';
+
+                options.forEach(opt => {
+                    const isMatch = Boolean(matched && opt === matched);
+                    opt.classList.toggle('is-selected', isMatch);
+                    opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+                    opt.querySelector('.glass-check-svg')?.remove();
+
+                    if (isMatch) {
+                        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                        svg.setAttribute('viewBox', '0 0 24 24');
+                        svg.setAttribute('width', '14');
+                        svg.setAttribute('height', '14');
+                        svg.setAttribute('fill', 'none');
+                        svg.setAttribute('stroke', 'currentColor');
+                        svg.setAttribute('stroke-width', '2.5');
+                        svg.setAttribute('stroke-linecap', 'round');
+                        svg.setAttribute('stroke-linejoin', 'round');
+                        svg.classList.add('glass-check-svg');
+                        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                        path.setAttribute('d', 'M20 6 9 17l-5-5');
+                        svg.appendChild(path);
+                        opt.appendChild(svg);
+                    }
+                });
+
+                if (labelSpan) {
+                    labelSpan.textContent = matched ? (matched.dataset.name || matched.textContent.trim()) : placeholderText;
+                }
+                if (trigger) trigger.classList.toggle('is-placeholder', !matched);
+
+                if (!silent) {
+                    if (key === 'auditorium') {
+                        updateAuditoriumPreview();
+                        scheduleSaveDraft();
+                    } else if (key === 'organization') {
+                        const orgErr = document.getElementById('organizationError');
+                        if (orgErr) orgErr.style.display = 'none';
+                        scheduleSaveDraft();
+                    }
+                }
+            };
+
+            trigger?.addEventListener('click', e => {
+                e.preventDefault();
+                e.stopPropagation();
+                const willOpen = !selectEl.classList.contains('is-open');
+                closeAllGlassSelects(willOpen ? selectEl : null);
+                selectEl.classList.toggle('is-open', willOpen);
+                trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                if (willOpen && searchInput) {
+                    searchInput.value = '';
+                    applySearchFilter();
+                    setTimeout(() => searchInput.focus(), 40);
+                }
+            });
+
+            searchInput?.addEventListener('click', e => e.stopPropagation());
+            searchInput?.addEventListener('input', applySearchFilter);
+
+            options.forEach(opt => {
+                opt.addEventListener('click', e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setValue(opt.dataset.value, false);
+                    selectEl.classList.remove('is-open');
+                    trigger?.setAttribute('aria-expanded', 'false');
+                });
+            });
+
+            if (key) {
+                glassSelectControllers[key] = {
+                    setValue,
+                    getSelectedOption: () => options.find(opt => opt.classList.contains('is-selected')) || null,
+                };
             }
         });
 
-        wizardNavFooter.classList.toggle('is-first-step', currentStep === 1);
-        btnPrevStep.style.display = currentStep > 1 ? 'inline-flex' : 'none';
-        btnNextStep.style.display = currentStep < totalSteps ? 'inline-flex' : 'none';
-        btnSubmitBooking.style.display = currentStep === totalSteps ? 'inline-flex' : 'none';
+        document.addEventListener('click', () => closeAllGlassSelects(null));
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') closeAllGlassSelects(null);
+        });
 
-        if (currentStep === 4) {
-            updateSummaryInputs(true);
-        }
-    }
+        /* ==========================================================================
+2. SIDEBAR AUDITORIUM PREVIEW & SLIDESHOW
+           ========================================================================== */
+        const auditoriumSelect = document.getElementById('auditoriumSelect');
+        const auditoriumError = document.getElementById('auditoriumError');
+        const bookingLayout = document.getElementById('bookingLayout');
+        const summaryCol = document.getElementById('bookingSummaryCol');
+        const previewCard = document.getElementById('auditoriumPreviewCard');
+        const previewSlidesTrack = document.getElementById('previewSlidesTrack');
+        const previewSlideDots = document.getElementById('previewSlideDots');
+        const previewImageFallback = document.getElementById('previewImageFallback');
 
-    btnNextStep.addEventListener('click', function () {
-        if (validateStep(currentStep)) {
-            goToStep(currentStep + 1);
-            bookingForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-    });
+        let previewSlideTimer = null;
+        let previewActiveSlide = 0;
+        let previewTotalSlides = 0;
 
-    btnPrevStep.addEventListener('click', function () {
-        goToStep(currentStep - 1);
-        bookingForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+        const stopPreviewSlideshow = () => {
+            if (previewSlideTimer) {
+                clearInterval(previewSlideTimer);
+                previewSlideTimer = null;
+            }
+        };
 
-    stepItems.forEach(item => {
-        item.addEventListener('click', function () {
-            const targetStep = parseInt(this.dataset.stepTarget, 10);
-            if (targetStep < currentStep) {
-                goToStep(targetStep);
+        const goToPreviewSlide = index => {
+            if (previewTotalSlides <= 0) return;
+            previewActiveSlide = ((index % previewTotalSlides) + previewTotalSlides) % previewTotalSlides;
+            previewSlidesTrack?.querySelectorAll('.preview-slide-img').forEach((img, i) => {
+                img.classList.toggle('is-active', i === previewActiveSlide);
+            });
+            previewSlideDots?.querySelectorAll('.preview-slide-dot').forEach((dot, i) => {
+                dot.classList.toggle('is-active', i === previewActiveSlide);
+            });
+        };
+
+        const startPreviewSlideshow = () => {
+            stopPreviewSlideshow();
+            if (previewTotalSlides <= 1) return;
+            previewSlideTimer = setInterval(() => goToPreviewSlide(previewActiveSlide + 1), 3500);
+        };
+
+        const renderPreviewSlides = imagesList => {
+            stopPreviewSlideshow();
+            if (previewSlidesTrack) previewSlidesTrack.innerHTML = '';
+            if (previewSlideDots) previewSlideDots.innerHTML = '';
+            previewActiveSlide = 0;
+            previewTotalSlides = 0;
+
+            const validUrls = Array.isArray(imagesList) ? imagesList.filter(Boolean) : [];
+            if (validUrls.length === 0) {
+                if (previewImageFallback) previewImageFallback.style.display = 'flex';
                 return;
             }
-            for (let s = currentStep; s < targetStep; s++) {
-                if (!validateStep(s)) return;
+
+            if (previewImageFallback) previewImageFallback.style.display = 'none';
+            previewTotalSlides = validUrls.length;
+
+            validUrls.forEach((url, idx) => {
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = 'Foto Auditorium';
+                img.className = 'preview-slide-img' + (idx === 0 ? ' is-active' : '');
+                img.onerror = () => {
+                    img.remove();
+                    const remaining = previewSlidesTrack?.querySelectorAll('.preview-slide-img').length || 0;
+                    if (remaining === 0 && previewImageFallback) {
+                        previewImageFallback.style.display = 'flex';
+                    }
+                };
+                previewSlidesTrack?.appendChild(img);
+
+                if (validUrls.length > 1 && previewSlideDots) {
+                    const dot = document.createElement('button');
+                    dot.type = 'button';
+                    dot.className = 'preview-slide-dot' + (idx === 0 ? ' is-active' : '');
+                    dot.addEventListener('click', () => {
+                        goToPreviewSlide(idx);
+                        startPreviewSlideshow();
+                    });
+                    previewSlideDots.appendChild(dot);
+                }
+            });
+
+            startPreviewSlideshow();
+        };
+
+        const updateAuditoriumPreview = () => {
+            const selectedOpt = glassSelectControllers.auditorium?.getSelectedOption();
+            const hasSelection = Boolean(auditoriumSelect?.value && selectedOpt);
+
+            bookingLayout?.classList.toggle('has-sidebar', hasSelection);
+            summaryCol?.classList.toggle('is-visible', hasSelection);
+
+            if (!hasSelection) {
+                stopPreviewSlideshow();
+                if (previewCard) previewCard.style.display = 'none';
+                return;
             }
-            goToStep(targetStep);
+
+            if (auditoriumError) auditoriumError.style.display = 'none';
+            if (previewCard) previewCard.style.display = 'block';
+
+            const setText = (id, value, fallback = '-') => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = value || fallback;
+            };
+
+            setText('previewTitle', selectedOpt.dataset.name);
+            setText('previewCampus', selectedOpt.dataset.campus);
+            setText('previewBuilding', selectedOpt.dataset.building);
+            setText('previewHours', selectedOpt.dataset.hours);
+            setText('previewDescription', selectedOpt.dataset.description);
+
+            const cap = selectedOpt.dataset.capacity;
+            setText('previewCapacity', (cap && cap !== 'Belum Tersedia') ? `${cap} Orang` : 'Belum Tersedia');
+
+            const facilitiesWrap = document.getElementById('previewFacilities');
+            if (facilitiesWrap) {
+                facilitiesWrap.innerHTML = '';
+                const items = (selectedOpt.dataset.facilities || '').split('|').filter(Boolean);
+                if (items.length === 0) {
+                    const emptyTag = document.createElement('span');
+                    emptyTag.className = 'preview-facility-tag';
+                    emptyTag.textContent = 'Belum ada fasilitas';
+                    facilitiesWrap.appendChild(emptyTag);
+                } else {
+                    items.forEach(item => {
+                        const tag = document.createElement('span');
+                        tag.className = 'preview-facility-tag';
+                        tag.textContent = item;
+                        facilitiesWrap.appendChild(tag);
+                    });
+                }
+            }
+
+            const rawImages = parseJsonData(selectedOpt.dataset.images, []);
+            renderPreviewSlides(rawImages.length ? rawImages : (selectedOpt.dataset.image ? [selectedOpt.dataset.image] : []));
+        };
+
+        /* ==========================================================================
+3. H-7 DATE VALIDATION & SESSION CARDS
+           ========================================================================== */
+        const bookingDateInput = document.getElementById('bookingDateInput');
+        const bookingDateWarning = document.getElementById('bookingDateWarning');
+        const minBookingDate = bookingDateInput?.dataset.minDate || '';
+        const minBookingDateLabel = bookingDateInput?.dataset.minDateLabel || '';
+
+        const validateBookingDateH7 = (clearIfInvalid = false) => {
+            if (!bookingDateInput || !minBookingDate) return true;
+            if (isEditMode) {
+                if (bookingDateWarning) bookingDateWarning.style.display = 'none';
+                return Boolean(bookingDateInput.value);
+            }
+
+            const chosen = bookingDateInput.value;
+            if (chosen && chosen < minBookingDate) {
+                if (bookingDateWarning) {
+                    bookingDateWarning.textContent = `Tanggal tidak valid. Peminjaman wajib minimal H-7 sebelum acara (paling cepat tanggal ${minBookingDateLabel}).`;
+                    bookingDateWarning.style.display = 'block';
+                }
+                if (clearIfInvalid) bookingDateInput.value = '';
+                return false;
+            }
+            if (bookingDateWarning) bookingDateWarning.style.display = 'none';
+            return true;
+        };
+
+        bookingDateInput?.addEventListener('change', () => {
+            validateBookingDateH7(true);
+            scheduleSaveDraft();
         });
-    });
 
-    updateAuditoriumPreview();
-    updateSummarySchedule();
-    if (eventNameInput.value.trim() !== '' || organizationInput.value.trim() !== '') {
-        updateSummaryInputs(false);
-    }
+        const startInput = document.getElementById('start_time');
+        const endInput = document.getElementById('end_time');
+        const sessionCards = Array.from(document.querySelectorAll('.session-card'));
+        const sessionError = document.getElementById('sessionError');
 
-    const initialWizardStep = Number(bookingForm.dataset.initialWizardStep || 1);
-    goToStep(initialWizardStep);
+        const syncSessionCardUI = () => {
+            sessionCards.forEach(card => {
+                const isMatch = card.dataset.start === startInput?.value && card.dataset.end === endInput?.value;
+                card.classList.toggle('active', isMatch);
+            });
+        };
 
-    bookingForm.addEventListener('submit', function (event) {
-        if (!validateBookingDateSelection() || !bookingDateInput.value) {
-            event.preventDefault();
-            goToStep(1);
-            bookingDateWarning.style.display = 'block';
-            bookingDateWarning.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            return;
+        sessionCards.forEach(card => {
+            card.addEventListener('click', () => {
+                if (startInput) startInput.value = card.dataset.start;
+                if (endInput) endInput.value = card.dataset.end;
+                syncSessionCardUI();
+                if (sessionError) sessionError.style.display = 'none';
+                scheduleSaveDraft();
+            });
+        });
+
+        /* ==========================================================================
+4. FILE UPLOAD & PDF PREVIEW
+           ========================================================================== */
+        const MAX_PDF_BYTES = 10 * 1024 * 1024;
+        const formatBytes = bytes => {
+            if (!Number.isFinite(bytes) || bytes <= 0) return '';
+            const units = ['B', 'KB', 'MB'];
+            let i = 0;
+            let val = bytes;
+            while (val >= 1024 && i < units.length - 1) {
+                val /= 1024;
+                i++;
+            }
+            return `${val >= 10 || i === 0 ? val.toFixed(0) : val.toFixed(1)} ${units[i]}`;
+        };
+
+        const docPreviewModal = document.getElementById('docPreviewModal');
+        const docPreviewTitle = document.getElementById('docPreviewTitle');
+        const docPreviewFrame = document.getElementById('docPreviewFrame');
+        let activePreviewBlobUrl = null;
+
+        if (docPreviewModal && docPreviewModal.parentElement !== document.body) {
+            document.body.appendChild(docPreviewModal);
         }
-        if (!startTimeInput.value || !endTimeInput.value) {
-            event.preventDefault();
-            goToStep(1);
-            sessionError.style.display = 'block';
-            sessionError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        const openDocPreviewModal = (fileOrUrl, titleFallback = 'Pratinjau Dokumen PDF') => {
+            if (!fileOrUrl || !docPreviewModal || !docPreviewFrame) return;
+
+            if (activePreviewBlobUrl) {
+                URL.revokeObjectURL(activePreviewBlobUrl);
+                activePreviewBlobUrl = null;
+            }
+
+            if (typeof fileOrUrl === 'string') {
+                if (docPreviewTitle) docPreviewTitle.textContent = titleFallback;
+                docPreviewFrame.src = fileOrUrl;
+            } else {
+                activePreviewBlobUrl = URL.createObjectURL(fileOrUrl);
+                if (docPreviewTitle) docPreviewTitle.textContent = fileOrUrl.name || titleFallback;
+                docPreviewFrame.src = activePreviewBlobUrl;
+            }
+
+            docPreviewModal.classList.add('is-open');
+            setPopupPageLock(true);
+        };
+
+        const closeDocPreviewModal = () => {
+            docPreviewModal?.classList.remove('is-open');
+            if (docPreviewFrame) docPreviewFrame.src = 'about:blank';
+            if (activePreviewBlobUrl) {
+                URL.revokeObjectURL(activePreviewBlobUrl);
+                activePreviewBlobUrl = null;
+            }
+            if (!profileGuardModal?.classList.contains('is-open')) {
+                setPopupPageLock(false);
+            }
+        };
+
+        document.getElementById('closeDocPreviewBtn')?.addEventListener('click', closeDocPreviewModal);
+        docPreviewModal?.addEventListener('click', e => {
+            if (e.target === docPreviewModal) closeDocPreviewModal();
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && docPreviewModal?.classList.contains('is-open')) {
+                closeDocPreviewModal();
+            }
+        });
+
+        const setupPdfDropzone = ({
+            inputId,
+            dropzoneId,
+            barId,
+            nameId,
+            sizeId,
+            removeBtnId,
+            warningId,
+            errorId
+        }) => {
+            const input = document.getElementById(inputId);
+            const dropzone = document.getElementById(dropzoneId);
+            const bar = document.getElementById(barId);
+            const nameEl = document.getElementById(nameId);
+            const sizeEl = document.getElementById(sizeId);
+            const removeBtn = document.getElementById(removeBtnId);
+            const warningEl = document.getElementById(warningId);
+            const errorEl = document.getElementById(errorId);
+
+            const showWarning = msg => {
+                if (!warningEl) return;
+                warningEl.textContent = msg;
+                warningEl.style.display = msg ? 'block' : 'none';
+            };
+
+            const applyFile = file => {
+                if (!file) {
+                    if (input) input.value = '';
+                    bar?.classList.remove('is-visible');
+                    if (dropzone) dropzone.style.display = 'flex';
+                    return;
+                }
+
+                const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+                if (!isPdf) {
+                    if (input) input.value = '';
+                    showWarning('Format berkas tidak valid. Harap pilih dokumen berformat PDF (.pdf).');
+                    return;
+                }
+
+                if (file.size > MAX_PDF_BYTES) {
+                    if (input) input.value = '';
+                    showWarning('Ukuran berkas melebihi batas maksimal 10 MB.');
+                    return;
+                }
+
+                showWarning('');
+                if (errorEl) errorEl.style.display = 'none';
+                if (nameEl) nameEl.textContent = file.name;
+                if (sizeEl) sizeEl.textContent = formatBytes(file.size) ? `(${formatBytes(file.size)})` : '';
+                bar?.classList.add('is-visible');
+                if (dropzone) dropzone.style.display = 'none';
+            };
+
+            dropzone?.addEventListener('click', () => input?.click());
+            dropzone?.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    input?.click();
+                }
+            });
+
+            ['dragenter', 'dragover'].forEach(evt => {
+                dropzone?.addEventListener(evt, e => {
+                    e.preventDefault();
+                    dropzone.classList.add('is-dragover');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(evt => {
+                dropzone?.addEventListener(evt, e => {
+                    e.preventDefault();
+                    dropzone.classList.remove('is-dragover');
+                });
+            });
+
+            dropzone?.addEventListener('drop', e => {
+                const files = e.dataTransfer?.files;
+                if (files && files.length > 0 && input) {
+                    try {
+                        const dt = new DataTransfer();
+                        dt.items.add(files[0]);
+                        input.files = dt.files;
+                    } catch {}
+                    applyFile(files[0]);
+                }
+            });
+
+            input?.addEventListener('change', () => applyFile(input.files?.[0] || null));
+            removeBtn?.addEventListener('click', () => applyFile(null));
+
+            return {
+                getFile: () => input?.files?.[0] || null,
+                showError: () => {
+                    if (errorEl) errorEl.style.display = 'block';
+                },
+            };
+        };
+
+        const suratUploader = setupPdfDropzone({
+            inputId: 'suratFileInput',
+            dropzoneId: 'suratDropzone',
+            barId: 'suratUploadedBar',
+            nameId: 'suratUploadedName',
+            sizeId: 'suratUploadedSize',
+            removeBtnId: 'removeSuratFileBtn',
+            warningId: 'suratUploadWarning',
+            errorId: 'suratClientError',
+        });
+
+        const proposalUploader = setupPdfDropzone({
+            inputId: 'proposalFileInput',
+            dropzoneId: 'proposalDropzone',
+            barId: 'proposalUploadedBar',
+            nameId: 'proposalUploadedName',
+            sizeId: 'proposalUploadedSize',
+            removeBtnId: 'removeProposalFileBtn',
+            warningId: 'proposalUploadWarning',
+            errorId: 'proposalClientError',
+        });
+
+        document.getElementById('previewExistingSuratBtn')?.addEventListener('click', () => {
+            if (existingSuratUrl) openDocPreviewModal(existingSuratUrl, existingSuratName || 'Surat Peminjaman');
+        });
+        document.getElementById('previewExistingProposalBtn')?.addEventListener('click', () => {
+            if (existingProposalUrl) openDocPreviewModal(existingProposalUrl, existingProposalName || 'Proposal Kegiatan');
+        });
+
+        document.getElementById('reviewSuratBtn')?.addEventListener('click', () => {
+            const newSurat = suratUploader.getFile();
+            if (newSurat) {
+                openDocPreviewModal(newSurat);
+            } else if (existingSuratUrl) {
+                openDocPreviewModal(existingSuratUrl, existingSuratName || 'Surat Peminjaman');
+            }
+        });
+
+        document.getElementById('reviewProposalBtn')?.addEventListener('click', () => {
+            const newProposal = proposalUploader.getFile();
+            if (newProposal) {
+                openDocPreviewModal(newProposal);
+            } else if (existingProposalUrl) {
+                openDocPreviewModal(existingProposalUrl, existingProposalName || 'Proposal Kegiatan');
+            }
+        });
+
+        /* ==========================================================================
+5. AUTO-SAVE DRAFT (7 DAYS TTL)
+           ========================================================================== */
+        const CURRENT_USER_ID = bookingForm?.dataset.userId || 'guest';
+        const DRAFT_SYNC_URL = bookingForm?.dataset.draftUrl || '';
+        const CSRF_TOKEN = bookingForm?.dataset.csrfToken || '';
+        const SERVER_DRAFT = isEditMode ? {} : parseJsonData(bookingForm?.dataset.serverDraft, {});
+        const DRAFT_STORAGE_KEY = `sipadu_booking_drafts_user_${CURRENT_USER_ID}`;
+        const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+        const draftIdInput = document.getElementById('draftIdInput');
+
+        const isDraftExpired = (draftObj, nowMs = Date.now()) => {
+            if (!draftObj || typeof draftObj !== 'object') return true;
+            let ts = draftObj.updated_at ? Date.parse(draftObj.updated_at) : NaN;
+            if (Number.isNaN(ts) && typeof draftObj.id === 'string') {
+                const m = draftObj.id.match(/^draft_(\d+)$/);
+                if (m) {
+                    const raw = Number(m[1]);
+                    ts = raw > 9999999999 ? raw : raw * 1000;
+                }
+            }
+            return Number.isNaN(ts) ? true : (nowMs - ts) > DRAFT_TTL_MS;
+        };
+
+        const getDraftsList = () => {
+            const nowMs = Date.now();
+            try {
+                const parsed = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) || '[]');
+                if (!Array.isArray(parsed)) return [];
+                const valid = parsed.filter(d => !isDraftExpired(d, nowMs));
+                if (valid.length !== parsed.length) {
+                    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(valid));
+                }
+                return valid;
+            } catch {
+                return [];
+            }
+        };
+
+        const saveDraftsList = list => {
+            try {
+                localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(list));
+            } catch {}
+        };
+
+        const resolveNextDraftNumber = drafts => {
+            let maxNum = 0;
+            drafts.forEach((d, idx) => {
+                const m = String(d?.draft_code || '').trim().match(/(\d+)$/);
+                const n = m ? parseInt(m[1], 10) : (idx + 1);
+                if (Number.isFinite(n) && n > maxNum) maxNum = n;
+            });
+            return maxNum + 1;
+        };
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const explicitDraftParam = urlParams.get('draft_id') || '';
+        let activeDraftId = isEditMode ? '' : (draftIdInput?.value || explicitDraftParam || '');
+        let isSubmitted = false;
+
+        if (!isEditMode && !activeDraftId) {
+            activeDraftId = 'draft_' + Date.now();
+        }
+        if (!isEditMode && draftIdInput) {
+            draftIdInput.value = activeDraftId;
+        }
+
+        const saveBookingDraft = (forceCreate = false) => {
+            if (isEditMode || isSubmitted) return;
+            if (!isProfileComplete && !forceCreate) return;
+
+            const selectedAudOpt = glassSelectControllers.auditorium?.getSelectedOption();
+            const audId = auditoriumSelect?.value || '';
+            const bDate = bookingDateInput?.value || '';
+            const sTime = startInput?.value || '';
+            const eTime = endInput?.value || '';
+            const evName = document.getElementById('eventNameInput')?.value || '';
+            const orgName = document.getElementById('organizationInput')?.value || '';
+            const evDesc = document.getElementById('eventDescriptionInput')?.value || '';
+            const sNum = document.getElementById('suratNumberInput')?.value || '';
+            const sDate = document.getElementById('suratDateInput')?.value || '';
+
+            const drafts = getDraftsList();
+            if (!activeDraftId) {
+                activeDraftId = 'draft_' + Date.now();
+                if (draftIdInput) draftIdInput.value = activeDraftId;
+            }
+
+            const existingIdx = drafts.findIndex(d => String(d.id) === String(activeDraftId));
+            const existingDraftCode = existingIdx >= 0 ? drafts[existingIdx].draft_code : null;
+            const nextNum = resolveNextDraftNumber(drafts);
+            const draftCode = existingDraftCode || ('DRAFT-' + String(nextNum).padStart(4, '0'));
+
+            const payload = {
+                id: activeDraftId,
+                draft_code: draftCode,
+                auditorium_id: audId,
+                auditorium_name: selectedAudOpt?.dataset.name || '',
+                booking_date: bDate,
+                start_time: sTime,
+                end_time: eTime,
+                event_name: evName,
+                organization: orgName,
+                event_description: evDesc,
+                surat_number: sNum,
+                surat_date: sDate,
+                updated_at: new Date().toISOString(),
+            };
+
+            if (existingIdx >= 0) {
+                drafts[existingIdx] = payload;
+            } else {
+                drafts.unshift(payload);
+            }
+            saveDraftsList(drafts);
+
+            try {
+                const currentUrl = new URL(window.location.href);
+                if (currentUrl.searchParams.get('draft_id') !== activeDraftId) {
+                    currentUrl.searchParams.set('draft_id', activeDraftId);
+                    window.history.replaceState({}, '', currentUrl.toString());
+                }
+            } catch {}
+
+            if (DRAFT_SYNC_URL && CSRF_TOKEN && navigator.onLine) {
+                fetch(DRAFT_SYNC_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': CSRF_TOKEN,
+                    },
+                    body: JSON.stringify(payload),
+                    keepalive: true,
+                }).catch(() => {});
+            }
+        };
+
+        let draftSaveTimer = null;
+        const scheduleSaveDraft = () => {
+            if (isEditMode || isSubmitted) return;
+            clearTimeout(draftSaveTimer);
+            draftSaveTimer = setTimeout(() => saveBookingDraft(false), 300);
+        };
+
+        ['eventNameInput', 'eventDescriptionInput', 'suratNumberInput', 'suratDateInput'].forEach(id => {
+            document.getElementById(id)?.addEventListener('input', scheduleSaveDraft);
+        });
+
+        window.addEventListener('pagehide', () => {
+            if (!isEditMode && !isSubmitted && isProfileComplete) {
+                clearTimeout(draftSaveTimer);
+                saveBookingDraft(false);
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden' && !isEditMode && !isSubmitted && isProfileComplete) {
+                clearTimeout(draftSaveTimer);
+                saveBookingDraft(false);
+            }
+        });
+
+        /* ==========================================================================
+6. MULTI-STEP WIZARD NAVIGATION & SUMMARY
+           ========================================================================== */
+        const stepButtons = Array.from(document.querySelectorAll('.wizard-step-item'));
+        const stepPanels = Array.from(document.querySelectorAll('.form-step-panel'));
+        const wizardViewport = document.getElementById('wizardStepsViewport');
+        const navFooter = document.getElementById('wizardNavFooter');
+        const prevBtn = document.getElementById('wizardPrevBtn');
+        const nextBtn = document.getElementById('wizardNextBtn');
+        const submitBtn = document.getElementById('wizardSubmitBtn');
+
+        let currentStep = initialWizardStep;
+        let maxReachedStep = isEditMode ? 5 : initialWizardStep;
+
+        const formatIndonesianDate = isoDate => {
+            if (!isoDate) return '-';
+            const [y, m, d] = isoDate.split('-').map(Number);
+            if (!y || !m || !d) return isoDate;
+            return new Intl.DateTimeFormat('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+            }).format(new Date(y, m - 1, d));
+        };
+
+        const populateReviewSummary = () => {
+            const setReview = (id, text) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = (text && String(text).trim()) ? String(text).trim() : '-';
+            };
+
+            const selectedAudOpt = glassSelectControllers.auditorium?.getSelectedOption();
+            const activeSession = sessionCards.find(c => c.classList.contains('active'));
+
+            setReview('reviewAuditorium', selectedAudOpt?.dataset.name);
+            setReview('reviewDate', formatIndonesianDate(bookingDateInput?.value));
+            setReview(
+                'reviewSession',
+                activeSession ?
+                `${activeSession.dataset.label} (${activeSession.dataset.start} - ${activeSession.dataset.end})` :
+                (startInput?.value && endInput?.value ? `${startInput.value} - ${endInput.value}` : '-')
+            );
+            setReview('reviewEventName', document.getElementById('eventNameInput')?.value);
+            setReview('reviewOrganization', document.getElementById('organizationInput')?.value);
+            setReview('reviewDescription', document.getElementById('eventDescriptionInput')?.value);
+            setReview('reviewSuratNumber', document.getElementById('suratNumberInput')?.value);
+            setReview('reviewSuratDate', formatIndonesianDate(document.getElementById('suratDateInput')?.value));
+
+            const suratFile = suratUploader.getFile();
+            const proposalFile = proposalUploader.getFile();
+            setReview('reviewSuratFile', suratFile ? suratFile.name : (existingSuratName || '-'));
+            setReview('reviewProposalFile', proposalFile ? proposalFile.name : (existingProposalName || '-'));
+        };
+
+        const validateWizardStep = step => {
+            if (step === 1) {
+                if (!auditoriumSelect?.value) {
+                    if (auditoriumError) auditoriumError.style.display = 'block';
+                    document.getElementById('auditoriumSelectTrigger')?.focus();
+                    return false;
+                }
+                if (!bookingDateInput?.value) {
+                    bookingDateInput?.reportValidity();
+                    return false;
+                }
+                if (!validateBookingDateH7(true)) {
+                    bookingDateInput?.focus();
+                    return false;
+                }
+                if (!startInput?.value || !endInput?.value) {
+                    if (sessionError) sessionError.style.display = 'block';
+                    return false;
+                }
+            }
+
+            if (step === 3) {
+                const eventNameInput = document.getElementById('eventNameInput');
+                const orgInput = document.getElementById('organizationInput');
+                const orgErr = document.getElementById('organizationError');
+                const descInput = document.getElementById('eventDescriptionInput');
+
+                if (eventNameInput && !eventNameInput.checkValidity()) {
+                    eventNameInput.reportValidity();
+                    return false;
+                }
+                if (!orgInput?.value.trim()) {
+                    if (orgErr) orgErr.style.display = 'block';
+                    document.getElementById('organizationSelectTrigger')?.focus();
+                    return false;
+                }
+                if (descInput && !descInput.checkValidity()) {
+                    descInput.reportValidity();
+                    return false;
+                }
+            }
+
+            if (step === 4) {
+                const sNumInput = document.getElementById('suratNumberInput');
+                const sDateInput = document.getElementById('suratDateInput');
+
+                if (sNumInput && !sNumInput.checkValidity()) {
+                    sNumInput.reportValidity();
+                    return false;
+                }
+                if (sDateInput && !sDateInput.checkValidity()) {
+                    sDateInput.reportValidity();
+                    return false;
+                }
+                if (!suratUploader.getFile() && !existingSuratUrl) {
+                    suratUploader.showError();
+                    return false;
+                }
+                if (!proposalUploader.getFile() && !existingProposalUrl) {
+                    proposalUploader.showError();
+                    return false;
+                }
+            }
+
+            return true;
+        };
+
+        let stepTransitionTimer = null;
+        const goToWizardStep = (targetStep, animate = true) => {
+            const clamped = Math.max(1, Math.min(5, targetStep));
+            const prevStep = currentStep;
+            const directionClass = clamped >= prevStep ? 'is-entering-next' : 'is-entering-prev';
+
+            const oldPanel = stepPanels.find(p => Number(p.dataset.stepPanel) === prevStep);
+            const newPanel = stepPanels.find(p => Number(p.dataset.stepPanel) === clamped);
+            const startHeight = wizardViewport && oldPanel ? oldPanel.offsetHeight : 0;
+
+            currentStep = clamped;
+            if (clamped > maxReachedStep) maxReachedStep = clamped;
+            if (clamped === 5) populateReviewSummary();
+
+            stepButtons.forEach(btn => {
+                const btnStep = Number(btn.dataset.stepTarget);
+                const isActive = btnStep === clamped;
+                const isCompleted = btnStep < clamped || (isEditMode && !isActive);
+
+                btn.classList.toggle('is-active', isActive);
+                btn.classList.toggle('is-completed', isCompleted);
+
+                if (isActive) {
+                    btn.setAttribute('aria-current', 'step');
+                } else {
+                    btn.removeAttribute('aria-current');
+                }
+            });
+
+            stepPanels.forEach(panel => {
+                const panelStep = Number(panel.dataset.stepPanel);
+                panel.classList.remove('is-active', 'is-entering-next', 'is-entering-prev');
+                if (panelStep === clamped) {
+                    panel.classList.add('is-active');
+                    if (animate && prevStep !== clamped) {
+                        void panel.offsetWidth;
+                        panel.classList.add(directionClass);
+                    }
+                }
+            });
+
+            if (animate && wizardViewport && newPanel && startHeight > 0 && prevStep !== clamped) {
+                clearTimeout(stepTransitionTimer);
+                const targetHeight = newPanel.offsetHeight;
+                wizardViewport.classList.add('is-animating');
+                wizardViewport.style.height = `${startHeight}px`;
+                void wizardViewport.offsetHeight;
+                wizardViewport.style.height = `${targetHeight}px`;
+
+                stepTransitionTimer = setTimeout(() => {
+                    wizardViewport.style.height = '';
+                    wizardViewport.classList.remove('is-animating');
+                }, 400);
+            }
+
+            if (prevBtn) prevBtn.style.display = clamped > 1 ? 'inline-flex' : 'none';
+            if (nextBtn) nextBtn.style.display = clamped < 5 ? 'inline-flex' : 'none';
+            if (submitBtn) submitBtn.style.display = clamped === 5 ? 'inline-flex' : 'none';
+            navFooter?.classList.toggle('is-first-step', clamped === 1);
+        };
+
+        nextBtn?.addEventListener('click', () => {
+            if (!validateWizardStep(currentStep)) return;
+            saveBookingDraft(false);
+            goToWizardStep(currentStep + 1, true);
+        });
+
+        prevBtn?.addEventListener('click', () => goToWizardStep(currentStep - 1, true));
+
+        stepButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetStep = Number(btn.dataset.stepTarget);
+                if (targetStep === currentStep) return;
+                if (targetStep < currentStep) {
+                    goToWizardStep(targetStep, true);
+                    return;
+                }
+                for (let step = currentStep; step < targetStep; step++) {
+                    if (!validateWizardStep(step)) return;
+                }
+                goToWizardStep(targetStep, true);
+            });
+        });
+
+        bookingForm?.addEventListener('submit', e => {
+            if (!isProfileComplete && !isEditMode) {
+                e.preventDefault();
+                openProfileGuardModal();
+                return;
+            }
+            for (const step of [1, 3, 4]) {
+                if (!validateWizardStep(step)) {
+                    e.preventDefault();
+                    goToWizardStep(step, true);
+                    return;
+                }
+            }
+            isSubmitted = true;
+            if (!isEditMode && activeDraftId) {
+                saveDraftsList(getDraftsList().filter(d => String(d.id) !== String(activeDraftId)));
+            }
+        });
+
+        /* ==========================================================================
+7. INITIALIZATION
+           ========================================================================== */
+        const restoreDraftToForm = () => {
+            if (isEditMode) return;
+            const drafts = getDraftsList();
+            const localDraft = explicitDraftParam ? drafts.find(d => String(d.id) === String(explicitDraftParam)) : null;
+            const hasValidServerDraft = Boolean(
+                explicitDraftParam &&
+                SERVER_DRAFT &&
+                typeof SERVER_DRAFT === 'object' &&
+                SERVER_DRAFT.id &&
+                !isDraftExpired(SERVER_DRAFT)
+            );
+
+            let draft = localDraft;
+            let preferLocalOverride = false;
+
+            if (hasValidServerDraft) {
+                const serverTs = Date.parse(SERVER_DRAFT.updated_at || '') || 0;
+                const localTs = localDraft ? (Date.parse(localDraft.updated_at || '') || 0) : -1;
+                if (!localDraft || serverTs >= localTs) {
+                    draft = SERVER_DRAFT;
+                    const merged = [draft, ...drafts.filter(d => String(d.id) !== String(draft.id))];
+                    saveDraftsList(merged);
+                } else {
+                    draft = localDraft;
+                    preferLocalOverride = true;
+                }
+            }
+
+            if (!draft) return;
+
+            if ((!auditoriumSelect?.value || preferLocalOverride) && draft.auditorium_id) {
+                glassSelectControllers.auditorium?.setValue(draft.auditorium_id, true);
+            }
+            if (bookingDateInput && (!bookingDateInput.value || preferLocalOverride) && draft.booking_date) {
+                if (!minBookingDate || draft.booking_date >= minBookingDate) {
+                    bookingDateInput.value = draft.booking_date;
+                }
+            }
+            if (startInput && (!startInput.value || preferLocalOverride) && draft.start_time) {
+                startInput.value = draft.start_time;
+            }
+            if (endInput && (!endInput.value || preferLocalOverride) && draft.end_time) {
+                endInput.value = draft.end_time;
+            }
+
+            const applyTextField = (id, val) => {
+                const el = document.getElementById(id);
+                if (el && (!el.value || preferLocalOverride) && val) {
+                    el.value = val;
+                }
+            };
+
+            applyTextField('eventNameInput', draft.event_name);
+            if ((!document.getElementById('organizationInput')?.value || preferLocalOverride) && draft.organization) {
+                glassSelectControllers.organization?.setValue(draft.organization, true);
+            }
+            applyTextField('eventDescriptionInput', draft.event_description);
+            applyTextField('suratNumberInput', draft.surat_number);
+            applyTextField('suratDateInput', draft.surat_date);
+        };
+
+        restoreDraftToForm();
+        updateAuditoriumPreview();
+        syncSessionCardUI();
+        goToWizardStep(initialWizardStep, false);
+
+        if (!isEditMode && isProfileComplete) {
+            saveBookingDraft(true);
         }
     });
 </script>
-
 @endsection

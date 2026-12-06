@@ -3,40 +3,46 @@
 @section('panel')
 
 @php
-    $total = $stats['total'] ?? 0;
-    $cancelled = $stats['cancelled'] ?? 0;
-    $totalUsers = $stats['users'] ?? $stats['total_users'] ?? $totalUsers ?? \App\Models\User::count();
-    $totalAuditoriums = $stats['auditoriums'] ?? $stats['total_auditoriums'] ?? $totalAuditoriums ?? \App\Models\Auditorium::count();
+$pending = (int) ($stats['pending'] ?? 0);
+$approved = (int) ($stats['approved'] ?? 0);
+$revision = (int) ($stats['revision'] ?? $stats['need_revision'] ?? $stats['perlu_revisi'] ?? \App\Models\Booking::whereRaw('LOWER(TRIM(status)) IN (?, ?)', ['perlu revisi', 'revision'])->count());
+$rejected = (int) ($stats['rejected'] ?? 0);
+$cancelled = (int) ($stats['cancelled'] ?? 0);
+$total = (int) ($stats['total'] ?? ($pending + $approved + $revision + $rejected + $cancelled));
 
-    $pendingPercent = $total > 0 ? (($stats['pending'] ?? 0) / $total) * 100 : 0;
-    $approvedPercent = $total > 0 ? (($stats['approved'] ?? 0) / $total) * 100 : 0;
-    $rejectedPercent = $total > 0 ? (($stats['rejected'] ?? 0) / $total) * 100 : 0;
-    $cancelledPercent = $total > 0 ? ($cancelled / $total) * 100 : 0;
+$totalUsers = $stats['users'] ?? $stats['total_users'] ?? $totalUsers ?? \App\Models\User::count();
+$totalAuditoriums = $stats['auditoriums'] ?? $stats['total_auditoriums'] ?? $totalAuditoriums ?? \App\Models\Auditorium::count();
 
-    $nowJakarta = \Carbon\Carbon::now('Asia/Jakarta');
-    $todayJakarta = $nowJakarta->toDateString();
-    $todayStartJakarta = $nowJakarta->copy()->startOfDay();
+$pendingPercent = $total > 0 ? ($pending / $total) * 100 : 0;
+$approvedPercent = $total > 0 ? ($approved / $total) * 100 : 0;
+$revisionPercent = $total > 0 ? ($revision / $total) * 100 : 0;
+$rejectedPercent = $total > 0 ? ($rejected / $total) * 100 : 0;
+$cancelledPercent = $total > 0 ? ($cancelled / $total) * 100 : 0;
 
-    $pendingBookings = \App\Models\Booking::with(['user', 'auditorium'])
-        ->whereRaw('LOWER(TRIM(status)) IN (?, ?)', ['pending', 'menunggu'])
-        ->latest()
-        ->get();
+$nowJakarta = \Carbon\Carbon::now('Asia/Jakarta');
+$todayJakarta = $nowJakarta->toDateString();
+$todayStartJakarta = $nowJakarta->copy()->startOfDay();
 
-    // Ambil pengajuan berstatus Disetujui yang tanggalnya tidak lewat dan waktu berakhirnya masih > waktu sekarang
-    $upcomingBookings = \App\Models\Booking::with(['user', 'auditorium'])
-        ->whereRaw('LOWER(TRIM(status)) IN (?, ?)', ['disetujui', 'approved'])
-        ->whereDate('booking_date', '>=', $todayJakarta)
-        ->orderBy('booking_date', 'asc')
-        ->orderBy('start_time', 'asc')
-        ->get()
-        ->filter(function ($item) use ($nowJakarta) {
-            $dateStr = \Carbon\Carbon::parse($item->booking_date, 'Asia/Jakarta')->toDateString();
-            $endTimeStr = !empty($item->end_time) ? trim((string) $item->end_time) : '23:59:59';
-            $endDateTime = \Carbon\Carbon::parse($dateStr . ' ' . $endTimeStr, 'Asia/Jakarta');
+$pendingBookings = \App\Models\Booking::with(['user', 'auditorium'])
+->whereRaw('LOWER(TRIM(status)) IN (?, ?)', ['pending', 'menunggu'])
+->latest()
+->get();
 
-            return $endDateTime->gt($nowJakarta);
-        })
-        ->values();
+// Ambil pengajuan berstatus Disetujui yang tanggalnya tidak lewat dan waktu berakhirnya masih > waktu sekarang
+$upcomingBookings = \App\Models\Booking::with(['user', 'auditorium'])
+->whereRaw('LOWER(TRIM(status)) IN (?, ?)', ['disetujui', 'approved'])
+->whereDate('booking_date', '>=', $todayJakarta)
+->orderBy('booking_date', 'asc')
+->orderBy('start_time', 'asc')
+->get()
+->filter(function ($item) use ($nowJakarta) {
+$dateStr = \Carbon\Carbon::parse($item->booking_date, 'Asia/Jakarta')->toDateString();
+$endTimeStr = !empty($item->end_time) ? trim((string) $item->end_time) : '23:59:59';
+$endDateTime = \Carbon\Carbon::parse($dateStr . ' ' . $endTimeStr, 'Asia/Jakarta');
+
+return $endDateTime->gt($nowJakarta);
+})
+->values();
 @endphp
 
 <style>
@@ -361,6 +367,10 @@
 
     .legend-color.approved {
         background: #16a34a;
+    }
+
+    .legend-color.revision {
+        background: #0284c7;
     }
 
     .legend-color.rejected {
@@ -945,6 +955,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+
         .pie-chart,
         .legend-item,
         .pie-tooltip,
@@ -1016,77 +1027,90 @@
         </div>
 
         @if($total > 0)
-            <div class="chart-content">
-                <div class="pie-chart"
-                     id="bookingPie"
-                     data-total="{{ $total }}">
+        <div class="chart-content">
+            <div class="pie-chart"
+                id="bookingPie"
+                data-total="{{ $total }}">
 
-                    <div class="pie-tooltip" id="pieTooltip"></div>
+                <div class="pie-tooltip" id="pieTooltip"></div>
 
-                    <div class="pie-center">
-                        <strong id="pieTotal">{{ $total }}</strong>
-                        <span id="pieLabel">Total Pengajuan</span>
-                    </div>
-                </div>
-
-                <div class="chart-legend">
-                    <div class="legend-item"
-                         data-name="Pending"
-                         data-value="{{ $stats['pending'] }}"
-                         data-percent="{{ number_format($pendingPercent, 1, '.', '') }}">
-
-                        <div class="legend-label">
-                            <span class="legend-color pending"></span>
-                            Pending
-                        </div>
-
-                        <strong>{{ $stats['pending'] }} pengajuan</strong>
-                    </div>
-
-                    <div class="legend-item"
-                         data-name="Disetujui"
-                         data-value="{{ $stats['approved'] }}"
-                         data-percent="{{ number_format($approvedPercent, 1, '.', '') }}">
-
-                        <div class="legend-label">
-                            <span class="legend-color approved"></span>
-                            Disetujui
-                        </div>
-
-                        <strong>{{ $stats['approved'] }} pengajuan</strong>
-                    </div>
-
-                    <div class="legend-item"
-                         data-name="Ditolak"
-                         data-value="{{ $stats['rejected'] }}"
-                         data-percent="{{ number_format($rejectedPercent, 1, '.', '') }}">
-
-                        <div class="legend-label">
-                            <span class="legend-color rejected"></span>
-                            Ditolak
-                        </div>
-
-                        <strong>{{ $stats['rejected'] }} pengajuan</strong>
-                    </div>
-
-                    <div class="legend-item"
-                         data-name="Dibatalkan"
-                         data-value="{{ $cancelled }}"
-                         data-percent="{{ number_format($cancelledPercent, 1, '.', '') }}">
-
-                        <div class="legend-label">
-                            <span class="legend-color cancelled"></span>
-                            Dibatalkan
-                        </div>
-
-                        <strong>{{ $cancelled }} pengajuan</strong>
-                    </div>
+                <div class="pie-center">
+                    <strong id="pieTotal">{{ $total }}</strong>
+                    <span id="pieLabel">Total Pengajuan</span>
                 </div>
             </div>
+
+            <div class="chart-legend">
+                <div class="legend-item"
+                    data-name="Pending"
+                    data-value="{{ $pending }}"
+                    data-percent="{{ number_format($pendingPercent, 1, '.', '') }}">
+
+                    <div class="legend-label">
+                        <span class="legend-color pending"></span>
+                        Pending
+                    </div>
+
+                    <strong>{{ $pending }} pengajuan</strong>
+                </div>
+
+                <div class="legend-item"
+                    data-name="Disetujui"
+                    data-value="{{ $approved }}"
+                    data-percent="{{ number_format($approvedPercent, 1, '.', '') }}">
+
+                    <div class="legend-label">
+                        <span class="legend-color approved"></span>
+                        Disetujui
+                    </div>
+
+                    <strong>{{ $approved }} pengajuan</strong>
+                </div>
+
+                <div class="legend-item"
+                    data-name="Perlu Revisi"
+                    data-value="{{ $revision }}"
+                    data-percent="{{ number_format($revisionPercent, 1, '.', '') }}">
+
+                    <div class="legend-label">
+                        <span class="legend-color revision"></span>
+                        Perlu Revisi
+                    </div>
+
+                    <strong>{{ $revision }} pengajuan</strong>
+                </div>
+
+                <div class="legend-item"
+                    data-name="Ditolak"
+                    data-value="{{ $rejected }}"
+                    data-percent="{{ number_format($rejectedPercent, 1, '.', '') }}">
+
+                    <div class="legend-label">
+                        <span class="legend-color rejected"></span>
+                        Ditolak
+                    </div>
+
+                    <strong>{{ $rejected }} pengajuan</strong>
+                </div>
+
+                <div class="legend-item"
+                    data-name="Dibatalkan"
+                    data-value="{{ $cancelled }}"
+                    data-percent="{{ number_format($cancelledPercent, 1, '.', '') }}">
+
+                    <div class="legend-label">
+                        <span class="legend-color cancelled"></span>
+                        Dibatalkan
+                    </div>
+
+                    <strong>{{ $cancelled }} pengajuan</strong>
+                </div>
+            </div>
+        </div>
         @else
-            <div class="chart-empty">
-                Belum ada data pengajuan untuk ditampilkan.
-            </div>
+        <div class="chart-empty">
+            Belum ada data pengajuan untuk ditampilkan.
+        </div>
         @endif
     </div>
 
@@ -1108,64 +1132,64 @@
             </div>
 
             @if($pendingBookings->isNotEmpty())
-                <div class="dash-feed-list">
-                    @foreach($pendingBookings as $b)
-                        @php
-                            $bDate = $b->booking_date
-                                ? \Carbon\Carbon::parse($b->booking_date, 'Asia/Jakarta')->locale('id')->translatedFormat('d F Y')
-                                : '-';
-                            $bTime = !empty($b->start_time)
-                                ? str_replace(':', '.', substr($b->start_time, 0, 5)) . ' WIB'
-                                  . (!empty($b->end_time) ? ' - ' . str_replace(':', '.', substr($b->end_time, 0, 5)) . ' WIB' : '')
-                                : 'Waktu menyesuaikan';
-                            $bOrg = trim((string) ($b->organization ?? $b->organizer ?? optional($b->user)->name ?? 'Peminjam'));
-                            $bVenue = optional($b->auditorium)->name ?? $b->event_name;
-                            $hasDistinctEvent = !empty(optional($b->auditorium)->name) && !empty($b->event_name);
-                        @endphp
-                        <a href="{{ route('admin.bookings', ['q' => 'SPD-' . str_pad((int) $b->id, 4, '0', STR_PAD_LEFT), 'booking_id' => $b->id, 'open' => $b->id]) }}" class="proto-card">
-                            <div class="proto-card-top">
-                                <div class="proto-card-heading">
-                                    <h3 class="proto-card-title">{{ $bVenue }}</h3>
-                                    @if($hasDistinctEvent || $bOrg !== '')
-                                        <p class="proto-card-sub">
-                                            @if($hasDistinctEvent)
-                                                <span class="proto-sub-item" title="{{ $b->event_name }}">
-                                                    <i data-lucide="bookmark"></i>
-                                                    <span class="event-name">{{ $b->event_name }}</span>
-                                                </span>
-                                            @endif
-                                            @if($hasDistinctEvent && $bOrg !== '')
-                                                <span class="sub-dot">•</span>
-                                            @endif
-                                            @if($bOrg !== '')
-                                                <span class="proto-sub-item" title="{{ $bOrg }}">
-                                                    <i data-lucide="user"></i>
-                                                    <span class="org-name">{{ $bOrg }}</span>
-                                                </span>
-                                            @endif
-                                        </p>
-                                    @endif
-                                </div>
-                                <span class="proto-badge pending">Pending</span>
-                            </div>
+            <div class="dash-feed-list">
+                @foreach($pendingBookings as $b)
+                @php
+                $bDate = $b->booking_date
+                ? \Carbon\Carbon::parse($b->booking_date, 'Asia/Jakarta')->locale('id')->translatedFormat('d F Y')
+                : '-';
+                $bTime = !empty($b->start_time)
+                ? str_replace(':', '.', substr($b->start_time, 0, 5)) . ' WIB'
+                . (!empty($b->end_time) ? ' - ' . str_replace(':', '.', substr($b->end_time, 0, 5)) . ' WIB' : '')
+                : 'Waktu menyesuaikan';
+                $bOrg = trim((string) ($b->organization ?? $b->organizer ?? optional($b->user)->name ?? 'Peminjam'));
+                $bVenue = optional($b->auditorium)->name ?? $b->event_name;
+                $hasDistinctEvent = !empty(optional($b->auditorium)->name) && !empty($b->event_name);
+                @endphp
+                <a href="{{ route('admin.bookings', ['q' => 'SPD-' . str_pad((int) $b->id, 4, '0', STR_PAD_LEFT), 'booking_id' => $b->id, 'open' => $b->id]) }}" class="proto-card">
+                    <div class="proto-card-top">
+                        <div class="proto-card-heading">
+                            <h3 class="proto-card-title">{{ $bVenue }}</h3>
+                            @if($hasDistinctEvent || $bOrg !== '')
+                            <p class="proto-card-sub">
+                                @if($hasDistinctEvent)
+                                <span class="proto-sub-item" title="{{ $b->event_name }}">
+                                    <i data-lucide="bookmark"></i>
+                                    <span class="event-name">{{ $b->event_name }}</span>
+                                </span>
+                                @endif
+                                @if($hasDistinctEvent && $bOrg !== '')
+                                <span class="sub-dot">•</span>
+                                @endif
+                                @if($bOrg !== '')
+                                <span class="proto-sub-item" title="{{ $bOrg }}">
+                                    <i data-lucide="user"></i>
+                                    <span class="org-name">{{ $bOrg }}</span>
+                                </span>
+                                @endif
+                            </p>
+                            @endif
+                        </div>
+                        <span class="proto-badge pending">Pending</span>
+                    </div>
 
-                            <div class="proto-schedule-bar">
-                                <div class="proto-meta-item">
-                                    <i data-lucide="calendar"></i>
-                                    <span>{{ $bDate }}</span>
-                                </div>
-                                <div class="proto-meta-item">
-                                    <i data-lucide="clock"></i>
-                                    <span>{{ $bTime }}</span>
-                                </div>
-                            </div>
-                        </a>
-                    @endforeach
-                </div>
+                    <div class="proto-schedule-bar">
+                        <div class="proto-meta-item">
+                            <i data-lucide="calendar"></i>
+                            <span>{{ $bDate }}</span>
+                        </div>
+                        <div class="proto-meta-item">
+                            <i data-lucide="clock"></i>
+                            <span>{{ $bTime }}</span>
+                        </div>
+                    </div>
+                </a>
+                @endforeach
+            </div>
             @else
-                <div class="dash-empty-state">
-                    Tidak ada pengajuan pending saat ini.
-                </div>
+            <div class="dash-empty-state">
+                Tidak ada pengajuan pending saat ini.
+            </div>
             @endif
         </div>
 
@@ -1179,96 +1203,96 @@
             </div>
 
             @if($upcomingBookings->isNotEmpty())
-                <div class="dash-feed-list" id="adminUpcomingList">
-                    @foreach($upcomingBookings as $u)
-                        @php
-                            $tglObj = \Carbon\Carbon::parse($u->booking_date, 'Asia/Jakarta')->locale('id');
-                            $eventDay = $tglObj->copy()->startOfDay();
-                            $diffDays = (int) $todayStartJakarta->diffInDays($eventDay, false);
+            <div class="dash-feed-list" id="adminUpcomingList">
+                @foreach($upcomingBookings as $u)
+                @php
+                $tglObj = \Carbon\Carbon::parse($u->booking_date, 'Asia/Jakarta')->locale('id');
+                $eventDay = $tglObj->copy()->startOfDay();
+                $diffDays = (int) $todayStartJakarta->diffInDays($eventDay, false);
 
-                            $endTimeRaw = !empty($u->end_time) ? trim((string) $u->end_time) : '23:59:59';
-                            $endTimestampMs = \Carbon\Carbon::parse($tglObj->toDateString() . ' ' . $endTimeRaw, 'Asia/Jakarta')->valueOf();
+                $endTimeRaw = !empty($u->end_time) ? trim((string) $u->end_time) : '23:59:59';
+                $endTimestampMs = \Carbon\Carbon::parse($tglObj->toDateString() . ' ' . $endTimeRaw, 'Asia/Jakarta')->valueOf();
 
-                            $isToday = $diffDays <= 0;
-                            $badgeText = $isToday ? 'Hari ini' : ('Dalam ' . $diffDays . ' hari');
+                $isToday = $diffDays <= 0;
+                    $badgeText=$isToday ? 'Hari ini' : ('Dalam ' . $diffDays . ' hari');
 
-                            $boxDay = $tglObj->format('d');
-                            $boxMonthYear = strtoupper($tglObj->translatedFormat('M Y'));
-                            $fullDateText = $tglObj->translatedFormat('d F Y');
+                    $boxDay=$tglObj->format('d');
+                    $boxMonthYear = strtoupper($tglObj->translatedFormat('M Y'));
+                    $fullDateText = $tglObj->translatedFormat('d F Y');
 
-                            $startFmt = !empty($u->start_time)
-                                ? str_replace(':', '.', substr((string) $u->start_time, 0, 5))
-                                : null;
-                            $endFmt = !empty($u->end_time)
-                                ? str_replace(':', '.', substr((string) $u->end_time, 0, 5))
-                                : null;
-                            $timeText = $startFmt
-                                ? ($startFmt . ' WIB' . ($endFmt ? ' - ' . $endFmt . ' WIB' : ''))
-                                : 'Waktu menyesuaikan';
+                    $startFmt = !empty($u->start_time)
+                    ? str_replace(':', '.', substr((string) $u->start_time, 0, 5))
+                    : null;
+                    $endFmt = !empty($u->end_time)
+                    ? str_replace(':', '.', substr((string) $u->end_time, 0, 5))
+                    : null;
+                    $timeText = $startFmt
+                    ? ($startFmt . ' WIB' . ($endFmt ? ' - ' . $endFmt . ' WIB' : ''))
+                    : 'Waktu menyesuaikan';
 
-                            $venueName = optional($u->auditorium)->name ?? $u->event_name ?? 'Auditorium';
-                            $eventName = trim((string) ($u->event_name ?? ''));
-                            $hasUpcomingEventName = $eventName !== '';
-                            $organizerName = trim((string) ($u->organization ?? $u->organizer ?? optional($u->user)->name ?? ''));
-                        @endphp
+                    $venueName = optional($u->auditorium)->name ?? $u->event_name ?? 'Auditorium';
+                    $eventName = trim((string) ($u->event_name ?? ''));
+                    $hasUpcomingEventName = $eventName !== '';
+                    $organizerName = trim((string) ($u->organization ?? $u->organizer ?? optional($u->user)->name ?? ''));
+                    @endphp
 
-                        <a href="{{ route('admin.reports', ['q' => 'SPD-' . str_pad((int) $u->id, 4, '0', STR_PAD_LEFT), 'status' => 'Disetujui', 'booking_id' => $u->id, 'open' => $u->id]) }}"
-                           class="upcoming-card"
-                           data-end-ts="{{ $endTimestampMs }}">
-                            <div class="upcoming-date-box">
-                                <span class="upcoming-date-day">{{ $boxDay }}</span>
-                                <span class="upcoming-date-month">{{ $boxMonthYear }}</span>
-                            </div>
+                    <a href="{{ route('admin.reports', ['q' => 'SPD-' . str_pad((int) $u->id, 4, '0', STR_PAD_LEFT), 'status' => 'Disetujui', 'booking_id' => $u->id, 'open' => $u->id]) }}"
+                        class="upcoming-card"
+                        data-end-ts="{{ $endTimestampMs }}">
+                        <div class="upcoming-date-box">
+                            <span class="upcoming-date-day">{{ $boxDay }}</span>
+                            <span class="upcoming-date-month">{{ $boxMonthYear }}</span>
+                        </div>
 
-                            <div class="upcoming-body">
-                                <div class="upcoming-card-top">
-                                    <div class="upcoming-heading">
-                                        <h3 class="upcoming-title" title="{{ $venueName }}">{{ $venueName }}</h3>
-                                        @if($hasUpcomingEventName || $organizerName !== '')
-                                            <p class="upcoming-sub">
-                                                @if($hasUpcomingEventName)
-                                                    <span class="upcoming-sub-item" title="{{ $eventName }}">
-                                                        <i data-lucide="bookmark"></i>
-                                                        <span class="event-name">{{ $eventName }}</span>
-                                                    </span>
-                                                @endif
-                                                @if($hasUpcomingEventName && $organizerName !== '')
-                                                    <span class="sub-dot">•</span>
-                                                @endif
-                                                @if($organizerName !== '')
-                                                    <span class="upcoming-sub-item" title="{{ $organizerName }}">
-                                                        <i data-lucide="user"></i>
-                                                        <span class="org-name">{{ $organizerName }}</span>
-                                                    </span>
-                                                @endif
-                                            </p>
+                        <div class="upcoming-body">
+                            <div class="upcoming-card-top">
+                                <div class="upcoming-heading">
+                                    <h3 class="upcoming-title" title="{{ $venueName }}">{{ $venueName }}</h3>
+                                    @if($hasUpcomingEventName || $organizerName !== '')
+                                    <p class="upcoming-sub">
+                                        @if($hasUpcomingEventName)
+                                        <span class="upcoming-sub-item" title="{{ $eventName }}">
+                                            <i data-lucide="bookmark"></i>
+                                            <span class="event-name">{{ $eventName }}</span>
+                                        </span>
                                         @endif
-                                    </div>
-
-                                    <span class="upcoming-status-pill {{ $isToday ? 'is-ongoing' : 'is-upcoming' }}">
-                                        {{ $badgeText }}
-                                    </span>
+                                        @if($hasUpcomingEventName && $organizerName !== '')
+                                        <span class="sub-dot">•</span>
+                                        @endif
+                                        @if($organizerName !== '')
+                                        <span class="upcoming-sub-item" title="{{ $organizerName }}">
+                                            <i data-lucide="user"></i>
+                                            <span class="org-name">{{ $organizerName }}</span>
+                                        </span>
+                                        @endif
+                                    </p>
+                                    @endif
                                 </div>
 
-                                <div class="upcoming-schedule-bar">
-                                    <div class="upcoming-meta-item">
-                                        <i data-lucide="calendar"></i>
-                                        <span>{{ $fullDateText }}</span>
-                                    </div>
+                                <span class="upcoming-status-pill {{ $isToday ? 'is-ongoing' : 'is-upcoming' }}">
+                                    {{ $badgeText }}
+                                </span>
+                            </div>
 
-                                    <div class="upcoming-meta-item">
-                                        <i data-lucide="clock"></i>
-                                        <span>{{ $timeText }}</span>
-                                    </div>
+                            <div class="upcoming-schedule-bar">
+                                <div class="upcoming-meta-item">
+                                    <i data-lucide="calendar"></i>
+                                    <span>{{ $fullDateText }}</span>
+                                </div>
+
+                                <div class="upcoming-meta-item">
+                                    <i data-lucide="clock"></i>
+                                    <span>{{ $timeText }}</span>
                                 </div>
                             </div>
-                        </a>
+                        </div>
+                    </a>
                     @endforeach
-                </div>
+            </div>
             @else
-                <div class="dash-empty-state">
-                    Belum ada jadwal peminjaman auditorium mendatang.
-                </div>
+            <div class="dash-empty-state">
+                Belum ada jadwal peminjaman auditorium mendatang.
+            </div>
             @endif
         </div>
 
@@ -1289,7 +1313,7 @@
         const cards = listEl.querySelectorAll('.upcoming-card[data-end-ts]');
         let removed = false;
 
-        cards.forEach(function (card) {
+        cards.forEach(function(card) {
             const endTs = Number(card.dataset.endTs || 0);
             if (endTs > 0 && nowMs >= endTs) {
                 card.remove();
@@ -1313,7 +1337,7 @@
         }
     }
 
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function() {
         /* HAPUS OTOMATIS PEMINJAMAN MENDATANG YANG JAMNYA SUDAH BERAKHIR */
         pruneExpiredAdminUpcoming();
         setInterval(pruneExpiredAdminUpcoming, 15000);
@@ -1332,6 +1356,7 @@
         const colors = [
             '#f59e0b',
             '#16a34a',
+            '#0284c7',
             '#ef4444',
             '#94a3b8'
         ];
@@ -1339,7 +1364,7 @@
         let accumulated = 0;
         const gradientParts = [];
 
-        legendItems.forEach(function (item, index) {
+        legendItems.forEach(function(item, index) {
             const percent = parseFloat(item.dataset.percent) || 0;
             const start = accumulated;
             accumulated += percent;
@@ -1366,7 +1391,7 @@
             pieTotal.textContent = value;
             pieLabel.textContent = name;
 
-            legendItems.forEach(function (legend) {
+            legendItems.forEach(function(legend) {
                 legend.classList.toggle('active', legend === item);
             });
         }
@@ -1377,7 +1402,7 @@
             pieTotal.textContent = total;
             pieLabel.textContent = 'Total Pengajuan';
 
-            legendItems.forEach(function (item) {
+            legendItems.forEach(function(item) {
                 item.classList.remove('active');
             });
         }
@@ -1425,14 +1450,14 @@
             resetDetail();
         }
 
-        legendItems.forEach(function (item) {
-            item.addEventListener('mouseenter', function () {
+        legendItems.forEach(function(item) {
+            item.addEventListener('mouseenter', function() {
                 showDetail(item);
             });
 
             item.addEventListener('mouseleave', resetDetail);
 
-            item.addEventListener('focus', function () {
+            item.addEventListener('focus', function() {
                 showDetail(item);
             });
 

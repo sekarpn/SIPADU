@@ -4,7 +4,7 @@
 @php
 $user = auth()->user();
 $role = strtolower((string) data_get($user, 'role', 'mahasiswa'));
-$isEmployee = $role === 'pegawai';
+$isEmployee = in_array($role, ['pegawai', 'dosen', 'tendik', 'dosen & tendik'], true);
 $routePrefix = $isEmployee ? 'pegawai' : 'borrower';
 
 $isEditMode = isset($booking) && $booking instanceof \App\Models\Booking;
@@ -16,7 +16,8 @@ $latestRevisionNote = '';
 if ($isEditMode) {
 $revHistory = $booking->relationLoaded('histories')
 ? $booking->histories->sortBy([['created_at', 'desc'], ['id', 'desc']])->firstWhere('to_status', 'Perlu Revisi')
-: null;
+: $booking->histories()->where('to_status', 'Perlu Revisi')->orderByDesc('created_at')->orderByDesc('id')->first();
+
 $rawRev = trim((string) ($revHistory->note ?? $booking->admin_note ?? ''));
 if ($rawRev !== '') {
 $parts = preg_split("/\r\n\r\n|\n\n/", $rawRev) ?: [];
@@ -28,10 +29,21 @@ $latestRevisionNote = $stripped !== '' ? "[Pengajuan perlu revisi] {$stripped}" 
 
 $hasExistingSurat = $isEditMode && filled($booking->surat_path);
 $hasExistingProposal = $isEditMode && filled($booking->proposal_path);
-$existingSuratUrl = $hasExistingSurat ? route("{$routePrefix}.booking.letter", $booking) : '';
-$existingProposalUrl = $hasExistingProposal ? route("{$routePrefix}.booking.proposal", $booking) : '';
+$existingSuratUrl = ($hasExistingSurat && \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.letter"))
+? route("{$routePrefix}.booking.letter", $booking)
+: '';
+$existingProposalUrl = ($hasExistingProposal && \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.proposal"))
+? route("{$routePrefix}.booking.proposal", $booking)
+: '';
 $existingSuratName = $hasExistingSurat ? "Surat-Peminjaman-{$editBookingCode}.pdf" : '';
 $existingProposalName = $hasExistingProposal ? "Proposal-Kegiatan-{$editBookingCode}.pdf" : '';
+
+$draftSyncUrl = (!$isEditMode && \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.draft"))
+? route("{$routePrefix}.booking.draft")
+: '';
+$templateDownloadUrl = \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.template")
+? route("{$routePrefix}.booking.template")
+: '#';
 
 $rawName = trim((string) data_get($user, 'name', ''));
 $rawNimNip = trim((string) data_get($user, 'nim_nip', ''));
@@ -1738,7 +1750,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-8. POPUP PROFILE GUARD & PDF PREVIEW MODAL
+8. POPUP PROFILE GUARD (SMOOTH SELARAS HALAMAN AUDITORIUM) & PDF MODAL
        ========================================================================== */
     .profile-guard-backdrop,
     .doc-preview-backdrop {
@@ -1759,7 +1771,7 @@ $wizardSteps = [
     }
 
     .profile-guard-backdrop {
-        z-index: 99995;
+        z-index: 99996;
     }
 
     .doc-preview-backdrop {
@@ -1773,6 +1785,10 @@ $wizardSteps = [
         pointer-events: auto;
     }
 
+    .profile-guard-backdrop.is-open.is-animating-in {
+        animation: profileGuardBackdropIn .28s ease forwards;
+    }
+
     .profile-guard-modal {
         width: min(460px, 100%);
         max-height: calc(100dvh - 36px);
@@ -1783,18 +1799,46 @@ $wizardSteps = [
         border-radius: 20px;
         padding: 24px;
         box-shadow: 0 20px 48px rgba(12, 32, 21, 0.22);
-        transform: translateY(10px) scale(0.98);
-        transition: transform .26s cubic-bezier(.22, 1, .36, 1);
+        opacity: 0;
+        transform: translate3d(0, 12px, 0) scale(0.98);
+        transition: opacity .28s cubic-bezier(.22, 1, .36, 1), transform .28s cubic-bezier(.22, 1, .36, 1);
         font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
     }
 
     .profile-guard-backdrop.is-open .profile-guard-modal {
-        transform: translateY(0) scale(1);
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .profile-guard-backdrop.is-open.is-animating-in .profile-guard-modal {
+        animation: profileGuardModalIn .32s cubic-bezier(.22, 1, .36, 1) forwards;
+    }
+
+    @keyframes profileGuardBackdropIn {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes profileGuardModalIn {
+        from {
+            opacity: 0;
+            transform: translate3d(0, 12px, 0) scale(0.98);
+        }
+
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
     }
 
     .profile-guard-head {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: flex-start;
         gap: 12px;
         margin-bottom: 12px;
@@ -1814,9 +1858,10 @@ $wizardSteps = [
     }
 
     .profile-guard-title {
-        margin: 0 0 6px;
+        margin: 0;
         font-size: 17px;
         font-weight: 800;
+        line-height: 1.3;
         color: #163626;
     }
 
@@ -1873,7 +1918,7 @@ $wizardSteps = [
         justify-content: center;
         gap: 7px;
         width: 100%;
-        min-height: 42px;
+        min-height: 40px;
         padding: 0 18px;
         border-radius: 10px;
         border: 1px solid #176139;
@@ -1881,7 +1926,7 @@ $wizardSteps = [
         color: #ffffff !important;
         text-decoration: none !important;
         font-family: inherit;
-        font-size: 13px;
+        font-size: 12.5px;
         font-weight: 700;
     }
 
@@ -2017,6 +2062,10 @@ $wizardSteps = [
         .applicant-card {
             grid-template-columns: 1fr;
         }
+
+        .profile-guard-modal {
+            padding: 20px 18px;
+        }
     }
 
     @media (max-width: 480px) {
@@ -2033,7 +2082,7 @@ $wizardSteps = [
         .booking-form .glass-select-trigger {
             min-height: 44px;
             padding-left: 11px;
-            padding-right: 11px;
+            padding-right: 34px;
         }
 
         .booking-form .doc-uploaded-inline {
@@ -2084,7 +2133,7 @@ $wizardSteps = [
             data-is-edit-mode="{{ $isEditMode ? '1' : '0' }}"
             data-initial-wizard-step="{{ $initialWizardStep }}"
             data-user-id="{{ auth()->id() }}"
-            data-draft-url="{{ $isEditMode ? '' : route("{$routePrefix}.booking.draft") }}"
+            data-draft-url="{{ $draftSyncUrl }}"
             data-csrf-token="{{ csrf_token() }}"
             data-server-draft='@json($activeDraftData)'
             data-existing-surat-url="{{ $existingSuratUrl }}"
@@ -2379,7 +2428,7 @@ $wizardSteps = [
                                 <strong>Template Surat Peminjaman</strong>
                                 <span>Unduh template resmi terlebih dahulu sebelum mengunggah surat bertanda tangan.</span>
                             </div>
-                            <a href="{{ route("{$routePrefix}.booking.template") }}" class="btn-template">
+                            <a href="{{ $templateDownloadUrl }}" class="btn-template">
                                 <i data-lucide="download" style="width:14px;height:14px;"></i>
                                 <span>Download Template Surat</span>
                             </a>
@@ -2694,31 +2743,29 @@ $wizardSteps = [
     </div>
 </div>
 
-{{-- POPUP GUARD KELENGKAPAN PROFIL --}}
+{{-- POPUP GUARD KELENGKAPAN PROFIL (SMOOTH SELARAS HALAMAN AUDITORIUM & TAK BISA DICLOSE) --}}
 <div class="profile-guard-backdrop" id="profileGuardModal" role="dialog" aria-modal="true" aria-labelledby="profileGuardTitle">
-    <div class="profile-guard-modal">
+    <div class="profile-guard-modal" tabindex="-1">
         <div class="profile-guard-head">
             <div class="profile-guard-icon-wrap" aria-hidden="true">
-                <i data-lucide="alert-triangle" style="width:21px;height:21px;"></i>
+                <i data-lucide="user-x" style="width:20px;height:20px;"></i>
             </div>
-            <div>
-                <h3 class="profile-guard-title" id="profileGuardTitle">Lengkapi Data Profil Terlebih Dahulu</h3>
-            </div>
+            <h3 class="profile-guard-title" id="profileGuardTitle">Data Profil Belum Lengkap</h3>
         </div>
 
         <p class="profile-guard-desc">
-            Sebelum mengajukan peminjaman auditorium, pastikan seluruh data identitas peminjam pada akun Anda telah terisi lengkap.
+            Anda belum bisa masuk ke halaman pengajuan peminjaman karena data profil Anda belum lengkap. Silakan lengkapi data berikut terlebih dahulu:
         </p>
 
         <div class="profile-guard-list-box">
-            <span class="profile-guard-list-title">Data profil yang belum diisi:</span>
+            <span class="profile-guard-list-title">Field yang belum dilengkapi:</span>
             <div class="profile-guard-chips" id="profileGuardMissingList"></div>
         </div>
 
         <div class="profile-guard-actions">
-            <a href="{{ $profileEditUrl }}" class="profile-guard-btn-primary">
+            <a href="{{ $profileEditUrl }}" class="profile-guard-btn-primary" id="profileGuardGoBtn">
                 <i data-lucide="user-pen" style="width:15px;height:15px;"></i>
-                <span>Lengkapi Profil Sekarang</span>
+                <span>Lengkapi Profil</span>
             </a>
         </div>
     </div>
@@ -2764,7 +2811,7 @@ $wizardSteps = [
         };
 
         /* ==========================================================================
-0. POPUP SCROLL LOCK & PROFILE GUARD
+0. POPUP SCROLL LOCK & LOCKED PROFILE GUARD
            ========================================================================== */
         let popupWheelBlocker = null;
         let popupTouchBlocker = null;
@@ -2828,19 +2875,38 @@ $wizardSteps = [
             document.body.appendChild(profileGuardModal);
         }
 
+        let profileGuardAnimTimer = null;
+
         const openProfileGuardModal = () => {
             if (!profileGuardModal) return;
-            if (profileGuardMissingList && Array.isArray(missingFields)) {
+            if (profileGuardMissingList) {
+                const fields = Array.isArray(missingFields) && missingFields.length > 0 ?
+                    missingFields : ['Data Profil'];
                 profileGuardMissingList.innerHTML = '';
-                missingFields.forEach(field => {
+                fields.forEach(field => {
                     const chip = document.createElement('span');
                     chip.className = 'profile-guard-chip';
                     chip.textContent = field;
                     profileGuardMissingList.appendChild(chip);
                 });
             }
+            window.lucide?.createIcons();
+            const modalBox = profileGuardModal.querySelector('.profile-guard-modal');
+            if (modalBox) modalBox.scrollTop = 0;
+
+            clearTimeout(profileGuardAnimTimer);
+            profileGuardModal.classList.remove('is-animating-in');
             profileGuardModal.classList.add('is-open');
             setPopupPageLock(true);
+
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    profileGuardModal.classList.add('is-animating-in');
+                    profileGuardAnimTimer = setTimeout(() => {
+                        profileGuardModal.classList.remove('is-animating-in');
+                    }, 340);
+                });
+            });
         };
 
         if (!isProfileComplete && !isEditMode) {
@@ -3786,40 +3852,62 @@ $wizardSteps = [
         const restoreDraftToForm = () => {
             if (isEditMode) return;
             const drafts = getDraftsList();
-            let draft = explicitDraftParam ? drafts.find(d => String(d.id) === String(explicitDraftParam)) : null;
+            const localDraft = explicitDraftParam ? drafts.find(d => String(d.id) === String(explicitDraftParam)) : null;
+            const hasValidServerDraft = Boolean(
+                explicitDraftParam &&
+                SERVER_DRAFT &&
+                typeof SERVER_DRAFT === 'object' &&
+                SERVER_DRAFT.id &&
+                !isDraftExpired(SERVER_DRAFT)
+            );
 
-            if (!draft && explicitDraftParam && SERVER_DRAFT && typeof SERVER_DRAFT === 'object' && SERVER_DRAFT.id && !isDraftExpired(SERVER_DRAFT)) {
-                draft = SERVER_DRAFT;
-                const merged = [draft, ...drafts.filter(d => String(d.id) !== String(draft.id))];
-                saveDraftsList(merged);
+            let draft = localDraft;
+            let preferLocalOverride = false;
+
+            if (hasValidServerDraft) {
+                const serverTs = Date.parse(SERVER_DRAFT.updated_at || '') || 0;
+                const localTs = localDraft ? (Date.parse(localDraft.updated_at || '') || 0) : -1;
+                if (!localDraft || serverTs >= localTs) {
+                    draft = SERVER_DRAFT;
+                    const merged = [draft, ...drafts.filter(d => String(d.id) !== String(draft.id))];
+                    saveDraftsList(merged);
+                } else {
+                    draft = localDraft;
+                    preferLocalOverride = true;
+                }
             }
 
-            if (!draft) {
-                return;
-            }
+            if (!draft) return;
 
-            if (!auditoriumSelect?.value && draft.auditorium_id) {
+            if ((!auditoriumSelect?.value || preferLocalOverride) && draft.auditorium_id) {
                 glassSelectControllers.auditorium?.setValue(draft.auditorium_id, true);
             }
-            if (bookingDateInput && !bookingDateInput.value && draft.booking_date) {
+            if (bookingDateInput && (!bookingDateInput.value || preferLocalOverride) && draft.booking_date) {
                 if (!minBookingDate || draft.booking_date >= minBookingDate) {
                     bookingDateInput.value = draft.booking_date;
                 }
             }
-            if (startInput && !startInput.value && draft.start_time) startInput.value = draft.start_time;
-            if (endInput && !endInput.value && draft.end_time) endInput.value = draft.end_time;
+            if (startInput && (!startInput.value || preferLocalOverride) && draft.start_time) {
+                startInput.value = draft.start_time;
+            }
+            if (endInput && (!endInput.value || preferLocalOverride) && draft.end_time) {
+                endInput.value = draft.end_time;
+            }
 
-            const setInputIfEmpty = (id, val) => {
+            const applyTextField = (id, val) => {
                 const el = document.getElementById(id);
-                if (el && !el.value && val) el.value = val;
+                if (el && (!el.value || preferLocalOverride) && val) {
+                    el.value = val;
+                }
             };
-            setInputIfEmpty('eventNameInput', draft.event_name);
-            if (!document.getElementById('organizationInput')?.value && draft.organization) {
+
+            applyTextField('eventNameInput', draft.event_name);
+            if ((!document.getElementById('organizationInput')?.value || preferLocalOverride) && draft.organization) {
                 glassSelectControllers.organization?.setValue(draft.organization, true);
             }
-            setInputIfEmpty('eventDescriptionInput', draft.event_description);
-            setInputIfEmpty('suratNumberInput', draft.surat_number);
-            setInputIfEmpty('suratDateInput', draft.surat_date);
+            applyTextField('eventDescriptionInput', draft.event_description);
+            applyTextField('suratNumberInput', draft.surat_number);
+            applyTextField('suratDateInput', draft.surat_date);
         };
 
         restoreDraftToForm();

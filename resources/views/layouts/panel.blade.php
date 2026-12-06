@@ -2,1530 +2,1599 @@
 
 @section('content')
 <script>
-/* Apply navigation state before paint to prevent sidebar flashes. */
-(function () {
-    try {
-        var root = document.documentElement;
+    /* Apply navigation state before paint to prevent sidebar flashes. */
+    (function() {
+        try {
+            var root = document.documentElement;
 
-        if ('scrollRestoration' in history) {
-            history.scrollRestoration = 'manual';
-        }
+            if ('scrollRestoration' in history) {
+                history.scrollRestoration = 'manual';
+            }
 
-        window.addEventListener('pageshow', function () {
+            window.addEventListener('pageshow', function() {
+                window.scrollTo(0, 0);
+            });
             window.scrollTo(0, 0);
-        });
-        window.scrollTo(0, 0);
 
-        if (window.matchMedia('(max-width: 640px)').matches) {
-            root.classList.add('sipadu-mobile');
-        } else if (localStorage.getItem('sipadu-sidebar-state') === 'closed' || window.innerWidth <= 1024) {
-            root.classList.add('sipadu-sidebar-closed');
-        }
-    } catch (e) {}
-})();
+            if (window.matchMedia('(max-width: 640px)').matches) {
+                root.classList.add('sipadu-mobile');
+            } else if (localStorage.getItem('sipadu-sidebar-state') === 'closed' || window.innerWidth <= 1024) {
+                root.classList.add('sipadu-sidebar-closed');
+            }
+        } catch (e) {}
+    })();
 </script>
 
 <style>
-html,
-body,
-.app-layout {
-    background-color: #e8f1eb !important;
-    background-image: linear-gradient(
-        135deg,
-        #f1f6f2 0%,
-        #e8f1eb 52%,
-        #dcebe1 100%
-    ) !important;
-    background-attachment: fixed !important;
-    color: #163626;
-    font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
-    font-size: 13px;
-}
-
-html,
-body {
-    overflow-x: hidden !important;
-    scrollbar-gutter: auto !important;
-}
-
-/* SCROLLBAR */
-html,
-body,
-.app-layout > .sidebar,
-.sipadu-table-scroll,
-.sipadu-notif-list {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(110, 118, 114, 0.52) rgba(148, 163, 155, 0.14);
-}
-
-/* Ukuran scrollbar vertikal dan horizontal konsisten di semua role/halaman. */
-::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
-
-::-webkit-scrollbar-track {
-    background: rgba(148, 163, 155, 0.14);
-}
-
-::-webkit-scrollbar-thumb {
-    background: rgba(110, 118, 114, 0.52);
-    border-radius: 999px;
-    border: 2px solid transparent;
-    background-clip: content-box;
-}
-
-::-webkit-scrollbar-thumb:hover,
-::-webkit-scrollbar-thumb:active {
-    background: rgba(31, 122, 73, 0.55);
-    border: 2px solid transparent;
-    background-clip: content-box;
-}
-
-::-webkit-scrollbar-corner {
-    background: transparent;
-}
-
-/* KONSISTENSI TIPOGRAFI */
-.app-layout,
-.app-layout *,
-.app-layout *::before,
-.app-layout *::after {
-    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif !important;
-}
-
-.app-layout svg,
-.app-layout svg * {
-    font-family: inherit !important;
-}
-
-/* MAIN LAYOUT */
-.app-layout {
-    display: flex;
-    width: 100%;
-    min-height: 100vh;
-    overflow: visible;
-}
-
-/* FLOATING GLASS SIDEBAR */
-.app-layout > .sidebar {
-    position: fixed !important;
-    top: 14px !important;
-    bottom: 14px !important;
-    left: 14px !important;
-    width: 248px !important;
-    min-width: 248px !important;
-    height: auto !important;
-    max-height: calc(100vh - 28px) !important;
-    border-radius: 16px !important;
-    z-index: 50;
-    background: linear-gradient(
-        145deg,
-        rgba(255, 255, 255, .54) 0%,
-        rgba(255, 255, 255, .30) 100%
-    ) !important;
-    backdrop-filter: blur(18px) saturate(150%) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
-    border: 1px solid rgba(255, 255, 255, .38) !important;
-    box-shadow: 0 8px 28px rgba(22, 54, 38, .06) !important;
-    overflow-x: hidden;
-    overflow-y: auto;
-    transition: width .24s ease, min-width .24s ease !important;
-}
-
-/* SIDEBAR NAVIGATION HOVER */
-.app-layout > .sidebar a,
-.app-layout > .sidebar .nav-link,
-.app-layout > .sidebar .nav-item,
-.app-layout > .sidebar .side-link {
-    transition: background .2s ease, color .2s ease, border-color .2s ease, transform .18s ease !important;
-}
-
-.app-layout > .sidebar a:not(.active):not(.is-active):not([aria-current="page"]):not(.sidebar-brand):not(.brand):not(.logo):hover,
-.app-layout > .sidebar .nav-link:not(.active):not(.is-active):not([aria-current="page"]):hover,
-.app-layout > .sidebar .nav-item:not(.active):not(.is-active):not([aria-current="page"]):hover,
-.app-layout > .sidebar .side-link:not(.active):not(.is-active):not([aria-current="page"]):hover {
-    background: rgba(33, 128, 77, .14) !important;
-    color: #163626 !important;
-    border-color: rgba(33, 128, 77, .22) !important;
-}
-
-.app-layout > .sidebar a:not(.active):not(.is-active):not([aria-current="page"]):not(.sidebar-brand):not(.brand):not(.logo):hover svg,
-.app-layout > .sidebar .nav-link:not(.active):not(.is-active):not([aria-current="page"]):hover svg,
-.app-layout > .sidebar .nav-item:not(.active):not(.is-active):not([aria-current="page"]):hover svg,
-.app-layout > .sidebar .side-link:not(.active):not(.is-active):not([aria-current="page"]):hover svg {
-    color: #1f7a49 !important;
-    stroke: #1f7a49 !important;
-}
-
-/* MAIN CONTENT AREA */
-.app-layout > main {
-    margin-left: 262px !important;
-    padding-top: 78px !important;
-    flex: 1;
-    min-width: 0;
-    min-height: 100vh;
-    background: transparent !important;
-    overflow: visible !important;
-    width: auto !important;
-    transition: margin-left .24s ease !important;
-}
-
-/* COLLAPSED DESKTOP SIDEBAR */
-.app-layout.sidebar-closed > .sidebar,
-html.sipadu-sidebar-closed .app-layout > .sidebar {
-    transform: none !important;
-    width: 78px !important;
-    min-width: 78px !important;
-}
-
-.app-layout.sidebar-closed > main,
-html.sipadu-sidebar-closed .app-layout > main {
-    margin-left: 92px !important;
-}
-
-html:not(.sidebar-ready) .app-layout > .sidebar,
-html:not(.sidebar-ready) .app-layout > main,
-html:not(.sidebar-ready) .app-layout > main > .topbar {
-    transition: none !important;
-}
-
-/* FLOATING GLASS TOPBAR */
-.app-layout > main > .topbar {
-    position: fixed !important;
-    top: 14px !important;
-    left: 276px !important;
-    right: 14px !important;
-    z-index: 40 !important;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: auto !important;
-    min-height: 64px;
-    height: 64px;
-    margin: 0 !important;
-    padding: 10px 22px;
-    border-radius: 16px !important;
-    background: linear-gradient(
-        145deg,
-        rgba(255, 255, 255, .54) 0%,
-        rgba(255, 255, 255, .30) 100%
-    ) !important;
-    border: 1px solid rgba(255, 255, 255, .38) !important;
-    box-shadow: 0 8px 28px rgba(22, 54, 38, .06) !important;
-    backdrop-filter: blur(18px) saturate(150%) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
-    transition: left .24s ease !important;
-}
-
-.app-layout.sidebar-closed > main > .topbar,
-html.sipadu-sidebar-closed .app-layout > main > .topbar {
-    left: 106px !important;
-}
-
-/* SIDEBAR TOGGLE */
-#sidebarToggle {
-    display: flex !important;
-    width: 38px;
-    height: 38px;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid rgba(255, 255, 255, .38) !important;
-    border-radius: 11px;
-    background: linear-gradient(
-        145deg,
-        rgba(255, 255, 255, .54) 0%,
-        rgba(255, 255, 255, .30) 100%
-    ) !important;
-    backdrop-filter: blur(14px) !important;
-    -webkit-backdrop-filter: blur(14px) !important;
-    color: #163626 !important;
-    cursor: pointer;
-    flex: none;
-    box-shadow: 0 4px 14px rgba(22, 54, 38, .05) !important;
-    transition: background .2s ease;
-}
-
-#sidebarToggle:hover {
-    background: rgba(255, 255, 255, .72) !important;
-    color: #1f7a49 !important;
-}
-
-#sidebarToggle svg {
-    width: 18px;
-    height: 18px;
-}
-
-/* TOPBAR RIGHT, NOTIFIKASI & PROFIL */
-.topbar-right {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.sipadu-notif-wrap {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-}
-
-.sipadu-notif-trigger {
-    position: relative;
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
-    border: 1px solid rgba(255, 255, 255, .45) !important;
-    background: linear-gradient(
-        145deg,
-        rgba(255, 255, 255, .62) 0%,
-        rgba(255, 255, 255, .36) 100%
-    ) !important;
-    color: #163626 !important;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 4px 14px rgba(22, 54, 38, .05) !important;
-    transition: background .18s ease, border-color .18s ease, color .18s ease;
-}
-
-.sipadu-notif-trigger:hover,
-.sipadu-notif-trigger[aria-expanded="true"] {
-    background: #ffffff !important;
-    border-color: rgba(31, 122, 73, .34) !important;
-    color: #1f7a49 !important;
-}
-
-.sipadu-notif-trigger svg {
-    width: 18px;
-    height: 18px;
-}
-
-.sipadu-notif-trigger.is-notification-disabled,
-.sipadu-notif-trigger.is-notification-disabled:hover {
-    color: #8a9690 !important;
-    background: rgba(226, 232, 228, .58) !important;
-    border-color: rgba(148, 163, 152, .35) !important;
-    cursor: not-allowed;
-    opacity: .82;
-}
-
-.sipadu-notif-badge {
-    position: absolute;
-    top: -5px;
-    right: -5px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 999px;
-    background: #dc2626;
-    color: #ffffff;
-    font-size: 10px;
-    font-weight: 800;
-    line-height: 14px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid #ffffff;
-    box-sizing: border-box;
-}
-
-.sipadu-notif-dropdown {
-    position: absolute;
-    top: calc(100% + 10px);
-    right: 0;
-    width: min(395px, calc(100vw - 28px));
-    background: #ffffff !important;
-    border: 1px solid #e2ece6;
-    border-radius: 16px;
-    box-shadow: 0 16px 42px rgba(22, 54, 38, .15);
-    z-index: 110;
-    overflow: hidden;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-6px) scale(.98);
-    transform-origin: top right;
-    pointer-events: none;
-    transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
-}
-
-.sipadu-notif-dropdown.is-open {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0) scale(1);
-    pointer-events: auto;
-}
-
-.sipadu-notif-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 13px 16px;
-    border-bottom: 1px solid #edf2ef;
-    background: #f8fbf9;
-}
-
-.sipadu-notif-header strong {
-    display: block;
-    font-size: 13px;
-    font-weight: 800;
-    color: #163626;
-}
-
-.sipadu-notif-header span {
-    display: block;
-    margin-top: 1px;
-    font-size: 11px;
-    font-weight: 500;
-    color: #64786c;
-}
-
-.sipadu-notif-header-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
-}
-
-.sipadu-notif-mark-all,
-.sipadu-notif-clear-all {
-    border: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 5px 8px;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: background .16s ease, color .16s ease;
-    white-space: nowrap;
-}
-
-.sipadu-notif-mark-all {
-    color: #1f7a49 !important;
-}
-
-.sipadu-notif-mark-all:hover {
-    background: rgba(31, 122, 73, .10) !important;
-}
-
-.sipadu-notif-clear-all {
-    color: #b91c1c !important;
-}
-
-.sipadu-notif-clear-all:hover {
-    background: #fef2f2 !important;
-}
-
-.sipadu-notif-list {
-    max-height: 370px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
-.sipadu-notif-item {
-    position: relative;
-    display: flex;
-    align-items: flex-start;
-    gap: 11px;
-    padding: 12px 14px 12px 16px;
-    border-bottom: 1px solid rgba(22, 54, 38, .06);
-    background: #ffffff;
-    transition: background .16s ease, opacity .18s ease, transform .18s ease;
-}
-
-.sipadu-notif-item:last-child {
-    border-bottom: 0;
-}
-
-.sipadu-notif-item.is-unread {
-    background: #f3faf6;
-}
-
-.sipadu-notif-item:hover {
-    background: #eef7f2;
-}
-
-.sipadu-notif-item.is-removing {
-    opacity: 0;
-    transform: translateX(14px);
-}
-
-.sipadu-notif-item-link {
-    display: flex;
-    align-items: flex-start;
-    gap: 11px;
-    flex: 1;
-    min-width: 0;
-    text-decoration: none !important;
-    color: inherit;
-}
-
-.sipadu-notif-item-icon {
-    width: 35px;
-    height: 35px;
-    border-radius: 10px;
-    display: grid;
-    place-items: center;
-    background: #dcfce7;
-    color: #166534;
-    flex-shrink: 0;
-    margin-top: 1px;
-}
-
-.sipadu-notif-item-icon svg {
-    width: 16px;
-    height: 16px;
-}
-
-.sipadu-notif-item-icon.is-disetujui,
-.sipadu-notif-item-icon.is-approved {
-    background: #dcfce7;
-    color: #166534;
-}
-
-.sipadu-notif-item-icon.is-pengajuan,
-.sipadu-notif-item-icon.is-booking-baru,
-.sipadu-notif-item-icon.is-perlu-revisi,
-.sipadu-notif-item-icon.is-revisi {
-    background: #fef3c7;
-    color: #92400e;
-}
-
-.sipadu-notif-item-icon.is-ditolak,
-.sipadu-notif-item-icon.is-rejected {
-    background: #fee2e2;
-    color: #991b1b;
-}
-
-.sipadu-notif-item-icon.is-dibatalkan,
-.sipadu-notif-item-icon.is-cancelled {
-    background: #f1f5f9;
-    color: #475569;
-}
-
-.sipadu-notif-item-icon.is-konten,
-.sipadu-notif-item-icon.is-sop,
-.sipadu-notif-item-icon.is-alur,
-.sipadu-notif-item-icon.is-faq,
-.sipadu-notif-item-icon.is-kontak {
-    background: #dbeafe;
-    color: #1d4ed8;
-}
-
-.sipadu-notif-item-icon.is-auditorium,
-.sipadu-notif-item-icon.is-ruangan {
-    background: #ccfbf1;
-    color: #0f766e;
-}
-
-.sipadu-notif-item-icon.is-pengguna,
-.sipadu-notif-item-icon.is-akun {
-    background: #f3e8ff;
-    color: #7e22ce;
-}
-
-.sipadu-notif-item-body {
-    flex: 1;
-    min-width: 0;
-}
-
-.sipadu-notif-item-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.sipadu-notif-item-top strong {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: #163626;
-    line-height: 1.35;
-}
-
-.sipadu-notif-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #1f7a49;
-    flex-shrink: 0;
-}
-
-.sipadu-notif-item-body p {
-    margin: 3px 0 4px;
-    font-size: 11.5px;
-    color: #4c6456;
-    line-height: 1.45;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
-.sipadu-notif-item-body small {
-    display: block;
-    font-size: 10.5px;
-    color: #718578;
-}
-
-.sipadu-notif-delete-btn {
-    width: 26px;
-    height: 26px;
-    border: 0 !important;
-    border-radius: 7px !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    color: #8a9b91 !important;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    cursor: pointer;
-    margin-top: 1px;
-    transition: background .16s ease, color .16s ease;
-}
-
-.sipadu-notif-delete-btn:hover {
-    background: #fee2e2 !important;
-    color: #dc2626 !important;
-}
-
-.sipadu-notif-delete-btn svg {
-    width: 14px;
-    height: 14px;
-}
-
-.sipadu-notif-empty {
-    padding: 34px 20px;
-    text-align: center;
-}
-
-.sipadu-notif-empty-icon {
-    width: 42px;
-    height: 42px;
-    margin: 0 auto 10px;
-    border-radius: 12px;
-    background: rgba(31, 122, 73, .10);
-    color: #1f7a49;
-    display: grid;
-    place-items: center;
-}
-
-.sipadu-notif-empty-icon svg {
-    width: 18px;
-    height: 18px;
-}
-
-.sipadu-notif-empty strong {
-    display: block;
-    font-size: 13px;
-    color: #163626;
-}
-
-.sipadu-notif-empty span {
-    display: block;
-    margin-top: 4px;
-    font-size: 11.5px;
-    color: #64786c;
-    line-height: 1.45;
-}
-
-/* PROFIL DROPDOWN */
-.topbar-profile-dropdown {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-}
-
-.topbar-user {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: transparent !important;
-    box-shadow: none !important;
-    border: none;
-    cursor: pointer;
-    text-decoration: none !important;
-    color: #163626 !important;
-    padding: 4px 8px 4px 6px;
-    border-radius: 999px;
-    transition: background .2s ease;
-}
-
-.topbar-user:hover,
-.topbar-profile-dropdown.open .topbar-user {
-    background: rgba(255, 255, 255, .52) !important;
-}
-
-.topbar-user-info {
-    text-align: right;
-}
-
-.topbar-user-info strong {
-    display: block;
-    font-size: 12px;
-}
-
-.topbar-user-info small {
-    font-size: 10px;
-    color: #64786c;
-}
-
-.topbar-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: #237c4d;
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11.5px;
-    font-weight: 800;
-    overflow: hidden;
-    flex-shrink: 0;
-    box-shadow: 0 3px 10px rgba(35, 124, 77, .25);
-    border: 1px solid rgba(255, 255, 255, .45) !important;
-}
-
-.topbar-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.topbar-chevron {
-    width: 14px;
-    height: 14px;
-    color: #324a3c;
-    transition: transform .2s ease;
-}
-
-.topbar-profile-dropdown.open .topbar-chevron {
-    transform: rotate(180deg);
-}
-
-.topbar-dropdown-menu {
-    position: absolute;
-    top: calc(100% + 10px);
-    right: 0;
-    width: 225px;
-    padding: 8px;
-    border-radius: 15px;
-    background: #ffffff !important;
-    border: 1px solid #e2ece6;
-    box-shadow: 0 12px 32px rgba(22, 54, 38, .14);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-6px) scale(.98);
-    transform-origin: top right;
-    transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
-    z-index: 100;
-}
-
-.topbar-profile-dropdown.open .topbar-dropdown-menu {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0) scale(1);
-}
-
-.dropdown-user-header {
-    padding: 8px 10px 10px;
-    border-bottom: 1px solid #edf2ef;
-    margin-bottom: 6px;
-}
-
-.dropdown-user-header strong {
-    display: block;
-    font-size: 12.5px;
-    font-weight: 750;
-    color: #163626;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.dropdown-user-header small {
-    display: block;
-    font-size: 11px;
-    color: #64786c;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    margin-top: 1px;
-}
-
-.dropdown-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 9px 10px;
-    border: none !important;
-    border-radius: 10px !important;
-    background: #ffffff !important;
-    box-shadow: none !important;
-    color: #163626 !important;
-    font-size: 12.5px;
-    font-weight: 650;
-    text-decoration: none !important;
-    cursor: pointer;
-    text-align: left;
-    transition: background .18s ease, color .18s ease;
-    box-sizing: border-box;
-}
-
-.dropdown-item svg {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-    color: #237c4d;
-    transition: color .18s ease;
-}
-
-.dropdown-item:hover {
-    background: #f2f7f4 !important;
-    color: #1f7a49 !important;
-}
-
-.dropdown-divider {
-    height: 1px;
-    background: #edf2ef;
-    margin: 6px 0;
-}
-
-.topbar-dropdown-menu a.dropdown-item.logout-item {
-    background: #ffffff !important;
-    color: #163626 !important;
-}
-
-.topbar-dropdown-menu a.dropdown-item.logout-item svg {
-    color: #dc2626 !important;
-    stroke: #dc2626 !important;
-}
-
-.topbar-dropdown-menu a.dropdown-item.logout-item:hover {
-    background: #fef2f2 !important;
-    color: #dc2626 !important;
-}
-
-.topbar-dropdown-menu a.dropdown-item.logout-item:hover svg {
-    color: #b91c1c !important;
-    stroke: #b91c1c !important;
-}
-
-/* PAGE CONTENT */
-.app-layout > main > .main-content {
-    padding: 0 28px 28px;
-    max-width: 1600px;
-    margin: 16px auto 0;
-    zoom: .97;
-    opacity: 1;
-    transition: none;
-}
-
-.app-layout > main > .main-content > div:first-of-type:not([class*="card"]):not([class*="panel"]),
-.app-layout > main > .main-content > section:first-of-type {
-    margin-top: 0 !important;
-    padding-top: 10px !important;
-}
-
-.app-layout > main > .main-content > div:first-of-type > [class*="head"]:first-of-type,
-.app-layout > main > .main-content > div:first-of-type > [class*="topbar"]:first-of-type,
-.app-layout > main > .main-content > div:first-of-type > header:first-of-type,
-.app-layout > main > .main-content > div:first-of-type > div:first-of-type:has(> h1, > div > h1) {
-    margin-top: 0 !important;
-}
-
-.app-layout > main > .main-content h1 {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
-}
-
-.app-layout > main > .main-content > h1:first-child {
-    margin-top: 10px !important;
-}
-
-/* POP-UP LENGKAPI DATA PROFIL */
-.sipadu-profile-modal-host {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100vw !important;
-    height: 100dvh !important;
-    z-index: 9998 !important;
-    zoom: 1 !important;
-    background: rgba(12, 28, 19, .36) !important;
-    backdrop-filter: blur(2px) !important;
-    -webkit-backdrop-filter: blur(2px) !important;
-    transform: translateZ(0) !important;
-    backface-visibility: hidden !important;
-    will-change: opacity !important;
-    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif !important;
-}
-
-.sipadu-profile-modal-host > div,
-.sipadu-profile-modal-host > form,
-.sipadu-profile-modal-host [class*="modal-box"],
-.sipadu-profile-modal-host [class*="modal-card"],
-.sipadu-profile-modal-host [class*="modal-content"],
-.sipadu-profile-modal-host [class*="dialog"] {
-    transform: translateZ(0);
-    backface-visibility: hidden;
-}
-
-/* UNDERLINE TABS SERAGAM */
-.app-layout > main > .main-content .sipadu-underline-tabs,
-.app-layout > main > .main-content .up-tabs,
-.app-layout > main > .main-content .bp-tabs,
-.app-layout > main > .main-content .ap-tabs,
-.app-layout > main > .main-content .cp-tabs,
-.app-layout > main > .main-content .hp-tabs,
-.app-layout > main > .main-content .mp-tabs,
-.app-layout > main > .main-content .rp-tabs {
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    overflow-x: auto !important;
-    padding: 0 18px !important;
-    border: 0 !important;
-    border-bottom: 1px solid rgba(22, 54, 38, .12) !important;
-    border-radius: 0 !important;
-    background: rgba(255, 255, 255, .18) !important;
-    box-shadow: none !important;
-}
-
-.app-layout > main > .main-content .sipadu-underline-tab,
-.app-layout > main > .main-content .up-tab,
-.app-layout > main > .main-content .bp-tab,
-.app-layout > main > .main-content .ap-tab,
-.app-layout > main > .main-content .cp-tab,
-.app-layout > main > .main-content .hp-tab,
-.app-layout > main > .main-content .mp-tab,
-.app-layout > main > .main-content .rp-tab {
-    position: relative !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 5px !important;
-    padding: 14px 18px !important;
-    margin: 0 !important;
-    border: 0 !important;
-    border-bottom: 2.5px solid transparent !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    font-size: 13px !important;
-    font-weight: 500 !important;
-    color: #4c6456 !important;
-    white-space: nowrap !important;
-    text-decoration: none !important;
-    cursor: pointer !important;
-    transform: none !important;
-    transition: color .2s ease, border-color .2s ease !important;
-}
-
-.app-layout > main > .main-content .sipadu-underline-tab:hover:not(.active):not(.is-active):not([aria-selected="true"]):not([aria-current="page"]),
-.app-layout > main > .main-content .up-tab:hover:not(.active),
-.app-layout > main > .main-content .bp-tab:hover:not(.active),
-.app-layout > main > .main-content .ap-tab:hover:not(.active),
-.app-layout > main > .main-content .cp-tab:hover:not(.active),
-.app-layout > main > .main-content .hp-tab:hover:not(.active),
-.app-layout > main > .main-content .mp-tab:hover:not(.active),
-.app-layout > main > .main-content .rp-tab:hover:not(.active) {
-    background: transparent !important;
-    color: #163626 !important;
-    transform: none !important;
-}
-
-.app-layout > main > .main-content .sipadu-underline-tab.active,
-.app-layout > main > .main-content .sipadu-underline-tab.is-active,
-.app-layout > main > .main-content .sipadu-underline-tab[aria-selected="true"],
-.app-layout > main > .main-content .sipadu-underline-tab[aria-current="page"],
-.app-layout > main > .main-content .up-tab.active,
-.app-layout > main > .main-content .bp-tab.active,
-.app-layout > main > .main-content .ap-tab.active,
-.app-layout > main > .main-content .cp-tab.active,
-.app-layout > main > .main-content .hp-tab.active,
-.app-layout > main > .main-content .mp-tab.active,
-.app-layout > main > .main-content .rp-tab.active {
-    background: transparent !important;
-    color: #163626 !important;
-    font-weight: 700 !important;
-    border-bottom: 2.5px solid #237c4d !important;
-}
-
-.app-layout > main > .main-content .sipadu-underline-tab span,
-.app-layout > main > .main-content .up-tab span,
-.app-layout > main > .main-content .bp-tab span,
-.app-layout > main > .main-content .ap-tab span,
-.app-layout > main > .main-content .cp-tab span,
-.app-layout > main > .main-content .hp-tab span,
-.app-layout > main > .main-content .mp-tab span,
-.app-layout > main > .main-content .rp-tab span {
-    padding: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    font-size: 12px !important;
-    font-weight: 600 !important;
-    color: #64786c !important;
-}
-
-.app-layout > main > .main-content .sipadu-underline-tab span::before,
-.app-layout > main > .main-content .up-tab span::before,
-.app-layout > main > .main-content .bp-tab span::before,
-.app-layout > main > .main-content .ap-tab span::before,
-.app-layout > main > .main-content .cp-tab span::before,
-.app-layout > main > .main-content .hp-tab span::before,
-.app-layout > main > .main-content .mp-tab span::before,
-.app-layout > main > .main-content .rp-tab span::before {
-    content: "(";
-}
-
-.app-layout > main > .main-content .sipadu-underline-tab span::after,
-.app-layout > main > .main-content .up-tab span::after,
-.app-layout > main > .main-content .bp-tab span::after,
-.app-layout > main > .main-content .ap-tab span::after,
-.app-layout > main > .main-content .cp-tab span::after,
-.app-layout > main > .main-content .hp-tab span::after,
-.app-layout > main > .main-content .mp-tab span::after,
-.app-layout > main > .main-content .rp-tab span::after {
-    content: ")";
-}
-
-.app-layout > main > .main-content .sipadu-underline-tab.active span,
-.app-layout > main > .main-content .sipadu-underline-tab.is-active span,
-.app-layout > main > .main-content .sipadu-underline-tab[aria-selected="true"] span,
-.app-layout > main > .main-content .sipadu-underline-tab[aria-current="page"] span,
-.app-layout > main > .main-content .up-tab.active span,
-.app-layout > main > .main-content .bp-tab.active span,
-.app-layout > main > .main-content .ap-tab.active span,
-.app-layout > main > .main-content .cp-tab.active span,
-.app-layout > main > .main-content .hp-tab.active span,
-.app-layout > main > .main-content .mp-tab.active span,
-.app-layout > main > .main-content .rp-tab.active span {
-    color: #237c4d !important;
-    font-weight: 700 !important;
-}
-
-/* KARTU & TABEL GLASSMORPHISM */
-.app-layout > main > .main-content .sipadu-glass-card {
-    background: linear-gradient(
-        145deg,
-        rgba(255, 255, 255, .68) 0%,
-        rgba(255, 255, 255, .42) 100%
-    ) !important;
-    backdrop-filter: blur(18px) saturate(150%) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
-    border: 1px solid rgba(255, 255, 255, .55) !important;
-    box-shadow: 0 8px 28px rgba(22, 54, 38, .06) !important;
-    border-radius: 16px !important;
-    overflow: hidden !important;
-}
-
-.app-layout > main > .main-content .sipadu-glass-card,
-.app-layout > main > .main-content [class*="-card"],
-.app-layout > main > .main-content [class*="-panel"],
-.app-layout > main > .main-content .table-wrap,
-.app-layout > main > .main-content .dashboard-table-wrap {
-    backdrop-filter: blur(18px) saturate(150%) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
-}
-
-.sipadu-table-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 12px 18px;
-    border-bottom: 1px solid rgba(22, 54, 38, .09);
-    background: rgba(255, 255, 255, .25);
-    font-size: 12.5px;
-    color: #4c6456;
-    box-sizing: border-box;
-}
-
-.sipadu-pager-size {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-weight: 500;
-    color: #294735;
-}
-
-.sipadu-pager-select {
-    appearance: auto;
-    height: 34px;
-    padding: 0 10px;
-    border: 1px solid rgba(22, 54, 38, .15);
-    border-radius: 9px;
-    background: rgba(255, 255, 255, .86);
-    color: #163626;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    outline: none;
-    transition: border-color .2s ease, box-shadow .2s ease;
-}
-
-.sipadu-pager-select:focus {
-    border-color: #237c4d;
-    box-shadow: 0 0 0 3px rgba(35, 124, 77, .14);
-}
-
-.sipadu-table-scroll {
-    width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-}
-
-.app-layout > main > .main-content table:not([class*="fc-"]) {
-    width: 100% !important;
-    table-layout: auto !important;
-    border-collapse: collapse !important;
-    min-width: 780px;
-    font-size: 13px !important;
-    background: transparent !important;
-}
-
-.app-layout > main > .main-content .dash-tables-grid table:not([class*="fc-"]) {
-    min-width: 560px;
-}
-
-.app-layout > main > .main-content table:not([class*="fc-"]) thead,
-.app-layout > main > .main-content table:not([class*="fc-"]) thead tr,
-.app-layout > main > .main-content table:not([class*="fc-"]) tbody,
-.app-layout > main > .main-content table:not([class*="fc-"]) tbody tr {
-    background: transparent !important;
-}
-
-.app-layout > main > .main-content table:not([class*="fc-"]) th {
-    padding: 13px 18px !important;
-    text-align: left !important;
-    background: rgba(255, 255, 255, .36) !important;
-    border: 0 !important;
-    border-bottom: 1px solid rgba(22, 54, 38, .09) !important;
-    font-size: 10.5px !important;
-    font-weight: 800 !important;
-    letter-spacing: .07em !important;
-    text-transform: uppercase !important;
-    color: #4c6456 !important;
-    white-space: nowrap !important;
-}
-
-.app-layout > main > .main-content table:not([class*="fc-"]) td {
-    padding: 15px 18px !important;
-    border: 0 !important;
-    border-bottom: 1px solid rgba(22, 54, 38, .06) !important;
-    vertical-align: middle !important;
-    font-size: 12.5px !important;
-    line-height: 1.5 !important;
-    color: #163626 !important;
-    white-space: normal !important;
-    word-break: break-word !important;
-    background: transparent !important;
-    transition: background .18s ease !important;
-}
-
-.app-layout > main > .main-content table:not([class*="fc-"]) td > * {
-    max-width: 100%;
-    white-space: normal !important;
-}
-
-.app-layout > main > .main-content table:not([class*="fc-"]) th:first-child,
-.app-layout > main > .main-content table:not([class*="fc-"]) td:first-child {
-    width: 240px !important;
-    max-width: 240px !important;
-}
-
-.app-layout > main > .main-content table:not([class*="fc-"]) tbody tr:hover td {
-    background: rgba(255, 255, 255, .42) !important;
-}
-
-.app-layout > main > .main-content table:not([class*="fc-"]) tbody tr:last-child td {
-    border-bottom: 0 !important;
-}
-
-.sipadu-pager-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    flex-wrap: wrap;
-    padding: 13px 18px;
-    border-top: 1px solid rgba(22, 54, 38, .09);
-    background: rgba(255, 255, 255, .25);
-    font-size: 12.5px;
-    color: #4c6456;
-    box-sizing: border-box;
-}
-
-.sipadu-pager-info {
-    font-weight: 400 !important;
-    font-size: 12.5px;
-    color: #4c6456;
-}
-
-.sipadu-pager-nav {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    min-width: 150px;
-    flex: 0 0 auto;
-}
-
-.sipadu-page-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 1px solid #d8e4dc;
-    border-radius: 8px;
-    background: #ffffff;
-    color: #237c4d;
-    cursor: pointer;
-    transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
-}
-
-.sipadu-page-btn:hover:not(:disabled) {
-    background: #edf5ef;
-    border-color: #237c4d;
-    transform: translateY(-1px);
-}
-
-.sipadu-page-btn:disabled {
-    color: #aab8af;
-    background: #f5f7f5;
-    border-color: #e7ece8;
-    cursor: not-allowed;
-    opacity: .7;
-}
-
-.sipadu-page-btn i,
-.sipadu-page-btn svg {
-    width: 16px;
-    height: 16px;
-}
-
-.sipadu-page-indicator {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 32px;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 1px solid #d8e4dc;
-    border-radius: 8px;
-    background: #ffffff;
-    color: #237c4d;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1;
-    text-align: center;
-    white-space: nowrap;
-    box-sizing: border-box;
-}
-
-/* LUCIDE & SORTABLE TABLE HEADERS */
-.main-content svg.lucide,
-.app-layout svg.lucide,
-.topbar svg.lucide,
-.sidebar svg.lucide,
-button svg.lucide,
-a svg.lucide,
-[data-lucide] svg {
-    stroke-width: 1.65 !important;
-    stroke-linecap: round !important;
-    stroke-linejoin: round !important;
-    opacity: .88;
-}
-
-button:hover svg.lucide,
-a:hover svg.lucide {
-    opacity: 1;
-}
-
-.main-content table thead th.sipadu-sortable {
-    cursor: pointer;
-    user-select: none;
-}
-
-.main-content table thead th .sipadu-sort-indicator {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    margin-left: 6px;
-    width: 14px;
-    height: 14px;
-    vertical-align: middle;
-    color: #91a098;
-    opacity: .72;
-    transition: color .18s ease, opacity .18s ease;
-}
-
-.main-content table thead th .sipadu-sort-indicator svg {
-    width: 13px;
-    height: 13px;
-    stroke-width: 1.55;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.main-content table thead th.sipadu-sortable:hover .sipadu-sort-indicator,
-.main-content table thead th.sipadu-sortable[aria-sort="ascending"] .sipadu-sort-indicator,
-.main-content table thead th.sipadu-sortable[aria-sort="descending"] .sipadu-sort-indicator {
-    color: #1f7a49;
-    opacity: 1;
-}
-
-/* RESPONSIVE */
-@media (max-width: 1024px) {
-    .app-layout > main > .main-content {
-        padding: 0 18px 24px !important;
+    html,
+    body,
+    .app-layout {
+        background-color: #e8f1eb !important;
+        background-image: linear-gradient(135deg,
+                #f1f6f2 0%,
+                #e8f1eb 52%,
+                #dcebe1 100%) !important;
+        background-attachment: fixed !important;
+        color: #163626;
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+        font-size: 13px;
     }
 
-    .app-layout > main > .topbar {
-        left: 274px !important;
-        right: 12px !important;
-        width: auto !important;
-        padding: 10px 16px !important;
-    }
-
-    .app-layout.sidebar-closed > main > .topbar,
-    html.sipadu-sidebar-closed .app-layout > main > .topbar {
-        left: 104px !important;
-    }
-}
-
-@media (max-width: 640px) {
     html,
     body {
         overflow-x: hidden !important;
-        width: 100% !important;
+        scrollbar-gutter: auto !important;
     }
 
+    /* SCROLLBAR */
+    html,
+    body,
+    .app-layout>.sidebar,
+    .sipadu-table-scroll,
+    .sipadu-notif-list {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(110, 118, 114, 0.52) rgba(148, 163, 155, 0.14);
+    }
+
+    ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: rgba(148, 163, 155, 0.14);
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: rgba(110, 118, 114, 0.52);
+        border-radius: 999px;
+        border: 2px solid transparent;
+        background-clip: content-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+        background: rgba(31, 122, 73, 0.55);
+        border: 2px solid transparent;
+        background-clip: content-box;
+    }
+
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+
+    /* KONSISTENSI TIPOGRAFI */
+    .app-layout,
+    .app-layout *,
+    .app-layout *::before,
+    .app-layout *::after {
+        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif !important;
+    }
+
+    .app-layout svg,
+    .app-layout svg * {
+        font-family: inherit !important;
+    }
+
+    /* MAIN LAYOUT */
     .app-layout {
-        display: block !important;
-        position: relative;
-        overflow-x: hidden !important;
+        display: flex;
+        width: 100%;
+        min-height: 100vh;
+        overflow: visible;
     }
 
-    .app-layout > main {
-        margin-left: 0 !important;
-        padding-top: 70px !important;
-        width: 100% !important;
-        min-width: 0 !important;
-    }
-
-    .app-layout > .sidebar {
-        top: 0 !important;
-        bottom: 0 !important;
-        left: 0 !important;
-        height: 100vh !important;
-        max-height: 100vh !important;
-        width: min(84vw, 300px) !important;
-        min-width: min(84vw, 300px) !important;
-        border-radius: 0 16px 16px 0 !important;
-        transform: translateX(-110%) !important;
-        z-index: 1000 !important;
-        background: rgba(255, 255, 255, .94) !important;
-        box-shadow: 18px 0 40px rgba(15, 35, 28, .12);
-        transition: transform .24s ease !important;
-    }
-
-    html.sipadu-mobile .app-layout.mobile-sidebar-open > .sidebar {
-        transform: translateX(0) !important;
-    }
-
-    .sidebar-backdrop {
+    /* FLOATING GLASS SIDEBAR */
+    .app-layout>.sidebar {
         position: fixed !important;
-        inset: 0 !important;
-        z-index: 990 !important;
-        display: block !important;
-        background: rgba(13, 31, 23, .30) !important;
-        opacity: 0 !important;
-        pointer-events: none !important;
-        transition: opacity .2s ease !important;
-    }
-
-    html.sipadu-mobile .app-layout.mobile-sidebar-open .sidebar-backdrop {
-        opacity: 1 !important;
-        pointer-events: auto !important;
-    }
-
-    .app-layout > main > .topbar,
-    .app-layout.sidebar-closed > main > .topbar,
-    html.sipadu-sidebar-closed .app-layout > main > .topbar {
-        top: 10px !important;
+        top: 14px !important;
+        bottom: 14px !important;
         left: 14px !important;
-        right: 14px !important;
-        width: auto !important;
-        min-height: 60px !important;
-        height: 60px !important;
-        margin: 0 !important;
-        padding: 10px 16px !important;
+        width: 248px !important;
+        min-width: 248px !important;
+        height: auto !important;
+        max-height: calc(100vh - 28px) !important;
         border-radius: 16px !important;
+        z-index: 50;
+        background: linear-gradient(145deg,
+                rgba(255, 255, 255, .54) 0%,
+                rgba(255, 255, 255, .30) 100%) !important;
+        backdrop-filter: blur(18px) saturate(150%) !important;
+        -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+        border: 1px solid rgba(255, 255, 255, .38) !important;
+        box-shadow: 0 8px 28px rgba(22, 54, 38, .06) !important;
+        overflow-x: hidden;
+        overflow-y: auto;
+        transition: width .24s ease, min-width .24s ease !important;
     }
 
-    .app-layout > main > .main-content {
-        margin-top: 14px !important;
-        padding: 0 18px 24px !important;
-        width: 100% !important;
-        max-width: 100% !important;
+    /* SIDEBAR NAVIGATION HOVER */
+    .app-layout>.sidebar a,
+    .app-layout>.sidebar .nav-link,
+    .app-layout>.sidebar .nav-item,
+    .app-layout>.sidebar .side-link {
+        transition: background .2s ease, color .2s ease, border-color .2s ease, transform .18s ease !important;
     }
 
+    .app-layout>.sidebar a:not(.active):not(.is-active):not([aria-current="page"]):not(.sidebar-brand):not(.brand):not(.logo):hover,
+    .app-layout>.sidebar .nav-link:not(.active):not(.is-active):not([aria-current="page"]):hover,
+    .app-layout>.sidebar .nav-item:not(.active):not(.is-active):not([aria-current="page"]):hover,
+    .app-layout>.sidebar .side-link:not(.active):not(.is-active):not([aria-current="page"]):hover {
+        background: rgba(33, 128, 77, .14) !important;
+        color: #163626 !important;
+        border-color: rgba(33, 128, 77, .22) !important;
+    }
+
+    .app-layout>.sidebar a:not(.active):not(.is-active):not([aria-current="page"]):not(.sidebar-brand):not(.brand):not(.logo):hover svg,
+    .app-layout>.sidebar .nav-link:not(.active):not(.is-active):not([aria-current="page"]):hover svg,
+    .app-layout>.sidebar .nav-item:not(.active):not(.is-active):not([aria-current="page"]):hover svg,
+    .app-layout>.sidebar .side-link:not(.active):not(.is-active):not([aria-current="page"]):hover svg {
+        color: #1f7a49 !important;
+        stroke: #1f7a49 !important;
+    }
+
+    /* MAIN CONTENT AREA */
+    .app-layout>main {
+        margin-left: 262px !important;
+        padding-top: 78px !important;
+        flex: 1;
+        min-width: 0;
+        min-height: 100vh;
+        background: transparent !important;
+        overflow: visible !important;
+        width: auto !important;
+        transition: margin-left .24s ease !important;
+    }
+
+    /* COLLAPSED DESKTOP SIDEBAR */
+    .app-layout.sidebar-closed>.sidebar,
+    html.sipadu-sidebar-closed .app-layout>.sidebar {
+        transform: none !important;
+        width: 78px !important;
+        min-width: 78px !important;
+    }
+
+    .app-layout.sidebar-closed>main,
+    html.sipadu-sidebar-closed .app-layout>main {
+        margin-left: 92px !important;
+    }
+
+    html:not(.sidebar-ready) .app-layout>.sidebar,
+    html:not(.sidebar-ready) .app-layout>main,
+    html:not(.sidebar-ready) .app-layout>main>.topbar {
+        transition: none !important;
+    }
+
+    /* FLOATING GLASS TOPBAR */
+    .app-layout>main>.topbar {
+        position: fixed !important;
+        top: 14px !important;
+        left: 276px !important;
+        right: 14px !important;
+        z-index: 40 !important;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: auto !important;
+        min-height: 64px;
+        height: 64px;
+        margin: 0 !important;
+        padding: 10px 22px;
+        border-radius: 16px !important;
+        background: linear-gradient(145deg,
+                rgba(255, 255, 255, .54) 0%,
+                rgba(255, 255, 255, .30) 100%) !important;
+        border: 1px solid rgba(255, 255, 255, .38) !important;
+        box-shadow: 0 8px 28px rgba(22, 54, 38, .06) !important;
+        backdrop-filter: blur(18px) saturate(150%) !important;
+        -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+        transition: left .24s ease !important;
+    }
+
+    .app-layout.sidebar-closed>main>.topbar,
+    html.sipadu-sidebar-closed .app-layout>main>.topbar {
+        left: 106px !important;
+    }
+
+    /* SIDEBAR TOGGLE */
+    #sidebarToggle {
+        display: flex !important;
+        width: 38px;
+        height: 38px;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(255, 255, 255, .38) !important;
+        border-radius: 11px;
+        background: linear-gradient(145deg,
+                rgba(255, 255, 255, .54) 0%,
+                rgba(255, 255, 255, .30) 100%) !important;
+        backdrop-filter: blur(14px) !important;
+        -webkit-backdrop-filter: blur(14px) !important;
+        color: #163626 !important;
+        cursor: pointer;
+        flex: none;
+        box-shadow: 0 4px 14px rgba(22, 54, 38, .05) !important;
+        transition: background .2s ease;
+    }
+
+    #sidebarToggle:hover {
+        background: rgba(255, 255, 255, .72) !important;
+        color: #1f7a49 !important;
+    }
+
+    #sidebarToggle svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    /* TOPBAR RIGHT, NOTIFIKASI & PROFIL */
     .topbar-right {
-        gap: 10px !important;
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .sipadu-notif-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .sipadu-notif-trigger {
+        position: relative;
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        border: 1px solid rgba(255, 255, 255, .45) !important;
+        background: linear-gradient(145deg,
+                rgba(255, 255, 255, .62) 0%,
+                rgba(255, 255, 255, .36) 100%) !important;
+        color: #163626 !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(22, 54, 38, .05) !important;
+        transition: background .18s ease, border-color .18s ease, color .18s ease;
+    }
+
+    .sipadu-notif-trigger:hover,
+    .sipadu-notif-trigger[aria-expanded="true"] {
+        background: #ffffff !important;
+        border-color: rgba(31, 122, 73, .34) !important;
+        color: #1f7a49 !important;
+    }
+
+    .sipadu-notif-trigger svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .sipadu-notif-trigger.is-notification-disabled,
+    .sipadu-notif-trigger.is-notification-disabled:hover {
+        color: #8a9690 !important;
+        background: rgba(226, 232, 228, .58) !important;
+        border-color: rgba(148, 163, 152, .35) !important;
+        cursor: not-allowed;
+        opacity: .82;
+    }
+
+    .sipadu-notif-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 999px;
+        background: #dc2626;
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 800;
+        line-height: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #ffffff;
+        box-sizing: border-box;
     }
 
     .sipadu-notif-dropdown {
-        right: -54px;
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        width: min(415px, calc(100vw - 28px));
+        background: #ffffff !important;
+        border: 1px solid #e2ece6;
+        border-radius: 16px;
+        box-shadow: 0 16px 42px rgba(22, 54, 38, .15);
+        z-index: 110;
+        overflow: hidden;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-6px) scale(.98);
+        transform-origin: top right;
+        pointer-events: none;
+        transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
     }
 
-    .app-layout > main > .main-content .sipadu-underline-tabs,
-    .app-layout > main > .main-content .up-tabs,
-    .app-layout > main > .main-content .bp-tabs,
-    .app-layout > main > .main-content .ap-tabs,
-    .app-layout > main > .main-content .cp-tabs,
-    .app-layout > main > .main-content .hp-tabs,
-    .app-layout > main > .main-content .mp-tabs,
-    .app-layout > main > .main-content .rp-tabs {
-        padding: 0 12px !important;
+    .sipadu-notif-dropdown.is-open {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0) scale(1);
+        pointer-events: auto;
     }
 
-    .app-layout > main > .main-content .sipadu-underline-tab,
-    .app-layout > main > .main-content .up-tab,
-    .app-layout > main > .main-content .bp-tab,
-    .app-layout > main > .main-content .ap-tab,
-    .app-layout > main > .main-content .cp-tab,
-    .app-layout > main > .main-content .hp-tab,
-    .app-layout > main > .main-content .mp-tab,
-    .app-layout > main > .main-content .rp-tab {
-        padding: 12px 14px !important;
-        font-size: 12.5px !important;
+    .sipadu-notif-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 13px 16px;
+        border-bottom: 1px solid #edf2ef;
+        background: #f8fbf9;
     }
 
-    .sipadu-table-top {
-        padding: 11px 14px;
+    .sipadu-notif-header strong {
+        display: block;
+        font-size: 13px;
+        font-weight: 800;
+        color: #163626;
     }
 
-    .sipadu-pager-bar {
-        padding: 12px 14px;
-        flex-direction: column;
+    .sipadu-notif-header span {
+        display: block;
+        margin-top: 1px;
+        font-size: 11px;
+        font-weight: 500;
+        color: #64786c;
+    }
+
+    .sipadu-notif-header-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+    }
+
+    .sipadu-notif-mark-all,
+    .sipadu-notif-clear-all {
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 5px 8px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background .16s ease, color .16s ease;
+        white-space: nowrap;
+    }
+
+    .sipadu-notif-mark-all {
+        color: #1f7a49 !important;
+    }
+
+    .sipadu-notif-mark-all:hover {
+        background: rgba(31, 122, 73, .10) !important;
+    }
+
+    .sipadu-notif-clear-all {
+        color: #b91c1c !important;
+    }
+
+    .sipadu-notif-clear-all:hover {
+        background: #fef2f2 !important;
+    }
+
+    .sipadu-notif-list {
+        max-height: 390px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .sipadu-notif-item {
+        position: relative;
+        display: flex;
         align-items: flex-start;
         gap: 10px;
+        padding: 12px 12px 12px 15px;
+        border-bottom: 1px solid rgba(22, 54, 38, .06);
+        background: #ffffff;
+        transition: background .16s ease, opacity .18s ease, transform .18s ease;
     }
 
-    .sipadu-pager-nav {
-        order: 3;
-        width: 100%;
-        justify-content: flex-end;
-    }
-}
-
-@media (max-width: 520px) {
-    .app-layout > main {
-        padding-top: 68px !important;
+    .sipadu-notif-item:last-child {
+        border-bottom: 0;
     }
 
-    .app-layout > main > .main-content {
-        padding: 0 14px 20px !important;
-        margin-top: 12px !important;
+    .sipadu-notif-item.is-unread {
+        background: #f3faf6;
     }
 
-    .app-layout > main > .topbar,
-    .app-layout.sidebar-closed > main > .topbar,
-    html.sipadu-sidebar-closed .app-layout > main > .topbar {
-        top: 10px !important;
-        left: 10px !important;
-        right: 10px !important;
-        width: auto !important;
-        padding: 8px 12px !important;
-        margin: 0 !important;
-        min-height: 58px !important;
-        height: 58px !important;
-        border-radius: 15px !important;
+    .sipadu-notif-item:hover {
+        background: #eef7f2;
+    }
+
+    .sipadu-notif-item.is-removing {
+        opacity: 0;
+        transform: translateX(14px);
+    }
+
+    .sipadu-notif-item-link {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        flex: 1;
+        min-width: 0;
+        text-decoration: none !important;
+        color: inherit;
+    }
+
+    .sipadu-notif-item-icon {
+        width: 35px;
+        height: 35px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: #cffafe;
+        color: #0e7490;
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+
+    .sipadu-notif-item-icon svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .sipadu-notif-item-icon.is-pengajuan,
+    .sipadu-notif-item-icon.is-booking-baru,
+    .sipadu-notif-item-icon.is-pending,
+    .sipadu-notif-item-icon.is-menunggu,
+    .sipadu-notif-item-icon.is-perlu-revisi,
+    .sipadu-notif-item-icon.is-revisi {
+        background: #fef3c7;
+        color: #b45309;
+    }
+
+    .sipadu-notif-item-icon.is-disetujui,
+    .sipadu-notif-item-icon.is-approved {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .sipadu-notif-item-icon.is-ditolak,
+    .sipadu-notif-item-icon.is-rejected {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .sipadu-notif-item-icon.is-dibatalkan,
+    .sipadu-notif-item-icon.is-cancelled {
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .sipadu-notif-item-icon.is-konten,
+    .sipadu-notif-item-icon.is-sop,
+    .sipadu-notif-item-icon.is-alur,
+    .sipadu-notif-item-icon.is-panduan {
+        background: #e0e7ff;
+        color: #4338ca;
+    }
+
+    .sipadu-notif-item-icon.is-faq,
+    .sipadu-notif-item-icon.is-kontak,
+    .sipadu-notif-item-icon.is-bantuan {
+        background: #e0f2fe;
+        color: #0369a1;
+    }
+
+    .sipadu-notif-item-icon.is-auditorium,
+    .sipadu-notif-item-icon.is-ruangan,
+    .sipadu-notif-item-icon.is-fasilitas {
+        background: #ccfbf1;
+        color: #0f766e;
+    }
+
+    .sipadu-notif-item-icon.is-pengguna,
+    .sipadu-notif-item-icon.is-akun,
+    .sipadu-notif-item-icon.is-profil {
+        background: #f3e8ff;
+        color: #7e22ce;
+    }
+
+    .sipadu-notif-item-icon.is-jadwal,
+    .sipadu-notif-item-icon.is-sesi,
+    .sipadu-notif-item-icon.is-reminder {
+        background: #ffedd5;
+        color: #c2410c;
+    }
+
+    .sipadu-notif-item-icon.is-info,
+    .sipadu-notif-item-icon.is-pengumuman,
+    .sipadu-notif-item-icon.is-sistem {
+        background: #cffafe;
+        color: #0e7490;
+    }
+
+    .sipadu-notif-item-body {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .sipadu-notif-item-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .sipadu-notif-heading-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+
+    .sipadu-notif-code-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 1.5px 7px;
+        border-radius: 999px;
+        background: rgba(31, 122, 73, .12);
+        border: 1px solid rgba(31, 122, 73, .22);
+        color: #1f7a49;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .02em;
+        line-height: 1.3;
+        flex-shrink: 0;
+    }
+
+    .sipadu-notif-item-top strong {
+        font-size: 12px;
+        font-weight: 700;
+        color: #163626;
+        line-height: 1.35;
+    }
+
+    .sipadu-notif-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #1f7a49;
+        flex-shrink: 0;
+        margin-left: auto;
+    }
+
+    .sipadu-notif-event-title {
+        margin: 4px 0 3px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #163626;
+        line-height: 1.35;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .sipadu-notif-meta-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px 10px;
+        margin: 2px 0 4px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #3f5a4b;
+    }
+
+    .sipadu-notif-meta-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .sipadu-notif-meta-chip svg {
+        width: 12px;
+        height: 12px;
+        color: #1f7a49;
+        flex-shrink: 0;
+    }
+
+    .sipadu-notif-item-body p {
+        margin: 3px 0 4px;
+        font-size: 11.5px;
+        color: #4c6456;
+        line-height: 1.45;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .sipadu-notif-item-body small {
+        display: block;
+        font-size: 10.5px;
+        color: #718578;
+    }
+
+    .sipadu-notif-delete-btn {
+        width: 26px;
+        height: 26px;
+        border: 0 !important;
+        border-radius: 7px !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: #8a9b91 !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        cursor: pointer;
+        margin-top: 1px;
+        transition: background .16s ease, color .16s ease;
+    }
+
+    .sipadu-notif-delete-btn:hover {
+        background: #fee2e2 !important;
+        color: #dc2626 !important;
+    }
+
+    .sipadu-notif-delete-btn svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    .sipadu-notif-empty {
+        padding: 34px 20px;
+        text-align: center;
+    }
+
+    .sipadu-notif-empty-icon {
+        width: 42px;
+        height: 42px;
+        margin: 0 auto 10px;
+        border-radius: 12px;
+        background: rgba(31, 122, 73, .10);
+        color: #1f7a49;
+        display: grid;
+        place-items: center;
+    }
+
+    .sipadu-notif-empty-icon svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .sipadu-notif-empty strong {
+        display: block;
+        font-size: 13px;
+        color: #163626;
+    }
+
+    .sipadu-notif-empty span {
+        display: block;
+        margin-top: 4px;
+        font-size: 11.5px;
+        color: #64786c;
+        line-height: 1.45;
+    }
+
+    /* PROFIL DROPDOWN */
+    .topbar-profile-dropdown {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .topbar-user {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: transparent !important;
+        box-shadow: none !important;
+        border: none;
+        cursor: pointer;
+        text-decoration: none !important;
+        color: #163626 !important;
+        padding: 4px 8px 4px 6px;
+        border-radius: 999px;
+        transition: background .2s ease;
+    }
+
+    .topbar-user:hover,
+    .topbar-profile-dropdown.open .topbar-user {
+        background: rgba(255, 255, 255, .52) !important;
     }
 
     .topbar-user-info {
-        display: none !important;
+        text-align: right;
     }
 
-    .topbar-right {
-        gap: 6px !important;
+    .topbar-user-info strong {
+        display: block;
+        font-size: 12px;
     }
 
-    #sidebarToggle,
-    .sipadu-notif-trigger {
-        width: 36px !important;
-        height: 36px !important;
+    .topbar-user-info small {
+        font-size: 10px;
+        color: #64786c;
     }
-}
 
-/* =========================================================
-   GLOBAL SCROLLBAR STANDARD
-   Samakan ukuran scrollbar halaman, panel, dan modal/detail
-   pada seluruh role. Aturan !important mengalahkan style
-   scrollbar lokal yang memiliki ukuran berbeda.
-========================================================= */
-html,
-body,
-.app-layout,
-.app-layout *,
-.modal,
-.modal *,
-[class*="modal"],
-[class*="modal"] *,
-[role="dialog"],
-[role="dialog"] * {
-    scrollbar-width: thin !important;
-    scrollbar-color: rgba(110, 118, 114, 0.52) rgba(148, 163, 155, 0.14) !important;
-}
+    .topbar-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #237c4d;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11.5px;
+        font-weight: 800;
+        overflow: hidden;
+        flex-shrink: 0;
+        box-shadow: 0 3px 10px rgba(35, 124, 77, .25);
+        border: 1px solid rgba(255, 255, 255, .45) !important;
+    }
 
-::-webkit-scrollbar,
-*::-webkit-scrollbar,
-*::-webkit-scrollbar:vertical,
-*::-webkit-scrollbar:horizontal {
-    width: 6px !important;
-    height: 6px !important;
-}
+    .topbar-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
 
-::-webkit-scrollbar-track,
-*::-webkit-scrollbar-track {
-    background: rgba(148, 163, 155, 0.14) !important;
-}
+    .topbar-chevron {
+        width: 14px;
+        height: 14px;
+        color: #324a3c;
+        transition: transform .2s ease;
+    }
 
-::-webkit-scrollbar-thumb,
-*::-webkit-scrollbar-thumb {
-    background: rgba(110, 118, 114, 0.52) !important;
-    border: 2px solid transparent !important;
-    border-radius: 999px !important;
-    background-clip: content-box !important;
-}
+    .topbar-profile-dropdown.open .topbar-chevron {
+        transform: rotate(180deg);
+    }
 
-::-webkit-scrollbar-thumb:hover,
-::-webkit-scrollbar-thumb:active,
-*::-webkit-scrollbar-thumb:hover,
-*::-webkit-scrollbar-thumb:active {
-    background: rgba(31, 122, 73, 0.55) !important;
-    border: 2px solid transparent !important;
-    background-clip: content-box !important;
-}
+    .topbar-dropdown-menu {
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        width: 225px;
+        padding: 8px;
+        border-radius: 15px;
+        background: #ffffff !important;
+        border: 1px solid #e2ece6;
+        box-shadow: 0 12px 32px rgba(22, 54, 38, .14);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-6px) scale(.98);
+        transform-origin: top right;
+        transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+        z-index: 100;
+    }
 
-::-webkit-scrollbar-corner,
-*::-webkit-scrollbar-corner {
-    background: transparent !important;
-}
+    .topbar-profile-dropdown.open .topbar-dropdown-menu {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0) scale(1);
+    }
 
+    .dropdown-user-header {
+        padding: 8px 10px 10px;
+        border-bottom: 1px solid #edf2ef;
+        margin-bottom: 6px;
+    }
+
+    .dropdown-user-header strong {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 750;
+        color: #163626;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .dropdown-user-header small {
+        display: block;
+        font-size: 11px;
+        color: #64786c;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 1px;
+    }
+
+    .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 9px 10px;
+        border: none !important;
+        border-radius: 10px !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        color: #163626 !important;
+        font-size: 12.5px;
+        font-weight: 650;
+        text-decoration: none !important;
+        cursor: pointer;
+        text-align: left;
+        transition: background .18s ease, color .18s ease;
+        box-sizing: border-box;
+    }
+
+    .dropdown-item svg {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        color: #237c4d;
+        transition: color .18s ease;
+    }
+
+    .dropdown-item:hover {
+        background: #f2f7f4 !important;
+        color: #1f7a49 !important;
+    }
+
+    .dropdown-divider {
+        height: 1px;
+        background: #edf2ef;
+        margin: 6px 0;
+    }
+
+    .topbar-dropdown-menu a.dropdown-item.logout-item {
+        background: #ffffff !important;
+        color: #163626 !important;
+    }
+
+    .topbar-dropdown-menu a.dropdown-item.logout-item svg {
+        color: #dc2626 !important;
+        stroke: #dc2626 !important;
+    }
+
+    .topbar-dropdown-menu a.dropdown-item.logout-item:hover {
+        background: #fef2f2 !important;
+        color: #dc2626 !important;
+    }
+
+    .topbar-dropdown-menu a.dropdown-item.logout-item:hover svg {
+        color: #b91c1c !important;
+        stroke: #b91c1c !important;
+    }
+
+    /* PAGE CONTENT */
+    .app-layout>main>.main-content {
+        padding: 0 28px 28px;
+        max-width: 1600px;
+        margin: 16px auto 0;
+        zoom: .97;
+        opacity: 1;
+        transition: none;
+    }
+
+    .app-layout>main>.main-content>div:first-of-type:not([class*="card"]):not([class*="panel"]),
+    .app-layout>main>.main-content>section:first-of-type {
+        margin-top: 0 !important;
+        padding-top: 10px !important;
+    }
+
+    .app-layout>main>.main-content>div:first-of-type>[class*="head"]:first-of-type,
+    .app-layout>main>.main-content>div:first-of-type>[class*="topbar"]:first-of-type,
+    .app-layout>main>.main-content>div:first-of-type>header:first-of-type,
+    .app-layout>main>.main-content>div:first-of-type>div:first-of-type:has(> h1, > div > h1) {
+        margin-top: 0 !important;
+    }
+
+    .app-layout>main>.main-content h1 {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+    }
+
+    .app-layout>main>.main-content>h1:first-child {
+        margin-top: 10px !important;
+    }
+
+    /* POP-UP LENGKAPI DATA PROFIL */
+    .sipadu-profile-modal-host {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100vw !important;
+        height: 100dvh !important;
+        z-index: 9998 !important;
+        zoom: 1 !important;
+        background: rgba(12, 28, 19, .36) !important;
+        backdrop-filter: blur(2px) !important;
+        -webkit-backdrop-filter: blur(2px) !important;
+        transform: translateZ(0) !important;
+        backface-visibility: hidden !important;
+        will-change: opacity !important;
+        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif !important;
+    }
+
+    .sipadu-profile-modal-host>div,
+    .sipadu-profile-modal-host>form,
+    .sipadu-profile-modal-host [class*="modal-box"],
+    .sipadu-profile-modal-host [class*="modal-card"],
+    .sipadu-profile-modal-host [class*="modal-content"],
+    .sipadu-profile-modal-host [class*="dialog"] {
+        transform: translateZ(0);
+        backface-visibility: hidden;
+    }
+
+    /* UNDERLINE TABS SERAGAM */
+    .app-layout>main>.main-content .sipadu-underline-tabs,
+    .app-layout>main>.main-content .up-tabs,
+    .app-layout>main>.main-content .bp-tabs,
+    .app-layout>main>.main-content .ap-tabs,
+    .app-layout>main>.main-content .cp-tabs,
+    .app-layout>main>.main-content .hp-tabs,
+    .app-layout>main>.main-content .mp-tabs,
+    .app-layout>main>.main-content .rp-tabs {
+        display: flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        overflow-x: auto !important;
+        padding: 0 18px !important;
+        border: 0 !important;
+        border-bottom: 1px solid rgba(22, 54, 38, .12) !important;
+        border-radius: 0 !important;
+        background: rgba(255, 255, 255, .18) !important;
+        box-shadow: none !important;
+    }
+
+    .app-layout>main>.main-content .sipadu-underline-tab,
+    .app-layout>main>.main-content .up-tab,
+    .app-layout>main>.main-content .bp-tab,
+    .app-layout>main>.main-content .ap-tab,
+    .app-layout>main>.main-content .cp-tab,
+    .app-layout>main>.main-content .hp-tab,
+    .app-layout>main>.main-content .mp-tab,
+    .app-layout>main>.main-content .rp-tab {
+        position: relative !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 5px !important;
+        padding: 14px 18px !important;
+        margin: 0 !important;
+        border: 0 !important;
+        border-bottom: 2.5px solid transparent !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        font-size: 13px !important;
+        font-weight: 500 !important;
+        color: #4c6456 !important;
+        white-space: nowrap !important;
+        text-decoration: none !important;
+        cursor: pointer !important;
+        transform: none !important;
+        transition: color .2s ease, border-color .2s ease !important;
+    }
+
+    .app-layout>main>.main-content .sipadu-underline-tab:hover:not(.active):not(.is-active):not([aria-selected="true"]):not([aria-current="page"]),
+    .app-layout>main>.main-content .up-tab:hover:not(.active),
+    .app-layout>main>.main-content .bp-tab:hover:not(.active),
+    .app-layout>main>.main-content .ap-tab:hover:not(.active),
+    .app-layout>main>.main-content .cp-tab:hover:not(.active),
+    .app-layout>main>.main-content .hp-tab:hover:not(.active),
+    .app-layout>main>.main-content .mp-tab:hover:not(.active),
+    .app-layout>main>.main-content .rp-tab:hover:not(.active) {
+        background: transparent !important;
+        color: #163626 !important;
+        transform: none !important;
+    }
+
+    .app-layout>main>.main-content .sipadu-underline-tab.active,
+    .app-layout>main>.main-content .sipadu-underline-tab.is-active,
+    .app-layout>main>.main-content .sipadu-underline-tab[aria-selected="true"],
+    .app-layout>main>.main-content .sipadu-underline-tab[aria-current="page"],
+    .app-layout>main>.main-content .up-tab.active,
+    .app-layout>main>.main-content .bp-tab.active,
+    .app-layout>main>.main-content .ap-tab.active,
+    .app-layout>main>.main-content .cp-tab.active,
+    .app-layout>main>.main-content .hp-tab.active,
+    .app-layout>main>.main-content .mp-tab.active,
+    .app-layout>main>.main-content .rp-tab.active {
+        background: transparent !important;
+        color: #163626 !important;
+        font-weight: 700 !important;
+        border-bottom: 2.5px solid #237c4d !important;
+    }
+
+    .app-layout>main>.main-content .sipadu-underline-tab span,
+    .app-layout>main>.main-content .up-tab span,
+    .app-layout>main>.main-content .bp-tab span,
+    .app-layout>main>.main-content .ap-tab span,
+    .app-layout>main>.main-content .cp-tab span,
+    .app-layout>main>.main-content .hp-tab span,
+    .app-layout>main>.main-content .mp-tab span,
+    .app-layout>main>.main-content .rp-tab span {
+        padding: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        color: #64786c !important;
+    }
+
+    .app-layout>main>.main-content .sipadu-underline-tab span::before,
+    .app-layout>main>.main-content .up-tab span::before,
+    .app-layout>main>.main-content .bp-tab span::before,
+    .app-layout>main>.main-content .ap-tab span::before,
+    .app-layout>main>.main-content .cp-tab span::before,
+    .app-layout>main>.main-content .hp-tab span::before,
+    .app-layout>main>.main-content .mp-tab span::before,
+    .app-layout>main>.main-content .rp-tab span::before {
+        content: "(";
+    }
+
+    .app-layout>main>.main-content .sipadu-underline-tab span::after,
+    .app-layout>main>.main-content .up-tab span::after,
+    .app-layout>main>.main-content .bp-tab span::after,
+    .app-layout>main>.main-content .ap-tab span::after,
+    .app-layout>main>.main-content .cp-tab span::after,
+    .app-layout>main>.main-content .hp-tab span::after,
+    .app-layout>main>.main-content .mp-tab span::after,
+    .app-layout>main>.main-content .rp-tab span::after {
+        content: ")";
+    }
+
+    .app-layout>main>.main-content .sipadu-underline-tab.active span,
+    .app-layout>main>.main-content .sipadu-underline-tab.is-active span,
+    .app-layout>main>.main-content .sipadu-underline-tab[aria-selected="true"] span,
+    .app-layout>main>.main-content .sipadu-underline-tab[aria-current="page"] span,
+    .app-layout>main>.main-content .up-tab.active span,
+    .app-layout>main>.main-content .bp-tab.active span,
+    .app-layout>main>.main-content .ap-tab.active span,
+    .app-layout>main>.main-content .cp-tab.active span,
+    .app-layout>main>.main-content .hp-tab.active span,
+    .app-layout>main>.main-content .mp-tab.active span,
+    .app-layout>main>.main-content .rp-tab.active span {
+        color: #237c4d !important;
+        font-weight: 700 !important;
+    }
+
+    /* KARTU & TABEL GLASSMORPHISM */
+    .app-layout>main>.main-content .sipadu-glass-card {
+        background: linear-gradient(145deg,
+                rgba(255, 255, 255, .68) 0%,
+                rgba(255, 255, 255, .42) 100%) !important;
+        backdrop-filter: blur(18px) saturate(150%) !important;
+        -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+        border: 1px solid rgba(255, 255, 255, .55) !important;
+        box-shadow: 0 8px 28px rgba(22, 54, 38, .06) !important;
+        border-radius: 16px !important;
+        overflow: hidden !important;
+    }
+
+    .app-layout>main>.main-content .sipadu-glass-card,
+    .app-layout>main>.main-content [class*="-card"],
+    .app-layout>main>.main-content [class*="-panel"],
+    .app-layout>main>.main-content .table-wrap,
+    .app-layout>main>.main-content .dashboard-table-wrap {
+        backdrop-filter: blur(18px) saturate(150%) !important;
+        -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+    }
+
+    .sipadu-table-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 12px 18px;
+        border-bottom: 1px solid rgba(22, 54, 38, .09);
+        background: rgba(255, 255, 255, .25);
+        font-size: 12.5px;
+        color: #4c6456;
+        box-sizing: border-box;
+    }
+
+    .sipadu-pager-size {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-weight: 500;
+        color: #294735;
+    }
+
+    .sipadu-pager-select {
+        appearance: auto;
+        height: 34px;
+        padding: 0 10px;
+        border: 1px solid rgba(22, 54, 38, .15);
+        border-radius: 9px;
+        background: rgba(255, 255, 255, .86);
+        color: #163626;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        outline: none;
+        transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .sipadu-pager-select:focus {
+        border-color: #237c4d;
+        box-shadow: 0 0 0 3px rgba(35, 124, 77, .14);
+    }
+
+    .sipadu-table-scroll {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .app-layout>main>.main-content table:not([class*="fc-"]) {
+        width: 100% !important;
+        table-layout: auto !important;
+        border-collapse: collapse !important;
+        min-width: 780px;
+        font-size: 13px !important;
+        background: transparent !important;
+    }
+
+    .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]) {
+        min-width: 560px;
+    }
+
+    .app-layout>main>.main-content table:not([class*="fc-"]) thead,
+    .app-layout>main>.main-content table:not([class*="fc-"]) thead tr,
+    .app-layout>main>.main-content table:not([class*="fc-"]) tbody,
+    .app-layout>main>.main-content table:not([class*="fc-"]) tbody tr {
+        background: transparent !important;
+    }
+
+    .app-layout>main>.main-content table:not([class*="fc-"]) th {
+        padding: 13px 18px !important;
+        text-align: left !important;
+        background: rgba(255, 255, 255, .36) !important;
+        border: 0 !important;
+        border-bottom: 1px solid rgba(22, 54, 38, .09) !important;
+        font-size: 10.5px !important;
+        font-weight: 800 !important;
+        letter-spacing: .07em !important;
+        text-transform: uppercase !important;
+        color: #4c6456 !important;
+        white-space: nowrap !important;
+    }
+
+    .app-layout>main>.main-content table:not([class*="fc-"]) td {
+        padding: 15px 18px !important;
+        border: 0 !important;
+        border-bottom: 1px solid rgba(22, 54, 38, .06) !important;
+        vertical-align: middle !important;
+        font-size: 12.5px !important;
+        line-height: 1.5 !important;
+        color: #163626 !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+        background: transparent !important;
+        transition: background .18s ease !important;
+    }
+
+    .app-layout>main>.main-content table:not([class*="fc-"]) td>* {
+        max-width: 100%;
+        white-space: normal !important;
+    }
+
+    .app-layout>main>.main-content table:not([class*="fc-"]) th:first-child,
+    .app-layout>main>.main-content table:not([class*="fc-"]) td:first-child {
+        width: 240px !important;
+        max-width: 240px !important;
+    }
+
+    .app-layout>main>.main-content table:not([class*="fc-"]) tbody tr:hover td {
+        background: rgba(255, 255, 255, .42) !important;
+    }
+
+    .app-layout>main>.main-content table:not([class*="fc-"]) tbody tr:last-child td {
+        border-bottom: 0 !important;
+    }
+
+    .sipadu-pager-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 13px 18px;
+        border-top: 1px solid rgba(22, 54, 38, .09);
+        background: rgba(255, 255, 255, .25);
+        font-size: 12.5px;
+        color: #4c6456;
+        box-sizing: border-box;
+    }
+
+    .sipadu-pager-info {
+        font-weight: 400 !important;
+        font-size: 12.5px;
+        color: #4c6456;
+    }
+
+    .sipadu-pager-nav {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        min-width: 150px;
+        flex: 0 0 auto;
+    }
+
+    .sipadu-page-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 1px solid #d8e4dc;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #237c4d;
+        cursor: pointer;
+        transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+    }
+
+    .sipadu-page-btn:hover:not(:disabled) {
+        background: #edf5ef;
+        border-color: #237c4d;
+        transform: translateY(-1px);
+    }
+
+    .sipadu-page-btn:disabled {
+        color: #aab8af;
+        background: #f5f7f5;
+        border-color: #e7ece8;
+        cursor: not-allowed;
+        opacity: .7;
+    }
+
+    .sipadu-page-btn i,
+    .sipadu-page-btn svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .sipadu-page-indicator {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 32px;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 1px solid #d8e4dc;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #237c4d;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1;
+        text-align: center;
+        white-space: nowrap;
+        box-sizing: border-box;
+    }
+
+    /* LUCIDE & SORTABLE TABLE HEADERS */
+    .main-content svg.lucide,
+    .app-layout svg.lucide,
+    .topbar svg.lucide,
+    .sidebar svg.lucide,
+    button svg.lucide,
+    a svg.lucide,
+    [data-lucide] svg {
+        stroke-width: 1.65 !important;
+        stroke-linecap: round !important;
+        stroke-linejoin: round !important;
+        opacity: .88;
+    }
+
+    button:hover svg.lucide,
+    a:hover svg.lucide {
+        opacity: 1;
+    }
+
+    .main-content table thead th.sipadu-sortable {
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .main-content table thead th .sipadu-sort-indicator {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-left: 6px;
+        width: 14px;
+        height: 14px;
+        vertical-align: middle;
+        color: #91a098;
+        opacity: .72;
+        transition: color .18s ease, opacity .18s ease;
+    }
+
+    .main-content table thead th .sipadu-sort-indicator svg {
+        width: 13px;
+        height: 13px;
+        stroke-width: 1.55;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .main-content table thead th.sipadu-sortable:hover .sipadu-sort-indicator,
+    .main-content table thead th.sipadu-sortable[aria-sort="ascending"] .sipadu-sort-indicator,
+    .main-content table thead th.sipadu-sortable[aria-sort="descending"] .sipadu-sort-indicator {
+        color: #1f7a49;
+        opacity: 1;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 1024px) {
+        .app-layout>main>.main-content {
+            padding: 0 18px 24px !important;
+        }
+
+        .app-layout>main>.topbar {
+            left: 274px !important;
+            right: 12px !important;
+            width: auto !important;
+            padding: 10px 16px !important;
+        }
+
+        .app-layout.sidebar-closed>main>.topbar,
+        html.sipadu-sidebar-closed .app-layout>main>.topbar {
+            left: 104px !important;
+        }
+    }
+
+    @media (max-width: 640px) {
+
+        html,
+        body {
+            overflow-x: hidden !important;
+            width: 100% !important;
+        }
+
+        .app-layout {
+            display: block !important;
+            position: relative;
+            overflow-x: hidden !important;
+        }
+
+        .app-layout>main {
+            margin-left: 0 !important;
+            padding-top: 70px !important;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+
+        .app-layout>.sidebar {
+            top: 0 !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            height: 100vh !important;
+            max-height: 100vh !important;
+            width: min(84vw, 300px) !important;
+            min-width: min(84vw, 300px) !important;
+            border-radius: 0 16px 16px 0 !important;
+            transform: translateX(-110%) !important;
+            z-index: 1000 !important;
+            background: rgba(255, 255, 255, .94) !important;
+            box-shadow: 18px 0 40px rgba(15, 35, 28, .12);
+            transition: transform .24s ease !important;
+        }
+
+        html.sipadu-mobile .app-layout.mobile-sidebar-open>.sidebar {
+            transform: translateX(0) !important;
+        }
+
+        .sidebar-backdrop {
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 990 !important;
+            display: block !important;
+            background: rgba(13, 31, 23, .30) !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transition: opacity .2s ease !important;
+        }
+
+        html.sipadu-mobile .app-layout.mobile-sidebar-open .sidebar-backdrop {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+
+        .app-layout>main>.topbar,
+        .app-layout.sidebar-closed>main>.topbar,
+        html.sipadu-sidebar-closed .app-layout>main>.topbar {
+            top: 10px !important;
+            left: 14px !important;
+            right: 14px !important;
+            width: auto !important;
+            min-height: 60px !important;
+            height: 60px !important;
+            margin: 0 !important;
+            padding: 10px 16px !important;
+            border-radius: 16px !important;
+        }
+
+        .app-layout>main>.main-content {
+            margin-top: 14px !important;
+            padding: 0 18px 24px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+
+        .topbar-right {
+            gap: 10px !important;
+        }
+
+        .sipadu-notif-dropdown {
+            right: -54px;
+        }
+
+        .app-layout>main>.main-content .sipadu-underline-tabs,
+        .app-layout>main>.main-content .up-tabs,
+        .app-layout>main>.main-content .bp-tabs,
+        .app-layout>main>.main-content .ap-tabs,
+        .app-layout>main>.main-content .cp-tabs,
+        .app-layout>main>.main-content .hp-tabs,
+        .app-layout>main>.main-content .mp-tabs,
+        .app-layout>main>.main-content .rp-tabs {
+            padding: 0 12px !important;
+        }
+
+        .app-layout>main>.main-content .sipadu-underline-tab,
+        .app-layout>main>.main-content .up-tab,
+        .app-layout>main>.main-content .bp-tab,
+        .app-layout>main>.main-content .ap-tab,
+        .app-layout>main>.main-content .cp-tab,
+        .app-layout>main>.main-content .hp-tab,
+        .app-layout>main>.main-content .mp-tab,
+        .app-layout>main>.main-content .rp-tab {
+            padding: 12px 14px !important;
+            font-size: 12.5px !important;
+        }
+
+        .sipadu-table-top {
+            padding: 11px 14px;
+        }
+
+        .sipadu-pager-bar {
+            padding: 12px 14px;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .sipadu-pager-nav {
+            order: 3;
+            width: 100%;
+            justify-content: flex-end;
+        }
+    }
+
+    @media (max-width: 520px) {
+        .app-layout>main {
+            padding-top: 68px !important;
+        }
+
+        .app-layout>main>.main-content {
+            padding: 0 14px 20px !important;
+            margin-top: 12px !important;
+        }
+
+        .app-layout>main>.topbar,
+        .app-layout.sidebar-closed>main>.topbar,
+        html.sipadu-sidebar-closed .app-layout>main>.topbar {
+            top: 10px !important;
+            left: 10px !important;
+            right: 10px !important;
+            width: auto !important;
+            padding: 8px 12px !important;
+            margin: 0 !important;
+            min-height: 58px !important;
+            height: 58px !important;
+            border-radius: 15px !important;
+        }
+
+        .topbar-user-info {
+            display: none !important;
+        }
+
+        .topbar-right {
+            gap: 6px !important;
+        }
+
+        #sidebarToggle,
+        .sipadu-notif-trigger {
+            width: 36px !important;
+            height: 36px !important;
+        }
+    }
+
+    /* GLOBAL SCROLLBAR STANDARD */
+    html,
+    body,
+    .app-layout,
+    .app-layout *,
+    .modal,
+    .modal *,
+    [class*="modal"],
+    [class*="modal"] *,
+    [role="dialog"],
+    [role="dialog"] * {
+        scrollbar-width: thin !important;
+        scrollbar-color: rgba(110, 118, 114, 0.52) rgba(148, 163, 155, 0.14) !important;
+    }
+
+    ::-webkit-scrollbar,
+    *::-webkit-scrollbar,
+    *::-webkit-scrollbar:vertical,
+    *::-webkit-scrollbar:horizontal {
+        width: 6px !important;
+        height: 6px !important;
+    }
+
+    ::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-track {
+        background: rgba(148, 163, 155, 0.14) !important;
+    }
+
+    ::-webkit-scrollbar-thumb,
+    *::-webkit-scrollbar-thumb {
+        background: rgba(110, 118, 114, 0.52) !important;
+        border: 2px solid transparent !important;
+        border-radius: 999px !important;
+        background-clip: content-box !important;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active,
+    *::-webkit-scrollbar-thumb:hover,
+    *::-webkit-scrollbar-thumb:active {
+        background: rgba(31, 122, 73, 0.55) !important;
+        border: 2px solid transparent !important;
+        background-clip: content-box !important;
+    }
+
+    ::-webkit-scrollbar-corner,
+    *::-webkit-scrollbar-corner {
+        background: transparent !important;
+    }
 </style>
 
 <div class="app-layout">
@@ -1538,237 +1607,293 @@ body,
             <button
                 type="button"
                 id="sidebarToggle"
-                aria-label="Buka atau tutup sidebar"
-            >
+                aria-label="Buka atau tutup sidebar">
                 <i data-lucide="panel-left-open"></i>
             </button>
 
             <div class="topbar-right">
                 @auth
-                    @php
-                        $topbarUser = auth()->user();
-                        $topbarRole = strtolower((string) data_get($topbarUser, 'role', 'mahasiswa'));
-                        $profileRoute = $topbarRole === 'admin'
-                            ? route('admin.profile')
-                            : ($topbarRole === 'pegawai' ? route('pegawai.profile') : route('borrower.profile'));
+                @php
+                $topbarUser = auth()->user();
+                $topbarRole = strtolower((string) data_get($topbarUser, 'role', 'mahasiswa'));
+                $profileRoute = $topbarRole === 'admin'
+                ? route('admin.profile')
+                : ($topbarRole === 'pegawai' ? route('pegawai.profile') : route('borrower.profile'));
 
-                        $topbarName = (string) data_get($topbarUser, 'name', 'Pengguna');
-                        $topbarInitials = mb_strtoupper(mb_substr(trim($topbarName) !== '' ? trim($topbarName) : 'U', 0, 2));
+                $topbarName = (string) data_get($topbarUser, 'name', 'Pengguna');
+                $topbarInitials = mb_strtoupper(mb_substr(trim($topbarName) !== '' ? trim($topbarName) : 'U', 0, 2));
 
-                        $rawPhotoPath = trim((string) data_get($topbarUser, 'profile_photo_path', ''));
-                        $cleanPhotoPath = ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', $rawPhotoPath)), '/');
+                $rawPhotoPath = trim((string) data_get($topbarUser, 'profile_photo_path', ''));
+                $cleanPhotoPath = ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', $rawPhotoPath)), '/');
 
-                        $topbarPhotoUrl = null;
-                        if ($cleanPhotoPath !== '') {
-                            if (\Illuminate\Support\Str::startsWith($rawPhotoPath, ['http://', 'https://', 'data:'])) {
-                                $topbarPhotoUrl = $rawPhotoPath;
-                            } else {
-                                $publicStorageFile = public_path('storage/' . $cleanPhotoPath);
-                                $appStorageFile = storage_path('app/public/' . $cleanPhotoPath);
+                $topbarPhotoUrl = null;
+                if ($cleanPhotoPath !== '') {
+                if (\Illuminate\Support\Str::startsWith($rawPhotoPath, ['http://', 'https://', 'data:'])) {
+                $topbarPhotoUrl = $rawPhotoPath;
+                } else {
+                $publicStorageFile = public_path('storage/' . $cleanPhotoPath);
+                $appStorageFile = storage_path('app/public/' . $cleanPhotoPath);
 
-                                if (is_file($publicStorageFile)) {
-                                    $topbarPhotoUrl = asset('storage/' . $cleanPhotoPath) . '?v=' . filemtime($publicStorageFile);
-                                } elseif (is_file($appStorageFile)) {
-                                    $mime = @mime_content_type($appStorageFile) ?: 'image/jpeg';
-                                    $topbarPhotoUrl = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($appStorageFile));
-                                }
-                            }
-                        }
+                if (is_file($publicStorageFile)) {
+                $topbarPhotoUrl = asset('storage/' . $cleanPhotoPath) . '?v=' . filemtime($publicStorageFile);
+                } elseif (is_file($appStorageFile)) {
+                $mime = @mime_content_type($appStorageFile) ?: 'image/jpeg';
+                $topbarPhotoUrl = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($appStorageFile));
+                }
+                }
+                }
 
-                        $deletedNotifIds = session('sipadu_deleted_notifications_' . auth()->id(), []);
-                        $notifItems = collect($topbarNotifications ?? [])
-                            ->reject(fn ($item) => in_array((string) ($item['id'] ?? ''), $deletedNotifIds, true))
-                            ->values();
-                        $systemNotificationsEnabled = (bool) (auth()->user()->system_notifications ?? true);
-                        if (!$systemNotificationsEnabled) {
-                            $notifItems = collect();
-                        }
-                        $unreadNotifCount = $systemNotificationsEnabled ? $notifItems->where('is_read', false)->count() : 0;
+                $deletedNotifIds = session('sipadu_deleted_notifications_' . auth()->id(), []);
+                $notifItems = collect($topbarNotifications ?? [])
+                ->reject(fn ($item) => in_array((string) ($item['id'] ?? ''), $deletedNotifIds, true))
+                ->values();
+                $systemNotificationsEnabled = (bool) (auth()->user()->system_notifications ?? true);
+                if (!$systemNotificationsEnabled) {
+                $notifItems = collect();
+                }
+                $unreadNotifCount = $systemNotificationsEnabled ? $notifItems->where('is_read', false)->count() : 0;
 
-                        $resolveNotifVisual = function (array $notif) {
-                            $slug = \Illuminate\Support\Str::slug($notif['type'] ?? 'info');
-                            $haystack = strtolower(($notif['type'] ?? '') . ' ' . ($notif['title'] ?? ''));
+                $resolveNotifVisual = function (array $notif) {
+                $slug = \Illuminate\Support\Str::slug($notif['type'] ?? 'info');
+                $haystack = strtolower(($notif['type'] ?? '') . ' ' . ($notif['title'] ?? ''));
 
-                            if (str_contains($haystack, 'disetujui') || str_contains($haystack, 'approved')) {
-                                return ['icon' => 'check-circle-2', 'tone' => 'is-disetujui'];
-                            }
-                            if (str_contains($haystack, 'ditolak') || str_contains($haystack, 'rejected')) {
-                                return ['icon' => 'x-circle', 'tone' => 'is-ditolak'];
-                            }
-                            if (str_contains($haystack, 'revisi') || str_contains($haystack, 'revision')) {
-                                return ['icon' => 'file-edit', 'tone' => 'is-perlu-revisi'];
-                            }
-                            if (str_contains($haystack, 'batal') || str_contains($haystack, 'cancel')) {
-                                return ['icon' => 'ban', 'tone' => 'is-dibatalkan'];
-                            }
-                            if (str_contains($haystack, 'pengajuan') || str_contains($haystack, 'booking') || str_contains($haystack, 'peminjaman')) {
-                                return ['icon' => 'calendar-plus', 'tone' => 'is-pengajuan'];
-                            }
-                            if (str_contains($haystack, 'konten') || str_contains($haystack, 'sop') || str_contains($haystack, 'alur') || str_contains($haystack, 'faq') || str_contains($haystack, 'kontak')) {
-                                return ['icon' => 'megaphone', 'tone' => 'is-konten'];
-                            }
-                            if (str_contains($haystack, 'auditorium') || str_contains($haystack, 'ruang') || str_contains($haystack, 'fasilitas')) {
-                                return ['icon' => 'building-2', 'tone' => 'is-auditorium'];
-                            }
-                            if (str_contains($haystack, 'pengguna') || str_contains($haystack, 'akun') || str_contains($haystack, 'user')) {
-                                return ['icon' => 'user-cog', 'tone' => 'is-pengguna'];
-                            }
+                if (str_contains($haystack, 'disetujui') || str_contains($haystack, 'approved')) {
+                return ['icon' => 'check-circle-2', 'tone' => 'is-disetujui'];
+                }
+                if (str_contains($haystack, 'ditolak') || str_contains($haystack, 'rejected')) {
+                return ['icon' => 'x-circle', 'tone' => 'is-ditolak'];
+                }
+                if (str_contains($haystack, 'revisi') || str_contains($haystack, 'revision')) {
+                return ['icon' => 'file-edit', 'tone' => 'is-perlu-revisi'];
+                }
+                if (str_contains($haystack, 'batal') || str_contains($haystack, 'cancel')) {
+                return ['icon' => 'ban', 'tone' => 'is-dibatalkan'];
+                }
+                if (str_contains($haystack, 'pending') || str_contains($haystack, 'menunggu')) {
+                return ['icon' => 'clock-3', 'tone' => 'is-pending'];
+                }
+                if (str_contains($haystack, 'pengajuan') || str_contains($haystack, 'booking') || str_contains($haystack, 'peminjaman')) {
+                return ['icon' => 'calendar-plus', 'tone' => 'is-pengajuan'];
+                }
+                if (str_contains($haystack, 'faq') || str_contains($haystack, 'kontak') || str_contains($haystack, 'bantuan') || str_contains($haystack, 'tanya')) {
+                return ['icon' => 'help-circle', 'tone' => 'is-faq'];
+                }
+                if (str_contains($haystack, 'konten') || str_contains($haystack, 'sop') || str_contains($haystack, 'alur') || str_contains($haystack, 'panduan') || str_contains($haystack, 'syarat')) {
+                return ['icon' => 'book-open', 'tone' => 'is-konten'];
+                }
+                if (str_contains($haystack, 'auditorium') || str_contains($haystack, 'ruang') || str_contains($haystack, 'fasilitas') || str_contains($haystack, 'kapasitas')) {
+                return ['icon' => 'building-2', 'tone' => 'is-auditorium'];
+                }
+                if (str_contains($haystack, 'pengguna') || str_contains($haystack, 'akun') || str_contains($haystack, 'user') || str_contains($haystack, 'profil') || str_contains($haystack, 'role')) {
+                return ['icon' => 'user-cog', 'tone' => 'is-pengguna'];
+                }
+                if (str_contains($haystack, 'jadwal') || str_contains($haystack, 'sesi') || str_contains($haystack, 'operasional') || str_contains($haystack, 'reminder') || str_contains($haystack, 'pengingat')) {
+                return ['icon' => 'calendar-clock', 'tone' => 'is-jadwal'];
+                }
 
-                            return [
-                                'icon' => $notif['icon'] ?? 'bell-ring',
-                                'tone' => 'is-' . ($slug ?: 'info'),
-                            ];
-                        };
-                    @endphp
+                return [
+                'icon' => $notif['icon'] ?? 'megaphone',
+                'tone' => 'is-' . ($slug ?: 'info'),
+                ];
+                };
+                @endphp
 
-                    {{-- LONCENG NOTIFIKASI --}}
-                    <div class="sipadu-notif-wrap" id="sipaduNotifWrap">
-                        <button
-                            type="button"
-                            class="sipadu-notif-trigger {{ !$systemNotificationsEnabled ? 'is-notification-disabled' : '' }}"
-                            id="sipaduNotifBtn"
-                            aria-label="{{ $systemNotificationsEnabled ? 'Notifikasi' : 'Notifikasi sistem nonaktif' }}"
-                            aria-expanded="false"
-                            aria-controls="sipaduNotifDropdown"
-                            title="{{ $systemNotificationsEnabled ? 'Notifikasi' : 'Notifikasi sistem nonaktif' }}"
-                            {{ !$systemNotificationsEnabled ? 'disabled' : '' }}
-                        >
-                            <i data-lucide="{{ $systemNotificationsEnabled ? 'bell' : 'bell-off' }}"></i>
-                            @if($unreadNotifCount > 0)
-                                <span class="sipadu-notif-badge" id="sipaduNotifBadge">
-                                    {{ $unreadNotifCount > 9 ? '9+' : $unreadNotifCount }}
+                {{-- LONCENG NOTIFIKASI --}}
+                <div class="sipadu-notif-wrap" id="sipaduNotifWrap">
+                    <button
+                        type="button"
+                        class="sipadu-notif-trigger {{ !$systemNotificationsEnabled ? 'is-notification-disabled' : '' }}"
+                        id="sipaduNotifBtn"
+                        aria-label="{{ $systemNotificationsEnabled ? 'Notifikasi' : 'Notifikasi sistem nonaktif' }}"
+                        aria-expanded="false"
+                        aria-controls="sipaduNotifDropdown"
+                        title="{{ $systemNotificationsEnabled ? 'Notifikasi' : 'Notifikasi sistem nonaktif' }}"
+                        {{ !$systemNotificationsEnabled ? 'disabled' : '' }}>
+                        <i data-lucide="{{ $systemNotificationsEnabled ? 'bell' : 'bell-off' }}"></i>
+                        @if($unreadNotifCount > 0)
+                        <span class="sipadu-notif-badge" id="sipaduNotifBadge">
+                            {{ $unreadNotifCount > 9 ? '9+' : $unreadNotifCount }}
+                        </span>
+                        @endif
+                    </button>
+
+                    <div class="sipadu-notif-dropdown" id="sipaduNotifDropdown" role="region" aria-label="Daftar Notifikasi">
+                        <div class="sipadu-notif-header">
+                            <div>
+                                <strong>Notifikasi</strong>
+                                <span id="sipaduNotifSubtitle">
+                                    {{ !$systemNotificationsEnabled ? 'Notifikasi sistem sedang nonaktif' : ($unreadNotifCount > 0 ? $unreadNotifCount . ' belum dibaca' : 'Semua sudah dibaca') }}
                                 </span>
+                            </div>
+
+                            @if($notifItems->isNotEmpty())
+                            <div class="sipadu-notif-header-actions" id="sipaduNotifHeaderActions">
+                                <button type="button" class="sipadu-notif-mark-all" id="sipaduMarkAllReadBtn">
+                                    Tandai dibaca
+                                </button>
+                                <button type="button" class="sipadu-notif-clear-all" id="sipaduDeleteAllNotifBtn">
+                                    Hapus semua
+                                </button>
+                            </div>
                             @endif
-                        </button>
+                        </div>
 
-                        <div class="sipadu-notif-dropdown" id="sipaduNotifDropdown" role="region" aria-label="Daftar Notifikasi">
-                            <div class="sipadu-notif-header">
-                                <div>
-                                    <strong>Notifikasi</strong>
-                                    <span id="sipaduNotifSubtitle">
-                                        {{ !$systemNotificationsEnabled ? 'Notifikasi sistem sedang nonaktif' : ($unreadNotifCount > 0 ? $unreadNotifCount . ' belum dibaca' : 'Semua sudah dibaca') }}
+                        <div class="sipadu-notif-list" id="sipaduNotifList">
+                            @forelse($notifItems as $notif)
+                            @php
+                            $visual = $resolveNotifVisual((array) $notif);
+                            $notifId = (string) ($notif['id'] ?? '');
+                            $notifCode = trim((string) ($notif['code'] ?? ''));
+                            $notifEventName = trim((string) ($notif['event_name'] ?? ''));
+                            $notifAuditorium = trim((string) ($notif['auditorium_name'] ?? ''));
+                            $notifBookingDate = trim((string) ($notif['booking_date'] ?? ''));
+                            $notifBookingId = $notif['booking_id'] ?? null;
+
+                            $notifTargetUrl = (string) ($notif['url'] ?? '#');
+                            if (!empty($notifBookingId) && $notifCode !== '' && $notifTargetUrl !== '#') {
+                            $separator = str_contains($notifTargetUrl, '?') ? '&' : '?';
+                            if (!str_contains($notifTargetUrl, 'booking_id=')) {
+                            $notifTargetUrl .= $separator . 'booking_id=' . urlencode((string) $notifBookingId) . '&q=' . urlencode($notifCode);
+                            }
+                            }
+
+                            $hasStructuredBooking = $notifCode !== '' && $notifEventName !== '';
+                            $displayHeading = (string) ($notif['title'] ?? 'Notifikasi');
+                            if ($notifCode !== '') {
+                            $displayHeading = trim((string) preg_replace(
+                            '/^' . preg_quote($notifCode, '/') . '\s*[·\-:]\s*|\(\s*' . preg_quote($notifCode, '/') . '\s*\)/u',
+                            '',
+                            $displayHeading
+                            ));
+                            if ($displayHeading === '') {
+                            $displayHeading = $notif['status_label'] ?? 'Pembaruan Pengajuan';
+                            }
+                            }
+                            @endphp
+
+                            <div
+                                class="sipadu-notif-item {{ !empty($notif['is_read']) ? 'is-read' : 'is-unread' }}"
+                                data-notif-id="{{ $notifId }}">
+                                <a href="{{ $notifTargetUrl }}" class="sipadu-notif-item-link">
+                                    <span class="sipadu-notif-item-icon {{ $visual['tone'] }}">
+                                        <i data-lucide="{{ $visual['icon'] }}"></i>
                                     </span>
-                                </div>
 
-                                @if($notifItems->isNotEmpty())
-                                    <div class="sipadu-notif-header-actions" id="sipaduNotifHeaderActions">
-                                        <button type="button" class="sipadu-notif-mark-all" id="sipaduMarkAllReadBtn">
-                                            Tandai dibaca
-                                        </button>
-                                        <button type="button" class="sipadu-notif-clear-all" id="sipaduDeleteAllNotifBtn">
-                                            Hapus semua
-                                        </button>
-                                    </div>
-                                @endif
-                            </div>
-
-                            <div class="sipadu-notif-list" id="sipaduNotifList">
-                                @forelse($notifItems as $notif)
-                                    @php
-                                        $visual = $resolveNotifVisual((array) $notif);
-                                        $notifId = (string) ($notif['id'] ?? '');
-                                    @endphp
-                                    <div
-                                        class="sipadu-notif-item {{ !empty($notif['is_read']) ? 'is-read' : 'is-unread' }}"
-                                        data-notif-id="{{ $notifId }}"
-                                    >
-                                        <a href="{{ $notif['url'] ?? '#' }}" class="sipadu-notif-item-link">
-                                            <span class="sipadu-notif-item-icon {{ $visual['tone'] }}">
-                                                <i data-lucide="{{ $visual['icon'] }}"></i>
-                                            </span>
-                                            <div class="sipadu-notif-item-body">
-                                                <div class="sipadu-notif-item-top">
-                                                    <strong>{{ $notif['title'] }}</strong>
-                                                    @if(empty($notif['is_read']))
-                                                        <span class="sipadu-notif-dot" aria-label="Belum dibaca"></span>
-                                                    @endif
-                                                </div>
-                                                <p>{{ $notif['message'] }}</p>
-                                                <small>{{ optional($notif['time'])->diffForHumans() ?? 'Baru saja' }}</small>
+                                    <div class="sipadu-notif-item-body">
+                                        <div class="sipadu-notif-item-top">
+                                            <div class="sipadu-notif-heading-group">
+                                                @if($notifCode !== '')
+                                                <span class="sipadu-notif-code-badge">{{ $notifCode }}</span>
+                                                @endif
+                                                <strong>{{ $displayHeading }}</strong>
                                             </div>
-                                        </a>
 
-                                        <button
-                                            type="button"
-                                            class="sipadu-notif-delete-btn js-delete-notif"
-                                            data-notif-id="{{ $notifId }}"
-                                            title="Hapus notifikasi"
-                                            aria-label="Hapus notifikasi"
-                                        >
-                                            <i data-lucide="trash-2"></i>
-                                        </button>
-                                    </div>
-                                @empty
-                                    <div class="sipadu-notif-empty">
-                                        <div class="sipadu-notif-empty-icon">
-                                            <i data-lucide="bell-off"></i>
+                                            @if(empty($notif['is_read']))
+                                            <span class="sipadu-notif-dot" aria-label="Belum dibaca"></span>
+                                            @endif
                                         </div>
-                                        <strong>Belum ada notifikasi</strong>
-                                        <span>Pembaruan pengajuan dan informasi sistem akan muncul di sini.</span>
+
+                                        @if($hasStructuredBooking)
+                                        <div class="sipadu-notif-event-title">{{ $notifEventName }}</div>
+                                        <div class="sipadu-notif-meta-row">
+                                            @if($notifAuditorium !== '')
+                                            <span class="sipadu-notif-meta-chip">
+                                                <i data-lucide="building-2"></i>
+                                                <span>{{ $notifAuditorium }}</span>
+                                            </span>
+                                            @endif
+                                            @if($notifBookingDate !== '')
+                                            <span class="sipadu-notif-meta-chip">
+                                                <i data-lucide="calendar"></i>
+                                                <span>{{ $notifBookingDate }}</span>
+                                            </span>
+                                            @endif
+                                        </div>
+                                        @else
+                                        <p>{{ $notif['message'] }}</p>
+                                        @endif
+
+                                        <small>{{ optional($notif['time'])->diffForHumans() ?? 'Baru saja' }}</small>
                                     </div>
-                                @endforelse
+                                </a>
+
+                                <button
+                                    type="button"
+                                    class="sipadu-notif-delete-btn js-delete-notif"
+                                    data-notif-id="{{ $notifId }}"
+                                    title="Hapus notifikasi"
+                                    aria-label="Hapus notifikasi">
+                                    <i data-lucide="trash-2"></i>
+                                </button>
                             </div>
+                            @empty
+                            <div class="sipadu-notif-empty">
+                                <div class="sipadu-notif-empty-icon">
+                                    <i data-lucide="bell-off"></i>
+                                </div>
+                                <strong>Belum ada notifikasi</strong>
+                                <span>Pembaruan pengajuan dan informasi sistem akan muncul di sini.</span>
+                            </div>
+                            @endforelse
                         </div>
                     </div>
+                </div>
 
-                    <div class="topbar-profile-dropdown" id="topbarProfileDropdown">
-                        <button
-                            type="button"
-                            class="topbar-user"
-                            id="topbarProfileBtn"
-                            aria-expanded="false"
-                            aria-haspopup="true"
-                            title="Menu Akun ({{ $topbarName }})"
-                        >
-                            <span class="topbar-user-info">
-                                <strong>{{ $topbarName }}</strong>
-                                <small>
-                                    {{ $topbarRole === 'admin' ? 'Administrator' : ($topbarRole === 'pegawai' ? 'Dosen & Tendik' : 'Mahasiswa') }}
-                                </small>
-                            </span>
+                <div class="topbar-profile-dropdown" id="topbarProfileDropdown">
+                    <button
+                        type="button"
+                        class="topbar-user"
+                        id="topbarProfileBtn"
+                        aria-expanded="false"
+                        aria-haspopup="true"
+                        title="Menu Akun ({{ $topbarName }})">
+                        <span class="topbar-user-info">
+                            <strong>{{ $topbarName }}</strong>
+                            <small>
+                                {{ $topbarRole === 'admin' ? 'Administrator' : ($topbarRole === 'pegawai' ? 'Dosen & Tendik' : 'Mahasiswa') }}
+                            </small>
+                        </span>
 
-                            <span class="topbar-avatar">
-                                @if(!empty($topbarPhotoUrl))
-                                    <img
-                                        src="{{ $topbarPhotoUrl }}"
-                                        alt="{{ $topbarName }}"
-                                    >
-                                @else
-                                    {{ $topbarInitials }}
-                                @endif
-                            </span>
+                        <span class="topbar-avatar">
+                            @if(!empty($topbarPhotoUrl))
+                            <img
+                                src="{{ $topbarPhotoUrl }}"
+                                alt="{{ $topbarName }}">
+                            @else
+                            {{ $topbarInitials }}
+                            @endif
+                        </span>
 
-                            <i data-lucide="chevron-down" class="topbar-chevron"></i>
-                        </button>
+                        <i data-lucide="chevron-down" class="topbar-chevron"></i>
+                    </button>
 
-                        <div class="topbar-dropdown-menu" role="menu">
-                            <div class="dropdown-user-header">
-                                <strong>{{ $topbarName }}</strong>
-                                <small>{{ $topbarUser->email }}</small>
-                            </div>
-
-                            <a href="{{ $profileRoute }}" class="dropdown-item" role="menuitem">
-                                <i data-lucide="user-round"></i>
-                                <span>Profil Akun</span>
-                            </a>
-
-                            <div class="dropdown-divider"></div>
-
-                            <a
-                                href="{{ route('logout') }}"
-                                class="dropdown-item logout-item"
-                                role="menuitem"
-                                onclick="event.preventDefault(); document.getElementById('topbar-logout-form').submit();"
-                            >
-                                <i data-lucide="log-out"></i>
-                                <span>Logout</span>
-                            </a>
-
-                            <form id="topbar-logout-form" method="POST" action="{{ route('logout') }}" style="display: none;">
-                                @csrf
-                            </form>
+                    <div class="topbar-dropdown-menu" role="menu">
+                        <div class="dropdown-user-header">
+                            <strong>{{ $topbarName }}</strong>
+                            <small>{{ $topbarUser->email }}</small>
                         </div>
+
+                        <a href="{{ $profileRoute }}" class="dropdown-item" role="menuitem">
+                            <i data-lucide="user-round"></i>
+                            <span>Profil Akun</span>
+                        </a>
+
+                        <div class="dropdown-divider"></div>
+
+                        <a
+                            href="{{ route('logout') }}"
+                            class="dropdown-item logout-item"
+                            role="menuitem"
+                            onclick="event.preventDefault(); document.getElementById('topbar-logout-form').submit();">
+                            <i data-lucide="log-out"></i>
+                            <span>Logout</span>
+                        </a>
+
+                        <form id="topbar-logout-form" method="POST" action="{{ route('logout') }}" style="display: none;">
+                            @csrf
+                        </form>
                     </div>
+                </div>
                 @endauth
             </div>
         </div>
@@ -1780,597 +1905,613 @@ body,
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const layout = document.querySelector('.app-layout');
-    const toggle = document.getElementById('sidebarToggle');
-    const backdrop = document.getElementById('sidebarBackdrop');
-    const storageKey = 'sipadu-sidebar-state';
+    document.addEventListener('DOMContentLoaded', function() {
+        const layout = document.querySelector('.app-layout');
+        const toggle = document.getElementById('sidebarToggle');
+        const backdrop = document.getElementById('sidebarBackdrop');
+        const storageKey = 'sipadu-sidebar-state';
 
-    if (!layout || !toggle) return;
+        if (!layout || !toggle) return;
 
-    const mobile = () => window.matchMedia('(max-width: 640px)').matches;
+        const mobile = () => window.matchMedia('(max-width: 640px)').matches;
 
-    function getSavedState() {
-        try {
-            return localStorage.getItem(storageKey) || 'open';
-        } catch (e) {
-            return 'open';
+        function getSavedState() {
+            try {
+                return localStorage.getItem(storageKey) || 'open';
+            } catch (e) {
+                return 'open';
+            }
         }
-    }
 
-    function saveState(open) {
-        try {
-            localStorage.setItem(storageKey, open ? 'open' : 'closed');
-        } catch (e) {}
-    }
-
-    function renderIcon(open) {
-        if (mobile()) {
-            toggle.innerHTML = '<i data-lucide="menu"></i>';
-        } else {
-            toggle.innerHTML = open
-                ? '<i data-lucide="panel-left-close"></i>'
-                : '<i data-lucide="panel-left-open"></i>';
+        function saveState(open) {
+            try {
+                localStorage.setItem(storageKey, open ? 'open' : 'closed');
+            } catch (e) {}
         }
+
+        function renderIcon(open) {
+            if (mobile()) {
+                toggle.innerHTML = '<i data-lucide="menu"></i>';
+            } else {
+                toggle.innerHTML = open ?
+                    '<i data-lucide="panel-left-close"></i>' :
+                    '<i data-lucide="panel-left-open"></i>';
+            }
+
+            if (window.lucide) {
+                window.lucide.createIcons();
+            }
+        }
+
+        function desktopOpen(open, persist = true) {
+            layout.classList.toggle('sidebar-closed', !open);
+            document.documentElement.classList.toggle('sipadu-sidebar-closed', !open);
+
+            if (persist) {
+                saveState(open);
+            }
+
+            renderIcon(open);
+        }
+
+        function mobileOpen(open) {
+            layout.classList.toggle('mobile-sidebar-open', open);
+            renderIcon(open);
+        }
+
+        function sync() {
+            if (mobile()) {
+                document.documentElement.classList.add('sipadu-mobile');
+                layout.classList.remove('mobile-sidebar-open', 'sidebar-closed');
+                renderIcon(false);
+            } else {
+                document.documentElement.classList.remove('sipadu-mobile');
+                const isHalfScreen = window.innerWidth <= 1024;
+                const saved = getSavedState();
+                const open = saved === 'closed' ? false : !isHalfScreen;
+                desktopOpen(open, false);
+            }
+        }
+
+        sync();
+
+        requestAnimationFrame(function() {
+            document.documentElement.classList.add('sidebar-ready');
+        });
+
+        toggle.addEventListener('click', function() {
+            if (mobile()) {
+                mobileOpen(!layout.classList.contains('mobile-sidebar-open'));
+            } else {
+                desktopOpen(layout.classList.contains('sidebar-closed'));
+            }
+        });
+
+        if (backdrop) {
+            backdrop.addEventListener('click', function() {
+                mobileOpen(false);
+            });
+        }
+
+        /* DROPDOWN NOTIFIKASI & PROFIL DI TOPBAR */
+        const notifWrap = document.getElementById('sipaduNotifWrap');
+        const notifBtn = document.getElementById('sipaduNotifBtn');
+        const notifDropdown = document.getElementById('sipaduNotifDropdown');
+        const notifList = document.getElementById('sipaduNotifList');
+        const markAllReadBtn = document.getElementById('sipaduMarkAllReadBtn');
+        const deleteAllNotifBtn = document.getElementById('sipaduDeleteAllNotifBtn');
+        const notifHeaderActions = document.getElementById('sipaduNotifHeaderActions');
+        const notifSubtitle = document.getElementById('sipaduNotifSubtitle');
+        const profileDropdown = document.getElementById('topbarProfileDropdown');
+        const profileBtn = document.getElementById('topbarProfileBtn');
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+
+        function closeNotifDropdown() {
+            if (!notifDropdown || !notifBtn) return;
+            notifDropdown.classList.remove('is-open');
+            notifBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        function closeProfileDropdown() {
+            if (!profileDropdown || !profileBtn) return;
+            profileDropdown.classList.remove('open');
+            profileBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        function sendMarkRead(ids) {
+            if (!ids || !ids.length) return;
+            fetch("{{ route('notifications.mark-read') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    ids: ids
+                })
+            }).catch(function() {});
+        }
+
+        function sendDeleteNotifications(ids, clearAll = false) {
+            fetch("{{ route('notifications.delete') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    ids: ids,
+                    all: clearAll
+                })
+            }).catch(function() {});
+        }
+
+        function refreshNotifState() {
+            if (!notifList) return;
+            const items = Array.from(notifList.querySelectorAll('.sipadu-notif-item'));
+            const unreadCount = items.filter(function(el) {
+                return el.classList.contains('is-unread');
+            }).length;
+
+            let badgeEl = document.getElementById('sipaduNotifBadge');
+            if (unreadCount > 0) {
+                if (!badgeEl && notifBtn) {
+                    badgeEl = document.createElement('span');
+                    badgeEl.id = 'sipaduNotifBadge';
+                    badgeEl.className = 'sipadu-notif-badge';
+                    notifBtn.appendChild(badgeEl);
+                }
+                if (badgeEl) {
+                    badgeEl.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+                }
+                if (notifSubtitle) {
+                    notifSubtitle.textContent = unreadCount + ' belum dibaca';
+                }
+            } else {
+                badgeEl?.remove();
+                if (notifSubtitle) {
+                    notifSubtitle.textContent = items.length > 0 ? 'Semua sudah dibaca' : 'Tidak ada notifikasi';
+                }
+            }
+
+            if (items.length === 0) {
+                notifHeaderActions?.remove();
+                if (!notifList.querySelector('.sipadu-notif-empty')) {
+                    notifList.innerHTML =
+                        '<div class="sipadu-notif-empty">' +
+                        '<div class="sipadu-notif-empty-icon"><i data-lucide="bell-off"></i></div>' +
+                        '<strong>Belum ada notifikasi</strong>' +
+                        '<span>Pembaruan pengajuan dan informasi sistem akan muncul di sini.</span>' +
+                        '</div>';
+                    if (window.lucide) window.lucide.createIcons();
+                }
+            }
+        }
+
+        if (notifWrap && notifBtn && notifDropdown) {
+            notifBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                closeProfileDropdown();
+                const willOpen = !notifDropdown.classList.contains('is-open');
+                notifDropdown.classList.toggle('is-open', willOpen);
+                notifBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            });
+
+            document.addEventListener('click', function(e) {
+                if (!notifWrap.contains(e.target)) {
+                    closeNotifDropdown();
+                }
+            });
+
+            notifList?.addEventListener('click', function(e) {
+                const deleteBtn = e.target.closest('.js-delete-notif');
+                if (deleteBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    const item = deleteBtn.closest('.sipadu-notif-item');
+                    const id = deleteBtn.dataset.notifId || item?.dataset.notifId;
+                    if (!item || !id) return;
+
+                    item.classList.add('is-removing');
+                    setTimeout(function() {
+                        item.remove();
+                        refreshNotifState();
+                    }, 170);
+
+                    sendDeleteNotifications([id], false);
+                    return;
+                }
+
+                const linkEl = e.target.closest('.sipadu-notif-item-link');
+                if (linkEl) {
+                    const item = linkEl.closest('.sipadu-notif-item');
+                    const id = item?.dataset.notifId;
+                    if (id && item.classList.contains('is-unread')) {
+                        item.classList.remove('is-unread');
+                        item.classList.add('is-read');
+                        item.querySelector('.sipadu-notif-dot')?.remove();
+                        refreshNotifState();
+                        sendMarkRead([id]);
+                    }
+                }
+            });
+
+            if (markAllReadBtn) {
+                markAllReadBtn.addEventListener('click', function() {
+                    const unreadItems = Array.from(document.querySelectorAll('.sipadu-notif-item.is-unread'));
+                    const ids = unreadItems.map(function(el) {
+                        return el.dataset.notifId;
+                    }).filter(Boolean);
+
+                    unreadItems.forEach(function(el) {
+                        el.classList.remove('is-unread');
+                        el.classList.add('is-read');
+                        el.querySelector('.sipadu-notif-dot')?.remove();
+                    });
+
+                    refreshNotifState();
+                    sendMarkRead(ids);
+                });
+            }
+
+            if (deleteAllNotifBtn) {
+                deleteAllNotifBtn.addEventListener('click', function() {
+                    const allItems = Array.from(document.querySelectorAll('.sipadu-notif-item'));
+                    const ids = allItems.map(function(el) {
+                        return el.dataset.notifId;
+                    }).filter(Boolean);
+
+                    if (notifList) notifList.innerHTML = '';
+                    refreshNotifState();
+                    sendDeleteNotifications(ids, true);
+                });
+            }
+        }
+
+        if (profileDropdown && profileBtn) {
+            profileBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                closeNotifDropdown();
+                const isOpen = profileDropdown.classList.toggle('open');
+                profileBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            });
+
+            document.addEventListener('click', function(e) {
+                if (!profileDropdown.contains(e.target)) {
+                    closeProfileDropdown();
+                }
+            });
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                if (mobile()) mobileOpen(false);
+                closeNotifDropdown();
+                closeProfileDropdown();
+            }
+        });
+
+        window.addEventListener('resize', sync);
+
+        /* SERAGAMKAN SEMUA TAB FILTER MENJADI UNDERLINE TAB */
+        document.querySelectorAll('.main-content [class*="-tabs"], .main-content .tabs, .main-content [role="tablist"]').forEach(function(tabBar) {
+            if (tabBar.closest('table') || tabBar.closest('.bp-drawer') || tabBar.closest('form')) return;
+            const items = Array.from(tabBar.children).filter(function(el) {
+                return el.matches('a, button, [role="tab"]');
+            });
+            if (items.length < 2) return;
+
+            tabBar.classList.add('sipadu-underline-tabs');
+            items.forEach(function(item) {
+                item.classList.add('sipadu-underline-tab');
+            });
+        });
+
+        /* PAGINASI, GLASS CARD & SCROLL HORIZONTAL OTOMATIS UNTUK SEMUA TABEL */
+        function initTablePagination(table) {
+            if (!table || table.dataset.sipaduPaginated === '1' || table.dataset.noPagination === '1' || table.closest('[class*="fc-"]')) return;
+            const tbody = table.querySelector('tbody');
+            if (!tbody) return;
+
+            let card = table.closest('.sipadu-glass-card, [class*="-card"], .table-wrap, .dashboard-table-wrap, .panel');
+            const hasNativePagination = Boolean(
+                (card && card.querySelector('.bp-pagination, .up-pagination, #bookingPagination, [class*="-pagination"], nav[aria-label*="Navigasi"]')) ||
+                table.closest('.booking-page')
+            );
+
+            const allRows = Array.from(tbody.querySelectorAll('tr'));
+            const dataRows = allRows.filter(function(tr) {
+                return !(tr.children.length === 1 && tr.children[0].hasAttribute('colspan'));
+            });
+
+            table.dataset.sipaduPaginated = '1';
+
+            let scrollWrap = table.parentElement;
+
+            if (!scrollWrap || (!scrollWrap.classList.contains('sipadu-table-scroll') && !scrollWrap.classList.contains('table-wrap') && !scrollWrap.classList.contains('dashboard-table-wrap'))) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'sipadu-table-scroll';
+                table.parentNode.insertBefore(wrapper, table);
+                wrapper.appendChild(table);
+                scrollWrap = wrapper;
+            } else {
+                scrollWrap.classList.add('sipadu-table-scroll');
+            }
+
+            if (!card) {
+                card = document.createElement('div');
+                card.className = 'sipadu-glass-card';
+                scrollWrap.parentNode.insertBefore(card, scrollWrap);
+                card.appendChild(scrollWrap);
+            } else {
+                card.classList.add('sipadu-glass-card');
+            }
+
+            if (dataRows.length === 0 || hasNativePagination) return;
+
+            let pageSize = 10;
+            let currentPage = 1;
+
+            const topBar = document.createElement('div');
+            topBar.className = 'sipadu-table-top';
+            topBar.innerHTML =
+                '<label class="sipadu-pager-size">Tampilkan ' +
+                '<select class="sipadu-pager-select" aria-label="Jumlah data per halaman">' +
+                '<option value="5">5</option>' +
+                '<option value="10" selected>10</option>' +
+                '<option value="25">25</option>' +
+                '<option value="50">50</option>' +
+                '</select> data</label>';
+
+            const bottomBar = document.createElement('div');
+            bottomBar.className = 'sipadu-pager-bar';
+            bottomBar.innerHTML =
+                '<span class="sipadu-pager-info"></span>' +
+                '<div class="sipadu-pager-nav">' +
+                '<button type="button" class="sipadu-page-btn" data-dir="prev" aria-label="Halaman sebelumnya"><i data-lucide="chevron-left"></i></button>' +
+                '<span class="sipadu-page-indicator">1</span>' +
+                '<button type="button" class="sipadu-page-btn" data-dir="next" aria-label="Halaman berikutnya"><i data-lucide="chevron-right"></i></button>' +
+                '</div>';
+
+            scrollWrap.parentNode.insertBefore(topBar, scrollWrap);
+            scrollWrap.parentNode.insertBefore(bottomBar, scrollWrap.nextSibling);
+
+            const select = topBar.querySelector('.sipadu-pager-select');
+            const info = bottomBar.querySelector('.sipadu-pager-info');
+            const indicator = bottomBar.querySelector('.sipadu-page-indicator');
+            const prevBtn = bottomBar.querySelector('[data-dir="prev"]');
+            const nextBtn = bottomBar.querySelector('[data-dir="next"]');
+
+            function renderPage() {
+                const total = dataRows.length;
+                const totalPages = Math.max(1, Math.ceil(total / pageSize));
+                if (currentPage > totalPages) currentPage = totalPages;
+
+                const startIdx = (currentPage - 1) * pageSize;
+                const endIdx = Math.min(startIdx + pageSize, total);
+
+                dataRows.forEach(function(row, idx) {
+                    row.style.display = (idx >= startIdx && idx < endIdx) ? '' : 'none';
+                });
+
+                info.textContent = 'Menampilkan ' + (startIdx + 1) + ' - ' + endIdx + ' dari ' + total + ' data';
+                indicator.textContent = currentPage;
+                prevBtn.disabled = currentPage <= 1;
+                nextBtn.disabled = currentPage >= totalPages;
+            }
+
+            select.addEventListener('change', function() {
+                pageSize = parseInt(this.value, 10) || 10;
+                currentPage = 1;
+                renderPage();
+            });
+
+            prevBtn.addEventListener('click', function() {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderPage();
+                }
+            });
+
+            nextBtn.addEventListener('click', function() {
+                const totalPages = Math.max(1, Math.ceil(dataRows.length / pageSize));
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderPage();
+                }
+            });
+
+            renderPage();
+        }
+
+        document.querySelectorAll('.main-content table').forEach(initTablePagination);
+
+        /* SEARCH BAR UNIVERSAL: DETEKSI KODE SPD & SELURUH DATA DI DALAM TABEL */
+        (function() {
+            const main = document.querySelector('.main-content');
+            if (!main) return;
+
+            const searchInput = main.querySelector('input[name="q"], input[type="search"], input[placeholder*="Cari" i]');
+            const table = main.querySelector('table:not([class*="fc-"])');
+            if (!searchInput || !table || !table.tBodies.length) return;
+
+            const normalizeText = function(str) {
+                return (str || '')
+                    .toLowerCase()
+                    .replace(/#?spd[-\s]*0*(\d+)/g, 'spd-$1')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            };
+
+            const tbody = table.tBodies[0];
+
+            function filterTableRows() {
+                const rawVal = searchInput.value || '';
+                const keyword = normalizeText(rawVal);
+                const rows = Array.from(tbody.rows).filter(function(r) {
+                    return !r.querySelector('td[colspan]') && !r.classList.contains('sipadu-dynamic-empty');
+                });
+
+                if (!rows.length) return;
+
+                let visibleCount = 0;
+                rows.forEach(function(row) {
+                    const combinedText = normalizeText(
+                        row.innerText + ' ' + (row.dataset.search || '') + ' ' + (row.dataset.code || '')
+                    );
+                    const matched = keyword === '' || combinedText.includes(keyword);
+                    row.style.display = matched ? '' : 'none';
+                    if (matched) visibleCount++;
+                });
+
+                let emptyRow = tbody.querySelector('.sipadu-dynamic-empty');
+                if (visibleCount === 0 && keyword !== '') {
+                    if (!emptyRow) {
+                        emptyRow = document.createElement('tr');
+                        emptyRow.className = 'sipadu-dynamic-empty';
+                        const colSpan = table.tHead?.rows[0]?.cells.length || 5;
+                        emptyRow.innerHTML =
+                            '<td colspan="' + colSpan + '" style="text-align:center;padding:34px 16px;color:#5c7265;">' +
+                            'Tidak ada data yang cocok dengan pencarian <strong style="color:#163626;"></strong>.' +
+                            '</td>';
+                        tbody.appendChild(emptyRow);
+                    }
+                    const strongEl = emptyRow.querySelector('strong');
+                    if (strongEl) strongEl.textContent = '"' + rawVal.trim() + '"';
+                } else if (emptyRow) {
+                    emptyRow.remove();
+                }
+            }
+
+            searchInput.addEventListener('input', filterTableRows);
+            if (searchInput.value.trim() !== '') {
+                filterTableRows();
+            }
+        })();
+
+        /* HOIST POP-UP LENGKAPI DATA PROFIL KE ROOT BODY */
+        function stabilizeProfileModals() {
+            const candidates = document.querySelectorAll(
+                '.main-content [id*="profil" i], .main-content [id*="profile" i], .main-content [class*="profil" i], .main-content [class*="profile" i], .main-content [role="dialog"]'
+            );
+
+            candidates.forEach(function(el) {
+                if (
+                    el.dataset.sipaduProfileHoisted === '1' ||
+                    el.classList.contains('auditorium-modal') ||
+                    el.classList.contains('topbar-profile-dropdown')
+                ) {
+                    return;
+                }
+
+                const style = window.getComputedStyle(el);
+                const text = (el.textContent || '').toLowerCase();
+                const isFixedOverlay = style.position === 'fixed' && (
+                    text.includes('lengkapi data profil') ||
+                    text.includes('lengkapi profil') ||
+                    /modal|overlay|backdrop|popup/.test((el.id + ' ' + el.className).toLowerCase())
+                );
+
+                if (isFixedOverlay) {
+                    el.dataset.sipaduProfileHoisted = '1';
+                    el.classList.add('sipadu-profile-modal-host');
+                    document.body.appendChild(el);
+                }
+            });
+        }
+
+        stabilizeProfileModals();
+
+        const mainContent = document.querySelector('.main-content');
+        if (mainContent && window.MutationObserver) {
+            const profileModalObserver = new MutationObserver(function() {
+                stabilizeProfileModals();
+            });
+            profileModalObserver.observe(mainContent, {
+                childList: true,
+                subtree: true
+            });
+        }
+
+        /* SORTABLE TABLE HEADERS */
+        function cleanText(text) {
+            return (text || '').replace(/\s+/g, ' ').trim();
+        }
+
+        function sortValue(text) {
+            const v = cleanText(text);
+            let m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+            if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1]);
+            m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+            const numeric = v.replace(/[Rp.\s]/g, '').replace(/,/g, '.');
+            if (numeric && /^-?\d+(\.\d+)?$/.test(numeric)) return Number(numeric);
+            return v.toLocaleLowerCase();
+        }
+
+        document.querySelectorAll('.main-content table').forEach(function(table) {
+            const headRow = table.querySelector('thead tr');
+            const tbody = table.querySelector('tbody');
+            if (!headRow || !tbody || table.dataset.sipaduSortable === '1') return;
+            table.dataset.sipaduSortable = '1';
+
+            Array.from(headRow.children).forEach(function(th, index) {
+                if (th.tagName !== 'TH' || /^(aksi|action)$/i.test(cleanText(th.textContent)) || th.querySelector('input[type="checkbox"]')) return;
+                th.classList.add('sipadu-sortable');
+                th.setAttribute('aria-sort', 'none');
+
+                const indicator = document.createElement('span');
+                indicator.className = 'sipadu-sort-indicator';
+                indicator.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m8 7 4-4 4 4M12 3v8M16 17l-4 4-4-4M12 21v-8"/></svg>';
+                th.appendChild(indicator);
+
+                th.addEventListener('click', function() {
+                    const ascending = th.getAttribute('aria-sort') !== 'ascending';
+                    Array.from(headRow.children).forEach(function(other) {
+                        if (other !== th && other.classList.contains('sipadu-sortable')) {
+                            other.setAttribute('aria-sort', 'none');
+                            const icon = other.querySelector('.sipadu-sort-indicator');
+                            if (icon) icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m8 7 4-4 4 4M12 3v8M16 17l-4 4-4-4M12 21v-8"/></svg>';
+                        }
+                    });
+
+                    th.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
+                    indicator.innerHTML = ascending ?
+                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>' :
+                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>';
+
+                    const rows = Array.from(tbody.rows).filter(function(row) {
+                        return !row.querySelector('td[colspan]') && row.cells.length > index;
+                    });
+                    const placeholders = Array.from(tbody.rows).filter(function(row) {
+                        return row.querySelector('td[colspan]');
+                    });
+
+                    rows.sort(function(a, b) {
+                        const av = sortValue(a.cells[index].innerText);
+                        const bv = sortValue(b.cells[index].innerText);
+                        if (av < bv) return ascending ? -1 : 1;
+                        if (av > bv) return ascending ? 1 : -1;
+                        return 0;
+                    });
+
+                    rows.forEach(function(row) {
+                        tbody.appendChild(row);
+                    });
+                    placeholders.forEach(function(row) {
+                        tbody.appendChild(row);
+                    });
+                });
+            });
+        });
 
         if (window.lucide) {
             window.lucide.createIcons();
         }
-    }
-
-    function desktopOpen(open, persist = true) {
-        layout.classList.toggle('sidebar-closed', !open);
-        document.documentElement.classList.toggle('sipadu-sidebar-closed', !open);
-
-        if (persist) {
-            saveState(open);
-        }
-
-        renderIcon(open);
-    }
-
-    function mobileOpen(open) {
-        layout.classList.toggle('mobile-sidebar-open', open);
-        renderIcon(open);
-    }
-
-    function sync() {
-        if (mobile()) {
-            document.documentElement.classList.add('sipadu-mobile');
-            layout.classList.remove('mobile-sidebar-open', 'sidebar-closed');
-            renderIcon(false);
-        } else {
-            document.documentElement.classList.remove('sipadu-mobile');
-            const isHalfScreen = window.innerWidth <= 1024;
-            const saved = getSavedState();
-            const open = saved === 'closed' ? false : !isHalfScreen;
-            desktopOpen(open, false);
-        }
-    }
-
-    sync();
-
-    requestAnimationFrame(function () {
-        document.documentElement.classList.add('sidebar-ready');
     });
-
-    toggle.addEventListener('click', function () {
-        if (mobile()) {
-            mobileOpen(!layout.classList.contains('mobile-sidebar-open'));
-        } else {
-            desktopOpen(layout.classList.contains('sidebar-closed'));
-        }
-    });
-
-    if (backdrop) {
-        backdrop.addEventListener('click', function () {
-            mobileOpen(false);
-        });
-    }
-
-    /* DROPDOWN NOTIFIKASI & PROFIL DI TOPBAR */
-    const notifWrap = document.getElementById('sipaduNotifWrap');
-    const notifBtn = document.getElementById('sipaduNotifBtn');
-    const notifDropdown = document.getElementById('sipaduNotifDropdown');
-    const notifList = document.getElementById('sipaduNotifList');
-    const markAllReadBtn = document.getElementById('sipaduMarkAllReadBtn');
-    const deleteAllNotifBtn = document.getElementById('sipaduDeleteAllNotifBtn');
-    const notifHeaderActions = document.getElementById('sipaduNotifHeaderActions');
-    const notifSubtitle = document.getElementById('sipaduNotifSubtitle');
-    const profileDropdown = document.getElementById('topbarProfileDropdown');
-    const profileBtn = document.getElementById('topbarProfileBtn');
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
-
-    function closeNotifDropdown() {
-        if (!notifDropdown || !notifBtn) return;
-        notifDropdown.classList.remove('is-open');
-        notifBtn.setAttribute('aria-expanded', 'false');
-    }
-
-    function closeProfileDropdown() {
-        if (!profileDropdown || !profileBtn) return;
-        profileDropdown.classList.remove('open');
-        profileBtn.setAttribute('aria-expanded', 'false');
-    }
-
-    function sendMarkRead(ids) {
-        if (!ids || !ids.length) return;
-        fetch("{{ route('notifications.mark-read') }}", {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-                'Accept': 'application/json'
-            },
-            body: JSON.stringify({ ids: ids })
-        }).catch(function () {});
-    }
-
-    function sendDeleteNotifications(ids, clearAll = false) {
-        fetch("{{ route('notifications.delete') }}", {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-                'Accept': 'application/json'
-            },
-            body: JSON.stringify({ ids: ids, all: clearAll })
-        }).catch(function () {});
-    }
-
-    function refreshNotifState() {
-        if (!notifList) return;
-        const items = Array.from(notifList.querySelectorAll('.sipadu-notif-item'));
-        const unreadCount = items.filter(function (el) {
-            return el.classList.contains('is-unread');
-        }).length;
-
-        let badgeEl = document.getElementById('sipaduNotifBadge');
-        if (unreadCount > 0) {
-            if (!badgeEl && notifBtn) {
-                badgeEl = document.createElement('span');
-                badgeEl.id = 'sipaduNotifBadge';
-                badgeEl.className = 'sipadu-notif-badge';
-                notifBtn.appendChild(badgeEl);
-            }
-            if (badgeEl) {
-                badgeEl.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
-            }
-            if (notifSubtitle) {
-                notifSubtitle.textContent = unreadCount + ' belum dibaca';
-            }
-        } else {
-            badgeEl?.remove();
-            if (notifSubtitle) {
-                notifSubtitle.textContent = items.length > 0 ? 'Semua sudah dibaca' : 'Tidak ada notifikasi';
-            }
-        }
-
-        if (items.length === 0) {
-            notifHeaderActions?.remove();
-            if (!notifList.querySelector('.sipadu-notif-empty')) {
-                notifList.innerHTML =
-                    '<div class="sipadu-notif-empty">' +
-                    '<div class="sipadu-notif-empty-icon"><i data-lucide="bell-off"></i></div>' +
-                    '<strong>Belum ada notifikasi</strong>' +
-                    '<span>Pembaruan pengajuan dan informasi sistem akan muncul di sini.</span>' +
-                    '</div>';
-                if (window.lucide) window.lucide.createIcons();
-            }
-        }
-    }
-
-    if (notifWrap && notifBtn && notifDropdown) {
-        notifBtn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            closeProfileDropdown();
-            const willOpen = !notifDropdown.classList.contains('is-open');
-            notifDropdown.classList.toggle('is-open', willOpen);
-            notifBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-        });
-
-        document.addEventListener('click', function (e) {
-            if (!notifWrap.contains(e.target)) {
-                closeNotifDropdown();
-            }
-        });
-
-        notifList?.addEventListener('click', function (e) {
-            const deleteBtn = e.target.closest('.js-delete-notif');
-            if (deleteBtn) {
-                e.preventDefault();
-                e.stopPropagation();
-
-                const item = deleteBtn.closest('.sipadu-notif-item');
-                const id = deleteBtn.dataset.notifId || item?.dataset.notifId;
-                if (!item || !id) return;
-
-                item.classList.add('is-removing');
-                setTimeout(function () {
-                    item.remove();
-                    refreshNotifState();
-                }, 170);
-
-                sendDeleteNotifications([id], false);
-                return;
-            }
-
-            const linkEl = e.target.closest('.sipadu-notif-item-link');
-            if (linkEl) {
-                const item = linkEl.closest('.sipadu-notif-item');
-                const id = item?.dataset.notifId;
-                if (id && item.classList.contains('is-unread')) {
-                    item.classList.remove('is-unread');
-                    item.classList.add('is-read');
-                    item.querySelector('.sipadu-notif-dot')?.remove();
-                    refreshNotifState();
-                    sendMarkRead([id]);
-                }
-            }
-        });
-
-        if (markAllReadBtn) {
-            markAllReadBtn.addEventListener('click', function () {
-                const unreadItems = Array.from(document.querySelectorAll('.sipadu-notif-item.is-unread'));
-                const ids = unreadItems.map(function (el) { return el.dataset.notifId; }).filter(Boolean);
-
-                unreadItems.forEach(function (el) {
-                    el.classList.remove('is-unread');
-                    el.classList.add('is-read');
-                    el.querySelector('.sipadu-notif-dot')?.remove();
-                });
-
-                refreshNotifState();
-                sendMarkRead(ids);
-            });
-        }
-
-        if (deleteAllNotifBtn) {
-            deleteAllNotifBtn.addEventListener('click', function () {
-                const allItems = Array.from(document.querySelectorAll('.sipadu-notif-item'));
-                const ids = allItems.map(function (el) { return el.dataset.notifId; }).filter(Boolean);
-
-                if (notifList) notifList.innerHTML = '';
-                refreshNotifState();
-                sendDeleteNotifications(ids, true);
-            });
-        }
-    }
-
-    if (profileDropdown && profileBtn) {
-        profileBtn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            closeNotifDropdown();
-            const isOpen = profileDropdown.classList.toggle('open');
-            profileBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        });
-
-        document.addEventListener('click', function (e) {
-            if (!profileDropdown.contains(e.target)) {
-                closeProfileDropdown();
-            }
-        });
-    }
-
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-            if (mobile()) mobileOpen(false);
-            closeNotifDropdown();
-            closeProfileDropdown();
-        }
-    });
-
-    window.addEventListener('resize', sync);
-
-    /* SERAGAMKAN SEMUA TAB FILTER MENJADI UNDERLINE TAB */
-    document.querySelectorAll('.main-content [class*="-tabs"], .main-content .tabs, .main-content [role="tablist"]').forEach(function (tabBar) {
-        if (tabBar.closest('table') || tabBar.closest('.bp-drawer') || tabBar.closest('form')) return;
-        const items = Array.from(tabBar.children).filter(function (el) {
-            return el.matches('a, button, [role="tab"]');
-        });
-        if (items.length < 2) return;
-
-        tabBar.classList.add('sipadu-underline-tabs');
-        items.forEach(function (item) {
-            item.classList.add('sipadu-underline-tab');
-        });
-    });
-
-    /* PAGINASI, GLASS CARD & SCROLL HORIZONTAL OTOMATIS UNTUK SEMUA TABEL */
-    function initTablePagination(table) {
-        if (!table || table.dataset.sipaduPaginated === '1' || table.dataset.noPagination === '1' || table.closest('[class*="fc-"]')) return;
-        const tbody = table.querySelector('tbody');
-        if (!tbody) return;
-
-        let card = table.closest('.sipadu-glass-card, [class*="-card"], .table-wrap, .dashboard-table-wrap, .panel');
-        const hasNativePagination = Boolean(
-            (card && card.querySelector('.bp-pagination, .up-pagination, #bookingPagination, [class*="-pagination"], nav[aria-label*="Navigasi"]')) ||
-            table.closest('.booking-page')
-        );
-
-        const allRows = Array.from(tbody.querySelectorAll('tr'));
-        const dataRows = allRows.filter(function (tr) {
-            return !(tr.children.length === 1 && tr.children[0].hasAttribute('colspan'));
-        });
-
-        table.dataset.sipaduPaginated = '1';
-
-        let scrollWrap = table.parentElement;
-
-        if (!scrollWrap || (!scrollWrap.classList.contains('sipadu-table-scroll') && !scrollWrap.classList.contains('table-wrap') && !scrollWrap.classList.contains('dashboard-table-wrap'))) {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'sipadu-table-scroll';
-            table.parentNode.insertBefore(wrapper, table);
-            wrapper.appendChild(table);
-            scrollWrap = wrapper;
-        } else {
-            scrollWrap.classList.add('sipadu-table-scroll');
-        }
-
-        if (!card) {
-            card = document.createElement('div');
-            card.className = 'sipadu-glass-card';
-            scrollWrap.parentNode.insertBefore(card, scrollWrap);
-            card.appendChild(scrollWrap);
-        } else {
-            card.classList.add('sipadu-glass-card');
-        }
-
-        if (dataRows.length === 0 || hasNativePagination) return;
-
-        let pageSize = 10;
-        let currentPage = 1;
-
-        const topBar = document.createElement('div');
-        topBar.className = 'sipadu-table-top';
-        topBar.innerHTML =
-            '<label class="sipadu-pager-size">Tampilkan ' +
-            '<select class="sipadu-pager-select" aria-label="Jumlah data per halaman">' +
-            '<option value="5">5</option>' +
-            '<option value="10" selected>10</option>' +
-            '<option value="25">25</option>' +
-            '<option value="50">50</option>' +
-            '</select> data</label>';
-
-        const bottomBar = document.createElement('div');
-        bottomBar.className = 'sipadu-pager-bar';
-        bottomBar.innerHTML =
-            '<span class="sipadu-pager-info"></span>' +
-            '<div class="sipadu-pager-nav">' +
-            '<button type="button" class="sipadu-page-btn" data-dir="prev" aria-label="Halaman sebelumnya"><i data-lucide="chevron-left"></i></button>' +
-            '<span class="sipadu-page-indicator">1</span>' +
-            '<button type="button" class="sipadu-page-btn" data-dir="next" aria-label="Halaman berikutnya"><i data-lucide="chevron-right"></i></button>' +
-            '</div>';
-
-        scrollWrap.parentNode.insertBefore(topBar, scrollWrap);
-        scrollWrap.parentNode.insertBefore(bottomBar, scrollWrap.nextSibling);
-
-        const select = topBar.querySelector('.sipadu-pager-select');
-        const info = bottomBar.querySelector('.sipadu-pager-info');
-        const indicator = bottomBar.querySelector('.sipadu-page-indicator');
-        const prevBtn = bottomBar.querySelector('[data-dir="prev"]');
-        const nextBtn = bottomBar.querySelector('[data-dir="next"]');
-
-        function renderPage() {
-            const total = dataRows.length;
-            const totalPages = Math.max(1, Math.ceil(total / pageSize));
-            if (currentPage > totalPages) currentPage = totalPages;
-
-            const startIdx = (currentPage - 1) * pageSize;
-            const endIdx = Math.min(startIdx + pageSize, total);
-
-            dataRows.forEach(function (row, idx) {
-                row.style.display = (idx >= startIdx && idx < endIdx) ? '' : 'none';
-            });
-
-            info.textContent = 'Menampilkan ' + (startIdx + 1) + ' - ' + endIdx + ' dari ' + total + ' data';
-            indicator.textContent = currentPage;
-            prevBtn.disabled = currentPage <= 1;
-            nextBtn.disabled = currentPage >= totalPages;
-        }
-
-        select.addEventListener('change', function () {
-            pageSize = parseInt(this.value, 10) || 10;
-            currentPage = 1;
-            renderPage();
-        });
-
-        prevBtn.addEventListener('click', function () {
-            if (currentPage > 1) {
-                currentPage--;
-                renderPage();
-            }
-        });
-
-        nextBtn.addEventListener('click', function () {
-            const totalPages = Math.max(1, Math.ceil(dataRows.length / pageSize));
-            if (currentPage < totalPages) {
-                currentPage++;
-                renderPage();
-            }
-        });
-
-        renderPage();
-    }
-
-    document.querySelectorAll('.main-content table').forEach(initTablePagination);
-
-    /* SEARCH BAR UNIVERSAL: DETEKSI KODE SPD & SELURUH DATA DI DALAM TABEL */
-    (function () {
-        const main = document.querySelector('.main-content');
-        if (!main) return;
-
-        const searchInput = main.querySelector('input[name="q"], input[type="search"], input[placeholder*="Cari" i]');
-        const table = main.querySelector('table:not([class*="fc-"])');
-        if (!searchInput || !table || !table.tBodies.length) return;
-
-        const normalizeText = function (str) {
-            return (str || '')
-                .toLowerCase()
-                .replace(/#?spd[-\s]*0*(\d+)/g, 'spd-$1')
-                .replace(/\s+/g, ' ')
-                .trim();
-        };
-
-        const tbody = table.tBodies[0];
-
-        function filterTableRows() {
-            const rawVal = searchInput.value || '';
-            const keyword = normalizeText(rawVal);
-            const rows = Array.from(tbody.rows).filter(function (r) {
-                return !r.querySelector('td[colspan]') && !r.classList.contains('sipadu-dynamic-empty');
-            });
-
-            if (!rows.length) return;
-
-            let visibleCount = 0;
-            rows.forEach(function (row) {
-                const combinedText = normalizeText(
-                    row.innerText + ' ' + (row.dataset.search || '') + ' ' + (row.dataset.code || '')
-                );
-                const matched = keyword === '' || combinedText.includes(keyword);
-                row.style.display = matched ? '' : 'none';
-                if (matched) visibleCount++;
-            });
-
-            let emptyRow = tbody.querySelector('.sipadu-dynamic-empty');
-            if (visibleCount === 0 && keyword !== '') {
-                if (!emptyRow) {
-                    emptyRow = document.createElement('tr');
-                    emptyRow.className = 'sipadu-dynamic-empty';
-                    const colSpan = table.tHead?.rows[0]?.cells.length || 5;
-                    emptyRow.innerHTML =
-                        '<td colspan="' + colSpan + '" style="text-align:center;padding:34px 16px;color:#5c7265;">' +
-                        'Tidak ada data yang cocok dengan pencarian <strong style="color:#163626;"></strong>.' +
-                        '</td>';
-                    tbody.appendChild(emptyRow);
-                }
-                const strongEl = emptyRow.querySelector('strong');
-                if (strongEl) strongEl.textContent = '"' + rawVal.trim() + '"';
-            } else if (emptyRow) {
-                emptyRow.remove();
-            }
-        }
-
-        searchInput.addEventListener('input', filterTableRows);
-        if (searchInput.value.trim() !== '') {
-            filterTableRows();
-        }
-    })();
-
-    /* HOIST POP-UP LENGKAPI DATA PROFIL KE ROOT BODY */
-    function stabilizeProfileModals() {
-        const candidates = document.querySelectorAll(
-            '.main-content [id*="profil" i], .main-content [id*="profile" i], .main-content [class*="profil" i], .main-content [class*="profile" i], .main-content [role="dialog"]'
-        );
-
-        candidates.forEach(function (el) {
-            if (
-                el.dataset.sipaduProfileHoisted === '1' ||
-                el.classList.contains('auditorium-modal') ||
-                el.classList.contains('topbar-profile-dropdown')
-            ) {
-                return;
-            }
-
-            const style = window.getComputedStyle(el);
-            const text = (el.textContent || '').toLowerCase();
-            const isFixedOverlay = style.position === 'fixed' && (
-                text.includes('lengkapi data profil') ||
-                text.includes('lengkapi profil') ||
-                /modal|overlay|backdrop|popup/.test((el.id + ' ' + el.className).toLowerCase())
-            );
-
-            if (isFixedOverlay) {
-                el.dataset.sipaduProfileHoisted = '1';
-                el.classList.add('sipadu-profile-modal-host');
-                document.body.appendChild(el);
-            }
-        });
-    }
-
-    stabilizeProfileModals();
-
-    const mainContent = document.querySelector('.main-content');
-    if (mainContent && window.MutationObserver) {
-        const profileModalObserver = new MutationObserver(function () {
-            stabilizeProfileModals();
-        });
-        profileModalObserver.observe(mainContent, { childList: true, subtree: true });
-    }
-
-    /* SORTABLE TABLE HEADERS */
-    function cleanText(text) {
-        return (text || '').replace(/\s+/g, ' ').trim();
-    }
-
-    function sortValue(text) {
-        const v = cleanText(text);
-        let m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
-        if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1]);
-        m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-        if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
-        const numeric = v.replace(/[Rp.\s]/g, '').replace(/,/g, '.');
-        if (numeric && /^-?\d+(\.\d+)?$/.test(numeric)) return Number(numeric);
-        return v.toLocaleLowerCase();
-    }
-
-    document.querySelectorAll('.main-content table').forEach(function (table) {
-        const headRow = table.querySelector('thead tr');
-        const tbody = table.querySelector('tbody');
-        if (!headRow || !tbody || table.dataset.sipaduSortable === '1') return;
-        table.dataset.sipaduSortable = '1';
-
-        Array.from(headRow.children).forEach(function (th, index) {
-            if (th.tagName !== 'TH' || /^(aksi|action)$/i.test(cleanText(th.textContent)) || th.querySelector('input[type="checkbox"]')) return;
-            th.classList.add('sipadu-sortable');
-            th.setAttribute('aria-sort', 'none');
-
-            const indicator = document.createElement('span');
-            indicator.className = 'sipadu-sort-indicator';
-            indicator.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m8 7 4-4 4 4M12 3v8M16 17l-4 4-4-4M12 21v-8"/></svg>';
-            th.appendChild(indicator);
-
-            th.addEventListener('click', function () {
-                const ascending = th.getAttribute('aria-sort') !== 'ascending';
-                Array.from(headRow.children).forEach(function (other) {
-                    if (other !== th && other.classList.contains('sipadu-sortable')) {
-                        other.setAttribute('aria-sort', 'none');
-                        const icon = other.querySelector('.sipadu-sort-indicator');
-                        if (icon) icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m8 7 4-4 4 4M12 3v8M16 17l-4 4-4-4M12 21v-8"/></svg>';
-                    }
-                });
-
-                th.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
-                indicator.innerHTML = ascending
-                    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>'
-                    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>';
-
-                const rows = Array.from(tbody.rows).filter(function (row) {
-                    return !row.querySelector('td[colspan]') && row.cells.length > index;
-                });
-                const placeholders = Array.from(tbody.rows).filter(function (row) {
-                    return row.querySelector('td[colspan]');
-                });
-
-                rows.sort(function (a, b) {
-                    const av = sortValue(a.cells[index].innerText);
-                    const bv = sortValue(b.cells[index].innerText);
-                    if (av < bv) return ascending ? -1 : 1;
-                    if (av > bv) return ascending ? 1 : -1;
-                    return 0;
-                });
-
-                rows.forEach(function (row) { tbody.appendChild(row); });
-                placeholders.forEach(function (row) { tbody.appendChild(row); });
-            });
-        });
-    });
-
-    if (window.lucide) {
-        window.lucide.createIcons();
-    }
-});
 </script>
 
 @include('components.sipadu-chatbot')
