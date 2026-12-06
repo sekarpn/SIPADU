@@ -98,10 +98,10 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         border: var(--ap-glass-border);
         box-shadow: var(--ap-glass-shadow);
         border-radius: 16px;
-        padding: 14px 16px;
+        padding: 12px 14px;
         margin-bottom: 20px;
-        display: flex;
-        gap: 12px;
+        display: flex !important;
+        gap: 10px;
         align-items: center;
         flex-wrap: nowrap;
         width: 100%;
@@ -110,9 +110,8 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
 
     .aud-page .ap-search {
         position: relative;
-        flex: 2 1 0;
-        width: auto;
-        min-width: 200px;
+        flex: 1 1 auto;
+        min-width: 0;
     }
 
     .aud-page .ap-search input {
@@ -121,7 +120,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         padding: 0 14px 0 38px;
         border: 1px solid rgba(22, 54, 38, .12);
         border-radius: 12px;
-        background: rgba(255, 255, 255, .82);
+        background: rgba(255, 255, 255, .92);
         color: var(--ap-ink);
         font-size: 12.5px;
         font-weight: 500;
@@ -154,38 +153,44 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
     }
 
     .aud-page .ap-reset-btn {
-        height: 40px;
-        padding: 0 14px;
-        border-radius: 12px;
-        border: 1px solid rgba(22, 54, 38, .14);
-        background: rgba(255, 255, 255, .82);
-        color: var(--ap-muted);
-        font-size: 12.5px;
-        font-weight: 700;
-        text-decoration: none;
-        box-shadow: none !important;
-        display: inline-flex;
+        display: inline-flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
         align-items: center;
         justify-content: center;
-        gap: 6px;
+        gap: 7px;
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 12px;
+        border: 1px solid #d5e0da !important;
+        background-color: #ffffff !important;
+        color: #465e50 !important;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        line-height: 1;
+        text-decoration: none !important;
+        box-shadow: 0 1px 2px rgba(22, 54, 38, .03) !important;
         white-space: nowrap;
-        flex-shrink: 0;
+        flex: 0 0 auto;
         box-sizing: border-box;
         cursor: pointer;
-        transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+        transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
     }
 
     .aud-page .ap-reset-btn:hover {
-        background: #ffffff;
-        border-color: rgba(31, 122, 73, .32);
-        color: var(--ap-green);
+        background-color: #f4f9f6 !important;
+        border-color: #2f7d58 !important;
+        color: #1f7a49 !important;
         transform: translateY(-1px);
-        box-shadow: none !important;
     }
 
     .aud-page .ap-reset-btn svg {
-        width: 14px;
-        height: 14px;
+        width: 15px;
+        height: 15px;
+        stroke-width: 2;
+        color: currentColor;
+        flex-shrink: 0;
     }
 
     /* CUSTOM GLASS SELECT DROPDOWN STATUS */
@@ -201,8 +206,9 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
     }
 
     .aud-page .glass-select--status {
-        flex: 0 0 190px;
-        min-width: 165px;
+        flex: 0 0 185px;
+        width: 185px;
+        min-width: 150px;
     }
 
     .aud-page .glass-select-trigger {
@@ -212,7 +218,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         padding: 0 36px 0 13px;
         border-radius: 12px;
         border: 1px solid rgba(22, 54, 38, .12);
-        background-color: rgba(255, 255, 255, .86);
+        background-color: rgba(255, 255, 255, .92);
         color: #172b20;
         font-family: inherit;
         font-size: 12.5px;
@@ -740,8 +746,8 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
 
         .aud-page .glass-select--status {
             flex: 1 1 auto;
-            min-width: 0;
             width: auto;
+            min-width: 0;
         }
 
         .aud-page .ap-reset-btn {
@@ -839,7 +845,10 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         </div>
 
         <button type="button" class="ap-reset-btn" id="resetAuditoriumFilter" title="Reset filter pencarian">
-            <i data-lucide="rotate-ccw"></i>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+            </svg>
             <span>Reset</span>
         </button>
     </div>
