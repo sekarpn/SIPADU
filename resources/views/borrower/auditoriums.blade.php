@@ -859,7 +859,17 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
 
         <div class="glass-select glass-select--filter" data-glass-select="auditoriumFilter">
             <input type="hidden" id="auditoriumNameFilter" value="" data-glass-input>
-            
+            <button type="button"
+                class="glass-select-trigger is-placeholder"
+                id="auditoriumFilterTrigger"
+                data-glass-trigger
+                data-placeholder="Semua Auditorium"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-label="Filter auditorium">
+                <span class="glass-select-value" data-glass-label>Semua Auditorium</span>
+                <i data-lucide="chevron-down" class="glass-select-chevron"></i>
+            </button>
             <div class="glass-select-menu {{ $auditoriums->count() > 5 ? 'has-search' : '' }}" role="listbox" data-glass-menu>
                 @if($auditoriums->count() > 5)
                 <div class="glass-select-search-wrap">
@@ -874,7 +884,27 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
                     </div>
                 </div>
                 @endif
-                
+                <button type="button"
+                    class="glass-select-option is-selected"
+                    role="option"
+                    aria-selected="true"
+                    data-value=""
+                    data-name="Semua Auditorium"
+                    data-search-text="semua auditorium">
+                    <span>Semua Auditorium</span>
+                    <i data-lucide="check" class="glass-check-svg"></i>
+                </button>
+                @foreach($auditoriums as $filterAuditorium)
+                <button type="button"
+                    class="glass-select-option"
+                    role="option"
+                    aria-selected="false"
+                    data-value="{{ $filterAuditorium->id }}"
+                    data-name="{{ $filterAuditorium->name }}"
+                    data-search-text="{{ strtolower($filterAuditorium->name) }}">
+                    <span>{{ $filterAuditorium->name }}</span>
+                </button>
+                @endforeach
                 @if($auditoriums->count() > 5)
                 <div class="glass-select-empty" data-glass-empty style="display:none;">Auditorium tidak ditemukan.</div>
                 @endif
