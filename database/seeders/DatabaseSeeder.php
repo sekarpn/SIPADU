@@ -146,7 +146,7 @@ class DatabaseSeeder extends Seeder
             [
                 'key' => 'contact',
                 'title' => 'Informasi Kontak dan Layanan',
-                'body' => 'Informasi kontan dan layanan resmi akan dilengkapi oleh Admin/pengelola auditorium.',
+                'body' => 'Informasi kontak dan layanan resmi akan segera menyusul.',
                 'sort_order' => 3,
             ],
         ];

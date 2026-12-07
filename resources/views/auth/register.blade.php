@@ -9,19 +9,25 @@
     body {
         width: 100%;
         height: 100%;
+        height: 100dvh;
         margin: 0;
+        padding: 0;
         overflow: hidden !important;
         scrollbar-width: none !important;
         -ms-overflow-style: none !important;
         font-family: "Plus Jakarta Sans", sans-serif;
     }
 
-    body {
-        min-height: 100vh;
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
     }
 
     .auth-page,
     .auth-page * {
+        box-sizing: border-box;
         font-family: "Plus Jakarta Sans", sans-serif;
     }
 
@@ -29,14 +35,13 @@
         position: fixed;
         inset: 0;
         z-index: 20;
-        box-sizing: border-box;
         display: flex;
         align-items: center;
         justify-content: center;
         width: 100%;
         height: 100vh;
         height: 100dvh;
-        padding: clamp(12px, 2.2vw, 30px);
+        padding: clamp(10px, 2vw, 28px);
         overflow: hidden;
         background: #e9efec;
     }
@@ -44,7 +49,7 @@
     .auth-shell {
         width: min(1320px, 100%);
         height: 100%;
-        max-height: 900px;
+        max-height: 880px;
         min-height: 0;
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -65,7 +70,7 @@
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
-        padding: clamp(28px, 4.5vw, 68px);
+        padding: clamp(24px, 4vw, 64px);
         color: #fff;
         background: #24563d;
     }
@@ -87,61 +92,81 @@
         animation: authSlide 20s infinite;
     }
 
-    .auth-slideshow img:nth-child(1) { animation-delay: 0s; }
-    .auth-slideshow img:nth-child(2) { animation-delay: 5s; }
-    .auth-slideshow img:nth-child(3) { animation-delay: 10s; }
-    .auth-slideshow img:nth-child(4) { animation-delay: 15s; }
+    .auth-slideshow img:nth-child(1) {
+        animation-delay: 0s;
+    }
+
+    .auth-slideshow img:nth-child(2) {
+        animation-delay: 5s;
+    }
+
+    .auth-slideshow img:nth-child(3) {
+        animation-delay: 10s;
+    }
+
+    .auth-slideshow img:nth-child(4) {
+        animation-delay: 15s;
+    }
 
     .auth-art::after {
         content: "";
         position: absolute;
         inset: 0;
         z-index: -1;
-        background: linear-gradient(
-            180deg,
-            rgba(12, 48, 29, .20) 0%,
-            rgba(12, 48, 29, .35) 40%,
-            rgba(12, 48, 29, .88) 100%
-        );
+        background: linear-gradient(180deg,
+                rgba(12, 48, 29, .22) 0%,
+                rgba(12, 48, 29, .42) 45%,
+                rgba(12, 48, 29, .90) 100%);
     }
 
     .auth-art-copy {
         display: flex;
         flex-direction: column;
-        gap: 0;
         max-width: 520px;
     }
 
     .auth-art .eyebrow {
-        margin: 0 0 14px;
-        color: rgba(255, 255, 255, .82);
-        font-size: 11px;
+        margin: 0 0 clamp(6px, 1.2vh, 14px);
+        color: rgba(255, 255, 255, .85);
+        font-size: clamp(10px, 1vw, 11px);
         font-weight: 800;
         letter-spacing: 1.8px;
     }
 
     .auth-art h1 {
         max-width: 520px;
-        margin: 0 0 16px;
+        margin: 0 0 clamp(8px, 1.5vh, 16px);
         color: #fff;
-        font-size: clamp(27px, 3.1vw, 43px);
+        font-size: clamp(24px, 3vw, 42px);
         font-weight: 800;
-        line-height: 1.14;
-        letter-spacing: -1.2px;
+        line-height: 1.15;
+        letter-spacing: -0.03em;
     }
 
-    .auth-art-copy > p:last-child {
+    .auth-art-copy>p:last-child {
         max-width: 430px;
         margin: 0;
         color: rgba(255, 255, 255, .9);
-        font-size: 14px;
-        line-height: 1.75;
+        font-size: clamp(12.5px, 1.1vw, 14px);
+        line-height: 1.65;
     }
 
     @keyframes authSlide {
-        0%, 5% { opacity: 0; }
-        10%, 27% { opacity: 1; }
-        32%, 100% { opacity: 0; }
+
+        0%,
+        5% {
+            opacity: 0;
+        }
+
+        10%,
+        27% {
+            opacity: 1;
+        }
+
+        32%,
+        100% {
+            opacity: 0;
+        }
     }
 
     /* PANEL KANAN (FORM) */
@@ -151,37 +176,33 @@
         justify-content: center;
         min-width: 0;
         min-height: 0;
+        height: 100%;
+        padding: clamp(16px, 3vh, 40px) clamp(20px, 3.8vw, 60px);
+        background: #fff;
+        /* Tetap bisa digulir lewat sentuhan/wheel jika error validasi muncul, tanpa scrollbar */
         overflow-y: auto;
         overflow-x: hidden;
-        padding: clamp(24px, 3.8vh, 44px) clamp(24px, 4vw, 62px);
-        box-sizing: border-box;
-        background: #fff;
-        scrollbar-width: thin;
-        scrollbar-color: rgba(47, 125, 88, .35) transparent;
+        scrollbar-width: none !important;
+        -ms-overflow-style: none !important;
     }
 
     .auth-form-panel::-webkit-scrollbar {
-        width: 6px;
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
     }
 
-    .auth-form-panel::-webkit-scrollbar-thumb {
-        background: rgba(47, 125, 88, .35);
-        border-radius: 999px;
-    }
-
-    /* WRAPPER FORM REGISTRASI (SERAGAM DENGAN LOGIN) */
     .auth-form {
         width: min(440px, 100%);
         margin: auto;
         color: #172b20;
     }
 
-    /* TAUTAN KEMBALI + UKURAN PANAH SAMA PERSIS DENGAN LOGIN */
     .auth-form .back {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        margin: 0 0 22px;
+        margin: 0 0 clamp(10px, 2vh, 20px);
         color: #2f7d58;
         font-size: 12.5px;
         font-weight: 600;
@@ -207,32 +228,32 @@
     }
 
     .auth-form h2 {
-        margin: 0 0 8px;
+        margin: 0 0 clamp(4px, 0.8vh, 8px);
         color: #172b20;
-        font-size: clamp(25px, 2.4vw, 31px);
+        font-size: clamp(22px, 2.3vw, 30px);
         font-weight: 800;
         line-height: 1.2;
         letter-spacing: -0.025em;
     }
 
     .auth-intro {
-        margin: 0 0 22px;
+        margin: 0 0 clamp(12px, 2vh, 20px);
         color: #68736c;
-        font-size: 13px;
-        line-height: 1.6;
+        font-size: clamp(12px, 1vw, 13px);
+        line-height: 1.5;
     }
 
     /* SUSUNAN FIELD */
     .auth-form form {
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: clamp(9px, 1.4vh, 14px);
     }
 
     .auth-field {
         display: flex;
         flex-direction: column;
-        gap: 7px;
+        gap: clamp(4px, 0.6vh, 6px);
     }
 
     .auth-field label {
@@ -243,9 +264,8 @@
     }
 
     .auth-form input:not([type=checkbox]) {
-        box-sizing: border-box;
         width: 100%;
-        height: 44px;
+        height: clamp(38px, 5vh, 44px);
         margin: 0;
         padding: 0 13px;
         border: 1px solid #dce5e0;
@@ -285,18 +305,18 @@
 
     .auth-form .password-field input {
         margin: 0;
-        padding-right: 48px;
+        padding-right: 44px;
     }
 
     .password-toggle {
         position: absolute;
         top: 50%;
-        right: 5px;
+        right: 4px;
         transform: translateY(-50%);
         display: grid;
         place-items: center;
-        width: 34px;
-        height: 34px;
+        width: 32px;
+        height: 32px;
         padding: 0;
         border: 0;
         border-radius: 6px;
@@ -312,14 +332,14 @@
     }
 
     .password-toggle svg {
-        width: 17px;
-        height: 17px;
+        width: 16px;
+        height: 16px;
     }
 
     .btn.wide {
         width: 100%;
-        min-height: 44px;
-        margin-top: 6px;
+        height: clamp(40px, 5.2vh, 44px);
+        margin-top: clamp(2px, 0.6vh, 6px);
         border: 1px solid #276b4c;
         border-radius: 8px;
         background: #2f7d58 !important;
@@ -335,7 +355,7 @@
     }
 
     .auth-switch {
-        margin: 20px 0 0;
+        margin: clamp(12px, 2vh, 20px) 0 0;
         color: #68736c;
         font-size: 12px;
         text-align: center;
@@ -356,11 +376,11 @@
         margin: 0;
         color: #b32e2e;
         font-size: 11px;
-        line-height: 1.45;
+        line-height: 1.35;
     }
 
-    .auth-page ~ .flash,
-    body > .flash {
+    .auth-page~.flash,
+    body>.flash {
         position: fixed;
         z-index: 50;
         top: 12px;
@@ -369,82 +389,15 @@
         max-width: min(520px, 90vw);
     }
 
-    /* LAPTOP & DESKTOP DENGAN TINGGI LAYAR TERBATAS (<= 850px) */
-    @media (max-height: 850px) and (min-width: 761px) {
+    /* TABLET (<= 820px) */
+    @media (max-width: 820px) {
         .auth-page {
-            padding: clamp(10px, 2vw, 24px);
-        }
-
-        .auth-form-panel {
-            padding-top: 20px;
-            padding-bottom: 20px;
-        }
-
-        .auth-form .back {
-            margin-bottom: 14px;
-        }
-
-        .auth-form h2 {
-            margin-bottom: 6px;
-            font-size: 26px;
-        }
-
-        .auth-intro {
-            margin-bottom: 16px;
-        }
-
-        .auth-form form {
-            gap: 11px;
-        }
-
-        .auth-field {
-            gap: 5px;
-        }
-
-        .auth-form input:not([type=checkbox]) {
-            height: 40px;
-        }
-
-        .btn.wide {
-            min-height: 41px;
-            margin-top: 4px;
-        }
-
-        .auth-switch {
-            margin-top: 14px;
-        }
-    }
-
-    /* TABLET (<= 760px) */
-    @media (max-width: 760px) {
-        html,
-        body {
-            height: auto;
-            min-height: 100%;
-            overflow-x: hidden !important;
-            overflow-y: auto !important;
-        }
-
-        .auth-page {
-            position: relative;
-            inset: auto;
-            align-items: flex-start;
-            justify-content: center;
-            width: 100%;
-            height: auto;
-            min-height: 100dvh;
-            padding: 10px;
-            overflow: visible;
+            padding: 12px;
         }
 
         .auth-shell {
-            width: 100%;
-            height: auto;
-            min-height: calc(100dvh - 20px);
-            max-height: none;
             grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
-            border-radius: 12px;
-            overflow: hidden;
+            border-radius: 14px;
         }
 
         .auth-art {
@@ -452,101 +405,168 @@
         }
 
         .auth-art h1 {
-            font-size: clamp(21px, 4vw, 30px);
+            font-size: clamp(20px, 3.2vw, 28px);
         }
 
-        .auth-art-copy > p:last-child {
+        .auth-art-copy>p:last-child {
             font-size: 12px;
-            line-height: 1.6;
+            line-height: 1.55;
         }
 
         .auth-form-panel {
-            align-items: center;
-            padding: 24px 20px;
-            overflow: visible;
-        }
-
-        .auth-form {
-            width: min(440px, 100%);
+            padding: 18px 20px;
         }
     }
 
-    /* MOBILE (<= 560px) */
-    @media (max-width: 560px) {
+    /* HANDPHONE / MOBILE PORTRAIT (<= 600px) */
+    @media (max-width: 600px) {
         .auth-page {
-            min-height: 100dvh;
-            padding: 10px 10px 28px;
+            padding: 8px;
         }
 
         .auth-shell {
-            display: grid;
-            grid-template-columns: 1fr;
-            grid-template-rows: auto auto;
-            min-height: 0;
-            height: auto;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            max-height: 100%;
             border-radius: 14px;
-            overflow: hidden;
         }
 
+        /* Header visual ringkas agar sisa layar cukup untuk seluruh form tanpa scroll */
         .auth-art {
-            min-height: 145px;
-            padding: 16px 20px;
+            flex: 0 0 auto;
+            min-height: 92px;
+            max-height: 115px;
+            padding: 14px 18px;
+            justify-content: flex-end;
         }
 
         .auth-art .eyebrow {
-            margin-bottom: 6px;
+            margin: 0 0 3px;
+            font-size: 9.5px;
+            letter-spacing: 1.4px;
         }
 
         .auth-art h1 {
-            font-size: 21px;
-            margin-bottom: 6px;
-            line-height: 1.2;
+            margin: 0;
+            font-size: 17px;
+            line-height: 1.22;
+            letter-spacing: -0.02em;
         }
 
-        .auth-art-copy > p:last-child {
-            font-size: 11px;
-            line-height: 1.45;
+        /* Sembunyikan paragraf panjang di layar HP agar hemat ruang vertikal */
+        .auth-art-copy>p:last-child {
+            display: none;
         }
 
         .auth-form-panel {
-            align-items: flex-start;
-            justify-content: center;
+            flex: 1 1 auto;
             min-height: 0;
-            padding: 26px 20px 44px;
-            overflow: visible;
-        }
-
-        .auth-form {
-            width: 100%;
-            max-width: 440px;
-            margin: 0 auto;
+            padding: 14px 18px;
+            align-items: center;
         }
 
         .auth-form .back {
-            margin-bottom: 12px;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+
+        .auth-form h2 {
+            font-size: 20px;
+            margin-bottom: 3px;
         }
 
         .auth-intro {
-            margin-bottom: 18px;
+            font-size: 11.5px;
+            margin-bottom: 10px;
+            line-height: 1.4;
         }
 
         .auth-form form {
-            gap: 13px;
+            gap: 8px;
+        }
+
+        .auth-field {
+            gap: 3px;
+        }
+
+        .auth-field label {
+            font-size: 11.5px;
         }
 
         .auth-form input:not([type=checkbox]) {
-            height: 42px;
-            font-size: 13px;
+            height: 36px;
+            font-size: 12.5px;
+            padding: 0 11px;
+        }
+
+        .password-toggle {
+            width: 30px;
+            height: 30px;
         }
 
         .btn.wide {
-            min-height: 44px;
-            margin-top: 6px;
+            height: 38px;
+            margin-top: 2px;
+            font-size: 12.5px;
         }
 
         .auth-switch {
-            margin-top: 18px;
-            padding-bottom: 4px;
+            margin-top: 10px;
+            font-size: 11.5px;
+        }
+    }
+
+    /* HANDPHONE LAYAR SANGAT PENDEK (misal iPhone SE / tinggi <= 670px) */
+    @media (max-width: 600px) and (max-height: 670px) {
+        .auth-page {
+            padding: 6px;
+        }
+
+        .auth-art {
+            min-height: 74px;
+            max-height: 82px;
+            padding: 10px 16px;
+        }
+
+        .auth-art h1 {
+            font-size: 15.5px;
+        }
+
+        .auth-form-panel {
+            padding: 10px 16px;
+        }
+
+        .auth-form .back {
+            margin-bottom: 6px;
+            font-size: 11.5px;
+        }
+
+        .auth-form h2 {
+            font-size: 18px;
+        }
+
+        .auth-intro {
+            display: none;
+        }
+
+        .auth-form form {
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .auth-form input:not([type=checkbox]) {
+            height: 34px;
+            font-size: 12px;
+        }
+
+        .btn.wide {
+            height: 36px;
+        }
+
+        .auth-switch {
+            margin-top: 8px;
         }
     }
 </style>
@@ -597,10 +617,9 @@
                             value="{{ old('name') }}"
                             placeholder="Masukkan nama lengkap"
                             autocomplete="name"
-                            required
-                        >
+                            required>
                         @error('name')
-                            <p class="auth-error">{{ $message }}</p>
+                        <p class="auth-error">{{ $message }}</p>
                         @enderror
                     </div>
 
@@ -613,10 +632,9 @@
                             value="{{ old('email') }}"
                             placeholder="Masukkan email UPNVJ"
                             autocomplete="email"
-                            required
-                        >
+                            required>
                         @error('email')
-                            <p class="auth-error">{{ $message }}</p>
+                        <p class="auth-error">{{ $message }}</p>
                         @enderror
                     </div>
 
@@ -630,21 +648,19 @@
                                 placeholder="Minimal 8 karakter"
                                 autocomplete="new-password"
                                 minlength="8"
-                                required
-                            >
+                                required>
 
                             <button
                                 class="password-toggle"
                                 type="button"
                                 data-toggle-password="password"
                                 aria-label="Tampilkan password"
-                                aria-pressed="false"
-                            >
+                                aria-pressed="false">
                                 <i data-lucide="eye"></i>
                             </button>
                         </div>
                         @error('password')
-                            <p class="auth-error">{{ $message }}</p>
+                        <p class="auth-error">{{ $message }}</p>
                         @enderror
                     </div>
 
@@ -658,16 +674,14 @@
                                 placeholder="Ulangi password"
                                 autocomplete="new-password"
                                 minlength="8"
-                                required
-                            >
+                                required>
 
                             <button
                                 class="password-toggle"
                                 type="button"
                                 data-toggle-password="password_confirmation"
                                 aria-label="Tampilkan password"
-                                aria-pressed="false"
-                            >
+                                aria-pressed="false">
                                 <i data-lucide="eye"></i>
                             </button>
                         </div>
@@ -688,13 +702,13 @@
 <script src="https://unpkg.com/lucide@latest"></script>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function() {
         if (window.lucide) {
             window.lucide.createIcons();
         }
 
-        document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
-            button.addEventListener('click', function () {
+        document.querySelectorAll('[data-toggle-password]').forEach(function(button) {
+            button.addEventListener('click', function() {
                 const input = document.getElementById(button.dataset.togglePassword);
                 const showing = input.type === 'password';
 
@@ -710,9 +724,9 @@
                     showing ? 'true' : 'false'
                 );
 
-                button.innerHTML = showing
-                    ? '<i data-lucide="eye-off"></i>'
-                    : '<i data-lucide="eye"></i>';
+                button.innerHTML = showing ?
+                    '<i data-lucide="eye-off"></i>' :
+                    '<i data-lucide="eye"></i>';
 
                 if (window.lucide) {
                     window.lucide.createIcons();
