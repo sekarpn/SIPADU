@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="id">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,13 +20,81 @@
 
     <style>
         /* Satu keluarga font untuk seluruh SIPADU: landing, auth, sidebar, topbar, dan konten */
-        html, body, body *, body *::before, body *::after {
+        html,
+        body,
+        body *,
+        body *::before,
+        body *::after {
             font-family: 'Plus Jakarta Sans', sans-serif !important;
         }
 
         /* Ikon berbasis SVG tetap dirender sebagai ikon, bukan glyph font */
-        svg, svg * {
+        svg,
+        svg * {
             font-family: inherit !important;
+        }
+
+        /* Samakan jarak kanan dan kiri seluruh kontainer glass & white di pengaturan dengan kontainer sebelah kiri */
+        [data-settings-page],
+        [class*="settings-page"],
+        [id*="settingsPage"],
+        [class*="profile-page"],
+        [class*="password-page"],
+        [class*="notification-page"] {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+            box-sizing: border-box !important;
+        }
+
+        [data-settings-page] .glass-card,
+        [data-settings-page] .card-glass,
+        [data-settings-page] [class*="glass"],
+        [data-settings-page] .white-card,
+        [data-settings-page] .card-white,
+        [data-settings-page] [class*="white"],
+        [data-settings-page] .card,
+        [data-settings-page] .panel-card,
+        [data-settings-page] .box,
+        [class*="settings-page"] .glass-card,
+        [class*="settings-page"] .card-glass,
+        [class*="settings-page"] [class*="glass"],
+        [class*="settings-page"] .white-card,
+        [class*="settings-page"] .card-white,
+        [class*="settings-page"] [class*="white"],
+        [class*="settings-page"] .card,
+        [class*="settings-page"] .panel-card,
+        [class*="settings-page"] .box,
+        [id*="settingsPage"] .glass-card,
+        [id*="settingsPage"] .card-glass,
+        [id*="settingsPage"] [class*="glass"],
+        [id*="settingsPage"] .white-card,
+        [id*="settingsPage"] .card-white,
+        [id*="settingsPage"] [class*="white"],
+        [id*="settingsPage"] .card,
+        [id*="settingsPage"] .panel-card,
+        [id*="settingsPage"] .box,
+        [class*="profile-page"] [class*="glass"],
+        [class*="profile-page"] [class*="white"],
+        [class*="profile-page"] .card,
+        [class*="profile-page"] .box,
+        [class*="password-page"] [class*="glass"],
+        [class*="password-page"] [class*="white"],
+        [class*="password-page"] .card,
+        [class*="password-page"] .box,
+        [class*="notification-page"] [class*="glass"],
+        [class*="notification-page"] [class*="white"],
+        [class*="notification-page"] .card,
+        [class*="notification-page"] .box {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            box-sizing: border-box !important;
         }
 
         /* Samakan posisi panah dropdown dengan posisi ikon lihat password (jarak kanan 16px) */
@@ -190,19 +259,24 @@
             background: linear-gradient(145deg, rgba(242, 249, 245, 0.96) 0%, rgba(220, 252, 231, 0.94) 100%) !important;
             border: 1px solid rgba(31, 122, 73, 0.28) !important;
         }
+
         .sipadu-toast--success .sipadu-toast-icon {
             background: rgba(31, 122, 73, 0.15) !important;
             color: #1f7a49 !important;
         }
+
         .sipadu-toast--success .sipadu-toast-title {
             color: #163626 !important;
         }
+
         .sipadu-toast--success .sipadu-toast-message {
             color: #294735 !important;
         }
+
         .sipadu-toast--success .sipadu-toast-close {
             color: #1f7a49 !important;
         }
+
         .sipadu-toast--success .sipadu-toast-progress {
             background: #1f7a49 !important;
         }
@@ -212,19 +286,24 @@
             background: linear-gradient(145deg, rgba(254, 242, 242, 0.96) 0%, rgba(254, 226, 226, 0.94) 100%) !important;
             border: 1px solid rgba(220, 38, 38, 0.28) !important;
         }
+
         .sipadu-toast--error .sipadu-toast-icon {
             background: rgba(220, 38, 38, 0.14) !important;
             color: #b91c1c !important;
         }
+
         .sipadu-toast--error .sipadu-toast-title {
             color: #7f1d1d !important;
         }
+
         .sipadu-toast--error .sipadu-toast-message {
             color: #991b1b !important;
         }
+
         .sipadu-toast--error .sipadu-toast-close {
             color: #b91c1c !important;
         }
+
         .sipadu-toast--error .sipadu-toast-progress {
             background: #dc2626 !important;
         }
@@ -234,19 +313,24 @@
             background: linear-gradient(145deg, rgba(255, 251, 235, 0.96) 0%, rgba(254, 243, 199, 0.94) 100%) !important;
             border: 1px solid rgba(217, 119, 6, 0.30) !important;
         }
+
         .sipadu-toast--warning .sipadu-toast-icon {
             background: rgba(217, 119, 6, 0.15) !important;
             color: #b45309 !important;
         }
+
         .sipadu-toast--warning .sipadu-toast-title {
             color: #78350f !important;
         }
+
         .sipadu-toast--warning .sipadu-toast-message {
             color: #92400e !important;
         }
+
         .sipadu-toast--warning .sipadu-toast-close {
             color: #b45309 !important;
         }
+
         .sipadu-toast--warning .sipadu-toast-progress {
             background: #d97706 !important;
         }
@@ -256,19 +340,24 @@
             background: linear-gradient(145deg, rgba(240, 249, 255, 0.96) 0%, rgba(224, 242, 254, 0.94) 100%) !important;
             border: 1px solid rgba(2, 132, 199, 0.28) !important;
         }
+
         .sipadu-toast--info .sipadu-toast-icon {
             background: rgba(2, 132, 199, 0.14) !important;
             color: #0369a1 !important;
         }
+
         .sipadu-toast--info .sipadu-toast-title {
             color: #0c4a6e !important;
         }
+
         .sipadu-toast--info .sipadu-toast-message {
             color: #075985 !important;
         }
+
         .sipadu-toast--info .sipadu-toast-close {
             color: #0369a1 !important;
         }
+
         .sipadu-toast--info .sipadu-toast-progress {
             background: #0284c9 !important;
         }
@@ -333,44 +422,44 @@
 <body>
 
     @php
-        $sipaduToasts = [];
+    $sipaduToasts = [];
 
-        if ($errors->any()) {
-            $firstError = $errors->first();
-            $extraErrorCount = $errors->count() - 1;
-            $sipaduToasts[] = [
-                'type' => 'error',
-                'title' => 'Periksa Kembali Data',
-                'message' => $extraErrorCount > 0
-                    ? $firstError . ' (+' . $extraErrorCount . ' kesalahan lainnya)'
-                    : $firstError,
-            ];
-        } elseif (session('error')) {
-            $sipaduToasts[] = [
-                'type' => 'error',
-                'message' => session('error'),
-            ];
-        } elseif (session('warning')) {
-            $sipaduToasts[] = [
-                'type' => 'warning',
-                'message' => session('warning'),
-            ];
-        } elseif (session('success')) {
-            $sipaduToasts[] = [
-                'type' => 'success',
-                'message' => session('success'),
-            ];
-        } elseif (session('info')) {
-            $sipaduToasts[] = [
-                'type' => 'info',
-                'message' => session('info'),
-            ];
-        } elseif (session('status')) {
-            $sipaduToasts[] = [
-                'type' => 'info',
-                'message' => session('status'),
-            ];
-        }
+    if ($errors->any()) {
+    $firstError = $errors->first();
+    $extraErrorCount = $errors->count() - 1;
+    $sipaduToasts[] = [
+    'type' => 'error',
+    'title' => 'Periksa Kembali Data',
+    'message' => $extraErrorCount > 0
+    ? $firstError . ' (+' . $extraErrorCount . ' kesalahan lainnya)'
+    : $firstError,
+    ];
+    } elseif (session('error')) {
+    $sipaduToasts[] = [
+    'type' => 'error',
+    'message' => session('error'),
+    ];
+    } elseif (session('warning')) {
+    $sipaduToasts[] = [
+    'type' => 'warning',
+    'message' => session('warning'),
+    ];
+    } elseif (session('success')) {
+    $sipaduToasts[] = [
+    'type' => 'success',
+    'message' => session('success'),
+    ];
+    } elseif (session('info')) {
+    $sipaduToasts[] = [
+    'type' => 'info',
+    'message' => session('info'),
+    ];
+    } elseif (session('status')) {
+    $sipaduToasts[] = [
+    'type' => 'info',
+    'message' => session('status'),
+    ];
+    }
     @endphp
 
     {{-- CONTAINER NOTIFIKASI (DESKTOP KANAN BAWAH, MOBILE ATAS) --}}
@@ -379,23 +468,22 @@
         id="sipaduToastContainer"
         data-toasts="{{ json_encode($sipaduToasts) }}"
         aria-live="polite"
-        aria-atomic="true"
-    ></div>
+        aria-atomic="true"></div>
 
     {{ $slot ?? '' }}
 
     @yield('content')
 
     <script>
-        document.querySelectorAll('[data-confirm]').forEach(function (el) {
-            el.addEventListener('click', function (e) {
+        document.querySelectorAll('[data-confirm]').forEach(function(el) {
+            el.addEventListener('click', function(e) {
                 if (!confirm(el.dataset.confirm)) {
                     e.preventDefault();
                 }
             });
         });
 
-        (function () {
+        (function() {
             const TOAST_META = {
                 success: {
                     title: 'Berhasil',
@@ -496,12 +584,12 @@
                 toast.dataset.closing = '1';
                 toast.classList.remove('is-visible');
                 toast.classList.add('is-hiding');
-                setTimeout(function () {
+                setTimeout(function() {
                     toast.remove();
                 }, 300);
             }
 
-            window.sipaduNotify = function (message, type, customTitle, customDuration) {
+            window.sipaduNotify = function(message, type, customTitle, customDuration) {
                 const cleanMessage = String(message || '').trim();
                 if (!cleanMessage) return;
 
@@ -555,7 +643,7 @@
                 container.appendChild(toast);
                 activeToast = toast;
 
-                requestAnimationFrame(function () {
+                requestAnimationFrame(function() {
                     toast.classList.add('is-visible');
                 });
 
@@ -565,10 +653,10 @@
                 function startTimer() {
                     startTime = Date.now();
                     progress.style.transition = 'transform ' + remaining + 'ms linear';
-                    requestAnimationFrame(function () {
+                    requestAnimationFrame(function() {
                         progress.style.transform = 'scaleX(0)';
                     });
-                    toast._timerId = setTimeout(function () {
+                    toast._timerId = setTimeout(function() {
                         dismissToast(toast, false);
                     }, remaining);
                 }
@@ -584,12 +672,12 @@
                     progress.style.transform = 'scaleX(' + ratio + ')';
                 }
 
-                closeBtn.addEventListener('click', function () {
+                closeBtn.addEventListener('click', function() {
                     dismissToast(toast, false);
                 });
 
                 toast.addEventListener('mouseenter', pauseTimer);
-                toast.addEventListener('mouseleave', function () {
+                toast.addEventListener('mouseleave', function() {
                     if (toast.dataset.closing !== '1') {
                         startTimer();
                     }
@@ -602,7 +690,7 @@
                 const scope = root || document;
                 const extracted = [];
 
-                scope.querySelectorAll(INLINE_ALERT_SELECTOR).forEach(function (el) {
+                scope.querySelectorAll(INLINE_ALERT_SELECTOR).forEach(function(el) {
                     if (el.classList.contains('sipadu-toast') || el.closest('#sipaduToastContainer')) {
                         return;
                     }
@@ -620,13 +708,13 @@
                         type = 'success';
                     }
 
-                    const listItems = Array.from(el.querySelectorAll('li')).map(function (li) {
+                    const listItems = Array.from(el.querySelectorAll('li')).map(function(li) {
                         return li.textContent.trim();
                     }).filter(Boolean);
 
-                    const rawText = listItems.length > 0
-                        ? (listItems.length > 1 ? listItems[0] + ' (+' + (listItems.length - 1) + ' lainnya)' : listItems[0])
-                        : el.textContent.replace(/\s+/g, ' ').trim();
+                    const rawText = listItems.length > 0 ?
+                        (listItems.length > 1 ? listItems[0] + ' (+' + (listItems.length - 1) + ' lainnya)' : listItems[0]) :
+                        el.textContent.replace(/\s+/g, ' ').trim();
 
                     el.style.setProperty('display', 'none', 'important');
                     el.remove();
@@ -644,14 +732,14 @@
                 return extracted;
             }
 
-            document.addEventListener('DOMContentLoaded', function () {
+            document.addEventListener('DOMContentLoaded', function() {
                 const container = ensureContainer();
                 const candidates = [];
 
                 try {
                     const initialToasts = JSON.parse(container.dataset.toasts || '[]');
                     if (Array.isArray(initialToasts)) {
-                        initialToasts.forEach(function (item) {
+                        initialToasts.forEach(function(item) {
                             if (item && item.message) {
                                 candidates.push({
                                     type: classifyTypeByContent(item.message, item.type || null),
@@ -663,12 +751,12 @@
                     }
                 } catch (e) {}
 
-                extractInlineAlerts(document).forEach(function (item) {
+                extractInlineAlerts(document).forEach(function(item) {
                     candidates.push(item);
                 });
 
                 if (candidates.length > 0) {
-                    candidates.sort(function (a, b) {
+                    candidates.sort(function(a, b) {
                         return (TOAST_META[b.type]?.priority || 0) - (TOAST_META[a.type]?.priority || 0);
                     });
                     const chosen = candidates[0];
@@ -676,9 +764,9 @@
                 }
 
                 if (window.MutationObserver && document.body) {
-                    const observer = new MutationObserver(function (mutations) {
-                        mutations.forEach(function (mutation) {
-                            mutation.addedNodes.forEach(function (node) {
+                    const observer = new MutationObserver(function(mutations) {
+                        mutations.forEach(function(mutation) {
+                            mutation.addedNodes.forEach(function(node) {
                                 if (node.nodeType !== 1) return;
                                 if (node.id === 'sipaduToastContainer' || node.classList.contains('sipadu-toast')) return;
                                 const dynamicAlerts = extractInlineAlerts(node.parentElement || document);
@@ -689,7 +777,10 @@
                             });
                         });
                     });
-                    observer.observe(document.body, { childList: true, subtree: true });
+                    observer.observe(document.body, {
+                        childList: true,
+                        subtree: true
+                    });
                 }
             });
         })();
@@ -698,4 +789,5 @@
     @stack('scripts')
 
 </body>
+
 </html>

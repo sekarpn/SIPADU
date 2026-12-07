@@ -125,6 +125,7 @@
         box-shadow: 0 8px 28px rgba(22, 54, 38, .06) !important;
         overflow-x: hidden;
         overflow-y: auto;
+        view-transition-name: sipadu-sidebar;
         transition: width .24s ease, min-width .24s ease !important;
     }
 
@@ -208,6 +209,7 @@
         box-shadow: 0 8px 28px rgba(22, 54, 38, .06) !important;
         backdrop-filter: blur(18px) saturate(150%) !important;
         -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+        view-transition-name: sipadu-topbar;
         transition: left .24s ease !important;
     }
 
@@ -902,6 +904,8 @@
         margin: 16px auto 0;
         zoom: .97;
         opacity: 1;
+        overflow: visible !important;
+        view-transition-name: sipadu-main-content;
         transition: none;
     }
 
@@ -967,6 +971,7 @@
         align-items: center !important;
         gap: 8px !important;
         overflow-x: auto !important;
+        overflow-y: hidden !important;
         padding: 0 18px !important;
         border: 0 !important;
         border-bottom: 1px solid rgba(22, 54, 38, .12) !important;
@@ -1152,9 +1157,13 @@
         box-shadow: 0 0 0 3px rgba(35, 124, 77, .14);
     }
 
-    .sipadu-table-scroll {
+    .sipadu-table-scroll,
+    .app-layout>main>.main-content .table-wrap,
+    .app-layout>main>.main-content .dashboard-table-wrap {
         width: 100%;
-        overflow-x: auto;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        overscroll-behavior-x: contain;
         -webkit-overflow-scrolling: touch;
     }
 
@@ -1165,6 +1174,7 @@
         min-width: 780px;
         font-size: 13px !important;
         background: transparent !important;
+        overflow: visible !important;
     }
 
     .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]) {
@@ -1176,6 +1186,7 @@
     .app-layout>main>.main-content table:not([class*="fc-"]) tbody,
     .app-layout>main>.main-content table:not([class*="fc-"]) tbody tr {
         background: transparent !important;
+        overflow: visible !important;
     }
 
     .app-layout>main>.main-content table:not([class*="fc-"]) th {
@@ -1546,15 +1557,24 @@
         }
     }
 
-    /* GLOBAL SCROLLBAR STANDARD */
+    /* GLOBAL SCROLLBAR STANDARD (SERAGAM DENGAN SCROLLBAR UTAMA DI SEMUA PANEL DETAIL, ADD & EDIT) */
     html,
     body,
+    body *,
     .app-layout,
     .app-layout *,
     .modal,
     .modal *,
     [class*="modal"],
     [class*="modal"] *,
+    [class*="drawer"],
+    [class*="drawer"] *,
+    [class*="panel"],
+    [class*="panel"] *,
+    [class*="sheet"],
+    [class*="sheet"] *,
+    [class*="dialog"],
+    [class*="dialog"] *,
     [role="dialog"],
     [role="dialog"] * {
         scrollbar-width: thin !important;
@@ -1594,6 +1614,107 @@
     ::-webkit-scrollbar-corner,
     *::-webkit-scrollbar-corner {
         background: transparent !important;
+    }
+
+    /* TRANSISI PERPINDAHAN FITUR SIDEBAR (BEBAS GLITCH DOUBLE VERTICAL SLIDER) */
+    @view-transition {
+        navigation: auto;
+    }
+
+    ::view-transition-group(root),
+    ::view-transition-old(root),
+    ::view-transition-new(root),
+    ::view-transition-old(sipadu-sidebar),
+    ::view-transition-new(sipadu-sidebar),
+    ::view-transition-old(sipadu-topbar),
+    ::view-transition-new(sipadu-topbar) {
+        animation: none !important;
+    }
+
+    ::view-transition-old(sipadu-main-content) {
+        animation: sipaduFadeOut .14s ease both;
+    }
+
+    ::view-transition-new(sipadu-main-content) {
+        animation: sipaduFadeIn .24s ease both;
+    }
+
+    @keyframes sipaduFadeOut {
+        from {
+            opacity: 1;
+        }
+
+        to {
+            opacity: 0;
+        }
+    }
+
+    @keyframes sipaduFadeIn {
+        from {
+            opacity: .2;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes sipaduPageEnter {
+        from {
+            opacity: .2;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    .app-layout>main>.main-content {
+        animation: sipaduPageEnter .24s ease both;
+    }
+
+    html.sipadu-nav-loading::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        z-index: 10000;
+        pointer-events: none;
+        transform-origin: left center;
+        background: linear-gradient(90deg, #237c4d, #75b98e);
+        animation: sipaduNavigationProgress 1.1s cubic-bezier(.1, .7, .2, 1) both;
+    }
+
+    @keyframes sipaduNavigationProgress {
+        0% {
+            transform: scaleX(0);
+            opacity: 1;
+        }
+
+        75% {
+            transform: scaleX(.88);
+            opacity: 1;
+        }
+
+        100% {
+            transform: scaleX(.96);
+            opacity: .85;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+        .app-layout>main>.main-content,
+        ::view-transition-old(sipadu-main-content),
+        ::view-transition-new(sipadu-main-content) {
+            animation: none !important;
+        }
+
+        html.sipadu-nav-loading::before {
+            animation-duration: .01ms !important;
+        }
     }
 </style>
 
@@ -1912,6 +2033,77 @@
         const storageKey = 'sipadu-sidebar-state';
 
         if (!layout || !toggle) return;
+
+        /* Siapkan halaman sidebar saat diarahkan kursor agar perpindahan terasa lebih cepat. */
+        const prefetchedSidebarUrls = new Set();
+
+        function prepareSidebarPage(anchor) {
+            if (!anchor || anchor.dataset.sipaduPrefetch === 'off') return;
+            if (anchor.target && anchor.target !== '_self') return;
+            if (anchor.hasAttribute('download')) return;
+
+            let targetUrl;
+            try {
+                targetUrl = new URL(anchor.href, window.location.href);
+            } catch (e) {
+                return;
+            }
+
+            if (targetUrl.origin !== window.location.origin ||
+                targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search ||
+                /\/(logout|login)(\/|$)/i.test(targetUrl.pathname) ||
+                prefetchedSidebarUrls.has(targetUrl.href)) return;
+
+            prefetchedSidebarUrls.add(targetUrl.href);
+            const prefetchLink = document.createElement('link');
+            prefetchLink.rel = 'prefetch';
+            prefetchLink.href = targetUrl.href;
+            prefetchLink.as = 'document';
+            document.head.appendChild(prefetchLink);
+        }
+
+        const sidebar = layout.querySelector('.sidebar');
+        if (sidebar) {
+            sidebar.querySelectorAll('a[href]').forEach(function(anchor) {
+                anchor.addEventListener('pointerenter', function() {
+                    prepareSidebarPage(anchor);
+                }, {
+                    once: true,
+                    passive: true
+                });
+                anchor.addEventListener('focus', function() {
+                    prepareSidebarPage(anchor);
+                }, {
+                    once: true,
+                    passive: true
+                });
+            });
+
+            sidebar.addEventListener('click', function(event) {
+                const anchor = event.target.closest('a[href]');
+                if (!anchor || event.defaultPrevented || event.button !== 0 ||
+                    event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+                    anchor.target && anchor.target !== '_self' || anchor.hasAttribute('download')) return;
+
+                let targetUrl;
+                try {
+                    targetUrl = new URL(anchor.href, window.location.href);
+                } catch (e) {
+                    return;
+                }
+
+                if (targetUrl.origin !== window.location.origin ||
+                    targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search ||
+                    /\/(logout|login)(\/|$)/i.test(targetUrl.pathname)) return;
+
+                document.documentElement.classList.add('sipadu-nav-loading');
+            });
+        }
+
+        window.addEventListener('pageshow', function() {
+            document.documentElement.classList.remove('sipadu-nav-loading');
+            window.scrollTo(0, 0);
+        });
 
         const mobile = () => window.matchMedia('(max-width: 640px)').matches;
 
