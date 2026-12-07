@@ -11,6 +11,10 @@
                 history.scrollRestoration = 'manual';
             }
 
+            if ('onpagereveal' in window || (window.CSS && CSS.supports && CSS.supports('view-transition-name', 'none'))) {
+                root.classList.add('sipadu-vt-supported');
+            }
+
             window.addEventListener('pageshow', function() {
                 window.scrollTo(0, 0);
             });
@@ -42,8 +46,12 @@
 
     html,
     body {
-        overflow-x: hidden !important;
+        overflow-x: clip !important;
         scrollbar-gutter: auto !important;
+    }
+
+    body {
+        overflow-y: visible !important;
     }
 
     /* SCROLLBAR */
@@ -101,7 +109,7 @@
         display: flex;
         width: 100%;
         min-height: 100vh;
-        overflow: visible;
+        overflow: visible !important;
     }
 
     /* FLOATING GLASS SIDEBAR */
@@ -125,6 +133,8 @@
         box-shadow: 0 8px 28px rgba(22, 54, 38, .06) !important;
         overflow-x: hidden;
         overflow-y: auto;
+        transform: translateZ(0);
+        backface-visibility: hidden;
         view-transition-name: sipadu-sidebar;
         transition: width .24s ease, min-width .24s ease !important;
     }
@@ -209,6 +219,8 @@
         box-shadow: 0 8px 28px rgba(22, 54, 38, .06) !important;
         backdrop-filter: blur(18px) saturate(150%) !important;
         -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+        transform: translateZ(0);
+        backface-visibility: hidden;
         view-transition-name: sipadu-topbar;
         transition: left .24s ease !important;
     }
@@ -216,6 +228,18 @@
     .app-layout.sidebar-closed>main>.topbar,
     html.sipadu-sidebar-closed .app-layout>main>.topbar {
         left: 106px !important;
+    }
+
+    /* CHATBOT TETAP DIAM (STAY) & TIDAK HILANG SAAT REFRESH */
+    .app-layout~div:not(.sipadu-profile-modal-host),
+    .app-layout~section,
+    .app-layout~aside {
+        view-transition-name: sipadu-chatbot;
+        backface-visibility: hidden;
+    }
+
+    .app-layout~div:not(.sipadu-profile-modal-host)~div:not(.sipadu-profile-modal-host) {
+        view-transition-name: sipadu-chatbot-2;
     }
 
     /* SIDEBAR TOGGLE */
@@ -906,7 +930,6 @@
         opacity: 1;
         overflow: visible !important;
         view-transition-name: sipadu-main-content;
-        transition: none;
     }
 
     .app-layout>main>.main-content>div:first-of-type:not([class*="card"]):not([class*="panel"]),
@@ -1167,6 +1190,25 @@
         -webkit-overflow-scrolling: touch;
     }
 
+    /* HILANGKAN SCROLLBAR (GLITCH) SAAT TABEL BELUM MEMILIKI DATA */
+    .sipadu-table-scroll.is-empty,
+    .app-layout>main>.main-content .table-wrap.is-empty,
+    .app-layout>main>.main-content .dashboard-table-wrap.is-empty,
+    .sipadu-table-scroll:has(table.sipadu-table-empty),
+    .sipadu-table-scroll:has(table:not([class*="fc-"]) tbody:empty),
+    .sipadu-table-scroll:has(table:not([class*="fc-"]) tbody > tr:only-child > td[colspan]),
+    .app-layout>main>.main-content .table-wrap:has(table.sipadu-table-empty),
+    .app-layout>main>.main-content .table-wrap:has(table:not([class*="fc-"]) tbody:empty),
+    .app-layout>main>.main-content .table-wrap:has(table:not([class*="fc-"]) tbody > tr:only-child > td[colspan]),
+    .app-layout>main>.main-content .dashboard-table-wrap:has(table.sipadu-table-empty),
+    .app-layout>main>.main-content .dashboard-table-wrap:has(table:not([class*="fc-"]) tbody:empty),
+    .app-layout>main>.main-content .dashboard-table-wrap:has(table:not([class*="fc-"]) tbody > tr:only-child > td[colspan]) {
+        overflow: hidden !important;
+        overflow-x: hidden !important;
+        overflow-y: hidden !important;
+        max-height: none !important;
+    }
+
     .app-layout>main>.main-content table:not([class*="fc-"]) {
         width: 100% !important;
         table-layout: auto !important;
@@ -1179,6 +1221,17 @@
 
     .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]) {
         min-width: 560px;
+    }
+
+    .app-layout>main>.main-content table:not([class*="fc-"]).sipadu-table-empty,
+    .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody:empty),
+    .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody > tr:only-child > td[colspan]),
+    .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]).sipadu-table-empty,
+    .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]):has(tbody:empty),
+    .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]):has(tbody > tr:only-child > td[colspan]) {
+        min-width: 0 !important;
+        width: 100% !important;
+        overflow: visible !important;
     }
 
     .app-layout>main>.main-content table:not([class*="fc-"]) thead,
@@ -1223,9 +1276,17 @@
     }
 
     .app-layout>main>.main-content table:not([class*="fc-"]) th:first-child,
-    .app-layout>main>.main-content table:not([class*="fc-"]) td:first-child {
+    .app-layout>main>.main-content table:not([class*="fc-"]) td:first-child:not([colspan]) {
         width: 240px !important;
         max-width: 240px !important;
+    }
+
+    .app-layout>main>.main-content table:not([class*="fc-"]).sipadu-table-empty th:first-child,
+    .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody:empty) th:first-child,
+    .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody > tr:only-child > td[colspan]) th:first-child,
+    .app-layout>main>.main-content table:not([class*="fc-"]) td[colspan] {
+        width: auto !important;
+        max-width: none !important;
     }
 
     .app-layout>main>.main-content table:not([class*="fc-"]) tbody tr:hover td {
@@ -1395,14 +1456,14 @@
 
         html,
         body {
-            overflow-x: hidden !important;
+            overflow-x: clip !important;
             width: 100% !important;
         }
 
         .app-layout {
             display: block !important;
             position: relative;
-            overflow-x: hidden !important;
+            overflow-x: clip !important;
         }
 
         .app-layout>main {
@@ -1616,42 +1677,85 @@
         background: transparent !important;
     }
 
-    /* TRANSISI PERPINDAHAN FITUR SIDEBAR (BEBAS GLITCH DOUBLE VERTICAL SLIDER) */
+    /* TRANSISI PERPINDAHAN FITUR SIDEBAR: TOPBAR, SIDEBAR & CHATBOT STAY, MAIN CONTENT SMOOTH TANPA SCROLLBAR TAMBAHAN */
     @view-transition {
         navigation: auto;
     }
 
-    ::view-transition-group(root),
     ::view-transition-old(root),
-    ::view-transition-new(root),
     ::view-transition-old(sipadu-sidebar),
-    ::view-transition-new(sipadu-sidebar),
     ::view-transition-old(sipadu-topbar),
-    ::view-transition-new(sipadu-topbar) {
+    ::view-transition-old(sipadu-chatbot),
+    ::view-transition-old(sipadu-chatbot-2),
+    ::view-transition-old(sipadu-chatbot-3) {
+        display: none !important;
+    }
+
+    ::view-transition-group(root),
+    ::view-transition-new(root),
+    ::view-transition-group(sipadu-sidebar),
+    ::view-transition-new(sipadu-sidebar),
+    ::view-transition-group(sipadu-topbar),
+    ::view-transition-new(sipadu-topbar),
+    ::view-transition-group(sipadu-chatbot),
+    ::view-transition-new(sipadu-chatbot),
+    ::view-transition-group(sipadu-chatbot-2),
+    ::view-transition-new(sipadu-chatbot-2),
+    ::view-transition-group(sipadu-chatbot-3),
+    ::view-transition-new(sipadu-chatbot-3) {
         animation: none !important;
+        transition: none !important;
+        mix-blend-mode: normal !important;
+        opacity: 1 !important;
+    }
+
+    ::view-transition-group(sipadu-main-content) {
+        overflow: clip !important;
+        animation-duration: .42s;
+        animation-timing-function: cubic-bezier(.16, 1, .3, 1);
+    }
+
+    ::view-transition-old(sipadu-main-content),
+    ::view-transition-new(sipadu-main-content) {
+        mix-blend-mode: normal !important;
+        animation-fill-mode: both;
     }
 
     ::view-transition-old(sipadu-main-content) {
-        animation: sipaduFadeOut .14s ease both;
+        animation: sipaduContentExit .24s cubic-bezier(.22, 1, .36, 1) both;
     }
 
     ::view-transition-new(sipadu-main-content) {
-        animation: sipaduFadeIn .24s ease both;
+        animation: sipaduContentEnter .42s cubic-bezier(.16, 1, .3, 1) both;
     }
 
-    @keyframes sipaduFadeOut {
+    @keyframes sipaduContentExit {
         from {
             opacity: 1;
+            transform: translate3d(0, 0, 0);
         }
 
         to {
             opacity: 0;
+            transform: translate3d(0, -6px, 0);
         }
     }
 
-    @keyframes sipaduFadeIn {
+    @keyframes sipaduContentEnter {
         from {
-            opacity: .2;
+            opacity: 0;
+            transform: translate3d(0, 10px, 0);
+        }
+
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+    }
+
+    @keyframes sipaduMainSmoothReveal {
+        from {
+            opacity: 0;
         }
 
         to {
@@ -1659,18 +1763,13 @@
         }
     }
 
-    @keyframes sipaduPageEnter {
-        from {
-            opacity: .2;
-        }
-
-        to {
-            opacity: 1;
-        }
+    html:not(.sipadu-vt-active) .app-layout>main>.main-content {
+        animation: sipaduMainSmoothReveal .40s cubic-bezier(.16, 1, .3, 1) both;
     }
 
-    .app-layout>main>.main-content {
-        animation: sipaduPageEnter .24s ease both;
+    html:not(.sipadu-vt-supported).sipadu-nav-leaving .app-layout>main>.main-content {
+        opacity: .45;
+        transition: opacity .18s ease;
     }
 
     html.sipadu-nav-loading::before {
@@ -1679,7 +1778,7 @@
         top: 0;
         left: 0;
         width: 100%;
-        height: 3px;
+        height: 2.5px;
         z-index: 10000;
         pointer-events: none;
         transform-origin: left center;
@@ -1707,9 +1806,11 @@
     @media (prefers-reduced-motion: reduce) {
 
         .app-layout>main>.main-content,
+        ::view-transition-group(sipadu-main-content),
         ::view-transition-old(sipadu-main-content),
         ::view-transition-new(sipadu-main-content) {
             animation: none !important;
+            transition: none !important;
         }
 
         html.sipadu-nav-loading::before {
@@ -2026,6 +2127,54 @@
 </div>
 
 <script>
+    (function() {
+        const root = document.documentElement;
+
+        function isReloadNavigation(event) {
+            if (event && event.activation && event.activation.navigationType === 'reload') {
+                return true;
+            }
+            try {
+                const entries = performance.getEntriesByType && performance.getEntriesByType('navigation');
+                if (entries && entries.length && entries[0].type === 'reload') {
+                    return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+
+        window.addEventListener('pageswap', function(event) {
+            if (event.viewTransition && isReloadNavigation(event)) {
+                event.viewTransition.skipTransition();
+            }
+        });
+
+        window.addEventListener('pagereveal', function(event) {
+            root.classList.remove('sipadu-nav-loading', 'sipadu-nav-leaving');
+
+            if (!event.viewTransition) {
+                root.classList.remove('sipadu-vt-supported', 'sipadu-vt-active');
+                return;
+            }
+
+            if (isReloadNavigation(event)) {
+                event.viewTransition.skipTransition();
+                root.classList.remove('sipadu-vt-active');
+                return;
+            }
+
+            root.classList.add('sipadu-vt-active');
+            event.viewTransition.finished.finally(function() {
+                root.classList.remove('sipadu-vt-active');
+            });
+        });
+
+        window.addEventListener('pageshow', function() {
+            root.classList.remove('sipadu-nav-loading', 'sipadu-nav-leaving');
+            window.scrollTo(0, 0);
+        });
+    })();
+
     document.addEventListener('DOMContentLoaded', function() {
         const layout = document.querySelector('.app-layout');
         const toggle = document.getElementById('sidebarToggle');
@@ -2033,6 +2182,8 @@
         const storageKey = 'sipadu-sidebar-state';
 
         if (!layout || !toggle) return;
+
+        const mobile = () => window.matchMedia('(max-width: 640px)').matches;
 
         /* Siapkan halaman sidebar saat diarahkan kursor agar perpindahan terasa lebih cepat. */
         const prefetchedSidebarUrls = new Set();
@@ -2096,16 +2247,13 @@
                     targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search ||
                     /\/(logout|login)(\/|$)/i.test(targetUrl.pathname)) return;
 
-                document.documentElement.classList.add('sipadu-nav-loading');
+                if (mobile()) {
+                    layout.classList.remove('mobile-sidebar-open');
+                }
+
+                document.documentElement.classList.add('sipadu-nav-loading', 'sipadu-nav-leaving');
             });
         }
-
-        window.addEventListener('pageshow', function() {
-            document.documentElement.classList.remove('sipadu-nav-loading');
-            window.scrollTo(0, 0);
-        });
-
-        const mobile = () => window.matchMedia('(max-width: 640px)').matches;
 
         function getSavedState() {
             try {
@@ -2402,6 +2550,26 @@
             });
         });
 
+        /* SINKRONISASI STATUS KOSONG TABEL AGAR SCROLLBAR TIDAK MUNCUL SAAT BELUM ADA DATA */
+        function syncTableEmptyState(table) {
+            if (!table || table.closest('[class*="fc-"]')) return;
+            const tbody = table.querySelector('tbody');
+            const rows = tbody ? Array.from(tbody.querySelectorAll('tr')) : [];
+            const hasVisibleData = rows.some(function(tr) {
+                const isPlaceholder =
+                    tr.classList.contains('sipadu-dynamic-empty') ||
+                    (tr.children.length === 1 && tr.children[0].hasAttribute('colspan'));
+                return !isPlaceholder && tr.style.display !== 'none';
+            });
+
+            table.classList.toggle('sipadu-table-empty', !hasVisibleData);
+
+            const scrollWrap = table.closest('.sipadu-table-scroll, .table-wrap, .dashboard-table-wrap');
+            if (scrollWrap) {
+                scrollWrap.classList.toggle('is-empty', !hasVisibleData);
+            }
+        }
+
         /* PAGINASI, GLASS CARD & SCROLL HORIZONTAL OTOMATIS UNTUK SEMUA TABEL */
         function initTablePagination(table) {
             if (!table || table.dataset.sipaduPaginated === '1' || table.dataset.noPagination === '1' || table.closest('[class*="fc-"]')) return;
@@ -2441,6 +2609,8 @@
             } else {
                 card.classList.add('sipadu-glass-card');
             }
+
+            syncTableEmptyState(table);
 
             if (dataRows.length === 0 || hasNativePagination) return;
 
@@ -2493,6 +2663,7 @@
                 indicator.textContent = currentPage;
                 prevBtn.disabled = currentPage <= 1;
                 nextBtn.disabled = currentPage >= totalPages;
+                syncTableEmptyState(table);
             }
 
             select.addEventListener('change', function() {
@@ -2547,7 +2718,10 @@
                     return !r.querySelector('td[colspan]') && !r.classList.contains('sipadu-dynamic-empty');
                 });
 
-                if (!rows.length) return;
+                if (!rows.length) {
+                    syncTableEmptyState(table);
+                    return;
+                }
 
                 let visibleCount = 0;
                 rows.forEach(function(row) {
@@ -2576,6 +2750,8 @@
                 } else if (emptyRow) {
                     emptyRow.remove();
                 }
+
+                syncTableEmptyState(table);
             }
 
             searchInput.addEventListener('input', filterTableRows);
@@ -2621,10 +2797,16 @@
         if (mainContent && window.MutationObserver) {
             const profileModalObserver = new MutationObserver(function() {
                 stabilizeProfileModals();
+                mainContent.querySelectorAll('table').forEach(function(tbl) {
+                    initTablePagination(tbl);
+                    syncTableEmptyState(tbl);
+                });
             });
             profileModalObserver.observe(mainContent, {
                 childList: true,
-                subtree: true
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['style', 'class']
             });
         }
 
@@ -2707,4 +2889,20 @@
 </script>
 
 @include('components.sipadu-chatbot')
+
+<script>
+    /* Pastikan setiap elemen chatbot memiliki view-transition-name unik agar tetap diam (stay) saat navigasi & refresh. */
+    (function() {
+        var idx = 0;
+        document.querySelectorAll('.app-layout ~ *').forEach(function(el) {
+            if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.classList.contains('sipadu-profile-modal-host')) {
+                return;
+            }
+            idx++;
+            el.style.viewTransitionName = idx === 1 ? 'sipadu-chatbot' : 'sipadu-chatbot-' + idx;
+            el.style.transform = el.style.transform || 'translateZ(0)';
+            el.style.backfaceVisibility = 'hidden';
+        });
+    })();
+</script>
 @endsection
