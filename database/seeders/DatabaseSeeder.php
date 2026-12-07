@@ -32,24 +32,33 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Auditorium Bhineka Tunggal Ika (BTI)',
                 'aliases' => ['Auditorium Bhineka Tunggal Ika (BTI)'],
                 'lokasi_kampus' => 'UPNVJ - Kampus Pondok Labu',
+                'lokasi_gedung' => 'Gedung Rektorat, Lantai 4',
+                'capacity' => 400,
+                'description' => 'Auditorium Bhineka Tunggal Ika merupakan salah satu fasilitas utama yang dimiliki oleh Universitas Pembangunan Nasional (UPN) "Veteran" Jakarta. Sebagai ruang multifungsi, auditorium ini sering digunakan untuk berbagai kegiatan, seperti seminar, rapat besar, pelatihan, acara kemahasiswaan, hingga pertemuan formal tingkat universitas. Dengan kapasitas dan fasilitas modern, Auditorium Bhineka Tunggal Ika didesain untuk mendukung penyelenggaraan acara yang membutuhkan ruang luas dan representatif.',
             ],
             [
                 'name' => 'Auditorium Gd. Dr. Wahidin Sudiro Husodo',
                 'aliases' => ['Auditorium Gd. Dr. Wahidin Sudiro Husodo'],
                 'lokasi_kampus' => 'UPNVJ - Kampus Pondok Labu',
+                'lokasi_gedung' => 'Gedung Dr. Wahidin Sudiro Husodo (Fakultas Kedokteran UPNVJ), Lantai 3',
+                'capacity' => 160,
+                'description' => 'Auditorium Dr. Wahidin Sudiro Husodo merupakan salah satu fasilitas utama di Fakultas Kedokteran Universitas Pembangunan Nasional (UPN) "Veteran" Jakarta, Kampus Pondok Labu. Dirancang sebagai ruang multifungsi, auditorium ini sering digunakan untuk berbagai kegiatan, seperti seminar, pelatihan, rapat resmi, hingga acara kemahasiswaan. Dengan kapasitas 160 orang dan fasilitas modern, auditorium ini menyediakan lingkungan yang ideal untuk penyelenggaraan acara yang membutuhkan ruang yang luas, representatif, dan nyaman.',
             ],
             [
                 'name' => 'Auditorium MERCe (Medical Education and Research Centre) UPNVJ',
-                'aliases' => [
-                    'Auditorium MERCe',
-                    'Auditorium MERCe (Medical Education and Research Centre) UPNVJ',
-                ],
+                'aliases' => ['Auditorium MERCe', 'Auditorium MERCe (Medical Education and Research Centre) UPNVJ'],
                 'lokasi_kampus' => 'UPNVJ - Kampus Limo',
+                'lokasi_gedung' => 'Gedung MERCe Fakultas Kedokteran UPNVJ, Lantai 8',
+                'capacity' => 160,
+                'description' => 'Auditorium Merce adalah salah satu fasilitas unggulan di Fakultas Kedokteran Universitas Pembangunan Nasional (UPN) "Veteran" Jakarta, Kampus Limo. Auditorium ini dirancang untuk mendukung berbagai kegiatan, seperti rapat formal, pelatihan, seminar, dan acara mahasiswa. Dengan kapasitas 160 orang dan fasilitas modern, auditorium ini menjadi tempat yang cocok untuk kegiatan yang membutuhkan suasana profesional dan nyaman.',
             ],
             [
                 'name' => 'Auditorium Tanah Airku',
                 'aliases' => ['Auditorium Tanah Airku'],
                 'lokasi_kampus' => 'UPNVJ - Kampus Limo',
+                'lokasi_gedung' => 'Gedung Fakultas Teknik, Lantai 5',
+                'capacity' => 400,
+                'description' => 'Auditorium Tanah Airku merupakan fasilitas unggulan Fakultas Teknik Universitas Pembangunan Nasional (UPN) "Veteran" Jakarta, Kampus Limo. Dengan kapasitas besar yang mampu menampung hingga 400 orang, auditorium ini dirancang untuk mendukung berbagai acara berskala besar, seperti seminar nasional, konferensi, pelatihan, hingga acara kebudayaan. Fasilitas modern yang tersedia menjadikannya tempat yang strategis untuk berbagai kegiatan yang membutuhkan ruang yang luas dan representatif.',
             ],
         ];
 
@@ -59,27 +68,26 @@ class DatabaseSeeder extends Seeder
             $attributes = [
                 'name' => $item['name'],
                 'lokasi_kampus' => $item['lokasi_kampus'],
+                'lokasi_gedung' => $item['lokasi_gedung'],
                 'jam_mulai' => '07:00:00',
                 'jam_selesai' => '17:00:00',
-                'capacity' => null,
-                'description' => 'Informasi kapasitas dan fasilitas menunggu konfirmasi pengelola.',
-                'facilities' => [
-                    'Informasi menyusul',
-                ],
+                'capacity' => $item['capacity'],
+                'description' => $item['description'],
+                'facilities' => [],
                 'is_active' => true,
             ];
 
             if ($hasLocationColumn) {
-                $attributes['location'] = $item['lokasi_kampus'];
+                $attributes['location'] = $item['lokasi_gedung'];
             }
 
-            // Cari berdasarkan nama lama atau nama baru agar record lama ter-update, bukan membuat duplikat
+            // Cari berdasarkan nama lama atau nama baru agar record lama ter-update, bukan membuat duplikat.
             $existing = Auditorium::whereIn('name', $item['aliases'])->orderBy('id')->first();
 
             if ($existing) {
                 $existing->update($attributes);
 
-                // Bersihkan duplikat tambahan jika terlanjur ada dan tidak terikat data bookings
+                // Bersihkan duplikat tambahan jika terlanjur ada dan tidak terikat data bookings.
                 Auditorium::whereIn('name', $item['aliases'])
                     ->where('id', '!=', $existing->id)
                     ->whereDoesntHave('bookings')
