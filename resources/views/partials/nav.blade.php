@@ -22,7 +22,15 @@ $pendingBookingsCount = $isAdmin
 @endphp
 
 <style>
-    /* SIDEBAR GLASSMORPHISM */
+    /* SIDEBAR GLASSMORPHISM & FONT SIPADU */
+    .sidebar,
+    #mainSidebar,
+    .sidebar *,
+    #mainSidebar * {
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif !important;
+        box-sizing: border-box !important;
+    }
+
     .sidebar,
     #mainSidebar {
         display: flex !important;
@@ -33,10 +41,12 @@ $pendingBookingsCount = $isAdmin
         left: 14px !important;
         margin: 0 !important;
         height: auto !important;
-        max-height: calc(100vh - 28px) !important;
+        max-height: calc(100dvh - 28px) !important;
         border-radius: 16px !important;
         overflow-y: auto !important;
         overflow-x: hidden !important;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
         background: linear-gradient(145deg,
                 rgba(255, 255, 255, .54) 0%,
                 rgba(255, 255, 255, .30) 100%) !important;
@@ -44,7 +54,6 @@ $pendingBookingsCount = $isAdmin
         -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
         border: 1px solid rgba(255, 255, 255, .38) !important;
         box-shadow: 0 8px 28px rgba(22, 54, 38, .06) !important;
-        box-sizing: border-box !important;
     }
 
     /* BRAND / LOGO */
@@ -57,6 +66,7 @@ $pendingBookingsCount = $isAdmin
         margin-bottom: 6px !important;
         text-decoration: none !important;
         border-bottom: 1px solid rgba(22, 54, 38, .08) !important;
+        min-width: 0;
     }
 
     .sidebar .brand-icon {
@@ -66,6 +76,7 @@ $pendingBookingsCount = $isAdmin
         width: 38px !important;
         height: 38px !important;
         min-width: 38px !important;
+        flex-shrink: 0;
     }
 
     .sidebar .brand-icon img {
@@ -80,6 +91,7 @@ $pendingBookingsCount = $isAdmin
         flex-direction: column !important;
         color: #163626 !important;
         white-space: nowrap;
+        min-width: 0;
     }
 
     .sidebar .brand-text b {
@@ -87,15 +99,20 @@ $pendingBookingsCount = $isAdmin
         font-weight: 800 !important;
         color: #1f7a49 !important;
         letter-spacing: -.2px;
+        line-height: 1.15;
     }
 
     .sidebar .brand-text small {
         font-size: 9px !important;
+        font-weight: 500 !important;
         color: #4c6456 !important;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.3;
     }
 
-    /* NAVIGATION (JARAK LEBIH RAPAT) */
+    /* NAVIGASI UTAMA */
     .sidebar .nav-caption {
         display: block !important;
         padding: 6px 10px 4px !important;
@@ -104,6 +121,8 @@ $pendingBookingsCount = $isAdmin
         letter-spacing: .08em !important;
         color: #4c6456 !important;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .sidebar .nav-link,
@@ -122,7 +141,6 @@ $pendingBookingsCount = $isAdmin
         background-color: transparent !important;
         background-image: none !important;
         color: #3c5446 !important;
-        font-family: 'Plus Jakarta Sans', 'Instrument Sans', sans-serif !important;
         font-size: 12.5px !important;
         font-weight: 700 !important;
         line-height: 1.25 !important;
@@ -131,6 +149,7 @@ $pendingBookingsCount = $isAdmin
         border: 1px solid transparent !important;
         box-shadow: none !important;
         cursor: pointer;
+        min-width: 0;
         transition: background .18s ease, color .18s ease, border-color .18s ease;
     }
 
@@ -139,11 +158,14 @@ $pendingBookingsCount = $isAdmin
         width: 17px !important;
         height: 17px !important;
         min-width: 17px !important;
+        flex-shrink: 0;
     }
 
     .sidebar .nav-link span,
     .sidebar .nav-dropdown-toggle span {
         display: inline !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .sidebar .nav-link.active,
@@ -185,6 +207,7 @@ $pendingBookingsCount = $isAdmin
         width: 15px !important;
         height: 15px !important;
         min-width: 15px !important;
+        flex-shrink: 0;
         transition: transform .2s ease !important;
     }
 
@@ -200,7 +223,6 @@ $pendingBookingsCount = $isAdmin
         margin: 5px 0 6px 16px !important;
         padding-left: 10px;
         border-left: 1.5px solid rgba(35, 124, 77, .22);
-        box-sizing: border-box;
     }
 
     .sidebar .nav-submenu.is-open {
@@ -221,7 +243,7 @@ $pendingBookingsCount = $isAdmin
         font-weight: 600 !important;
         white-space: nowrap;
         border: 1px solid transparent !important;
-        box-sizing: border-box !important;
+        min-width: 0;
         transition: background .18s ease, color .18s ease;
     }
 
@@ -229,6 +251,12 @@ $pendingBookingsCount = $isAdmin
         width: 15px !important;
         height: 15px !important;
         min-width: 15px !important;
+        flex-shrink: 0;
+    }
+
+    .sidebar .nav-sublink span {
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .sidebar .nav-sublink:hover:not(.active) {
@@ -261,7 +289,7 @@ $pendingBookingsCount = $isAdmin
         flex-shrink: 0 !important;
     }
 
-    /* COLLAPSED SIDEBAR */
+    /* SIDEBAR COLLAPSED / RINGKAS */
     .app-layout.sidebar-closed .sidebar,
     html.sipadu-sidebar-closed .app-layout .sidebar {
         padding: 14px 8px !important;
@@ -333,19 +361,41 @@ $pendingBookingsCount = $isAdmin
         min-width: 40px !important;
     }
 
-    /* RESPONSIVE (HANYA UNTUK LAYAR HP DI BAWAH 640px) */
+    /* RESPONSIVE TABLET & LAYAR MENENGAH (<= 1024px) */
+    @media (max-width: 1024px) {
+
+        .sidebar,
+        #mainSidebar {
+            padding: 12px 10px !important;
+            top: 12px !important;
+            bottom: 12px !important;
+            left: 12px !important;
+            max-height: calc(100dvh - 24px) !important;
+        }
+    }
+
+    /* RESPONSIVE HP (<= 640px) */
     @media (max-width: 640px) {
 
         .sidebar,
         #mainSidebar {
-            width: 248px !important;
-            min-width: 248px !important;
+            width: min(84vw, 300px) !important;
+            min-width: min(84vw, 300px) !important;
             top: 0 !important;
             bottom: 0 !important;
             left: 0 !important;
-            max-height: 100vh !important;
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            padding: 14px 12px !important;
             border-radius: 0 16px 16px 0 !important;
             background: rgba(255, 255, 255, .94) !important;
+        }
+
+        .app-layout.sidebar-closed .sidebar .sidebar-brand,
+        html.sipadu-sidebar-closed .app-layout .sidebar .sidebar-brand {
+            justify-content: flex-start !important;
+            gap: 10px !important;
+            padding: 0 8px 11px !important;
         }
 
         .app-layout.sidebar-closed .sidebar .brand-text,
@@ -395,6 +445,27 @@ $pendingBookingsCount = $isAdmin
             height: 20px !important;
             padding: 0 6px !important;
             font-size: 10px !important;
+        }
+    }
+
+    /* RESPONSIVE HP KECIL (<= 380px) */
+    @media (max-width: 380px) {
+
+        .sidebar,
+        #mainSidebar {
+            width: 88vw !important;
+            min-width: 88vw !important;
+            padding: 12px 10px !important;
+        }
+
+        .sidebar .brand-text b {
+            font-size: 15px !important;
+        }
+
+        .sidebar .nav-link,
+        .sidebar .nav-dropdown-toggle {
+            padding: 7px 9px !important;
+            font-size: 12px !important;
         }
     }
 </style>

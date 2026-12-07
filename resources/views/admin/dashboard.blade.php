@@ -46,9 +46,17 @@ return $endDateTime->gt($nowJakarta);
 @endphp
 
 <style>
+    .dashboard-page,
+    .dashboard-page *,
+    .dashboard-page *::before,
+    .dashboard-page *::after {
+        box-sizing: border-box;
+    }
+
     .dashboard-page {
         width: 100%;
-        box-sizing: border-box;
+        max-width: 100%;
+        overflow-x: hidden;
         padding: 10px 0 35px;
     }
 
@@ -60,6 +68,11 @@ return $endDateTime->gt($nowJakarta);
         gap: 20px;
         margin-bottom: 20px;
         flex-wrap: wrap;
+    }
+
+    .dashboard-welcome {
+        min-width: 0;
+        flex: 1 1 auto;
     }
 
     .dashboard-welcome h1 {
@@ -91,6 +104,7 @@ return $endDateTime->gt($nowJakarta);
         box-shadow: 0 4px 14px rgba(35, 124, 77, 0.25);
         transition: background .2s ease, transform .2s ease;
         white-space: nowrap;
+        flex-shrink: 0;
     }
 
     .dashboard-action:hover {
@@ -102,6 +116,7 @@ return $endDateTime->gt($nowJakarta);
     .dashboard-action svg {
         width: 16px;
         height: 16px;
+        flex-shrink: 0;
     }
 
     /* STATISTIK (GLASSMORPHISM - 3 SCORECARD) */
@@ -113,6 +128,7 @@ return $endDateTime->gt($nowJakarta);
     }
 
     .stat-card {
+        min-width: 0;
         background: linear-gradient(145deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.42) 100%) !important;
         backdrop-filter: blur(18px) saturate(150%) !important;
         -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
@@ -128,12 +144,14 @@ return $endDateTime->gt($nowJakarta);
         justify-content: space-between;
         gap: 10px;
         margin-bottom: 8px;
+        min-width: 0;
     }
 
     .stat-top small {
         color: #324a3c;
         font-size: 12.5px;
         font-weight: 600;
+        min-width: 0;
     }
 
     .stat-icon {
@@ -143,6 +161,7 @@ return $endDateTime->gt($nowJakarta);
         align-items: center;
         justify-content: center;
         border-radius: 9px;
+        flex-shrink: 0;
     }
 
     .stat-icon svg {
@@ -165,16 +184,6 @@ return $endDateTime->gt($nowJakarta);
         color: #d97706;
     }
 
-    .stat-icon.green {
-        background: rgba(22, 128, 74, 0.18);
-        color: #16804a;
-    }
-
-    .stat-icon.red {
-        background: rgba(220, 69, 69, 0.16);
-        color: #dc4545;
-    }
-
     .stat-card strong {
         display: block;
         font-size: 26px;
@@ -191,6 +200,9 @@ return $endDateTime->gt($nowJakarta);
 
     /* PANEL GLASS DIAGRAM PIE */
     .dashboard-panel {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
         background: linear-gradient(145deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.42) 100%) !important;
         backdrop-filter: blur(18px) saturate(150%) !important;
         -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
@@ -198,10 +210,7 @@ return $endDateTime->gt($nowJakarta);
         border-radius: 16px;
         padding: 16px 20px 20px !important;
         margin-bottom: 20px;
-        min-width: 0;
         box-shadow: 0 8px 28px rgba(22, 54, 38, 0.06) !important;
-        box-sizing: border-box;
-        width: 100%;
     }
 
     .section-head {
@@ -211,6 +220,10 @@ return $endDateTime->gt($nowJakarta);
         gap: 12px;
         margin: 0 0 14px !important;
         padding: 0 !important;
+    }
+
+    .section-head>div {
+        min-width: 0;
     }
 
     .section-head h2 {
@@ -228,19 +241,19 @@ return $endDateTime->gt($nowJakarta);
         margin: 0;
     }
 
-    /* KARTU DIAGRAM PIE */
     .chart-content {
         display: flex;
         align-items: center;
         justify-content: center;
         gap: 65px;
-        padding: 10px 0 6px;
+        padding: 18px 0 6px;
         flex-wrap: wrap;
     }
 
     .pie-chart {
         width: 240px;
         height: 240px;
+        max-width: 100%;
         position: relative;
         border-radius: 50%;
         flex-shrink: 0;
@@ -268,6 +281,8 @@ return $endDateTime->gt($nowJakarta);
         flex-direction: column;
         align-items: center;
         justify-content: center;
+        padding: 8px;
+        text-align: center;
         box-shadow: 0 4px 16px rgba(22, 54, 38, 0.08);
         pointer-events: none;
     }
@@ -288,9 +303,10 @@ return $endDateTime->gt($nowJakarta);
     .pie-tooltip {
         position: absolute;
         z-index: 5;
-        top: -45px;
+        top: -42px;
         left: 50%;
         transform: translateX(-50%);
+        max-width: calc(100vw - 48px);
         background: #163626;
         color: #fff;
         padding: 8px 14px;
@@ -298,6 +314,8 @@ return $endDateTime->gt($nowJakarta);
         font-size: 11.5px;
         font-weight: 600;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         opacity: 0;
         visibility: hidden;
         box-shadow: 0 6px 18px rgba(22, 54, 38, 0.2);
@@ -311,9 +329,10 @@ return $endDateTime->gt($nowJakarta);
     }
 
     .chart-legend {
-        min-width: 240px;
+        min-width: 0;
         max-width: 310px;
         width: 100%;
+        flex: 1 1 240px;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -323,7 +342,8 @@ return $endDateTime->gt($nowJakarta);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 15px;
+        gap: 12px;
+        min-width: 0;
         padding: 11px 14px;
         border-radius: 12px;
         background: rgba(255, 255, 255, 0.48);
@@ -342,6 +362,7 @@ return $endDateTime->gt($nowJakarta);
         display: flex;
         align-items: center;
         gap: 10px;
+        min-width: 0;
         color: #324a3c;
         font-size: 13px;
         font-weight: 600;
@@ -359,6 +380,7 @@ return $endDateTime->gt($nowJakarta);
         font-size: 13px;
         font-weight: 700;
         white-space: nowrap;
+        flex-shrink: 0;
     }
 
     .legend-color.pending {
@@ -388,9 +410,7 @@ return $endDateTime->gt($nowJakarta);
         padding: 25px;
     }
 
-    /* ============================================================
-       GRID 2 KOLOM: PENGAJUAN TERBARU & PEMINJAMAN MENDATANG
-       ============================================================ */
+    /* GRID 2 KOLOM: PENGAJUAN TERBARU & PEMINJAMAN MENDATANG */
     .dash-cards-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -407,6 +427,7 @@ return $endDateTime->gt($nowJakarta);
         box-shadow: 0 8px 28px rgba(22, 54, 38, 0.05) !important;
         padding: 18px 20px 20px;
         min-width: 0;
+        max-width: 100%;
     }
 
     .dash-feed-head {
@@ -415,11 +436,13 @@ return $endDateTime->gt($nowJakarta);
         justify-content: space-between;
         gap: 12px;
         margin-bottom: 14px;
+        min-width: 0;
     }
 
     .dash-feed-head-left {
         display: flex;
         align-items: baseline;
+        flex-wrap: wrap;
         gap: 7px;
         min-width: 0;
     }
@@ -460,6 +483,7 @@ return $endDateTime->gt($nowJakarta);
     .dash-feed-more svg {
         width: 14px;
         height: 14px;
+        flex-shrink: 0;
     }
 
     /* LIST SCROLL */
@@ -469,6 +493,7 @@ return $endDateTime->gt($nowJakarta);
         gap: 11px;
         max-height: 430px;
         overflow-y: auto;
+        overflow-x: hidden;
         padding: 2px 3px 4px 1px;
         overscroll-behavior: contain;
         scrollbar-width: thin;
@@ -487,6 +512,8 @@ return $endDateTime->gt($nowJakarta);
     /* KARTU PENGAJUAN TERBARU */
     .proto-card {
         display: block;
+        min-width: 0;
+        max-width: 100%;
         padding: 14px 17px;
         border-radius: 14px;
         background: rgba(255, 255, 255, 0.9);
@@ -508,12 +535,14 @@ return $endDateTime->gt($nowJakarta);
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 14px;
+        gap: 12px;
         margin-bottom: 11px;
+        min-width: 0;
     }
 
     .proto-card-heading {
         min-width: 0;
+        flex: 1 1 auto;
     }
 
     .proto-card-title {
@@ -603,9 +632,11 @@ return $endDateTime->gt($nowJakarta);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        flex-wrap: wrap;
+        gap: 10px;
         padding-top: 9px;
         border-top: 1px solid rgba(22, 54, 38, 0.06);
+        min-width: 0;
     }
 
     .proto-meta-item {
@@ -616,6 +647,7 @@ return $endDateTime->gt($nowJakarta);
         font-weight: 500;
         color: #3d5446;
         min-width: 0;
+        max-width: 100%;
     }
 
     .proto-meta-item svg {
@@ -632,20 +664,19 @@ return $endDateTime->gt($nowJakarta);
         font-variant-numeric: tabular-nums;
     }
 
-    /* ============================================================
-       KARTU PEMINJAMAN MENDATANG
-       ============================================================ */
+    /* KARTU PEMINJAMAN MENDATANG */
     .upcoming-card {
         display: flex;
         align-items: stretch;
         gap: 14px;
+        min-width: 0;
+        max-width: 100%;
         padding: 14px 17px;
         border-radius: 14px;
         background: rgba(255, 255, 255, 0.9);
         border: 1px solid rgba(22, 54, 38, 0.09);
         box-shadow: 0 2px 8px rgba(22, 54, 38, 0.03);
         min-height: 0;
-        box-sizing: border-box;
         text-decoration: none;
         color: #163626;
         transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
@@ -671,7 +702,6 @@ return $endDateTime->gt($nowJakarta);
         justify-content: center;
         text-align: center;
         padding: 6px 4px;
-        box-sizing: border-box;
     }
 
     .upcoming-date-day {
@@ -705,10 +735,12 @@ return $endDateTime->gt($nowJakarta);
         justify-content: space-between;
         gap: 10px;
         margin-bottom: 8px;
+        min-width: 0;
     }
 
     .upcoming-heading {
         min-width: 0;
+        flex: 1 1 auto;
     }
 
     .upcoming-title {
@@ -814,9 +846,11 @@ return $endDateTime->gt($nowJakarta);
         display: flex;
         align-items: center;
         justify-content: space-between;
+        flex-wrap: wrap;
         gap: 10px;
         padding-top: 9px;
         border-top: 1px solid rgba(22, 54, 38, 0.06);
+        min-width: 0;
     }
 
     .upcoming-meta-item {
@@ -827,6 +861,7 @@ return $endDateTime->gt($nowJakarta);
         font-weight: 500;
         color: #3d5446;
         min-width: 0;
+        max-width: 100%;
     }
 
     .upcoming-meta-item svg {
@@ -873,8 +908,15 @@ return $endDateTime->gt($nowJakarta);
     }
 
     @media (max-width: 600px) {
+        .dashboard-page {
+            padding: 6px 0 28px;
+        }
+
         .dashboard-topbar {
-            align-items: flex-start;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 12px;
+            margin-bottom: 16px;
         }
 
         .dashboard-welcome h1 {
@@ -885,13 +927,27 @@ return $endDateTime->gt($nowJakarta);
             width: 100%;
         }
 
+        .stats,
+        .dashboard-panel,
+        .dash-cards-grid {
+            margin-bottom: 16px;
+        }
+
         .dashboard-panel,
         .dash-feed-panel {
             padding: 15px 16px 16px !important;
         }
 
+        .dash-feed-list {
+            max-height: 380px;
+        }
+
+        .proto-card,
         .upcoming-card {
-            padding: 14px 17px;
+            padding: 13px 14px;
+        }
+
+        .upcoming-card {
             gap: 10px;
         }
 
@@ -922,7 +978,8 @@ return $endDateTime->gt($nowJakarta);
         }
 
         .chart-content {
-            gap: 28px;
+            gap: 24px;
+            padding-top: 12px;
         }
 
         .pie-chart {
@@ -937,6 +994,12 @@ return $endDateTime->gt($nowJakarta);
 
         .chart-legend {
             max-width: 100%;
+            flex-basis: 100%;
+        }
+
+        .legend-item:hover,
+        .legend-item.active {
+            transform: none;
         }
     }
 
@@ -952,6 +1015,19 @@ return $endDateTime->gt($nowJakarta);
         .stat-card strong {
             font-size: 22px;
         }
+
+        .legend-item {
+            padding: 10px 12px;
+            gap: 8px;
+        }
+
+        .proto-card-title,
+        .upcoming-title {
+            white-space: normal;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -960,7 +1036,8 @@ return $endDateTime->gt($nowJakarta);
         .legend-item,
         .pie-tooltip,
         .proto-card,
-        .upcoming-card {
+        .upcoming-card,
+        .dashboard-action {
             transition: none;
         }
     }
@@ -1028,10 +1105,7 @@ return $endDateTime->gt($nowJakarta);
 
         @if($total > 0)
         <div class="chart-content">
-            <div class="pie-chart"
-                id="bookingPie"
-                data-total="{{ $total }}">
-
+            <div class="pie-chart" id="bookingPie" data-total="{{ $total }}">
                 <div class="pie-tooltip" id="pieTooltip"></div>
 
                 <div class="pie-center">
@@ -1041,68 +1115,43 @@ return $endDateTime->gt($nowJakarta);
             </div>
 
             <div class="chart-legend">
-                <div class="legend-item"
-                    data-name="Pending"
-                    data-value="{{ $pending }}"
-                    data-percent="{{ number_format($pendingPercent, 1, '.', '') }}">
-
+                <div class="legend-item" data-name="Pending" data-value="{{ $pending }}" data-percent="{{ number_format($pendingPercent, 1, '.', '') }}">
                     <div class="legend-label">
                         <span class="legend-color pending"></span>
                         Pending
                     </div>
-
                     <strong>{{ $pending }} pengajuan</strong>
                 </div>
 
-                <div class="legend-item"
-                    data-name="Disetujui"
-                    data-value="{{ $approved }}"
-                    data-percent="{{ number_format($approvedPercent, 1, '.', '') }}">
-
+                <div class="legend-item" data-name="Disetujui" data-value="{{ $approved }}" data-percent="{{ number_format($approvedPercent, 1, '.', '') }}">
                     <div class="legend-label">
                         <span class="legend-color approved"></span>
                         Disetujui
                     </div>
-
                     <strong>{{ $approved }} pengajuan</strong>
                 </div>
 
-                <div class="legend-item"
-                    data-name="Perlu Revisi"
-                    data-value="{{ $revision }}"
-                    data-percent="{{ number_format($revisionPercent, 1, '.', '') }}">
-
+                <div class="legend-item" data-name="Perlu Revisi" data-value="{{ $revision }}" data-percent="{{ number_format($revisionPercent, 1, '.', '') }}">
                     <div class="legend-label">
                         <span class="legend-color revision"></span>
                         Perlu Revisi
                     </div>
-
                     <strong>{{ $revision }} pengajuan</strong>
                 </div>
 
-                <div class="legend-item"
-                    data-name="Ditolak"
-                    data-value="{{ $rejected }}"
-                    data-percent="{{ number_format($rejectedPercent, 1, '.', '') }}">
-
+                <div class="legend-item" data-name="Ditolak" data-value="{{ $rejected }}" data-percent="{{ number_format($rejectedPercent, 1, '.', '') }}">
                     <div class="legend-label">
                         <span class="legend-color rejected"></span>
                         Ditolak
                     </div>
-
                     <strong>{{ $rejected }} pengajuan</strong>
                 </div>
 
-                <div class="legend-item"
-                    data-name="Dibatalkan"
-                    data-value="{{ $cancelled }}"
-                    data-percent="{{ number_format($cancelledPercent, 1, '.', '') }}">
-
+                <div class="legend-item" data-name="Dibatalkan" data-value="{{ $cancelled }}" data-percent="{{ number_format($cancelledPercent, 1, '.', '') }}">
                     <div class="legend-label">
                         <span class="legend-color cancelled"></span>
                         Dibatalkan
                     </div>
-
                     <strong>{{ $cancelled }} pengajuan</strong>
                 </div>
             </div>
@@ -1338,11 +1387,9 @@ return $endDateTime->gt($nowJakarta);
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-        /* HAPUS OTOMATIS PEMINJAMAN MENDATANG YANG JAMNYA SUDAH BERAKHIR */
         pruneExpiredAdminUpcoming();
         setInterval(pruneExpiredAdminUpcoming, 15000);
 
-        /* DIAGRAM PIE */
         const pie = document.getElementById('bookingPie');
         const tooltip = document.getElementById('pieTooltip');
         const pieTotal = document.getElementById('pieTotal');
@@ -1352,14 +1399,7 @@ return $endDateTime->gt($nowJakarta);
         if (!pie || !tooltip) return;
 
         const total = pie.dataset.total;
-
-        const colors = [
-            '#f59e0b',
-            '#16a34a',
-            '#0284c7',
-            '#ef4444',
-            '#94a3b8'
-        ];
+        const colors = ['#f59e0b', '#16a34a', '#0284c7', '#ef4444', '#94a3b8'];
 
         let accumulated = 0;
         const gradientParts = [];
@@ -1370,26 +1410,18 @@ return $endDateTime->gt($nowJakarta);
             accumulated += percent;
 
             if (percent > 0) {
-                gradientParts.push(
-                    colors[index] + ' ' + start + '% ' + accumulated + '%'
-                );
+                gradientParts.push(colors[index] + ' ' + start + '% ' + accumulated + '%');
             }
         });
 
         pie.style.background = 'conic-gradient(' + gradientParts.join(', ') + ')';
 
         function showDetail(item) {
-            const name = item.dataset.name;
-            const value = item.dataset.value;
-            const percent = item.dataset.percent;
-
-            tooltip.textContent = name + ': ' + value +
-                ' pengajuan (' + percent + '%)';
-
+            tooltip.textContent = item.dataset.name + ': ' + item.dataset.value + ' pengajuan (' + item.dataset.percent + '%)';
             tooltip.classList.add('show');
 
-            pieTotal.textContent = value;
-            pieLabel.textContent = name;
+            pieTotal.textContent = item.dataset.value;
+            pieLabel.textContent = item.dataset.name;
 
             legendItems.forEach(function(legend) {
                 legend.classList.toggle('active', legend === item);
@@ -1398,7 +1430,6 @@ return $endDateTime->gt($nowJakarta);
 
         function resetDetail() {
             tooltip.classList.remove('show');
-
             pieTotal.textContent = total;
             pieLabel.textContent = 'Total Pengajuan';
 
@@ -1409,10 +1440,8 @@ return $endDateTime->gt($nowJakarta);
 
         function selectPieSection(event) {
             const rect = pie.getBoundingClientRect();
-
             const centerX = rect.left + rect.width / 2;
             const centerY = rect.top + rect.height / 2;
-
             const x = event.clientX - centerX;
             const y = event.clientY - centerY;
 
@@ -1426,22 +1455,19 @@ return $endDateTime->gt($nowJakarta);
             }
 
             let angle = Math.atan2(y, x) * 180 / Math.PI + 90;
-
             if (angle < 0) {
                 angle += 360;
             }
 
             const percent = (angle / 360) * 100;
-            let accumulated = 0;
+            let currentAccumulated = 0;
 
             for (const item of legendItems) {
                 const value = parseFloat(item.dataset.percent) || 0;
-
                 if (value <= 0) continue;
 
-                accumulated += value;
-
-                if (percent <= accumulated) {
+                currentAccumulated += value;
+                if (percent <= currentAccumulated) {
                     showDetail(item);
                     return;
                 }
@@ -1454,13 +1480,10 @@ return $endDateTime->gt($nowJakarta);
             item.addEventListener('mouseenter', function() {
                 showDetail(item);
             });
-
             item.addEventListener('mouseleave', resetDetail);
-
             item.addEventListener('focus', function() {
                 showDetail(item);
             });
-
             item.addEventListener('blur', resetDetail);
         });
 

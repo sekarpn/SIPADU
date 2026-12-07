@@ -47,7 +47,10 @@ return "{$sessionLabel} ({$startDot}–{$endDot})";
 
 $wrapBracketTag = function (string $tag): string {
 $clean = trim($tag, "[] \t\n\r\0\x0B.");
-if ($clean === '') return '';
+if ($clean === '') {
+return '';
+}
+
 $normalized = mb_strtolower($clean);
 $canonical = [
 'menunggu verifikasi admin' => 'Pengajuan menunggu verifikasi admin',
@@ -64,6 +67,7 @@ $canonical = [
 'dibatalkan oleh peminjam' => 'Pengajuan dibatalkan peminjam',
 'pengajuan dibatalkan peminjam' => 'Pengajuan dibatalkan peminjam',
 ];
+
 $clean = $canonical[$normalized] ?? $clean;
 return "[{$clean}]";
 };
@@ -92,7 +96,11 @@ $systemPhrases = [
 $isOnlySystemText = function (string $val) use ($systemPhrases): bool {
 $clean = trim($val, " \t\n\r\0\x0B[]");
 $clean = preg_replace('/^(?:dan|serta)\s+/iu', '', $clean);
-$clean = preg_replace('/\s+(?:dan|serta)\s+(?=(?:menunggu verifikasi admin|disetujui admin|ditolak oleh admin|ditolak admin|perlu revisi|dibatalkan oleh peminjam)\b)/iu', ' ', $clean);
+$clean = preg_replace(
+'/\s+(?:dan|serta)\s+(?=(?:menunggu verifikasi admin|disetujui admin|ditolak oleh admin|ditolak admin|perlu revisi|dibatalkan oleh peminjam)\b)/iu',
+' ',
+$clean
+);
 $clean = trim($clean, " \t\n\r\0\x0B.[]");
 
 if ($clean === '') {
@@ -117,7 +125,11 @@ if (preg_match('/^\[([^\]]+)\]\s*(.*)$/su', $raw, $m)) {
 $bracketTag = $wrapBracketTag($m[1]);
 $rest = preg_replace('/^(Alasan|Catatan)\s*:\s*/iu', '', trim($m[2]));
 
-if ($rest === '' || $isOnlySystemText($rest) || mb_strtolower(trim($rest, " \t\n\r\0\x0B.[]")) === mb_strtolower(trim($m[1], " \t\n\r\0\x0B.[]"))) {
+if (
+$rest === ''
+|| $isOnlySystemText($rest)
+|| mb_strtolower(trim($rest, " \t\n\r\0\x0B.[]")) === mb_strtolower(trim($m[1], " \t\n\r\0\x0B.[]"))
+) {
 return $bracketTag;
 }
 return "{$bracketTag} " . trim($rest);
@@ -193,6 +205,7 @@ str_contains(mb_strtolower($trimmed), 'ditolak otomatis karena bentrok')
 $cleanText = strtolower(trim((string) $toStatus)) === 'pending'
 ? $defaultStatusNote($toStatus)
 : ($trimmed !== '' ? $simplifyAutoNote($trimmed) : '');
+
 if ($cleanText === '') {
 if (!$allowFallback) {
 return;
@@ -269,7 +282,11 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
         if ($latestHistory) {
         $histStatus = $latestHistory->to_status ?? $currentStatus;
         $rawNote = trim((string) ($latestHistory->note ?? ''));
-        if ($rawNote === '' && strtolower(trim((string) $histStatus)) === strtolower(trim((string) $currentStatus)) && !empty($booking->admin_note)) {
+        if (
+        $rawNote === ''
+        && strtolower(trim((string) $histStatus)) === strtolower(trim((string) $currentStatus))
+        && !empty($booking->admin_note)
+        ) {
         $parts = preg_split("/\r\n\r\n|\n\n/", trim((string) $booking->admin_note)) ?: [];
         $rawNote = trim((string) (end($parts) ?: ''));
         }
@@ -282,7 +299,8 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
         if (strtolower(trim((string) $currentStatus)) === 'pending') {
         $cleanText = $defaultStatusNote($currentStatus);
         } elseif ($rawNote !== '') {
-        $isConflict = str_contains(mb_strtolower($rawNote), 'ditolak otomatis karena bentrok') || str_contains(mb_strtolower($rawNote), 'bentrok');
+        $isConflict = str_contains(mb_strtolower($rawNote), 'ditolak otomatis karena bentrok')
+        || str_contains(mb_strtolower($rawNote), 'bentrok');
         $cleanText = $simplifyAutoNote($rawNote);
         } else {
         $cleanText = $defaultStatusNote($currentStatus);
@@ -310,6 +328,11 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
         @endphp
 
         <style>
+            .booking-page,
+            .booking-page * {
+                box-sizing: border-box;
+            }
+
             .booking-page {
                 --bp-ink: #163626;
                 --bp-muted: #4c6456;
@@ -324,7 +347,8 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 --bp-glass-shadow: 0 8px 28px rgba(22, 54, 38, .06);
                 color: var(--bp-ink);
                 width: 100%;
-                box-sizing: border-box;
+                min-width: 0;
+                max-width: 100%;
             }
 
             .booking-page,
@@ -334,9 +358,16 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
             .booking-page textarea,
             .sipadu-booking-panel,
             .sipadu-booking-panel button,
+            .sipadu-booking-panel input,
+            .sipadu-booking-panel select,
+            .sipadu-booking-panel textarea,
             .sipadu-booking-modal,
             .sipadu-booking-modal button,
-            .sipadu-booking-modal textarea {
+            .sipadu-booking-modal input,
+            .sipadu-booking-modal select,
+            .sipadu-booking-modal textarea,
+            .sipadu-pdf-window,
+            .sipadu-pdf-window button {
                 font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
             }
 
@@ -352,6 +383,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 align-items: flex-end;
                 gap: 18px;
                 margin: 0 0 22px;
+                min-width: 0;
             }
 
             .booking-page .bp-heading h1 {
@@ -360,6 +392,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 letter-spacing: -.03em;
                 margin: 0;
                 color: var(--bp-ink);
+                line-height: 1.2;
             }
 
             .booking-page .bp-heading p {
@@ -384,6 +417,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 justify-content: space-between;
                 gap: 14px;
                 flex-wrap: wrap;
+                min-width: 0;
             }
 
             .booking-page .reports-date-controls {
@@ -400,6 +434,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 flex-direction: column;
                 gap: 5px;
                 flex: 0 0 176px;
+                min-width: 0;
             }
 
             .booking-page .reports-date-field label {
@@ -419,7 +454,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 font-size: 12.5px;
                 font-weight: 600;
                 width: 100%;
-                box-sizing: border-box;
+                min-width: 0;
                 transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
             }
 
@@ -447,7 +482,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 gap: 6px;
                 white-space: nowrap;
                 flex-shrink: 0;
-                box-sizing: border-box;
                 cursor: pointer;
                 transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
             }
@@ -455,6 +489,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
             .booking-page .bp-reset-btn svg {
                 width: 14px;
                 height: 14px;
+                flex-shrink: 0;
             }
 
             .booking-page .bp-reset-btn:hover {
@@ -469,6 +504,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 align-items: center;
                 gap: 10px;
                 flex-shrink: 0;
+                flex-wrap: wrap;
             }
 
             .booking-page .bp-download-btn {
@@ -486,7 +522,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 text-decoration: none !important;
                 border: 1px solid rgba(255, 255, 255, .28);
                 box-shadow: none;
-                box-sizing: border-box;
                 white-space: nowrap;
                 flex-shrink: 0;
                 transition: background .18s ease, transform .18s ease;
@@ -500,6 +535,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
             .booking-page .bp-download-btn svg {
                 width: 15px;
                 height: 15px;
+                flex-shrink: 0;
             }
 
             .booking-page .reports-download-actions .reports-pdf-btn {
@@ -540,6 +576,8 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 box-shadow: var(--bp-glass-shadow);
                 border-radius: 16px;
                 overflow: hidden;
+                min-width: 0;
+                max-width: 100%;
             }
 
             .booking-page #resetBookingFilter,
@@ -573,6 +611,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 flex-wrap: wrap;
                 border-bottom: 1px solid var(--bp-line);
                 background: rgba(255, 255, 255, .25);
+                min-width: 0;
             }
 
             .booking-page .reports-search-field {
@@ -605,7 +644,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 font-size: 12.5px;
                 font-weight: 500;
                 outline: none;
-                box-sizing: border-box;
                 transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
             }
 
@@ -671,6 +709,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 border-bottom: 1px solid rgba(22, 54, 38, .12);
                 background: rgba(255, 255, 255, .18);
                 scrollbar-width: none;
+                -webkit-overflow-scrolling: touch;
             }
 
             .booking-page .bp-tabs::-webkit-scrollbar {
@@ -709,6 +748,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 font-weight: 500;
                 color: var(--bp-muted) !important;
                 white-space: nowrap;
+                flex-shrink: 0;
                 text-decoration: none;
                 cursor: pointer;
                 transition: color .22s ease, opacity .2s ease;
@@ -767,12 +807,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 animation: bpTableSmoothIn .24s cubic-bezier(.22, 1, .36, 1);
             }
 
-            .booking-page .bp-table-wrap {
-                width: 100%;
-                overflow-x: auto;
-                -webkit-overflow-scrolling: touch;
-            }
-
             .booking-page .bp-table-top-controls {
                 display: flex;
                 align-items: center;
@@ -791,12 +825,22 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 color: var(--bp-muted);
             }
 
-            /* TABEL & JARAK ANTAR SEL YANG PAS */
+            /* WRAPPER TABEL: SELALU BISA DIGESER KANAN-KIRI SAAT DATA ADA MAUPUN KOSONG */
+            .booking-page .bp-table-wrap {
+                width: 100%;
+                min-width: 0;
+                max-width: 100%;
+                overflow-x: auto;
+                overflow-y: visible;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-gutter: stable;
+            }
+
             .booking-page table {
                 width: 100%;
+                min-width: 960px;
                 border-collapse: collapse;
                 table-layout: fixed;
-                min-width: 960px;
                 font-size: 13px;
             }
 
@@ -857,9 +901,8 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
             }
 
             .booking-page td.bp-empty-cell {
-                width: auto !important;
                 text-align: center !important;
-                white-space: normal !important;
+                white-space: nowrap !important;
                 padding: 16px;
             }
 
@@ -1030,6 +1073,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 text-align: center;
                 color: var(--bp-muted);
                 font-size: 13px;
+                white-space: normal;
             }
 
             .booking-page .bp-empty-icon {
@@ -1053,6 +1097,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 justify-content: space-between;
                 gap: 12px;
                 flex-wrap: wrap;
+                min-width: 0;
             }
 
             .booking-page .bp-per-page {
@@ -1101,6 +1146,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 align-items: center;
                 gap: 6px;
                 margin-left: auto;
+                flex-wrap: wrap;
             }
 
             .booking-page .bp-page-btn {
@@ -1120,7 +1166,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 box-shadow: none !important;
                 cursor: pointer;
                 transition: background .18s ease, color .18s ease, border-color .18s ease;
-                box-sizing: border-box;
                 user-select: none;
             }
 
@@ -1605,7 +1650,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 min-width: 124px;
                 text-align: center;
                 padding: 0 8px;
-                box-sizing: border-box;
             }
 
             .bp-history-step:not(:last-child)::after {
@@ -1833,7 +1877,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 min-height: 86px;
                 resize: vertical;
                 outline: none;
-                box-sizing: border-box;
             }
 
             .sipadu-booking-modal textarea:focus {
@@ -1846,6 +1889,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 justify-content: flex-end;
                 gap: 10px;
                 margin-top: 18px;
+                flex-wrap: wrap;
             }
 
             .sipadu-booking-modal .bp-confirm {
@@ -1895,6 +1939,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
             .booking-page .bp-detail-open svg {
                 width: 15px;
                 height: 15px;
+                flex-shrink: 0;
             }
 
             .bp-request-detail-list {
@@ -1944,6 +1989,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 color: #5c7265;
                 font-size: 12px;
                 font-weight: 500;
+                overflow-wrap: anywhere;
             }
 
             .bp-request-documents {
@@ -1961,6 +2007,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 border: 1px solid rgba(22, 54, 38, .08);
                 border-radius: 12px;
                 background: rgba(255, 255, 255, .86);
+                min-width: 0;
             }
 
             .bp-request-document small {
@@ -1987,6 +2034,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
             .bp-request-document button svg {
                 width: 14px;
                 height: 14px;
+                flex-shrink: 0;
             }
 
             @media (max-width: 960px) {
@@ -2012,6 +2060,31 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 .booking-page .bp-heading {
                     flex-direction: column;
                     align-items: flex-start;
+                    margin-bottom: 16px;
+                }
+
+                .booking-page .reports-top-bar,
+                .booking-page .reports-filter-toolbar,
+                .booking-page .bp-table-top-controls,
+                .booking-page .bp-pagination {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                }
+
+                .booking-page .bp-tabs {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                }
+
+                .booking-page .bp-pagination {
+                    flex-direction: column;
+                    align-items: flex-start;
+                }
+
+                .booking-page .bp-pagination-nav {
+                    margin-left: 0;
+                    width: 100%;
+                    justify-content: flex-start;
                 }
             }
 
@@ -2029,7 +2102,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 }
 
                 .booking-page .reports-download-actions .bp-download-btn {
-                    flex: 1;
+                    flex: 1 1 calc(50% - 5px);
                     justify-content: center;
                 }
 
@@ -2065,6 +2138,10 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                     padding: 16px 16px 18px;
                 }
 
+                .bp-drawer-summary {
+                    padding: 15px;
+                }
+
                 .sipadu-pdf-backdrop {
                     padding: 8px;
                 }
@@ -2072,6 +2149,15 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 .sipadu-pdf-window {
                     height: 96vh;
                     border-radius: 12px;
+                }
+
+                .sipadu-booking-modal {
+                    padding: 18px;
+                    border-radius: 16px;
+                }
+
+                .bp-modal-actions .bp-btn {
+                    flex: 1 1 auto;
                 }
 
                 .bp-request-documents,
@@ -2090,6 +2176,11 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
             @media (max-width: 520px) {
                 .booking-page .bp-heading h1 {
                     font-size: 21px;
+                }
+
+                .booking-page .bp-tab {
+                    padding: 12px 12px;
+                    font-size: 12.5px;
                 }
             }
         </style>
@@ -2188,6 +2279,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                             aria-label="Filter tanggal peminjaman"
                             title="Pilih tanggal untuk langsung menampilkan data">
                     </div>
+
                     <a class="bp-reset-btn reports-inline-reset" href="{{ route('admin.reports', request()->except('q', 'date', 'page')) }}" id="resetReportSearchDate" title="Reset pencarian dan tanggal">
                         <i data-lucide="rotate-ccw"></i>
                         <span>Reset</span>
@@ -2971,9 +3063,11 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                     body.scrollTop = 0;
                 }
 
-                subtitle.textContent = (button && button.dataset.bookingSubtitle) ?
-                    button.dataset.bookingSubtitle :
-                    'Periksa detail pengajuan sebelum mengambil keputusan.';
+                if (subtitle) {
+                    subtitle.textContent = (button && button.dataset.bookingSubtitle) ?
+                        button.dataset.bookingSubtitle :
+                        'Periksa detail pengajuan sebelum mengambil keputusan.';
+                }
 
                 if (window.lucide) {
                     window.lucide.createIcons();
@@ -3042,15 +3136,11 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                     'Pengajuan akan dikembalikan kepada peminjam untuk diperbaiki. Tuliskan bagian yang perlu direvisi pada catatan admin.' :
                     (!isApprove ?
                         'Pengajuan akan ditetapkan sebagai Ditolak. Tambahkan catatan agar peminjam memahami keputusan BUK.' :
-                        (
-                            slotLocked ?
+                        (slotLocked ?
                             'Pengajuan tidak dapat disetujui karena terdapat peminjaman yang sudah disetujui pada waktu yang beririsan.' :
-                            (
-                                pendingConflicts > 0 ?
+                            (pendingConflicts > 0 ?
                                 'Ada ' + pendingConflicts + ' pengajuan lain yang jadwalnya beririsan. Jika dilanjutkan, pengajuan lain tersebut akan ditolak otomatis.' :
-                                'Pengajuan akan ditetapkan sebagai Disetujui dan jadwal auditorium dikunci.'
-                            )
-                        ));
+                                'Pengajuan akan ditetapkan sebagai Disetujui dan jadwal auditorium dikunci.')));
 
                 const conflictReason = document.getElementById('conflictReason');
                 const conflictNote = document.getElementById('conflictNote');
@@ -3059,13 +3149,8 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 document.getElementById('normalNote').style.display = 'block';
                 document.getElementById('adminNote').required = isRevision;
 
-                conflictReason.style.display =
-                    isApprove && pendingConflicts > 0 && !slotLocked ?
-                    'block' :
-                    'none';
-
-                conflictNote.required =
-                    isApprove && pendingConflicts > 0 && !slotLocked;
+                conflictReason.style.display = isApprove && pendingConflicts > 0 && !slotLocked ? 'block' : 'none';
+                conflictNote.required = isApprove && pendingConflicts > 0 && !slotLocked;
 
                 decisionSubmit.disabled = slotLocked;
                 decisionSubmit.style.opacity = slotLocked ? '.45' : '1';
@@ -3116,7 +3201,13 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 function canFilterPurelyInMemory() {
                     const totalServer = parseInt(tableWrap.dataset.totalRecords || '0', 10);
                     const domRows = document.querySelectorAll('#bookingsTableBody .booking-data-row').length;
-                    return activeStatus === '' && !searchInput.value.trim() && !(inlineDateInput && inlineDateInput.value) && !(startDateInput && startDateInput.value) && !(endDateInput && endDateInput.value) && totalServer > 0 && totalServer === domRows;
+                    return activeStatus === '' &&
+                        !searchInput.value.trim() &&
+                        !(inlineDateInput && inlineDateInput.value) &&
+                        !(startDateInput && startDateInput.value) &&
+                        !(endDateInput && endDateInput.value) &&
+                        totalServer > 0 &&
+                        totalServer === domRows;
                 }
 
                 let allRowsLoadedInMemory = canFilterPurelyInMemory();

@@ -377,26 +377,32 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 --bp-line: rgba(22, 54, 38, .09);
                 --bp-green: #1f7a49;
                 --bp-green-mid: #237c4d;
+                --bp-font: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
                 --bp-ease: cubic-bezier(.22, 1, .36, 1);
                 --bp-glass-bg: linear-gradient(145deg, rgba(255, 255, 255, .68) 0%, rgba(255, 255, 255, .42) 100%);
                 --bp-glass-border: 1px solid rgba(255, 255, 255, .55);
                 --bp-glass-shadow: 0 8px 28px rgba(22, 54, 38, .06);
                 color: var(--bp-ink);
                 width: 100%;
+                max-width: 100%;
+                min-width: 0;
                 padding: clamp(6px, 1.2vw, 14px) 0 clamp(22px, 2.8vw, 34px);
                 box-sizing: border-box;
+                font-family: var(--bp-font);
             }
 
             .booking-page,
-            .booking-page button,
-            .booking-page input,
-            .booking-page select,
-            .booking-page textarea,
+            .booking-page *,
+            .booking-page *::before,
+            .booking-page *::after,
             .sipadu-booking-panel,
-            .sipadu-booking-panel button,
+            .sipadu-booking-panel *,
             .sipadu-booking-delete-modal,
-            .sipadu-booking-delete-modal button {
-                font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+            .sipadu-booking-delete-modal *,
+            .sipadu-pdf-window,
+            .sipadu-pdf-window * {
+                font-family: var(--bp-font);
+                box-sizing: border-box;
             }
 
             .booking-page svg {
@@ -414,6 +420,11 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 margin: 0 0 clamp(16px, 2vw, 22px);
                 padding: 2px 0;
                 flex-wrap: wrap;
+            }
+
+            .booking-page .bp-heading>div {
+                min-width: 0;
+                flex: 1 1 260px;
             }
 
             .booking-page .bp-heading h1 {
@@ -469,6 +480,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 margin-bottom: 16px;
                 font-size: 12.5px;
                 font-weight: 600;
+                overflow-wrap: anywhere;
             }
 
             .booking-page .bp-alert.is-success {
@@ -616,6 +628,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             }
 
             .booking-page .bp-draft-item {
+                min-width: 0;
                 background: #ffffff;
                 border: 1px solid rgba(217, 119, 6, .18);
                 border-radius: 13px;
@@ -644,18 +657,21 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-weight: 800;
                 color: #163626;
                 line-height: 1.35;
+                overflow-wrap: anywhere;
             }
 
             .booking-page .bp-draft-item-meta {
                 font-size: 11.5px;
                 color: #5c7265;
                 line-height: 1.45;
+                overflow-wrap: anywhere;
             }
 
             .booking-page .bp-draft-item-footer {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
+                flex-wrap: wrap;
                 gap: 8px;
                 padding-top: 10px;
                 border-top: 1px solid rgba(22, 54, 38, .08);
@@ -670,6 +686,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             .booking-page .bp-draft-actions {
                 display: inline-flex;
                 align-items: center;
+                flex-wrap: wrap;
                 gap: 6px;
             }
 
@@ -706,6 +723,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 box-shadow: var(--bp-glass-shadow);
                 border-radius: 16px;
                 overflow: hidden;
+                min-width: 0;
             }
 
             .booking-page .bp-toolbar {
@@ -723,7 +741,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             .booking-page .bp-search {
                 position: relative;
                 flex: 1 1 280px;
-                min-width: 220px;
+                min-width: 200px;
             }
 
             .booking-page .bp-search input {
@@ -738,7 +756,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-weight: 500;
                 outline: none;
                 box-shadow: none;
-                box-sizing: border-box;
                 transition: border-color .2s ease, background .2s ease;
             }
 
@@ -802,7 +819,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 12.5px;
                 font-weight: 600;
                 box-shadow: none;
-                box-sizing: border-box;
                 cursor: pointer;
                 transition: border-color .2s ease, background .2s ease;
             }
@@ -821,7 +837,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             .booking-page .glass-select {
                 position: relative;
                 min-width: 0;
-                box-sizing: border-box;
             }
 
             .booking-page .glass-select--filter {
@@ -843,7 +858,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 border: 1px solid rgba(22, 54, 38, .12);
                 background-color: rgba(255, 255, 255, .86);
                 color: #172b20;
-                font-family: inherit;
                 font-size: 12.5px;
                 font-weight: 600;
                 text-align: left;
@@ -853,7 +867,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 gap: 8px;
                 cursor: pointer;
                 outline: none;
-                box-sizing: border-box;
                 transition: border-color .22s var(--bp-ease), background-color .22s var(--bp-ease), color .22s var(--bp-ease);
             }
 
@@ -994,7 +1007,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 12px;
                 color: var(--bp-ink);
                 outline: none;
-                box-sizing: border-box;
             }
 
             .booking-page input.glass-select-search-input:focus {
@@ -1017,7 +1029,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 border-radius: 8px;
                 background-color: transparent;
                 color: var(--bp-ink);
-                font-family: inherit;
                 font-size: 12.5px;
                 font-weight: 500;
                 text-align: left;
@@ -1070,7 +1081,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 gap: 6px;
                 white-space: nowrap;
                 flex-shrink: 0;
-                box-sizing: border-box;
                 cursor: pointer;
                 transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
             }
@@ -1092,6 +1102,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 align-items: center;
                 gap: 8px;
                 overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
                 padding: 0 20px;
                 border-bottom: 1px solid rgba(22, 54, 38, .12);
                 background: rgba(255, 255, 255, .18);
@@ -1175,18 +1186,19 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 -webkit-overflow-scrolling: touch;
             }
 
+            /* TABEL: SELURUH ISI TEKS TAMPIL PENUH TANPA TERPOTONG */
             .booking-page table,
             .booking-page table.dataTable {
                 width: 100%;
                 border-collapse: collapse;
-                table-layout: fixed;
-                min-width: 1060px;
+                table-layout: auto;
+                min-width: 980px;
                 font-size: 13px;
             }
 
             .booking-page thead th,
             .booking-page table.dataTable thead th {
-                padding: 13px 18px;
+                padding: 13px 16px;
                 background: rgba(255, 255, 255, .44);
                 border-bottom: 1px solid var(--bp-line);
                 font-size: 10.5px;
@@ -1197,54 +1209,33 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 text-align: left;
                 white-space: nowrap;
                 vertical-align: middle;
-                box-sizing: border-box;
             }
 
             .booking-page tbody td,
             .booking-page table.dataTable tbody td {
-                padding: 16px 18px;
+                padding: 16px 16px;
                 border-bottom: 1px solid rgba(22, 54, 38, .06);
                 vertical-align: middle;
                 font-size: 12.5px;
                 line-height: 1.5;
                 color: var(--bp-ink);
                 text-align: left;
-                box-sizing: border-box;
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+                overflow-wrap: anywhere;
+                word-break: normal;
                 transition: background .18s ease;
             }
 
-            .booking-page thead th:nth-child(1),
-            .booking-page tbody td:nth-child(1) {
-                width: 14%;
-            }
-
-            .booking-page thead th:nth-child(2),
-            .booking-page tbody td:nth-child(2) {
-                width: 20%;
-            }
-
-            .booking-page thead th:nth-child(3),
-            .booking-page tbody td:nth-child(3) {
-                width: 20%;
-            }
-
-            .booking-page thead th:nth-child(4),
             .booking-page tbody td:nth-child(4) {
-                width: 12%;
                 white-space: nowrap;
             }
 
-            .booking-page thead th:nth-child(5),
-            .booking-page tbody td:nth-child(5) {
-                width: 16%;
-            }
-
-            .booking-page thead th:nth-child(6),
             .booking-page tbody td:nth-child(6) {
-                width: 18%;
                 white-space: nowrap;
                 padding-left: 14px;
-                padding-right: 18px;
+                padding-right: 16px;
             }
 
             .booking-page tbody td:nth-child(4) .bp-status {
@@ -1259,7 +1250,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
 
             .booking-page .bp-action-row {
                 display: flex;
-                width: 100%;
+                width: max-content;
                 align-items: center;
                 justify-content: flex-start;
                 gap: 7px;
@@ -1289,14 +1280,19 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: #1f7a49;
                 letter-spacing: 0.02em;
                 display: block;
+                white-space: normal;
+                overflow-wrap: anywhere;
             }
 
             .booking-page .bp-primary {
                 font-weight: 700;
                 color: var(--bp-ink);
                 display: block;
-                max-width: 240px;
+                max-width: none;
                 white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+                overflow-wrap: anywhere;
                 line-height: 1.45;
             }
 
@@ -1307,21 +1303,28 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-weight: 500;
                 margin-top: 2px;
                 line-height: 1.4;
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+                overflow-wrap: anywhere;
             }
 
             .bp-note-stack {
                 display: flex;
                 flex-direction: column;
                 gap: 6px;
-                min-width: 150px;
-                max-width: 250px;
+                min-width: 180px;
+                max-width: none;
             }
 
             .bp-note-box {
                 padding: 7px 10px;
                 border-radius: 10px;
                 font-size: 11.5px;
-                line-height: 1.4;
+                line-height: 1.45;
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
             }
 
             .bp-note-box strong {
@@ -1329,11 +1332,15 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 10.5px;
                 font-weight: 800;
                 margin-bottom: 1px;
+                white-space: normal;
+                overflow-wrap: anywhere;
             }
 
             .bp-note-box p {
                 margin: 0;
                 white-space: pre-line;
+                overflow: visible;
+                text-overflow: clip;
                 overflow-wrap: anywhere;
             }
 
@@ -1565,7 +1572,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 margin-top: 5px;
                 color: var(--bp-muted);
                 font-size: 12.5px;
-                white-space: nowrap;
+                white-space: normal;
             }
 
             .booking-page .bp-empty-sub strong {
@@ -1594,6 +1601,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             .booking-page .bp-pagination-nav {
                 display: inline-flex;
                 align-items: center;
+                flex-wrap: wrap;
                 gap: 6px;
                 margin-left: auto;
             }
@@ -1614,7 +1622,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 text-decoration: none;
                 cursor: pointer;
                 transition: background .18s ease, color .18s ease, border-color .18s ease;
-                box-sizing: border-box;
                 user-select: none;
             }
 
@@ -1799,6 +1806,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 backdrop-filter: blur(20px) saturate(155%);
                 -webkit-backdrop-filter: blur(20px) saturate(155%);
                 border-top: 1px solid rgba(22, 54, 38, .08);
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
             }
 
             .bp-drawer-footer .bp-btn {
@@ -1832,6 +1842,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 line-height: 1.35;
                 font-weight: 800;
                 letter-spacing: -0.015em;
+                overflow-wrap: anywhere;
             }
 
             .bp-drawer-date {
@@ -1839,6 +1850,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: #52665a;
                 font-size: 12px;
                 font-weight: 500;
+                overflow-wrap: anywhere;
             }
 
             .bp-request-detail-list {
@@ -1881,14 +1893,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             }
 
             .bp-request-detail-row strong.bp-detail-email-single {
-                font-size: 10.75px;
-                letter-spacing: -0.01em;
+                font-size: 11px;
                 line-height: 1.45;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                overflow-wrap: normal;
-                word-break: normal;
+                overflow-wrap: anywhere;
             }
 
             .bp-request-documents {
@@ -2114,7 +2121,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 min-width: 124px;
                 text-align: center;
                 padding: 0 8px;
-                box-sizing: border-box;
             }
 
             .bp-history-step:not(:last-child)::after {
@@ -2272,6 +2278,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
+                gap: 10px;
                 padding: 13px 18px;
                 border-bottom: 1px solid rgba(22, 54, 38, .09);
                 color: #163626;
@@ -2350,6 +2357,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 13px;
                 font-weight: 700;
                 color: #163626;
+                overflow-wrap: anywhere;
             }
 
             .sipadu-booking-delete-target span {
@@ -2357,12 +2365,12 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 margin-top: 2px;
                 font-size: 12px;
                 color: #64786c;
-                word-break: break-word;
+                overflow-wrap: anywhere;
             }
 
             .sipadu-booking-delete-actions {
                 display: grid;
-                grid-template-columns: 1fr 1fr;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: 10px;
                 margin-top: 20px;
             }
@@ -2383,7 +2391,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             @media (max-width: 768px) {
                 .booking-page .bp-heading {
                     flex-direction: column;
-                    align-items: flex-start;
+                    align-items: stretch;
                 }
 
                 .booking-page .bp-primary-cta {
@@ -2457,27 +2465,87 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 }
             }
 
-            @media (max-width: 560px) {
+            /* RESPONSIF HP (<= 540px) */
+            @media (max-width: 540px) {
+                .booking-page {
+                    padding: 6px 2px 24px;
+                }
+
+                .booking-page .bp-card {
+                    border-radius: 14px;
+                }
+
+                .booking-page .bp-toolbar {
+                    padding: 12px;
+                    gap: 10px;
+                }
+
+                .booking-page .bp-tabs {
+                    padding: 0 12px;
+                    gap: 4px;
+                }
+
+                .booking-page .bp-tab {
+                    padding: 12px 10px;
+                    font-size: 12px;
+                }
+
+                .booking-page .bp-table-top-controls {
+                    padding: 10px 12px;
+                }
+
+                .booking-page table,
+                .booking-page table.dataTable {
+                    min-width: 820px;
+                }
+
+                .booking-page thead th,
+                .booking-page table.dataTable thead th {
+                    padding: 11px 12px;
+                }
+
+                .booking-page tbody td,
+                .booking-page table.dataTable tbody td {
+                    padding: 12px 12px;
+                    font-size: 12px;
+                }
+
                 .booking-page .bp-pagination {
-                    align-items: flex-start;
+                    padding: 12px;
+                    flex-direction: column;
+                    align-items: stretch;
+                }
+
+                .booking-page .bp-pagination-nav {
+                    margin-left: 0;
+                    justify-content: center;
                 }
 
                 .booking-page .bp-empty-sub {
                     white-space: normal;
                 }
-            }
-
-            @media (max-width: 520px) {
-                .booking-page .bp-toolbar {
-                    padding: 12px;
-                }
 
                 .booking-page .bp-draft-toggle {
                     padding: 13px 14px;
+                    flex-direction: column;
+                    align-items: stretch;
+                    gap: 10px;
+                }
+
+                .booking-page .bp-draft-chevron-pill {
+                    align-self: flex-start;
                 }
 
                 .booking-page .bp-draft-collapse {
                     padding: 4px 14px 14px;
+                }
+
+                .sipadu-booking-delete-modal {
+                    padding: 20px 18px;
+                }
+
+                .sipadu-booking-delete-actions {
+                    grid-template-columns: 1fr;
                 }
             }
         </style>
@@ -2680,14 +2748,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
 
                 <div class="bp-table-wrap">
                     <table id="borrowerBookingsTable">
-                        <colgroup>
-                            <col style="width: 14%;">
-                            <col style="width: 20%;">
-                            <col style="width: 20%;">
-                            <col style="width: 12%;">
-                            <col style="width: 16%;">
-                            <col style="width: 18%;">
-                        </colgroup>
                         <thead>
                             <tr>
                                 <th>PENGAJUAN</th>
@@ -3341,37 +3401,37 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                                 draftMeta
                             } = mapDraftViewData(d, idx);
                             return `
-                        <div class="bp-draft-item" data-draft-id="${escapeHtml(id)}">
-                            <div>
-                                <div class="bp-draft-item-top">
-                                    <span class="bp-status st-draft">
-                                        <span class="bp-status-dot"></span>
-                                        <span>Draft Otomatis</span>
-                                    </span>
-                                    <span class="bp-code">${escapeHtml(draftCode)}</span>
-                                </div>
-                                <h3 class="bp-draft-item-title">${escapeHtml(title)}</h3>
-                                <div class="bp-draft-item-meta">
-                                    <div>${escapeHtml(audName)}</div>
-                                    <div>${escapeHtml(dateLabel + sessionPart)}</div>
-                                </div>
+                    <div class="bp-draft-item" data-draft-id="${escapeHtml(id)}">
+                        <div>
+                            <div class="bp-draft-item-top">
+                                <span class="bp-status st-draft">
+                                    <span class="bp-status-dot"></span>
+                                    <span>Draft Otomatis</span>
+                                </span>
+                                <span class="bp-code">${escapeHtml(draftCode)}</span>
                             </div>
-                            <div class="bp-draft-item-footer">
-                                <span class="bp-draft-time">Disimpan ${escapeHtml(formatDraftTime(d.updated_at))}</span>
-                                <div class="bp-draft-actions">
-                                    <a href="${escapeHtml(continueUrl)}" class="bp-btn bp-btn-continue">Lanjutkan</a>
-                                    <button type="button"
-                                        class="bp-btn bp-btn-draft-del js-open-delete-draft"
-                                        data-draft-id="${escapeHtml(id)}"
-                                        data-draft-title="${escapeHtml(title)}"
-                                        data-draft-meta="${escapeHtml(draftMeta)}"
-                                        title="Hapus draft">
-                                        Hapus
-                                    </button>
-                                </div>
+                            <h3 class="bp-draft-item-title">${escapeHtml(title)}</h3>
+                            <div class="bp-draft-item-meta">
+                                <div>${escapeHtml(audName)}</div>
+                                <div>${escapeHtml(dateLabel + sessionPart)}</div>
                             </div>
                         </div>
-                    `;
+                        <div class="bp-draft-item-footer">
+                            <span class="bp-draft-time">Disimpan ${escapeHtml(formatDraftTime(d.updated_at))}</span>
+                            <div class="bp-draft-actions">
+                                <a href="${escapeHtml(continueUrl)}" class="bp-btn bp-btn-continue">Lanjutkan</a>
+                                <button type="button"
+                                    class="bp-btn bp-btn-draft-del js-open-delete-draft"
+                                    data-draft-id="${escapeHtml(id)}"
+                                    data-draft-title="${escapeHtml(title)}"
+                                    data-draft-meta="${escapeHtml(draftMeta)}"
+                                    title="Hapus draft">
+                                    Hapus
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
                         }).join('');
                     }
 
@@ -3399,42 +3459,42 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                             tr.dataset.search = searchBlob;
 
                             tr.innerHTML = `
-                        <td>
-                            <span class="bp-code">${escapeHtml(draftCode)}</span>
-                            <span class="bp-sub">${escapeHtml(formatDraftTime(d.updated_at))}</span>
-                        </td>
-                        <td>
-                            <span class="bp-primary">${escapeHtml(title)}</span>
-                            ${d.organization ? `<span class="bp-sub">${escapeHtml(d.organization)}</span>` : ''}
-                        </td>
-                        <td>
-                            <span class="bp-primary">${escapeHtml(audName)}</span>
-                            <span class="bp-sub">${escapeHtml(rawDateText + sessionPart)}</span>
-                        </td>
-                        <td>
-                            <span class="bp-status st-draft">
-                                <span class="bp-status-dot"></span>
-                                <span>Draft</span>
-                            </span>
-                        </td>
-                        <td><span class="bp-sub">[Draft tersimpan]</span></td>
-                        <td>
-                            <div class="bp-action-row">
-                                <a href="${escapeHtml(continueUrl)}" class="bp-btn bp-view">
-                                    <i data-lucide="edit-3"></i>
-                                    <span>Lanjutkan</span>
-                                </a>
-                                <button type="button"
-                                    class="bp-btn bp-reject js-open-delete-draft"
-                                    data-draft-id="${escapeHtml(id)}"
-                                    data-draft-title="${escapeHtml(title)}"
-                                    data-draft-meta="${escapeHtml(draftMeta)}">
-                                    <i data-lucide="trash-2"></i>
-                                    <span>Hapus</span>
-                                </button>
-                            </div>
-                        </td>
-                    `;
+                    <td>
+                        <span class="bp-code">${escapeHtml(draftCode)}</span>
+                        <span class="bp-sub">${escapeHtml(formatDraftTime(d.updated_at))}</span>
+                    </td>
+                    <td>
+                        <span class="bp-primary">${escapeHtml(title)}</span>
+                        ${d.organization ? `<span class="bp-sub">${escapeHtml(d.organization)}</span>` : ''}
+                    </td>
+                    <td>
+                        <span class="bp-primary">${escapeHtml(audName)}</span>
+                        <span class="bp-sub">${escapeHtml(rawDateText + sessionPart)}</span>
+                    </td>
+                    <td>
+                        <span class="bp-status st-draft">
+                            <span class="bp-status-dot"></span>
+                            <span>Draft</span>
+                        </span>
+                    </td>
+                    <td><span class="bp-sub">[Draft tersimpan]</span></td>
+                    <td>
+                        <div class="bp-action-row">
+                            <a href="${escapeHtml(continueUrl)}" class="bp-btn bp-view">
+                                <i data-lucide="edit-3"></i>
+                                <span>Lanjutkan</span>
+                            </a>
+                            <button type="button"
+                                class="bp-btn bp-reject js-open-delete-draft"
+                                data-draft-id="${escapeHtml(id)}"
+                                data-draft-title="${escapeHtml(title)}"
+                                data-draft-meta="${escapeHtml(draftMeta)}">
+                                <i data-lucide="trash-2"></i>
+                                <span>Hapus</span>
+                            </button>
+                        </div>
+                    </td>
+                `;
                             fragment.appendChild(tr);
                         });
                         tbody.prepend(fragment);
@@ -3654,14 +3714,14 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                         const emptyTr = document.createElement('tr');
                         emptyTr.className = 'bp-dynamic-empty-row';
                         emptyTr.innerHTML = `
-                    <td colspan="6" class="bp-empty-cell">
-                        <div class="bp-empty">
-                            <div class="bp-empty-icon"><i data-lucide="inbox"></i></div>
-                            <strong>Belum ada data peminjaman</strong>
-                            <div class="bp-empty-sub">${emptySubHtml}</div>
-                        </div>
-                    </td>
-                `;
+                <td colspan="6" class="bp-empty-cell">
+                    <div class="bp-empty">
+                        <div class="bp-empty-icon"><i data-lucide="inbox"></i></div>
+                        <strong>Belum ada data peminjaman</strong>
+                        <div class="bp-empty-sub">${emptySubHtml}</div>
+                    </div>
+                </td>
+            `;
                         tbody?.appendChild(emptyTr);
                         window.lucide?.createIcons();
                     }
@@ -3747,70 +3807,66 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                     const feedbacks = Array.isArray(data.feedbacks) ? data.feedbacks : [];
                     const noteItems = feedbacks.filter(fb => fb && String(fb.text || '').trim() !== '');
 
-                    const notesHtml = noteItems.length > 0 ?
-                        `
-                    <div class="bp-drawer-admin-notes">
-                        <div class="bp-drawer-admin-notes-head">
-                            <strong>Riwayat Catatan</strong>
-                            <span>${noteItems.length} catatan</span>
-                        </div>
-                        <div class="bp-admin-note-history-list">
-                            ${noteItems.map(fb => {
-                                const typeCls = escapeHtml(fb.type || 'is-general');
-                                const titleTxt = escapeHtml(fb.title || 'Catatan');
-                                const timeTxt = fb.time ? `<time>${escapeHtml(fb.time)}</time>` : '';
-                                const bodyTxt = escapeHtml(fb.text || '');
-                                return `
-                                    <div class="bp-admin-note-history-item ${typeCls}">
-                                        <div class="bp-admin-note-history-meta">
-                                            <strong>${titleTxt}</strong>
-                                            ${timeTxt}
-                                        </div>
-                                        <p>${bodyTxt}</p>
-                                    </div>
-                                `;
-                            }).join('')}
-                        </div>
-                    </div>
-                ` :
-                        '';
+                    const notesHtml = noteItems.length > 0 ? `
+            <div class="bp-drawer-admin-notes">
+                <div class="bp-drawer-admin-notes-head">
+                    <strong>Riwayat Catatan</strong>
+                    <span>${noteItems.length} catatan</span>
+                </div>
+                <div class="bp-admin-note-history-list">
+                    ${noteItems.map(fb => {
+                        const typeCls = escapeHtml(fb.type || 'is-general');
+                        const titleTxt = escapeHtml(fb.title || 'Catatan');
+                        const timeTxt = fb.time ? `<time>${escapeHtml(fb.time)}</time>` : '';
+                        const bodyTxt = escapeHtml(fb.text || '');
+                        return `
+                            <div class="bp-admin-note-history-item ${typeCls}">
+                                <div class="bp-admin-note-history-meta">
+                                    <strong>${titleTxt}</strong>
+                                    ${timeTxt}
+                                </div>
+                                <p>${bodyTxt}</p>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        ` : '';
 
-                    const historyHtml = noteItems.length > 0 ?
-                        `
-                    <div class="bp-drawer-history">
-                        <strong>Riwayat Proses Pengajuan</strong>
-                        <div class="bp-history-steps">
-                            ${noteItems.map((fb, idx) => {
-                                const statusLabel = String(fb.status || fb.title || 'Proses').trim();
-                                const lowerSt = statusLabel.toLowerCase();
-                                const isOngoing = lowerSt === 'pending' || lowerSt === 'menunggu' || lowerSt === 'perlu revisi';
-                                const isResubmit = lowerSt.includes('revisi dikirim');
-                                const isRejected = lowerSt.includes('ditolak') || lowerSt.includes('dibatalkan');
-                                const isFinal = !isOngoing && !isResubmit && !isRejected && (idx === noteItems.length - 1);
+                    const historyHtml = noteItems.length > 0 ? `
+            <div class="bp-drawer-history">
+                <strong>Riwayat Proses Pengajuan</strong>
+                <div class="bp-history-steps">
+                    ${noteItems.map((fb, idx) => {
+                        const statusLabel = String(fb.status || fb.title || 'Proses').trim();
+                        const lowerSt = statusLabel.toLowerCase();
+                        const isOngoing = lowerSt === 'pending' || lowerSt === 'menunggu' || lowerSt === 'perlu revisi';
+                        const isResubmit = lowerSt.includes('revisi dikirim');
+                        const isRejected = lowerSt.includes('ditolak') || lowerSt.includes('dibatalkan');
+                        const isFinal = !isOngoing && !isResubmit && !isRejected && (idx === noteItems.length - 1);
 
-                                const stepCls = [
-                                    'bp-history-step',
-                                    isOngoing ? 'is-ongoing' : '',
-                                    isResubmit ? 'is-resubmit' : '',
-                                    isRejected ? 'is-rejected' : '',
-                                    isFinal ? 'is-final' : '',
-                                ].filter(Boolean).join(' ');
+                        const stepCls = [
+                            'bp-history-step',
+                            isOngoing ? 'is-ongoing' : '',
+                            isResubmit ? 'is-resubmit' : '',
+                            isRejected ? 'is-rejected' : '',
+                            isFinal ? 'is-final' : '',
+                        ].filter(Boolean).join(' ');
 
-                                return `
-                                    <div class="${stepCls}">
-                                        <div class="bp-history-step-circle">${idx + 1}</div>
-                                        <div class="bp-history-step-content">
-                                            <span>${escapeHtml(statusLabel)}</span>
-                                            ${fb.time ? `<small>${escapeHtml(fb.time)}</small>` : ''}
-                                            <p>${escapeHtml(fb.text || '')}</p>
-                                        </div>
-                                    </div>
-                                `;
-                            }).join('')}
-                        </div>
-                    </div>
-                ` :
-                        '';
+                        return `
+                            <div class="${stepCls}">
+                                <div class="bp-history-step-circle">${idx + 1}</div>
+                                <div class="bp-history-step-content">
+                                    <span>${escapeHtml(statusLabel)}</span>
+                                    ${fb.time ? `<small>${escapeHtml(fb.time)}</small>` : ''}
+                                    <p>${escapeHtml(fb.text || '')}</p>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        ` : '';
 
                     const letterBtnHtml = data.hasLetter ?
                         `<button type="button" data-open-pdf="${escapeHtml(data.letterUrl)}" data-pdf-title="Surat Peminjaman · ${escapeHtml(data.code)}"><i data-lucide="file-text"></i><span>Lihat Surat PDF</span></button>` :
@@ -3836,37 +3892,37 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                     const unitJabatanValue = escapeHtml(data.applicantFacultyProdi || '—');
 
                     panelBody.innerHTML = `
-                <div class="bp-drawer-scroll">
-                    <div class="bp-drawer-summary">
-                        <div class="bp-drawer-summary-top">
-                            <span class="bp-code">${escapeHtml(data.code)}</span>
-                            <span class="bp-status ${escapeHtml(data.statusClass || 'st-pending')}"><span class="bp-status-dot"></span><span>${escapeHtml(data.status)}</span></span>
-                        </div>
-                        <h3>${escapeHtml(data.event)}</h3>
-                        <p class="bp-drawer-date">${escapeHtml(data.auditorium)} · ${escapeHtml(data.date)} · ${escapeHtml(data.session)}</p>
+            <div class="bp-drawer-scroll">
+                <div class="bp-drawer-summary">
+                    <div class="bp-drawer-summary-top">
+                        <span class="bp-code">${escapeHtml(data.code)}</span>
+                        <span class="bp-status ${escapeHtml(data.statusClass || 'st-pending')}"><span class="bp-status-dot"></span><span>${escapeHtml(data.status)}</span></span>
                     </div>
-
-                    <div class="bp-request-detail-list">
-                        <div class="bp-request-detail-row"><small>Nama Pegawai</small><strong>${escapeHtml(data.applicantName || '—')}</strong></div>
-                        <div class="bp-request-detail-row"><small>NIP</small><strong>${escapeHtml(data.applicantNip || '—')}</strong></div>
-                        <div class="bp-request-detail-row"><small>Email</small><strong class="bp-detail-email-single" title="${escapeHtml(data.applicantEmail || '—')}">${escapeHtml(data.applicantEmail || '—')}</strong></div>
-                        <div class="bp-request-detail-row"><small>No. Telepon</small><strong>${escapeHtml(data.applicantPhone || '—')}</strong></div>
-                        <div class="bp-request-detail-row is-full"><small>${unitJabatanLabel}</small><strong>${unitJabatanValue}</strong></div>
-                        <div class="bp-request-detail-row"><small>Unit Kerja / Jabatan Kegiatan</small><strong>${escapeHtml(data.organization || '—')}</strong></div>
-                        <div class="bp-request-detail-row"><small>No. Surat &amp; Tanggal</small><strong>${escapeHtml(data.letterNumber || '—')} · ${escapeHtml(data.letterDate || '—')}</strong></div>
-                        <div class="bp-request-detail-row is-full"><small>Deskripsi Kegiatan</small><p>${escapeHtml(data.description || '—')}</p></div>
-                    </div>
-
-                    <div class="bp-request-documents">
-                        <div class="bp-request-document"><small>Surat Peminjaman</small>${letterBtnHtml}</div>
-                        <div class="bp-request-document"><small>Proposal Kegiatan</small>${proposalBtnHtml}</div>
-                    </div>
-
-                    ${notesHtml}
-                    ${historyHtml}
+                    <h3>${escapeHtml(data.event)}</h3>
+                    <p class="bp-drawer-date">${escapeHtml(data.auditorium)} · ${escapeHtml(data.date)} · ${escapeHtml(data.session)}</p>
                 </div>
-                ${footerHtml}
-            `;
+
+                <div class="bp-request-detail-list">
+                    <div class="bp-request-detail-row"><small>Nama Pegawai</small><strong>${escapeHtml(data.applicantName || '—')}</strong></div>
+                    <div class="bp-request-detail-row"><small>NIP</small><strong>${escapeHtml(data.applicantNip || '—')}</strong></div>
+                    <div class="bp-request-detail-row"><small>Email</small><strong class="bp-detail-email-single" title="${escapeHtml(data.applicantEmail || '—')}">${escapeHtml(data.applicantEmail || '—')}</strong></div>
+                    <div class="bp-request-detail-row"><small>No. Telepon</small><strong>${escapeHtml(data.applicantPhone || '—')}</strong></div>
+                    <div class="bp-request-detail-row is-full"><small>${unitJabatanLabel}</small><strong>${unitJabatanValue}</strong></div>
+                    <div class="bp-request-detail-row"><small>Unit Kerja / Jabatan Kegiatan</small><strong>${escapeHtml(data.organization || '—')}</strong></div>
+                    <div class="bp-request-detail-row"><small>No. Surat &amp; Tanggal</small><strong>${escapeHtml(data.letterNumber || '—')} · ${escapeHtml(data.letterDate || '—')}</strong></div>
+                    <div class="bp-request-detail-row is-full"><small>Deskripsi Kegiatan</small><p>${escapeHtml(data.description || '—')}</p></div>
+                </div>
+
+                <div class="bp-request-documents">
+                    <div class="bp-request-document"><small>Surat Peminjaman</small>${letterBtnHtml}</div>
+                    <div class="bp-request-document"><small>Proposal Kegiatan</small>${proposalBtnHtml}</div>
+                </div>
+
+                ${notesHtml}
+                ${historyHtml}
+            </div>
+            ${footerHtml}
+        `;
 
                     panelBody.querySelectorAll('[data-open-pdf]').forEach(btn => {
                         btn.addEventListener('click', () => {

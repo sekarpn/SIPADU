@@ -3,27 +3,22 @@
 @section('panel')
 @php
 $user = auth()->user();
-$isEmployee = strtolower((string) data_get($user, 'role', 'mahasiswa')) === 'pegawai';
-$bookingRoutePrefix = $isEmployee ? 'pegawai' : 'borrower';
+$isEmployee = true;
+$bookingRoutePrefix = 'pegawai';
 
-$applicantFaculty = trim((string) (
-$isEmployee
-? (data_get($user, 'employee_unit') ?? '')
-: (data_get($user, 'faculty') ?? '')
-));
-$applicantStudyProgram = trim((string) (
-$isEmployee
-? (data_get($user, 'position') ?? '')
-: (data_get($user, 'study_program') ?? '')
-));
+$applicantFaculty = trim((string) (data_get($user, 'employee_unit') ?? ''));
+$applicantStudyProgram = trim((string) (data_get($user, 'position') ?? ''));
 
-$applicantFacultyProdiLabel = $isEmployee ? 'Unit / Biro dan Jabatan' : 'Fakultas dan Prodi';
+$applicantFacultyProdiLabel = 'Unit / Biro dan Jabatan';
 $applicantFacultyProdi = match (true) {
 $applicantFaculty !== '' && $applicantStudyProgram !== '' => "{$applicantFaculty} - {$applicantStudyProgram}",
 $applicantFaculty !== '' => $applicantFaculty,
 $applicantStudyProgram !== '' => $applicantStudyProgram,
 default => '—',
 };
+
+$applicantNip = trim((string) (data_get($user, 'nim_nip') ?? ''));
+$applicantNipDisplay = $applicantNip !== '' ? $applicantNip : '—';
 
 $applicantPhone = data_get($user, 'phone')
 ?: (data_get($user, 'phone_number')
@@ -46,7 +41,7 @@ $draftSyncUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.bo
 : '';
 $deleteDraftUrlTemplate = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.draft.delete")
 ? route("{$bookingRoutePrefix}.booking.draft.delete", ['draftKey' => '__DRAFT_KEY__'])
-: url('/peminjam/pengajuan/draft/__DRAFT_KEY__');
+: url('/pegawai/pengajuan/draft/__DRAFT_KEY__');
 
 $initialSearchQuery = trim((string) (request('q') ?: request('search', '')));
 
@@ -138,6 +133,7 @@ return '';
 }
 $normalized = mb_strtolower($clean);
 $resolved = $canonicalAutoTags[$normalized] ?? $clean;
+
 return "[{$resolved}]";
 };
 
@@ -158,6 +154,7 @@ return $clean === '' || isset($canonicalAutoTags[mb_strtolower($clean)]);
 
 if (preg_match('/^\[(?:Pengajuan\s+)?ditolak otomatis karena bentrok\s*:\s*(.+?)\]$/iu', $raw, $mBentrok)) {
 $reason = trim($mBentrok[1]);
+
 return $reason !== ''
 ? "[Pengajuan ditolak otomatis karena bentrok] {$reason}"
 : '[Pengajuan ditolak otomatis karena bentrok]';
@@ -169,9 +166,9 @@ $rest = preg_replace('/^(Alasan|Catatan)\s*:\s*/iu', '', trim($m[2]));
 $restClean = trim((string) $rest);
 
 if (
-$restClean === '' ||
-$isOnlySystemText($restClean) ||
-mb_strtolower(trim($restClean, " \t\n\r\0\x0B.[]")) === mb_strtolower(trim($m[1], " \t\n\r\0\x0B.[]"))
+$restClean === ''
+|| $isOnlySystemText($restClean)
+|| mb_strtolower(trim($restClean, " \t\n\r\0\x0B.[]")) === mb_strtolower(trim($m[1], " \t\n\r\0\x0B.[]"))
 ) {
 return $bracketTag;
 }
@@ -207,6 +204,7 @@ return $wrapBracketTag($trimmedPlain);
 
 if ($fallbackStatus !== null && trim($fallbackStatus) !== '') {
 $prefixTag = $defaultStatusNote($fallbackStatus);
+
 return "{$prefixTag} {$trimmedPlain}";
 }
 
@@ -332,7 +330,11 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
         if ($latestHistory) {
         $histStatus = $latestHistory->to_status ?? $currentStatus;
         $rawNote = trim((string) ($latestHistory->note ?? ''));
-        if ($rawNote === '' && mb_strtolower(trim((string) $histStatus)) === mb_strtolower(trim((string) $currentStatus)) && !empty($booking->admin_note)) {
+        if (
+        $rawNote === ''
+        && mb_strtolower(trim((string) $histStatus)) === mb_strtolower(trim((string) $currentStatus))
+        && !empty($booking->admin_note)
+        ) {
         $parts = preg_split("/\r\n\r\n|\n\n/", trim((string) $booking->admin_note)) ?: [];
         $rawNote = trim((string) (end($parts) ?: ''));
         }
@@ -368,9 +370,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
         @endphp
 
         <style>
-            /* ==========================================================================
-       1. VARIABLES & BASE
-       ========================================================================== */
             .booking-page {
                 --bp-ink: #163626;
                 --bp-muted: #4c6456;
@@ -378,26 +377,42 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 --bp-line: rgba(22, 54, 38, .09);
                 --bp-green: #1f7a49;
                 --bp-green-mid: #237c4d;
+                --bp-font: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
                 --bp-ease: cubic-bezier(.22, 1, .36, 1);
                 --bp-glass-bg: linear-gradient(145deg, rgba(255, 255, 255, .68) 0%, rgba(255, 255, 255, .42) 100%);
                 --bp-glass-border: 1px solid rgba(255, 255, 255, .55);
                 --bp-glass-shadow: 0 8px 28px rgba(22, 54, 38, .06);
                 color: var(--bp-ink);
                 width: 100%;
-                padding: clamp(6px, 1.2vw, 14px) 0 clamp(22px, 2.8vw, 34px);
+                max-width: 100%;
+                min-width: 0;
+                padding: clamp(4px, 1vw, 12px) 0 clamp(20px, 2.8vw, 34px);
                 box-sizing: border-box;
+                font-family: var(--bp-font);
             }
 
             .booking-page,
+            .booking-page *,
+            .booking-page *::before,
+            .booking-page *::after,
+            .sipadu-booking-panel,
+            .sipadu-booking-panel *,
+            .sipadu-booking-delete-modal,
+            .sipadu-booking-delete-modal *,
+            .sipadu-pdf-window,
+            .sipadu-pdf-window * {
+                font-family: var(--bp-font);
+                box-sizing: border-box;
+            }
+
             .booking-page button,
             .booking-page input,
             .booking-page select,
             .booking-page textarea,
-            .sipadu-booking-panel,
             .sipadu-booking-panel button,
-            .sipadu-booking-delete-modal,
-            .sipadu-booking-delete-modal button {
-                font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+            .sipadu-booking-delete-modal button,
+            .sipadu-pdf-window button {
+                font-family: inherit;
             }
 
             .booking-page svg {
@@ -405,35 +420,37 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 max-height: 100%;
             }
 
-            /* ==========================================================================
-       2. PAGE HEADER & ALERTS
-       ========================================================================== */
             .booking-page .bp-heading {
                 position: relative;
                 z-index: 20;
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
-                gap: 14px 18px;
-                margin: 0 0 clamp(16px, 2vw, 22px);
-                padding: 2px 0;
+                gap: clamp(6px, 1vw, 14px) 16px;
+                margin: 0 0 clamp(8px, 1.4vw, 18px);
+                padding: 0;
                 flex-wrap: wrap;
             }
 
+            .booking-page .bp-heading>div {
+                min-width: 0;
+                flex: 0 1 auto;
+            }
+
             .booking-page .bp-heading h1 {
-                font-size: clamp(21px, 2.2vw, 26px);
+                font-size: clamp(20px, 2.2vw, 26px);
                 font-weight: 800;
-                letter-spacing: -.03em;
+                letter-spacing: -0.03em;
                 margin: 0;
                 color: var(--bp-ink);
                 line-height: 1.25;
             }
 
             .booking-page .bp-heading p {
-                margin: 5px 0 0;
+                margin: 3px 0 0;
                 color: var(--bp-muted);
                 font-size: clamp(12.5px, 1.15vw, 13.5px);
-                line-height: 1.5;
+                line-height: 1.48;
             }
 
             .booking-page .bp-primary-cta {
@@ -445,10 +462,10 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 padding: 0 18px;
                 border-radius: 12px;
                 background: #1f7a49;
-                color: #ffffff !important;
+                color: #ffffff;
                 font-size: 12.5px;
                 font-weight: 700;
-                text-decoration: none !important;
+                text-decoration: none;
                 border: 1px solid #1f7a49;
                 box-shadow: 0 4px 14px rgba(31, 122, 73, .22);
                 white-space: nowrap;
@@ -470,9 +487,10 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             .booking-page .bp-alert {
                 border-radius: 14px;
                 padding: 13px 16px;
-                margin-bottom: 16px;
+                margin-bottom: 14px;
                 font-size: 12.5px;
                 font-weight: 600;
+                overflow-wrap: anywhere;
             }
 
             .booking-page .bp-alert.is-success {
@@ -487,16 +505,13 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 border: 1px solid rgba(217, 119, 6, .35);
             }
 
-            /* ==========================================================================
-       3. DRAFT BOX
-       ========================================================================== */
             .booking-page .bp-draft-box {
                 display: none;
                 background: #fffbeb;
                 border: 1px solid rgba(217, 119, 6, .18);
                 box-shadow: 0 6px 20px rgba(146, 64, 14, .04);
                 border-radius: 16px;
-                margin-bottom: 18px;
+                margin-bottom: 16px;
                 overflow: hidden;
             }
 
@@ -506,14 +521,14 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
 
             .booking-page .bp-draft-toggle {
                 width: 100%;
-                padding: 15px 20px;
+                padding: 14px 18px;
                 border: 0;
                 background: transparent;
-                box-shadow: none !important;
+                box-shadow: none;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                gap: 14px;
+                gap: 12px;
                 text-align: left;
                 cursor: pointer;
                 transition: background .18s ease;
@@ -591,7 +606,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
 
             .booking-page .bp-draft-collapse {
                 display: none;
-                padding: 4px 20px 18px;
+                padding: 4px 18px 16px;
                 border-top: 1px solid rgba(217, 119, 6, .14);
             }
 
@@ -603,7 +618,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 display: grid;
                 grid-template-columns: repeat(3, minmax(0, 1fr));
                 gap: 12px;
-                margin-top: 14px;
+                margin-top: 12px;
                 max-height: 360px;
                 overflow-y: auto;
                 overflow-x: hidden;
@@ -623,6 +638,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             }
 
             .booking-page .bp-draft-item {
+                min-width: 0;
                 background: #ffffff;
                 border: 1px solid rgba(217, 119, 6, .18);
                 border-radius: 13px;
@@ -651,18 +667,21 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-weight: 800;
                 color: #163626;
                 line-height: 1.35;
+                overflow-wrap: anywhere;
             }
 
             .booking-page .bp-draft-item-meta {
                 font-size: 11.5px;
                 color: #5c7265;
                 line-height: 1.45;
+                overflow-wrap: anywhere;
             }
 
             .booking-page .bp-draft-item-footer {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
+                flex-wrap: wrap;
                 gap: 8px;
                 padding-top: 10px;
                 border-top: 1px solid rgba(22, 54, 38, .08);
@@ -677,13 +696,14 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             .booking-page .bp-draft-actions {
                 display: inline-flex;
                 align-items: center;
+                flex-wrap: wrap;
                 gap: 6px;
             }
 
             .bp-btn-continue {
                 background: #1f7a49;
                 border-color: #1f7a49;
-                color: #ffffff !important;
+                color: #ffffff;
                 padding: 7px 12px;
                 font-size: 11.5px;
             }
@@ -705,9 +725,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: #7f1d1d;
             }
 
-            /* ==========================================================================
-       4. MAIN CARD, TOOLBAR, CUSTOM GLASS SELECT & TABS
-       ========================================================================== */
             .booking-page .bp-card {
                 background: var(--bp-glass-bg);
                 backdrop-filter: blur(18px) saturate(150%);
@@ -716,6 +733,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 box-shadow: var(--bp-glass-shadow);
                 border-radius: 16px;
                 overflow: hidden;
+                min-width: 0;
             }
 
             .booking-page .bp-toolbar {
@@ -733,7 +751,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             .booking-page .bp-search {
                 position: relative;
                 flex: 1 1 280px;
-                min-width: 220px;
+                min-width: 200px;
             }
 
             .booking-page .bp-search input {
@@ -747,8 +765,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 12.5px;
                 font-weight: 500;
                 outline: none;
-                box-shadow: none !important;
-                box-sizing: border-box;
+                box-shadow: none;
                 transition: border-color .2s ease, background .2s ease;
             }
 
@@ -811,8 +828,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: var(--bp-ink);
                 font-size: 12.5px;
                 font-weight: 600;
-                box-shadow: none !important;
-                box-sizing: border-box;
+                box-shadow: none;
                 cursor: pointer;
                 transition: border-color .2s ease, background .2s ease;
             }
@@ -823,7 +839,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
 
             .booking-page .bp-filter:focus,
             .booking-page .bp-search input:focus {
-                background: #fff;
+                background: #ffffff;
                 border-color: var(--bp-green);
                 outline: none;
             }
@@ -831,7 +847,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             .booking-page .glass-select {
                 position: relative;
                 min-width: 0;
-                box-sizing: border-box;
             }
 
             .booking-page .glass-select--filter {
@@ -853,7 +868,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 border: 1px solid rgba(22, 54, 38, .12);
                 background-color: rgba(255, 255, 255, .86);
                 color: #172b20;
-                font-family: inherit;
                 font-size: 12.5px;
                 font-weight: 600;
                 text-align: left;
@@ -863,7 +877,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 gap: 8px;
                 cursor: pointer;
                 outline: none;
-                box-sizing: border-box;
                 transition: border-color .22s var(--bp-ease), background-color .22s var(--bp-ease), color .22s var(--bp-ease);
             }
 
@@ -1004,7 +1017,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 12px;
                 color: var(--bp-ink);
                 outline: none;
-                box-sizing: border-box;
             }
 
             .booking-page input.glass-select-search-input:focus {
@@ -1027,7 +1039,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 border-radius: 8px;
                 background-color: transparent;
                 color: var(--bp-ink);
-                font-family: inherit;
                 font-size: 12.5px;
                 font-weight: 500;
                 text-align: left;
@@ -1068,9 +1079,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 height: 40px;
                 padding: 0 14px;
                 border-radius: 12px;
-                border: 1px solid rgba(22, 54, 38, .14);
-                background: rgba(255, 255, 255, .82);
-                color: var(--bp-muted);
+                border: 1px solid rgba(31, 122, 73, .26);
+                background: rgba(255, 255, 255, .88);
+                color: var(--bp-green);
                 font-size: 12.5px;
                 font-weight: 700;
                 text-decoration: none;
@@ -1080,7 +1091,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 gap: 6px;
                 white-space: nowrap;
                 flex-shrink: 0;
-                box-sizing: border-box;
                 cursor: pointer;
                 transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
             }
@@ -1088,13 +1098,18 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             .booking-page .bp-reset svg {
                 width: 14px;
                 height: 14px;
+                color: var(--bp-green);
             }
 
             .booking-page .bp-reset:hover {
-                background: #ffffff;
-                border-color: rgba(31, 122, 73, .32);
-                color: var(--bp-green);
+                background: #eaf4ef;
+                border-color: rgba(31, 122, 73, .42);
+                color: #176139;
                 transform: translateY(-1px);
+            }
+
+            .booking-page .bp-reset:hover svg {
+                color: #176139;
             }
 
             .booking-page .bp-tabs {
@@ -1102,6 +1117,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 align-items: center;
                 gap: 8px;
                 overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
                 padding: 0 20px;
                 border-bottom: 1px solid rgba(22, 54, 38, .12);
                 background: rgba(255, 255, 255, .18);
@@ -1166,6 +1182,10 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 border-bottom: 1px solid var(--bp-line);
             }
 
+            .booking-page .bp-table-top-controls.is-hidden {
+                display: none;
+            }
+
             .booking-page .bp-table-top-controls .bp-per-page {
                 display: inline-flex;
                 align-items: center;
@@ -1175,9 +1195,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: var(--bp-muted);
             }
 
-            /* ==========================================================================
-       5. TABLE, BADGES, NOTES & BUTTONS
-       ========================================================================== */
             .booking-page .bp-table-wrap {
                 width: 100%;
                 overflow-x: auto;
@@ -1186,74 +1203,53 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
 
             .booking-page table,
             .booking-page table.dataTable {
-                width: 100% !important;
-                border-collapse: collapse !important;
-                table-layout: fixed !important;
-                min-width: 1060px;
+                width: 100%;
+                border-collapse: collapse;
+                table-layout: auto;
+                min-width: 980px;
                 font-size: 13px;
             }
 
             .booking-page thead th,
             .booking-page table.dataTable thead th {
-                padding: 13px 18px !important;
-                background: rgba(255, 255, 255, .44) !important;
-                border-bottom: 1px solid var(--bp-line) !important;
-                font-size: 10.5px !important;
-                font-weight: 800 !important;
-                letter-spacing: .07em;
+                padding: 13px 16px;
+                background: rgba(255, 255, 255, .44);
+                border-bottom: 1px solid var(--bp-line);
+                font-size: 10.5px;
+                font-weight: 800;
+                letter-spacing: 0.07em;
                 text-transform: uppercase;
-                color: var(--bp-muted) !important;
-                text-align: left !important;
-                white-space: nowrap !important;
-                vertical-align: middle !important;
-                box-sizing: border-box !important;
+                color: var(--bp-muted);
+                text-align: left;
+                white-space: nowrap;
+                vertical-align: middle;
             }
 
             .booking-page tbody td,
             .booking-page table.dataTable tbody td {
-                padding: 16px 18px !important;
-                border-bottom: 1px solid rgba(22, 54, 38, .06) !important;
-                vertical-align: middle !important;
+                padding: 16px 16px;
+                border-bottom: 1px solid rgba(22, 54, 38, .06);
+                vertical-align: middle;
                 font-size: 12.5px;
                 line-height: 1.5;
                 color: var(--bp-ink);
-                text-align: left !important;
-                box-sizing: border-box !important;
+                text-align: left;
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+                overflow-wrap: anywhere;
+                word-break: normal;
                 transition: background .18s ease;
             }
 
-            .booking-page thead th:nth-child(1),
-            .booking-page tbody td:nth-child(1) {
-                width: 14% !important;
-            }
-
-            .booking-page thead th:nth-child(2),
-            .booking-page tbody td:nth-child(2) {
-                width: 20% !important;
-            }
-
-            .booking-page thead th:nth-child(3),
-            .booking-page tbody td:nth-child(3) {
-                width: 20% !important;
-            }
-
-            .booking-page thead th:nth-child(4),
             .booking-page tbody td:nth-child(4) {
-                width: 12% !important;
-                white-space: nowrap !important;
+                white-space: nowrap;
             }
 
-            .booking-page thead th:nth-child(5),
-            .booking-page tbody td:nth-child(5) {
-                width: 16% !important;
-            }
-
-            .booking-page thead th:nth-child(6),
             .booking-page tbody td:nth-child(6) {
-                width: 18% !important;
-                white-space: nowrap !important;
-                padding-left: 14px !important;
-                padding-right: 18px !important;
+                white-space: nowrap;
+                padding-left: 14px;
+                padding-right: 16px;
             }
 
             .booking-page tbody td:nth-child(4) .bp-status {
@@ -1261,16 +1257,16 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             }
 
             .booking-page tbody td.bp-empty-cell {
-                width: 100% !important;
-                white-space: normal !important;
-                text-align: center !important;
+                width: 100%;
+                white-space: normal;
+                text-align: center;
             }
 
             .booking-page .bp-action-row {
                 display: flex;
-                width: 100%;
+                width: max-content;
                 align-items: center;
-                justify-content: flex-start !important;
+                justify-content: flex-start;
                 gap: 7px;
                 white-space: nowrap;
             }
@@ -1284,11 +1280,11 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             }
 
             .booking-page tbody tr.is-deep-linked td {
-                background: rgba(31, 122, 73, .12) !important;
+                background: rgba(31, 122, 73, .12);
             }
 
             .booking-page tbody tr:last-child td {
-                border-bottom: 0 !important;
+                border-bottom: 0;
             }
 
             .booking-page .bp-code,
@@ -1296,16 +1292,21 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 11px;
                 font-weight: 800;
                 color: #1f7a49;
-                letter-spacing: .02em;
+                letter-spacing: 0.02em;
                 display: block;
+                white-space: normal;
+                overflow-wrap: anywhere;
             }
 
             .booking-page .bp-primary {
                 font-weight: 700;
                 color: var(--bp-ink);
                 display: block;
-                max-width: 240px;
+                max-width: none;
                 white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+                overflow-wrap: anywhere;
                 line-height: 1.45;
             }
 
@@ -1316,21 +1317,28 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-weight: 500;
                 margin-top: 2px;
                 line-height: 1.4;
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+                overflow-wrap: anywhere;
             }
 
             .bp-note-stack {
                 display: flex;
                 flex-direction: column;
                 gap: 6px;
-                min-width: 150px;
-                max-width: 250px;
+                min-width: 180px;
+                max-width: none;
             }
 
             .bp-note-box {
                 padding: 7px 10px;
                 border-radius: 10px;
                 font-size: 11.5px;
-                line-height: 1.4;
+                line-height: 1.45;
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
             }
 
             .bp-note-box strong {
@@ -1338,11 +1346,15 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 10.5px;
                 font-weight: 800;
                 margin-bottom: 1px;
+                white-space: normal;
+                overflow-wrap: anywhere;
             }
 
             .bp-note-box p {
                 margin: 0;
                 white-space: pre-line;
+                overflow: visible;
+                text-overflow: clip;
                 overflow-wrap: anywhere;
             }
 
@@ -1463,7 +1475,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 padding: 8px 13px;
                 font-size: 12px;
                 font-weight: 700;
-                box-shadow: none !important;
+                box-shadow: none;
                 cursor: pointer;
                 text-decoration: none;
                 white-space: nowrap;
@@ -1498,13 +1510,13 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             .bp-edit {
                 background: #fef3c7;
                 border-color: rgba(217, 119, 6, .28);
-                color: #92400e !important;
+                color: #92400e;
             }
 
             .bp-edit:hover {
                 background: #fde68a;
                 border-color: rgba(217, 119, 6, .42);
-                color: #78350f !important;
+                color: #78350f;
             }
 
             .bp-reject {
@@ -1574,11 +1586,15 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 margin-top: 5px;
                 color: var(--bp-muted);
                 font-size: 12.5px;
+                white-space: normal;
             }
 
-            /* ==========================================================================
-       6. PAGINATION
-       ========================================================================== */
+            .booking-page .bp-empty-sub strong {
+                display: inline;
+                color: inherit;
+                font-size: inherit;
+            }
+
             .booking-page .bp-pagination {
                 padding: 14px 18px;
                 border-top: 1px solid var(--bp-line);
@@ -1599,6 +1615,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             .booking-page .bp-pagination-nav {
                 display: inline-flex;
                 align-items: center;
+                flex-wrap: wrap;
                 gap: 6px;
                 margin-left: auto;
             }
@@ -1619,7 +1636,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 text-decoration: none;
                 cursor: pointer;
                 transition: background .18s ease, color .18s ease, border-color .18s ease;
-                box-sizing: border-box;
                 user-select: none;
             }
 
@@ -1654,9 +1670,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: var(--bp-muted);
             }
 
-            /* ==========================================================================
-       7. DRAWER PANEL, PDF MODAL & DELETE MODAL
-       ========================================================================== */
             .sipadu-booking-overlay {
                 position: fixed;
                 inset: 0;
@@ -1733,7 +1746,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: #163626;
                 font-size: 17px;
                 font-weight: 800;
-                letter-spacing: -.02em;
+                letter-spacing: -0.02em;
                 line-height: 1.25;
             }
 
@@ -1807,6 +1820,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 backdrop-filter: blur(20px) saturate(155%);
                 -webkit-backdrop-filter: blur(20px) saturate(155%);
                 border-top: 1px solid rgba(22, 54, 38, .08);
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
             }
 
             .bp-drawer-footer .bp-btn {
@@ -1839,7 +1855,8 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 17px;
                 line-height: 1.35;
                 font-weight: 800;
-                letter-spacing: -.015em;
+                letter-spacing: -0.015em;
+                overflow-wrap: anywhere;
             }
 
             .bp-drawer-date {
@@ -1847,6 +1864,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: #52665a;
                 font-size: 12px;
                 font-weight: 500;
+                overflow-wrap: anywhere;
             }
 
             .bp-request-detail-list {
@@ -1889,14 +1907,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             }
 
             .bp-request-detail-row strong.bp-detail-email-single {
-                font-size: 10.75px;
-                letter-spacing: -0.01em;
+                font-size: 11px;
                 line-height: 1.45;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                overflow-wrap: normal;
-                word-break: normal;
+                overflow-wrap: anywhere;
             }
 
             .bp-request-documents {
@@ -2122,7 +2135,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 min-width: 124px;
                 text-align: center;
                 padding: 0 8px;
-                box-sizing: border-box;
             }
 
             .bp-history-step:not(:last-child)::after {
@@ -2264,7 +2276,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 height: min(92vh, 900px);
                 overflow: hidden;
                 border-radius: 16px;
-                background: #fff;
+                background: #ffffff;
                 box-shadow: 0 25px 70px rgba(0, 0, 0, .28);
                 transform: translateY(8px) scale(0.98);
                 opacity: 0;
@@ -2280,6 +2292,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
+                gap: 10px;
                 padding: 13px 18px;
                 border-bottom: 1px solid rgba(22, 54, 38, .09);
                 color: #163626;
@@ -2334,7 +2347,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 17px;
                 font-weight: 800;
                 color: #163626;
-                letter-spacing: -.02em;
+                letter-spacing: -0.02em;
             }
 
             .sipadu-booking-delete-modal p {
@@ -2358,6 +2371,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 13px;
                 font-weight: 700;
                 color: #163626;
+                overflow-wrap: anywhere;
             }
 
             .sipadu-booking-delete-target span {
@@ -2365,12 +2379,12 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 margin-top: 2px;
                 font-size: 12px;
                 color: #64786c;
-                word-break: break-word;
+                overflow-wrap: anywhere;
             }
 
             .sipadu-booking-delete-actions {
                 display: grid;
-                grid-template-columns: 1fr 1fr;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: 10px;
                 margin-top: 20px;
             }
@@ -2381,9 +2395,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 border-radius: 11px;
             }
 
-            /* ==========================================================================
-       8. RESPONSIVE MEDIA QUERIES
-       ========================================================================== */
             @media (max-width: 900px) {
                 .booking-page .bp-draft-list {
                     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2394,11 +2405,22 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             @media (max-width: 768px) {
                 .booking-page .bp-heading {
                     flex-direction: column;
-                    align-items: flex-start;
+                    align-items: stretch;
+                    gap: 8px;
+                    margin-bottom: 8px;
+                }
+
+                .booking-page .bp-heading p {
+                    margin-top: 2px;
+                    line-height: 1.42;
                 }
 
                 .booking-page .bp-primary-cta {
                     width: 100%;
+                }
+
+                .booking-page .bp-draft-box {
+                    margin-bottom: 12px;
                 }
 
                 .booking-page .bp-search,
@@ -2468,23 +2490,105 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 }
             }
 
-            @media (max-width: 560px) {
-                .booking-page .bp-pagination {
-                    align-items: flex-start;
+            @media (max-width: 540px) {
+                .booking-page {
+                    padding: 4px 0 22px;
                 }
-            }
 
-            @media (max-width: 520px) {
+                .booking-page .bp-heading {
+                    gap: 6px;
+                    margin-bottom: 6px;
+                }
+
+                .booking-page .bp-heading p {
+                    margin-top: 2px;
+                    line-height: 1.4;
+                }
+
+                .booking-page .bp-primary-cta {
+                    height: 40px;
+                }
+
+                .booking-page .bp-draft-box {
+                    margin-bottom: 10px;
+                    border-radius: 14px;
+                }
+
+                .booking-page .bp-card {
+                    border-radius: 14px;
+                }
+
                 .booking-page .bp-toolbar {
                     padding: 12px;
+                    gap: 8px;
+                }
+
+                .booking-page .bp-tabs {
+                    padding: 0 12px;
+                    gap: 4px;
+                }
+
+                .booking-page .bp-tab {
+                    padding: 12px 10px;
+                    font-size: 12px;
+                }
+
+                .booking-page .bp-table-top-controls {
+                    padding: 10px 12px;
+                }
+
+                .booking-page table,
+                .booking-page table.dataTable {
+                    min-width: 820px;
+                }
+
+                .booking-page thead th,
+                .booking-page table.dataTable thead th {
+                    padding: 11px 12px;
+                }
+
+                .booking-page tbody td,
+                .booking-page table.dataTable tbody td {
+                    padding: 12px 12px;
+                    font-size: 12px;
+                }
+
+                .booking-page .bp-pagination {
+                    padding: 12px;
+                    flex-direction: column;
+                    align-items: stretch;
+                }
+
+                .booking-page .bp-pagination-nav {
+                    margin-left: 0;
+                    justify-content: center;
+                }
+
+                .booking-page .bp-empty-sub {
+                    white-space: normal;
                 }
 
                 .booking-page .bp-draft-toggle {
-                    padding: 13px 14px;
+                    padding: 11px 13px;
+                    flex-direction: column;
+                    align-items: stretch;
+                    gap: 8px;
+                }
+
+                .booking-page .bp-draft-chevron-pill {
+                    align-self: flex-start;
                 }
 
                 .booking-page .bp-draft-collapse {
-                    padding: 4px 14px 14px;
+                    padding: 4px 13px 13px;
+                }
+
+                .sipadu-booking-delete-modal {
+                    padding: 20px 18px;
+                }
+
+                .sipadu-booking-delete-actions {
+                    grid-template-columns: 1fr;
                 }
             }
         </style>
@@ -2502,7 +2606,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             <div class="bp-heading">
                 <div>
                     <h1>Peminjaman Saya</h1>
-                    <p>Riwayat pengajuan, pantau jadwal pemakaian, dan cek catatan verifikasi admin untuk setiap permohonan.</p>
+                    <p>Riwayat pengajuan pegawai, pantau jadwal peminjaman, dan cek catatan verifikasi admin untuk setiap pengajuan.</p>
                 </div>
 
                 <a href="{{ $bookingCreateUrl }}"
@@ -2624,36 +2728,35 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                     </button>
                 </div>
 
-                <div class="bp-tabs" id="borrowerStatusTabs">
-                    <button type="button" class="bp-tab active" data-status-tab="" onclick="setBorrowerStatusTab('')">
-                        Semua <span>{{ $stats['total'] }}</span>
+                <div class="bp-tabs" role="tablist">
+                    <button type="button" class="bp-tab active" data-tab="all" role="tab">
+                        Semua <span id="count-all">{{ $stats['total'] }}</span>
                     </button>
-                    <button type="button" class="bp-tab" data-status-tab="Draft" onclick="setBorrowerStatusTab('Draft')">
-                        Draft <span id="tabDraftCount">{{ count($serverDraftsList) }}</span>
+                    <button type="button" class="bp-tab" data-tab="Draft" role="tab">
+                        Draft <span id="count-Draft">{{ count($serverDraftsList) }}</span>
                     </button>
-                    <button type="button" class="bp-tab" data-status-tab="Pending" onclick="setBorrowerStatusTab('Pending')">
-                        Pending <span>{{ $stats['pending'] }}</span>
+                    <button type="button" class="bp-tab" data-tab="Pending" role="tab">
+                        Pending <span id="count-Pending">{{ $stats['pending'] }}</span>
                     </button>
-                    <button type="button" class="bp-tab" data-status-tab="Disetujui" onclick="setBorrowerStatusTab('Disetujui')">
-                        Disetujui <span>{{ $stats['approved'] }}</span>
+                    <button type="button" class="bp-tab" data-tab="Disetujui" role="tab">
+                        Disetujui <span id="count-Disetujui">{{ $stats['approved'] }}</span>
                     </button>
-                    <button type="button" class="bp-tab" data-status-tab="Ditolak" onclick="setBorrowerStatusTab('Ditolak')">
-                        Ditolak <span>{{ $stats['rejected'] }}</span>
+                    <button type="button" class="bp-tab" data-tab="Ditolak" role="tab">
+                        Ditolak <span id="count-Ditolak">{{ $stats['rejected'] }}</span>
                     </button>
-                    <button type="button" class="bp-tab" data-status-tab="Perlu Revisi" onclick="setBorrowerStatusTab('Perlu Revisi')">
-                        Perlu Revisi <span>{{ $stats['revision'] }}</span>
+                    <button type="button" class="bp-tab" data-tab="Perlu Revisi" role="tab">
+                        Perlu Revisi <span id="count-Perlu Revisi">{{ $stats['revision'] }}</span>
                     </button>
-                    <button type="button" class="bp-tab" data-status-tab="Dibatalkan" onclick="setBorrowerStatusTab('Dibatalkan')">
-                        Dibatalkan <span>{{ $stats['cancelled'] }}</span>
+                    <button type="button" class="bp-tab" data-tab="Dibatalkan" role="tab">
+                        Dibatalkan <span id="count-Dibatalkan">{{ $stats['cancelled'] }}</span>
                     </button>
                 </div>
 
-                <div class="bp-table-top-controls" id="borrowerTableTopControls">
+                <div class="bp-table-top-controls {{ $allUserBookings->isEmpty() && count($serverDraftsList) === 0 ? 'is-hidden' : '' }}" id="borrowerTopControls">
                     <div class="bp-per-page">
-                        <label id="labelBorrowerPerPage">Tampilkan</label>
-
-                        <div class="glass-select glass-select--perpage" data-glass-select="perPage">
-                            <input type="hidden" id="borrowerPerPageSelect" value="10" data-glass-input>
+                        <span>Tampilkan</span>
+                        <div class="glass-select glass-select--perpage" data-glass-select="borrowerPerPage">
+                            <input type="hidden" id="borrowerPerPage" value="10" data-glass-input>
                             <button type="button"
                                 class="glass-select-trigger"
                                 id="borrowerPerPageTrigger"
@@ -2661,603 +2764,387 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                                 data-placeholder="10"
                                 aria-haspopup="listbox"
                                 aria-expanded="false"
-                                aria-labelledby="labelBorrowerPerPage">
+                                aria-label="Jumlah baris per halaman">
                                 <span class="glass-select-value" data-glass-label>10</span>
                                 <i data-lucide="chevron-down" class="glass-select-chevron"></i>
                             </button>
                             <div class="glass-select-menu" role="listbox" data-glass-menu>
-                                @foreach([5, 10, 15, 25, 50, 100] as $perPageOpt)
+                                @foreach([5, 10, 15, 25, 50, 100] as $size)
                                 <button type="button"
-                                    class="glass-select-option {{ $perPageOpt === 10 ? 'is-selected' : '' }}"
+                                    class="glass-select-option {{ $size === 10 ? 'is-selected' : '' }}"
                                     role="option"
-                                    aria-selected="{{ $perPageOpt === 10 ? 'true' : 'false' }}"
-                                    data-value="{{ $perPageOpt }}"
-                                    data-name="{{ $perPageOpt }}">
-                                    <span>{{ $perPageOpt }}</span>
-                                    @if($perPageOpt === 10)
+                                    aria-selected="{{ $size === 10 ? 'true' : 'false' }}"
+                                    data-value="{{ $size }}"
+                                    data-name="{{ $size }}"
+                                    data-search-text="{{ $size }}">
+                                    <span>{{ $size }}</span>
+                                    @if($size === 10)
                                     <i data-lucide="check" class="glass-check-svg"></i>
                                     @endif
                                 </button>
                                 @endforeach
                             </div>
                         </div>
-
                         <span>data</span>
                     </div>
                 </div>
 
                 <div class="bp-table-wrap">
-                    <table id="borrowerDataTable">
-                        <colgroup>
-                            <col style="width: 14%;">
-                            <col style="width: 20%;">
-                            <col style="width: 20%;">
-                            <col style="width: 12%;">
-                            <col style="width: 16%;">
-                            <col style="width: 18%;">
-                        </colgroup>
+                    <table id="borrowerBookingsTable">
                         <thead>
                             <tr>
-                                <th>Pengajuan</th>
-                                <th>Kegiatan &amp; Organisasi</th>
-                                <th>Auditorium &amp; Jadwal</th>
-                                <th>Status</th>
-                                <th>Catatan Admin</th>
-                                <th>Aksi</th>
+                                <th>PENGAJUAN</th>
+                                <th>KEGIATAN &amp; UNIT</th>
+                                <th>AUDITORIUM &amp; JADWAL</th>
+                                <th>STATUS</th>
+                                <th>CATATAN ADMIN</th>
+                                <th>AKSI</th>
                             </tr>
                         </thead>
-
-                        <tbody id="borrowerTableBody">
+                        <tbody>
                             @foreach($allUserBookings as $b)
                             @php
-                            $statusClass = $statusClasses[$b->status] ?? 'st-cancelled';
-                            $bookingCode = $formatBookingCode($b);
-                            $currentTableFeedback = $resolveTableCurrentFeedback($b);
-                            $dateIso = $b->booking_date ? \Carbon\Carbon::parse($b->booking_date)->format('Y-m-d') : '';
-                            $dateDisplay = $b->booking_date ? \Carbon\Carbon::parse($b->booking_date)->translatedFormat('d M Y') : '-';
+                            $code = $formatBookingCode($b);
+                            $sessionText = $formatSessionRange($b);
+                            $dateText = $b->booking_date ? \Carbon\Carbon::parse($b->booking_date)->translatedFormat('d M Y') : '-';
                             $timeDisplay = substr((string) $b->start_time, 0, 5) . '–' . substr((string) $b->end_time, 0, 5);
-                            $searchBlob = strtolower(implode(' ', [
-                            $bookingCode,
-                            $b->event_name,
-                            $b->organization,
-                            $b->auditorium->name ?? '',
-                            $dateDisplay,
-                            $b->status,
-                            ]));
+                            $badgeClass = $statusClasses[$b->status] ?? 'st-pending';
+
+                            $feedbacks = $collectFeedbacks($b);
+                            $tableFeedback = $resolveTableCurrentFeedback($b);
+
+                            $letterUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.letter")
+                            ? route("{$bookingRoutePrefix}.booking.letter", $b)
+                            : url("/pegawai/pengajuan/{$b->id}/surat");
+
+                            $proposalUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.proposal")
+                            ? route("{$bookingRoutePrefix}.booking.proposal", $b)
+                            : url("/pegawai/pengajuan/{$b->id}/proposal");
+
+                            $editUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.edit")
+                            ? route("{$bookingRoutePrefix}.booking.edit", $b)
+                            : url("/pegawai/pengajuan/{$b->id}/edit");
+
+                            $cancelUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.cancel")
+                            ? route("{$bookingRoutePrefix}.booking.cancel", $b)
+                            : url("/pegawai/pengajuan/{$b->id}/batal");
+
+                            $detail = [
+                            'id' => $b->id,
+                            'code' => $code,
+                            'event' => $b->event_name,
+                            'organization' => $b->organization ?: '—',
+                            'auditorium' => $b->auditorium->name ?? '—',
+                            'date' => $dateText,
+                            'session' => $sessionText,
+                            'status' => $b->status,
+                            'statusClass' => $badgeClass,
+                            'applicantName' => $user->name ?? '—',
+                            'applicantNip' => $applicantNipDisplay,
+                            'applicantEmail' => $user->email ?? '—',
+                            'applicantPhone' => $applicantPhone,
+                            'applicantFacultyProdiLabel' => $applicantFacultyProdiLabel,
+                            'applicantFacultyProdi' => $applicantFacultyProdi,
+                            'letterNumber' => $b->surat_number ?: '—',
+                            'letterDate' => $b->surat_date ? \Carbon\Carbon::parse($b->surat_date)->translatedFormat('d M Y') : '—',
+                            'description' => $b->event_description ?: '—',
+                            'hasLetter' => !empty($b->surat_path),
+                            'hasProposal' => !empty($b->proposal_path),
+                            'letterUrl' => $letterUrl,
+                            'proposalUrl' => $proposalUrl,
+                            'editUrl' => $editUrl,
+                            'cancelUrl' => $cancelUrl,
+                            'feedbacks' => $feedbacks,
+                            ];
+
+                            $searchBlob = strtolower(
+                            $code . ' ' .
+                            ($b->event_name ?? '') . ' ' .
+                            ($b->organization ?? '') . ' ' .
+                            ($b->auditorium->name ?? '') . ' ' .
+                            $dateText . ' ' .
+                            ($b->status ?? '') . ' ' .
+                            $tableFeedback['text']
+                            );
                             @endphp
 
                             <tr class="borrower-booking-row"
-                                data-booking-id="{{ $b->id }}"
-                                data-booking-code="{{ $bookingCode }}"
                                 data-status="{{ $b->status }}"
                                 data-auditorium="{{ $b->auditorium_id }}"
-                                data-date="{{ $dateIso }}"
+                                data-date="{{ $b->booking_date ? \Carbon\Carbon::parse($b->booking_date)->format('Y-m-d') : '' }}"
+                                data-code="{{ strtolower($code) }}"
                                 data-search="{{ $searchBlob }}">
                                 <td>
-                                    <span class="bp-code">{{ $bookingCode }}</span>
+                                    <span class="bp-code">{{ $code }}</span>
                                     <span class="bp-sub">
                                         {{ $b->created_at ? \Carbon\Carbon::parse($b->created_at)->timezone('Asia/Jakarta')->format('d M Y, H:i') : '-' }}
                                     </span>
                                 </td>
-
                                 <td>
                                     <span class="bp-primary">{{ $b->event_name }}</span>
                                     @if(!empty($b->organization))
                                     <span class="bp-sub">{{ $b->organization }}</span>
                                     @endif
                                 </td>
-
                                 <td>
-                                    <span class="bp-primary">{{ $b->auditorium->name ?? '-' }}</span>
-                                    <span class="bp-sub">{{ $dateDisplay }} · {{ $timeDisplay }}</span>
+                                    <span class="bp-primary">{{ $b->auditorium->name ?? '—' }}</span>
+                                    <span class="bp-sub">{{ $dateText }} · {{ $timeDisplay }}</span>
                                 </td>
-
                                 <td>
-                                    <span class="bp-status {{ $statusClass }}">
+                                    <span class="bp-status {{ $badgeClass }}">
                                         <span class="bp-status-dot"></span>
-                                        {{ $b->status }}
+                                        <span>{{ $b->status }}</span>
                                     </span>
                                 </td>
-
                                 <td>
                                     <div class="bp-note-stack">
-                                        <div class="bp-note-box {{ $currentTableFeedback['type'] }}">
-                                            <strong>{{ $currentTableFeedback['title'] }}</strong>
-                                            <p>{{ $currentTableFeedback['text'] }}</p>
+                                        <div class="bp-note-box {{ $tableFeedback['type'] }}">
+                                            <strong>{{ $tableFeedback['title'] }}</strong>
+                                            <p>{{ $tableFeedback['text'] }}</p>
                                         </div>
                                     </div>
                                 </td>
-
                                 <td>
                                     <div class="bp-action-row">
                                         <button type="button"
                                             class="bp-btn bp-view"
-                                            data-open-drawer="{{ $b->id }}"
-                                            data-booking-subtitle="{{ $bookingCode }}">
+                                            data-booking='@json($detail)'>
                                             <i data-lucide="eye"></i>
-                                            Detail
+                                            <span>Detail</span>
                                         </button>
 
                                         @if($b->status === 'Perlu Revisi')
-                                        <a href="{{ route("{$bookingRoutePrefix}.booking.edit", $b) }}"
-                                            class="bp-btn bp-edit"
-                                            title="Perbaiki data pengajuan yang diminta revisi">
+                                        <a href="{{ $editUrl }}" class="bp-btn bp-edit">
                                             <i data-lucide="pencil"></i>
-                                            Edit
+                                            <span>Edit</span>
                                         </a>
                                         @endif
 
                                         @if($b->status === 'Pending')
                                         <button type="button"
-                                            class="bp-btn bp-reject js-open-cancel-booking"
-                                            data-cancel-url="{{ route("{$bookingRoutePrefix}.booking.cancel", $b) }}"
-                                            data-booking-title="{{ $b->event_name }}"
-                                            data-booking-meta="{{ $bookingCode }} · {{ $b->auditorium->name ?? '-' }} ({{ $dateDisplay }})">
+                                            class="bp-btn bp-reject"
+                                            data-cancel-url="{{ $cancelUrl }}"
+                                            data-booking-code="{{ $code }}"
+                                            data-event-name="{{ $b->event_name }}">
                                             <i data-lucide="x"></i>
-                                            Batalkan
+                                            <span>Batalkan</span>
                                         </button>
                                         @endif
                                     </div>
                                 </td>
                             </tr>
                             @endforeach
-
-                            <tr id="borrowerFilterEmptyRow" style="display: none;">
-                                <td colspan="6" class="bp-empty-cell">
-                                    <div class="bp-empty">
-                                        <div class="bp-empty-icon"><i data-lucide="inbox"></i></div>
-                                        <strong id="borrowerEmptyTitle">Belum ada data peminjaman</strong>
-                                        <div class="bp-empty-sub" id="borrowerEmptySub">Belum ada data peminjaman pada tab ini.</div>
-                                    </div>
-                                </td>
-                            </tr>
                         </tbody>
                     </table>
                 </div>
 
                 <div class="bp-pagination" id="borrowerPagination">
-                    <div class="bp-pagination-info" id="borrowerPaginationInfo">Menampilkan 0–0 dari 0 data</div>
-                    <nav class="bp-pagination-nav" id="borrowerPaginationNav" aria-label="Navigasi Halaman"></nav>
+                    <span class="bp-pagination-info" id="borrowerPaginationInfo"></span>
+                    <div class="bp-pagination-nav" id="borrowerPaginationNav"></div>
                 </div>
-            </div>
-
-            {{-- TEMPLATE PANEL DETAIL --}}
-            <div id="bpDrawerTemplates">
-                @foreach($allUserBookings as $item)
-                @php
-                $itemStatusClass = $statusClasses[$item->status] ?? 'st-cancelled';
-                $itemCode = $formatBookingCode($item);
-                $itemSession = $formatSessionRange($item);
-                $itemDateDisplay = $item->booking_date ? \Carbon\Carbon::parse($item->booking_date)->translatedFormat('d M Y') : '-';
-                $submittedAtFormatted = $item->created_at
-                ? \Carbon\Carbon::parse($item->created_at)->timezone('Asia/Jakarta')->format('d/m/Y · H:i')
-                : '—';
-
-                $adminNoteHistories = $collectFeedbacks($item);
-                $orderedHistories = $item->histories->sortBy([['created_at', 'asc'], ['id', 'asc']])->values();
-                $firstHistory = $orderedHistories->first();
-                $hasInitialPending = $firstHistory && mb_strtolower(trim((string) ($firstHistory->to_status ?? ''))) === 'pending';
-
-                $pendingTimeFormatted = ($hasInitialPending && $firstHistory->created_at)
-                ? \Carbon\Carbon::parse($firstHistory->created_at)->timezone('Asia/Jakarta')->format('d/m/Y · H:i')
-                : $submittedAtFormatted;
-
-                $pendingNoteFormatted = ($hasInitialPending && !empty($firstHistory->note))
-                ? $simplifyAutoNote((string) $firstHistory->note, 'Pending')
-                : '';
-
-                $adminDecisionHistories = ($hasInitialPending ? $orderedHistories->slice(1) : $orderedHistories)
-                ->filter(static function ($hist): bool {
-                $statusLower = mb_strtolower(trim((string) ($hist->to_status ?? '')));
-                $noteLower = mb_strtolower(trim((string) ($hist->note ?? '')));
-                return !($statusLower === 'pending' && !str_contains($noteLower, 'revisi pengajuan dikirim peminjam'));
-                })
-                ->values();
-
-                $isCurrentOngoing = in_array($item->status, ['Pending', 'Perlu Revisi'], true);
-                $isPendingOngoing = $item->status === 'Pending' && $adminDecisionHistories->isEmpty();
-
-                $proposalPreviewUrl = null;
-                if (!empty($item->proposal_path)) {
-                if (\Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.proposal")) {
-                $proposalPreviewUrl = route("{$bookingRoutePrefix}.booking.proposal", $item);
-                } elseif (\Illuminate\Support\Facades\Route::has('borrower.booking.proposal')) {
-                $proposalPreviewUrl = route('borrower.booking.proposal', $item);
-                } else {
-                $proposalPreviewUrl = \Illuminate\Support\Facades\Storage::url($item->proposal_path);
-                }
-                }
-                @endphp
-
-                <template id="booking-drawer-{{ $item->id }}">
-                    <div class="bp-drawer-scroll">
-                        <div class="bp-drawer-summary">
-                            <div class="bp-drawer-summary-top">
-                                <span class="bp-code">{{ $itemCode }}</span>
-                                <span class="bp-status {{ $itemStatusClass }}">
-                                    <span class="bp-status-dot"></span>
-                                    {{ $item->status }}
-                                </span>
-                            </div>
-
-                            <h3>{{ $item->event_name }}</h3>
-                            <p class="bp-drawer-date">{{ $itemDateDisplay }} / {{ $itemSession }}</p>
-
-                            <div class="bp-request-detail-list">
-                                <div class="bp-request-detail-row">
-                                    <small>Nama Peminjam</small>
-                                    <strong>{{ $user->name ?? '—' }}</strong>
-                                </div>
-                                <div class="bp-request-detail-row">
-                                    <small>{{ $applicantFacultyProdiLabel }}</small>
-                                    <strong>{{ $applicantFacultyProdi }}</strong>
-                                </div>
-                                <div class="bp-request-detail-row">
-                                    <small>Email</small>
-                                    <strong class="bp-detail-email-single" title="{{ $user->email ?? '—' }}">{{ $user->email ?? '—' }}</strong>
-                                </div>
-                                <div class="bp-request-detail-row">
-                                    <small>Nomor Telepon</small>
-                                    <strong>{{ $applicantPhone }}</strong>
-                                </div>
-                                <div class="bp-request-detail-row">
-                                    <small>Organisasi</small>
-                                    <strong>{{ $item->organization ?: '—' }}</strong>
-                                </div>
-                                <div class="bp-request-detail-row">
-                                    <small>Auditorium</small>
-                                    <strong>{{ $item->auditorium->name ?? '—' }}</strong>
-                                </div>
-                                <div class="bp-request-detail-row">
-                                    <small>Nama Kegiatan</small>
-                                    <strong>{{ $item->event_name ?: '—' }}</strong>
-                                </div>
-                                <div class="bp-request-detail-row">
-                                    <small>Tanggal Kegiatan</small>
-                                    <strong>{{ $item->booking_date ? \Carbon\Carbon::parse($item->booking_date)->translatedFormat('d F Y') : '—' }}</strong>
-                                </div>
-                                <div class="bp-request-detail-row is-full">
-                                    <small>Deskripsi Kegiatan</small>
-                                    <p>{{ $item->event_description ?: 'Tidak ada deskripsi kegiatan.' }}</p>
-                                </div>
-                                <div class="bp-request-detail-row">
-                                    <small>Sesi Peminjaman</small>
-                                    <strong>{{ $itemSession }}</strong>
-                                </div>
-                                <div class="bp-request-detail-row">
-                                    <small>Nomor Surat</small>
-                                    <strong>{{ $item->surat_number ?: '—' }}</strong>
-                                </div>
-                                <div class="bp-request-detail-row">
-                                    <small>Tanggal Pengajuan</small>
-                                    <strong>{{ $item->created_at ? \Carbon\Carbon::parse($item->created_at)->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') : '—' }}</strong>
-                                </div>
-                                <div class="bp-request-detail-row">
-                                    <small>Tanggal Surat</small>
-                                    <strong>{{ $item->surat_date ? \Carbon\Carbon::parse($item->surat_date)->translatedFormat('d F Y') : '—' }}</strong>
-                                </div>
-                            </div>
-
-                            <div class="bp-request-documents">
-                                <div class="bp-request-document">
-                                    <small>Surat Permohonan</small>
-                                    @if($item->surat_path)
-                                    <button type="button" data-preview-pdf="{{ route("{$bookingRoutePrefix}.booking.letter", $item) }}" data-pdf-title="Pratinjau Surat Permohonan">
-                                        <i data-lucide="file-text"></i> Pratinjau surat
-                                    </button>
-                                    @else
-                                    <span class="bp-document-empty">Belum dilampirkan</span>
-                                    @endif
-                                </div>
-                                <div class="bp-request-document">
-                                    <small>Proposal Kegiatan</small>
-                                    @if($proposalPreviewUrl)
-                                    <button type="button" data-preview-pdf="{{ $proposalPreviewUrl }}" data-pdf-title="Pratinjau Proposal Kegiatan">
-                                        <i data-lucide="file-text"></i> Pratinjau proposal
-                                    </button>
-                                    @else
-                                    <span class="bp-document-empty">Belum dilampirkan</span>
-                                    @endif
-                                </div>
-                            </div>
-
-                            @if(count($adminNoteHistories) > 0)
-                            <div class="bp-drawer-admin-notes">
-                                <div class="bp-drawer-admin-notes-head">
-                                    <strong>Riwayat Catatan &amp; Aktivitas</strong>
-                                    <span>{{ count($adminNoteHistories) }} catatan</span>
-                                </div>
-                                <div class="bp-admin-note-history-list">
-                                    @foreach($adminNoteHistories as $noteEntry)
-                                    <div class="bp-admin-note-history-item {{ $noteEntry['type'] }}">
-                                        <div class="bp-admin-note-history-meta">
-                                            <strong>{{ $noteEntry['title'] }}</strong>
-                                            @if(!empty($noteEntry['time']))
-                                            <time>{{ $noteEntry['time'] }}</time>
-                                            @endif
-                                        </div>
-                                        <p>{{ $noteEntry['text'] }}</p>
-                                    </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                            @endif
-                        </div>
-
-                        <div class="bp-drawer-history">
-                            <strong>Riwayat Keputusan</strong>
-                            <div class="bp-history-steps">
-                                <div class="bp-history-step is-completed">
-                                    <div class="bp-history-step-circle">1</div>
-                                    <div class="bp-history-step-content">
-                                        <span>Pengajuan Terkirim</span>
-                                        <small>{{ $submittedAtFormatted }}</small>
-                                        <p>[Pengajuan dikirim]</p>
-                                    </div>
-                                </div>
-
-                                <div class="bp-history-step {{ $isPendingOngoing ? 'is-ongoing' : 'is-completed' }}">
-                                    <div class="bp-history-step-circle">2</div>
-                                    <div class="bp-history-step-content">
-                                        <span>Pending</span>
-                                        <small>{{ $pendingTimeFormatted }}</small>
-                                        <p>{{ $pendingNoteFormatted !== '' ? $pendingNoteFormatted : $defaultStatusNote('Pending') }}</p>
-                                    </div>
-                                </div>
-
-                                @foreach($adminDecisionHistories as $history)
-                                @php
-                                $stepNumber = $loop->iteration + 2;
-                                $isLastHistory = $loop->last;
-                                $stepStatus = mb_strtolower(trim((string) ($history->to_status ?? '')));
-                                $rawHistNote = trim((string) ($history->note ?? ''));
-                                $isResubmitStep = str_contains(mb_strtolower($rawHistNote), 'revisi pengajuan dikirim peminjam');
-
-                                $cleanHistoryNote = $isResubmitStep
-                                ? '[Revisi pengajuan dikirim peminjam]'
-                                : ($rawHistNote !== '' ? $simplifyAutoNote($rawHistNote, $history->to_status ?? null) : '');
-
-                                if ($cleanHistoryNote === '') {
-                                $cleanHistoryNote = $defaultStatusNote($history->to_status ?? null);
-                                }
-
-                                $stepTitle = $isResubmitStep
-                                ? 'Revisi Dikirim'
-                                : ($history->to_status ?? 'Status');
-
-                                $stepClass = match (true) {
-                                $isResubmitStep && $isLastHistory && $isCurrentOngoing => 'is-resubmit is-ongoing',
-                                $isResubmitStep => 'is-resubmit',
-                                $isLastHistory && $isCurrentOngoing => 'is-ongoing',
-                                in_array($stepStatus, ['ditolak', 'rejected'], true) => 'is-rejected',
-                                in_array($stepStatus, ['disetujui', 'approved', 'dibatalkan', 'cancelled', 'canceled'], true) => 'is-final',
-                                default => 'is-completed',
-                                };
-                                @endphp
-                                <div class="bp-history-step {{ $stepClass }}">
-                                    <div class="bp-history-step-circle">{{ $stepNumber }}</div>
-                                    <div class="bp-history-step-content">
-                                        <span>{{ $stepTitle }}</span>
-                                        <small>{{ $history->created_at ? \Carbon\Carbon::parse($history->created_at)->timezone('Asia/Jakarta')->format('d/m/Y · H:i') : '—' }}</small>
-                                        <p>{{ $cleanHistoryNote }}</p>
-                                    </div>
-                                </div>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-
-                    @if($item->status === 'Perlu Revisi')
-                    <footer class="bp-drawer-footer">
-                        <a href="{{ route("{$bookingRoutePrefix}.booking.edit", $item) }}" class="bp-btn bp-edit">
-                            <i data-lucide="pencil"></i>
-                            Edit &amp; Kirim Revisi Pengajuan
-                        </a>
-                    </footer>
-                    @elseif($item->status === 'Pending')
-                    <footer class="bp-drawer-footer">
-                        <button type="button"
-                            class="bp-btn bp-reject js-open-cancel-booking"
-                            data-cancel-url="{{ route("{$bookingRoutePrefix}.booking.cancel", $item) }}"
-                            data-booking-title="{{ $item->event_name }}"
-                            data-booking-meta="{{ $itemCode }} · {{ $item->auditorium->name ?? '-' }} ({{ $itemDateDisplay }})">
-                            Batalkan Pengajuan
-                        </button>
-                    </footer>
-                    @endif
-                </template>
-                @endforeach
             </div>
         </div>
 
-        {{-- PANEL DETAIL DARI SISI KANAN --}}
-        <div class="sipadu-booking-overlay" id="bookingOverlay"></div>
-        <aside class="sipadu-booking-panel" id="bookingPanel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="bookingDrawerTitle">
-            <header class="sipadu-booking-panel-header">
+        <div class="sipadu-booking-overlay" id="sipaduBookingOverlay"></div>
+
+        <aside class="sipadu-booking-panel" id="sipaduBookingPanel" tabindex="-1" aria-hidden="true">
+            <div class="sipadu-booking-panel-header">
                 <div>
-                    <h2 id="bookingDrawerTitle">Detail Pengajuan Peminjaman</h2>
-                    <p id="bookingDrawerSubtitle">Rincian jadwal, kelengkapan dokumen, dan catatan verifikasi.</p>
+                    <h2>Detail Pengajuan</h2>
+                    <p>Informasi lengkap pengajuan, data pegawai, dan riwayat catatan</p>
                 </div>
-                <button type="button" class="sipadu-booking-panel-close" id="closeBookingDrawer" aria-label="Tutup">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M18 6 6 18" />
-                        <path d="m6 6 12 12" />
-                    </svg>
+                <button type="button" class="sipadu-booking-panel-close" id="closeSipaduBookingPanel" aria-label="Tutup panel detail">
+                    <i data-lucide="x"></i>
                 </button>
-            </header>
-            <div class="sipadu-booking-panel-body" id="bookingDrawerBody"></div>
+            </div>
+
+            <div class="sipadu-booking-panel-body" id="sipaduBookingPanelBody"></div>
         </aside>
 
-        {{-- PENAMPIL PDF --}}
-        <div class="sipadu-pdf-backdrop" id="pdfPreviewModal">
-            <div class="sipadu-pdf-window" role="dialog" aria-modal="true" aria-label="Pratinjau Dokumen PDF">
-                <header class="sipadu-pdf-header">
-                    <strong id="pdfPreviewTitle">Pratinjau Surat Permohonan</strong>
-                    <button type="button" id="closePdfPreview" aria-label="Tutup">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M18 6 6 18" />
-                            <path d="m6 6 12 12" />
-                        </svg>
+        <div class="sipadu-pdf-backdrop" id="sipaduPdfBackdrop" aria-hidden="true">
+            <div class="sipadu-pdf-window">
+                <div class="sipadu-pdf-header">
+                    <strong id="sipaduPdfTitle">Pratinjau Dokumen</strong>
+                    <button type="button" id="closeSipaduPdfBtn" aria-label="Tutup pratinjau">
+                        <i data-lucide="x"></i>
                     </button>
-                </header>
-                <iframe id="pdfPreviewFrame" title="Pratinjau dokumen PDF"></iframe>
+                </div>
+                <iframe id="sipaduPdfFrame" src="about:blank"></iframe>
             </div>
         </div>
 
-        {{-- MODAL KONFIRMASI HAPUS / BATAL --}}
-        <div class="sipadu-booking-delete-backdrop" id="deleteBookingModal" role="dialog" aria-modal="true" aria-labelledby="deleteBookingModalTitle">
-            <div class="sipadu-booking-delete-modal">
-                <div class="sipadu-booking-delete-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 6h18" />
-                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-                        <line x1="10" x2="10" y1="11" y2="17" />
-                        <line x1="14" x2="14" y1="11" y2="17" />
-                    </svg>
-                </div>
-                <h3 id="deleteBookingModalTitle">Hapus Draft Pengajuan?</h3>
-                <p id="deleteBookingModalDesc">Tindakan ini bersifat permanen dan data draft tidak dapat dipulihkan setelah dihapus.</p>
-
+        <div class="sipadu-booking-delete-backdrop" id="sipaduCancelBackdrop" aria-hidden="true">
+            <div class="sipadu-booking-delete-modal" role="dialog" aria-modal="true" aria-labelledby="sipaduCancelTitle">
+                <div class="sipadu-booking-delete-icon"><i data-lucide="alert-triangle"></i></div>
+                <h3 id="sipaduCancelTitle">Batalkan Pengajuan?</h3>
+                <p id="sipaduCancelDesc">Pengajuan peminjaman yang dibatalkan tidak akan diproses oleh admin. Tindakan ini tidak dapat dikembalikan.</p>
                 <div class="sipadu-booking-delete-target">
-                    <strong id="deleteBookingTargetName">-</strong>
-                    <span id="deleteBookingTargetMeta">-</span>
+                    <strong id="sipaduCancelEventName">-</strong>
+                    <span id="sipaduCancelCode">-</span>
                 </div>
-
-                <form method="POST" id="deleteBookingForm" action="">
-                    @csrf
-                    @method('PATCH')
-                    <div class="sipadu-booking-delete-actions">
-                        <button type="button" class="bp-btn secondary" id="cancelDeleteBookingBtn">Batal</button>
-                        <button type="submit" class="bp-btn danger-solid" id="confirmDeleteBookingBtn">Ya, Hapus</button>
-                    </div>
-                </form>
+                <div class="sipadu-booking-delete-actions">
+                    <button type="button" class="bp-btn secondary" id="sipaduCancelDismissBtn">Kembali</button>
+                    <button type="button" class="bp-btn danger-solid" id="sipaduCancelConfirmBtn">Ya, Batalkan</button>
+                </div>
             </div>
         </div>
 
         <script>
-            function createInitialBookingDraft() {
-                const rootEl = document.getElementById('borrowerBookingsRoot');
-                const userId = rootEl?.dataset.userId || 'guest';
-                const draftSyncUrl = rootEl?.dataset.draftSyncUrl || '';
-                const csrfToken = rootEl?.dataset.csrfToken || '';
-                const storageKey = `sipadu_booking_drafts_user_${userId}`;
-                const ttlMs = 7 * 24 * 60 * 60 * 1000;
-                const nowMs = Date.now();
+            (() => {
+                const root = document.getElementById('borrowerBookingsRoot');
+                if (!root) return;
 
-                let existingList = [];
-                try {
-                    const parsed = JSON.parse(localStorage.getItem(storageKey) || '[]');
-                    if (Array.isArray(parsed)) {
-                        existingList = parsed.filter(d => {
-                            if (!d || typeof d !== 'object') return false;
-                            const ts = d.updated_at ? Date.parse(String(d.updated_at).replace(' ', 'T')) : NaN;
-                            return !Number.isNaN(ts) && (nowMs - ts) <= ttlMs;
-                        });
-                    }
-                } catch {}
+                const CURRENT_USER_ID = root.dataset.userId || 'guest';
+                const CREATE_URL = root.dataset.createUrl || '/pegawai/pengajuan/baru';
+                const DRAFT_SYNC_URL = root.dataset.draftSyncUrl || '';
+                const CSRF_TOKEN = root.dataset.csrfToken || '';
+                const DELETE_DRAFT_TEMPLATE = root.dataset.deleteDraftTemplate || '/pegawai/pengajuan/draft/__DRAFT_KEY__';
+                const DRAFT_STORAGE_KEY = `sipadu_booking_drafts_user_${CURRENT_USER_ID}`;
+                const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-                let maxNum = 0;
-                existingList.forEach((d, idx) => {
-                    const m = String(d?.draft_code || '').trim().match(/(\d+)$/);
-                    const n = m ? parseInt(m[1], 10) : (idx + 1);
-                    if (Number.isFinite(n) && n > maxNum) maxNum = n;
-                });
-
-                const draftId = `draft_${nowMs}`;
-                const draftCode = `DRAFT-${String(maxNum + 1).padStart(4, '0')}`;
-                const payload = {
-                    id: draftId,
-                    draft_id: draftId,
-                    draft_code: draftCode,
-                    auditorium_id: '',
-                    auditorium_name: '',
-                    booking_date: '',
-                    start_time: '',
-                    end_time: '',
-                    event_name: '',
-                    organization: '',
-                    event_description: '',
-                    surat_number: '',
-                    surat_date: '',
-                    updated_at: new Date().toISOString(),
-                };
-
-                existingList.unshift(payload);
-                try {
-                    localStorage.setItem(storageKey, JSON.stringify(existingList));
-                } catch {}
-
-                if (draftSyncUrl && csrfToken && navigator.onLine) {
-                    fetch(draftSyncUrl, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': csrfToken,
-                        },
-                        body: JSON.stringify(payload),
-                        keepalive: true,
-                    }).catch(() => {});
-                }
-
-                return draftId;
-            }
-
-            function handleBorrowerBookingCreate(event, targetUrl) {
-                if (event) event.preventDefault();
-                const rootEl = document.getElementById('borrowerBookingsRoot');
-                const draftId = createInitialBookingDraft();
-
-                try {
-                    const nextUrl = new URL(targetUrl || rootEl?.dataset.createUrl, window.location.origin);
-                    nextUrl.searchParams.set('draft_id', draftId);
-                    window.location.href = nextUrl.toString();
-                } catch {
-                    window.location.href = targetUrl;
-                }
-                return false;
-            }
-
-            document.addEventListener('DOMContentLoaded', () => {
-                const rootEl = document.getElementById('borrowerBookingsRoot');
-
-                const parseJsonData = (raw, fallback) => {
+                const parseJsonSafe = (raw, fallback) => {
                     try {
-                        return JSON.parse(raw || '') ?? fallback;
+                        const parsed = JSON.parse(raw || '');
+                        return parsed ?? fallback;
                     } catch {
                         return fallback;
                     }
                 };
 
-                const AUDITORIUM_NAMES = parseJsonData(rootEl?.dataset.auditoriums, {});
-                const rawServerDrafts = parseJsonData(rootEl?.dataset.serverDrafts, []);
-                let SERVER_DRAFTS = Array.isArray(rawServerDrafts) ? rawServerDrafts : [];
+                let SERVER_DRAFTS = Array.isArray(parseJsonSafe(root.dataset.serverDrafts, [])) ?
+                    parseJsonSafe(root.dataset.serverDrafts, []) : [];
+                const parsedAud = parseJsonSafe(root.dataset.auditoriums, {});
+                const AUDITORIUM_MAP = parsedAud && typeof parsedAud === 'object' ? parsedAud : {};
 
-                const CURRENT_USER_ID = rootEl?.dataset.userId || 'guest';
-                const BOOKING_CREATE_URL = rootEl?.dataset.createUrl || '/peminjam/pengajuan/baru';
-                const DELETE_DRAFT_TEMPLATE = rootEl?.dataset.deleteDraftTemplate || '/peminjam/pengajuan/draft/__DRAFT_KEY__';
-                const CSRF_TOKEN = rootEl?.dataset.csrfToken || '';
-                const DRAFT_STORAGE_KEY = `sipadu_booking_drafts_user_${CURRENT_USER_ID}`;
-                const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+                const overlay = document.getElementById('sipaduBookingOverlay');
+                const panel = document.getElementById('sipaduBookingPanel');
+                const panelBody = document.getElementById('sipaduBookingPanelBody');
+                const closePanelBtn = document.getElementById('closeSipaduBookingPanel');
 
-                let borrowerStatusTab = '';
-                let borrowerPage = 1;
-                let borrowerPerPage = 10;
-                let pendingDraftDeleteId = null;
+                const pdfBackdrop = document.getElementById('sipaduPdfBackdrop');
+                const pdfTitle = document.getElementById('sipaduPdfTitle');
+                const pdfFrame = document.getElementById('sipaduPdfFrame');
+                const closePdfBtn = document.getElementById('closeSipaduPdfBtn');
 
-                ['bookingOverlay', 'bookingPanel', 'deleteBookingModal', 'pdfPreviewModal'].forEach(id => {
-                    const el = document.getElementById(id);
+                const cancelBackdrop = document.getElementById('sipaduCancelBackdrop');
+                const cancelTitleEl = document.getElementById('sipaduCancelTitle');
+                const cancelDescEl = document.getElementById('sipaduCancelDesc');
+                const cancelEventNameEl = document.getElementById('sipaduCancelEventName');
+                const cancelCodeEl = document.getElementById('sipaduCancelCode');
+                const cancelDismissBtn = document.getElementById('sipaduCancelDismissBtn');
+                const cancelConfirmBtn = document.getElementById('sipaduCancelConfirmBtn');
+
+                const draftBox = document.getElementById('borrowerDraftBox');
+                const draftToggle = document.getElementById('borrowerDraftToggle');
+                const draftListEl = document.getElementById('borrowerDraftList');
+                const draftBoxCountEl = document.getElementById('draftBoxCount');
+                const draftToggleLabelEl = document.getElementById('draftToggleLabel');
+
+                const searchInput = document.getElementById('borrowerSearchInput');
+                const clearSearchBtn = document.getElementById('clearBorrowerSearch');
+                const auditoriumInput = document.getElementById('borrowerAuditoriumFilter');
+                const dateInput = document.getElementById('borrowerDateFilter');
+                const resetBtn = document.getElementById('resetBorrowerFilter');
+                const perPageInput = document.getElementById('borrowerPerPage');
+                const topControls = document.getElementById('borrowerTopControls');
+                const tabs = Array.from(document.querySelectorAll('.bp-tab'));
+                const tbody = document.querySelector('#borrowerBookingsTable tbody');
+                const paginationWrap = document.getElementById('borrowerPagination');
+                const paginationInfo = document.getElementById('borrowerPaginationInfo');
+                const paginationNav = document.getElementById('borrowerPaginationNav');
+
+                [overlay, panel, pdfBackdrop, cancelBackdrop].forEach(el => {
                     if (el && el.parentElement !== document.body) {
                         document.body.appendChild(el);
                     }
                 });
 
-                /* ==========================================================================
-                   1. CUSTOM GLASS SELECT
-                   ========================================================================== */
-                const allGlassSelects = Array.from(document.querySelectorAll('.booking-page [data-glass-select]'));
-                const glassSelectControllers = {};
+                let activeTab = 'all';
+                let currentPage = 1;
+                let pendingCancelUrl = '';
+                let pendingDeleteDraftId = '';
+                let isDraftExpanded = false;
+                let wheelBlocker = null;
+                let touchBlocker = null;
+                let panelCloseTimer = null;
+                let scrollLockResetTimer = null;
+
+                const escapeHtml = val => String(val ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+
+                const setPageScrollLock = shouldLock => {
+                    clearTimeout(scrollLockResetTimer);
+                    const htmlEl = document.documentElement;
+                    const bodyEl = document.body;
+
+                    if (shouldLock) {
+                        if (!bodyEl.dataset.bpPrevOverflow) {
+                            bodyEl.dataset.bpPrevOverflow = bodyEl.style.overflow || '';
+                        }
+                        if (!bodyEl.dataset.bpPrevPaddingRight) {
+                            bodyEl.dataset.bpPrevPaddingRight = bodyEl.style.paddingRight || '';
+                        }
+                        const scrollbarWidth = Math.max(0, window.innerWidth - htmlEl.clientWidth);
+                        if (scrollbarWidth > 0) {
+                            bodyEl.style.paddingRight = `${scrollbarWidth}px`;
+                        }
+                        bodyEl.style.overflow = 'hidden';
+
+                        if (!wheelBlocker) {
+                            wheelBlocker = e => {
+                                if (!e.target.closest('.sipadu-booking-panel, .sipadu-pdf-window, .sipadu-booking-delete-modal')) {
+                                    e.preventDefault();
+                                }
+                            };
+                            window.addEventListener('wheel', wheelBlocker, {
+                                passive: false
+                            });
+                        }
+
+                        if (!touchBlocker) {
+                            touchBlocker = e => {
+                                if (!e.target.closest('.sipadu-booking-panel, .sipadu-pdf-window, .sipadu-booking-delete-modal')) {
+                                    e.preventDefault();
+                                }
+                            };
+                            window.addEventListener('touchmove', touchBlocker, {
+                                passive: false
+                            });
+                        }
+                    } else {
+                        scrollLockResetTimer = setTimeout(() => {
+                            bodyEl.style.overflow = bodyEl.dataset.bpPrevOverflow || '';
+                            bodyEl.style.paddingRight = bodyEl.dataset.bpPrevPaddingRight || '';
+                            delete bodyEl.dataset.bpPrevOverflow;
+                            delete bodyEl.dataset.bpPrevPaddingRight;
+                        }, 40);
+
+                        if (wheelBlocker) {
+                            window.removeEventListener('wheel', wheelBlocker);
+                            wheelBlocker = null;
+                        }
+                        if (touchBlocker) {
+                            window.removeEventListener('touchmove', touchBlocker);
+                            touchBlocker = null;
+                        }
+                    }
+                };
+
+                const syncPageScrollLock = () => {
+                    const anyOpen = Boolean(
+                        panel?.classList.contains('is-open') ||
+                        pdfBackdrop?.classList.contains('is-open') ||
+                        cancelBackdrop?.classList.contains('is-open')
+                    );
+                    setPageScrollLock(anyOpen);
+                };
+
+                const allGlassSelects = Array.from(root.querySelectorAll('[data-glass-select]'));
+                const glassSelectApis = {};
 
                 const closeAllGlassSelects = (exceptEl = null) => {
                     allGlassSelects.forEach(selectEl => {
@@ -3274,27 +3161,26 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                     const trigger = selectEl.querySelector('[data-glass-trigger]');
                     const labelSpan = selectEl.querySelector('[data-glass-label]');
                     const options = Array.from(selectEl.querySelectorAll('.glass-select-option'));
-                    const searchInput = selectEl.querySelector('[data-glass-search]');
+                    const selectSearch = selectEl.querySelector('[data-glass-search]');
                     const emptyEl = selectEl.querySelector('[data-glass-empty]');
-                    const placeholderText = trigger?.dataset.placeholder || '-- Pilih opsi --';
+                    const placeholderText = trigger?.dataset.placeholder || 'Pilih';
 
-                    const applySearchFilter = () => {
-                        if (!searchInput) return;
-                        const query = searchInput.value.trim().toLowerCase();
-                        let visibleCount = 0;
-
+                    const filterOptions = () => {
+                        if (!selectSearch) return;
+                        const q = selectSearch.value.trim().toLowerCase();
+                        let visible = 0;
                         options.forEach(opt => {
                             const hay = (opt.dataset.searchText || opt.dataset.name || opt.textContent || '').toLowerCase();
-                            const match = query === '' || hay.includes(query);
+                            const match = q === '' || hay.includes(q);
                             opt.style.display = match ? '' : 'none';
-                            if (match) visibleCount++;
+                            if (match) visible++;
                         });
-
-                        if (emptyEl) emptyEl.style.display = visibleCount === 0 ? '' : 'none';
+                        if (emptyEl) emptyEl.style.display = visible === 0 ? '' : 'none';
                     };
 
                     const setValue = (val, silent = false) => {
-                        const matched = options.find(opt => opt.dataset.value === String(val));
+                        const targetVal = String(val ?? '');
+                        const matched = options.find(opt => opt.dataset.value === targetVal) || options[0] || null;
                         if (hiddenInput) hiddenInput.value = matched ? matched.dataset.value : '';
 
                         options.forEach(opt => {
@@ -3302,7 +3188,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                             opt.classList.toggle('is-selected', isMatch);
                             opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
                             opt.querySelector('.glass-check-svg')?.remove();
-
                             if (isMatch) {
                                 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
                                 svg.setAttribute('viewBox', '0 0 24 24');
@@ -3325,19 +3210,12 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                             labelSpan.textContent = matched ? (matched.dataset.name || matched.textContent.trim()) : placeholderText;
                         }
                         if (trigger) {
-                            const isPlaceholderState = !matched || matched.dataset.value === '';
-                            trigger.classList.toggle('is-placeholder', key === 'auditoriumFilter' ? isPlaceholderState : !matched);
+                            trigger.classList.toggle('is-placeholder', !matched || matched.dataset.value === '');
                         }
 
                         if (!silent) {
-                            if (key === 'auditoriumFilter') {
-                                borrowerPage = 1;
-                                renderBorrowerBookings();
-                            } else if (key === 'perPage') {
-                                borrowerPerPage = Math.max(1, parseInt(hiddenInput?.value || '10', 10) || 10);
-                                borrowerPage = 1;
-                                renderBorrowerBookings();
-                            }
+                            currentPage = 1;
+                            applyFilters();
                         }
                     };
 
@@ -3348,15 +3226,15 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                         closeAllGlassSelects(willOpen ? selectEl : null);
                         selectEl.classList.toggle('is-open', willOpen);
                         trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-                        if (willOpen && searchInput) {
-                            searchInput.value = '';
-                            applySearchFilter();
-                            setTimeout(() => searchInput.focus(), 40);
+                        if (willOpen && selectSearch) {
+                            selectSearch.value = '';
+                            filterOptions();
+                            setTimeout(() => selectSearch.focus(), 40);
                         }
                     });
 
-                    searchInput?.addEventListener('click', e => e.stopPropagation());
-                    searchInput?.addEventListener('input', applySearchFilter);
+                    selectSearch?.addEventListener('click', e => e.stopPropagation());
+                    selectSearch?.addEventListener('input', filterOptions);
 
                     options.forEach(opt => {
                         opt.addEventListener('click', e => {
@@ -3369,207 +3247,19 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                     });
 
                     if (key) {
-                        glassSelectControllers[key] = {
+                        glassSelectApis[key] = {
                             setValue
                         };
                     }
                 });
 
                 document.addEventListener('click', () => closeAllGlassSelects(null));
-                document.addEventListener('keydown', e => {
-                    if (e.key === 'Escape') closeAllGlassSelects(null);
-                });
 
-                /* ==========================================================================
-                   2. SCROLL LOCK CONTROLLER (DRAWER & MODAL)
-                   ========================================================================== */
-                let isBookingScrollLocked = false;
-                let lockedWindowX = 0;
-                let lockedWindowY = 0;
-                let prevHtmlOverflow = '';
-                let prevBodyOverflow = '';
-                let prevBodyPaddingRight = '';
-                let compensatedFixedBars = [];
-                let lockedScrollParents = [];
-
-                const getScrollableAncestors = el => {
-                    const parents = [];
-                    let current = el ? el.parentElement : null;
-                    while (current && current !== document.body && current !== document.documentElement) {
-                        const style = window.getComputedStyle(current);
-                        if (/(auto|scroll)/.test(style.overflowY)) {
-                            parents.push({
-                                el: current,
-                                top: current.scrollTop,
-                                left: current.scrollLeft,
-                                prevOverflowY: current.style.overflowY,
-                                prevPaddingRight: current.style.paddingRight,
-                                sbWidth: Math.max(0, current.offsetWidth - current.clientWidth),
-                            });
-                        }
-                        current = current.parentElement;
-                    }
-                    return parents;
-                };
-
-                const getBookingFixedOrStickyBars = () => {
-                    const bars = [];
-                    document.querySelectorAll('header, nav, .topbar, .navbar, .panel-topbar, .app-topbar, [data-topbar]').forEach(el => {
-                        if (el.closest('#bookingPanel, #bookingOverlay, #pdfPreviewModal, #deleteBookingModal')) return;
-                        const style = window.getComputedStyle(el);
-                        if (style.position === 'fixed' || style.position === 'sticky') {
-                            bars.push({
-                                el,
-                                prevPaddingRight: el.style.paddingRight,
-                                computedPaddingRight: parseFloat(style.paddingRight) || 0,
-                            });
-                        }
-                    });
-                    return bars;
-                };
-
-                const getAllowedScrollContainer = target =>
-                    target instanceof Element ? target.closest('.bp-drawer-scroll, .bp-history-steps') : null;
-
-                const handleLockedBookingWheel = e => {
-                    if (!isBookingScrollLocked) return;
-                    const allowed = getAllowedScrollContainer(e.target);
-                    if (!allowed) {
-                        e.preventDefault();
-                        return;
-                    }
-                    const atTop = allowed.scrollTop <= 0 && e.deltaY < 0;
-                    const atBottom = Math.ceil(allowed.scrollTop + allowed.clientHeight) >= allowed.scrollHeight && e.deltaY > 0;
-                    if (atTop || atBottom) e.preventDefault();
-                };
-
-                const handleLockedBookingTouchMove = e => {
-                    if (isBookingScrollLocked && !getAllowedScrollContainer(e.target)) {
-                        e.preventDefault();
-                    }
-                };
-
-                const handleLockedBookingScroll = () => {
-                    if (!isBookingScrollLocked) return;
-                    if (window.scrollX !== lockedWindowX || window.scrollY !== lockedWindowY) {
-                        window.scrollTo({
-                            left: lockedWindowX,
-                            top: lockedWindowY,
-                            behavior: 'instant'
-                        });
-                    }
-                    lockedScrollParents.forEach(item => {
-                        if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
-                        if (item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
-                    });
-                };
-
-                const handleLockedBookingKeydown = e => {
-                    if (!isBookingScrollLocked) return;
-                    const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
-                    if (scrollKeys.includes(e.key) && !getAllowedScrollContainer(e.target)) {
-                        e.preventDefault();
-                    }
-                };
-
-                const lockBookingPageScroll = () => {
-                    if (isBookingScrollLocked) return;
-                    isBookingScrollLocked = true;
-                    lockedWindowX = window.scrollX;
-                    lockedWindowY = window.scrollY;
-
-                    const winScrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
-                    const bodyComputedPR = parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
-
-                    prevHtmlOverflow = document.documentElement.style.overflow;
-                    prevBodyOverflow = document.body.style.overflow;
-                    prevBodyPaddingRight = document.body.style.paddingRight;
-
-                    lockedScrollParents = getScrollableAncestors(document.querySelector('.booking-page'));
-                    compensatedFixedBars = getBookingFixedOrStickyBars();
-
-                    if (winScrollbarWidth > 0) {
-                        document.body.style.paddingRight = `${bodyComputedPR + winScrollbarWidth}px`;
-                        compensatedFixedBars.forEach(bar => {
-                            bar.el.style.paddingRight = `${bar.computedPaddingRight + winScrollbarWidth}px`;
-                        });
-                    }
-
-                    document.documentElement.style.overflow = 'hidden';
-                    document.body.style.overflow = 'hidden';
-
-                    lockedScrollParents.forEach(item => {
-                        const computedPR = parseFloat(window.getComputedStyle(item.el).paddingRight) || 0;
-                        if (item.sbWidth > 0) item.el.style.paddingRight = `${computedPR + item.sbWidth}px`;
-                        item.el.style.overflowY = 'hidden';
-                        item.el.scrollTop = item.top;
-                        item.el.addEventListener('scroll', handleLockedBookingScroll, {
-                            passive: true
-                        });
-                    });
-
-                    document.addEventListener('wheel', handleLockedBookingWheel, {
-                        passive: false,
-                        capture: true
-                    });
-                    document.addEventListener('touchmove', handleLockedBookingTouchMove, {
-                        passive: false,
-                        capture: true
-                    });
-                    window.addEventListener('scroll', handleLockedBookingScroll, {
-                        passive: true
-                    });
-                    document.addEventListener('keydown', handleLockedBookingKeydown, {
-                        passive: false
-                    });
-                };
-
-                const unlockBookingPageScroll = () => {
-                    const anyOpen = ['bookingPanel', 'deleteBookingModal', 'pdfPreviewModal']
-                        .some(id => document.getElementById(id)?.classList.contains('is-open'));
-                    if (anyOpen || !isBookingScrollLocked) return;
-
-                    isBookingScrollLocked = false;
-                    document.documentElement.style.overflow = prevHtmlOverflow;
-                    document.body.style.overflow = prevBodyOverflow;
-                    document.body.style.paddingRight = prevBodyPaddingRight;
-
-                    compensatedFixedBars.forEach(bar => {
-                        bar.el.style.paddingRight = bar.prevPaddingRight;
-                    });
-                    compensatedFixedBars = [];
-
-                    document.removeEventListener('wheel', handleLockedBookingWheel, {
-                        capture: true
-                    });
-                    document.removeEventListener('touchmove', handleLockedBookingTouchMove, {
-                        capture: true
-                    });
-                    window.removeEventListener('scroll', handleLockedBookingScroll);
-                    lockedScrollParents.forEach(item => {
-                        item.el.removeEventListener('scroll', handleLockedBookingScroll);
-                        item.el.style.overflowY = item.prevOverflowY;
-                        item.el.style.paddingRight = item.prevPaddingRight;
-                        item.el.scrollTop = item.top;
-                    });
-                    lockedScrollParents = [];
-                    document.removeEventListener('keydown', handleLockedBookingKeydown);
-                };
-
-                /* ==========================================================================
-                   3. DRAFTS MANAGEMENT
-                   ========================================================================== */
-                const escapeHtml = str => {
-                    const div = document.createElement('div');
-                    div.textContent = str == null ? '' : String(str);
-                    return div.innerHTML;
-                };
-
-                const isDraftExpired = (draftObj, nowMs = Date.now()) => {
-                    if (!draftObj || typeof draftObj !== 'object') return true;
-                    let ts = draftObj.updated_at ? Date.parse(String(draftObj.updated_at).replace(' ', 'T')) : NaN;
-                    if (Number.isNaN(ts) && typeof draftObj.id === 'string') {
-                        const m = draftObj.id.match(/^draft_(\d+)$/);
+                const isDraftExpired = (draft, nowMs = Date.now()) => {
+                    if (!draft || typeof draft !== 'object') return true;
+                    let ts = draft.updated_at ? Date.parse(String(draft.updated_at).replace(' ', 'T')) : NaN;
+                    if (Number.isNaN(ts) && typeof draft.id === 'string') {
+                        const m = draft.id.match(/^draft_(\d+)$/);
                         if (m) {
                             const raw = Number(m[1]);
                             ts = raw > 9999999999 ? raw : raw * 1000;
@@ -3578,556 +3268,531 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                     return Number.isNaN(ts) ? true : (nowMs - ts) > DRAFT_TTL_MS;
                 };
 
-                const saveDraftsList = list => {
-                    try {
-                        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(list));
-                    } catch {}
-                };
-
-                const getSavedDrafts = () => {
+                const getLocalDrafts = () => {
                     const nowMs = Date.now();
-                    const mergedMap = new Map();
-
-                    SERVER_DRAFTS.forEach(d => {
-                        if (d?.id && !isDraftExpired(d, nowMs)) mergedMap.set(String(d.id), d);
-                    });
-
                     try {
                         const parsed = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) || '[]');
-                        if (Array.isArray(parsed)) {
-                            parsed.forEach(d => {
-                                if (d?.id && !isDraftExpired(d, nowMs) && !mergedMap.has(String(d.id))) {
-                                    mergedMap.set(String(d.id), d);
-                                }
-                            });
+                        if (!Array.isArray(parsed)) return [];
+                        const valid = parsed.filter(d => d?.id && !isDraftExpired(d, nowMs));
+                        if (valid.length !== parsed.length) {
+                            localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(valid));
                         }
-                    } catch {}
+                        return valid;
+                    } catch {
+                        return [];
+                    }
+                };
 
-                    const valid = Array.from(mergedMap.values());
-                    saveDraftsList(valid);
+                const setLocalDrafts = list => {
+                    try {
+                        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(list));
+                    } catch {
+                        // Abaikan jika storage penuh atau diblokir
+                    }
+                };
+
+                const getMergedDrafts = () => {
+                    const nowMs = Date.now();
+                    const map = new Map();
+
+                    (Array.isArray(SERVER_DRAFTS) ? SERVER_DRAFTS : []).forEach(sd => {
+                        if (sd?.id && !isDraftExpired(sd, nowMs)) {
+                            map.set(String(sd.id), sd);
+                        }
+                    });
+
+                    getLocalDrafts().forEach(ld => {
+                        if (!ld?.id || isDraftExpired(ld, nowMs)) return;
+                        const key = String(ld.id);
+                        const existing = map.get(key);
+                        if (!existing) {
+                            map.set(key, ld);
+                        } else {
+                            const lTs = ld.updated_at ? Date.parse(String(ld.updated_at).replace(' ', 'T')) : 0;
+                            const sTs = existing.updated_at ? Date.parse(String(existing.updated_at).replace(' ', 'T')) : 0;
+                            if (lTs > sTs) map.set(key, ld);
+                        }
+                    });
+
+                    const valid = Array.from(map.values()).sort((a, b) => {
+                        const ta = a.updated_at ? Date.parse(String(a.updated_at).replace(' ', 'T')) : 0;
+                        const tb = b.updated_at ? Date.parse(String(b.updated_at).replace(' ', 'T')) : 0;
+                        return tb - ta;
+                    });
+
+                    setLocalDrafts(valid);
                     return valid;
                 };
 
-                const deleteBookingDraft = draftId => {
-                    SERVER_DRAFTS = SERVER_DRAFTS.filter(d => String(d.id) !== String(draftId));
-                    saveDraftsList(getSavedDrafts().filter(d => String(d.id) !== String(draftId)));
+                const formatDraftTime = iso => {
+                    if (!iso) return 'Baru saja';
+                    const d = new Date(iso);
+                    if (Number.isNaN(d.getTime())) return 'Tersimpan';
+                    return d.toLocaleDateString('id-ID', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                    }) + ', ' + d.toLocaleTimeString('id-ID', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                    });
+                };
 
-                    if (draftId && navigator.onLine && CSRF_TOKEN) {
-                        const deleteUrl = DELETE_DRAFT_TEMPLATE.replace('__DRAFT_KEY__', encodeURIComponent(draftId));
-                        fetch(deleteUrl, {
+                const formatDraftDate = isoDate => {
+                    if (!isoDate) return 'Tanggal belum diisi';
+                    const [y, m, day] = String(isoDate).split('-').map(Number);
+                    if (!y || !m || !day) return isoDate;
+                    return new Date(y, m - 1, day).toLocaleDateString('id-ID', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                    });
+                };
+
+                const resolveDraftCode = (draft, fallbackIdx) => {
+                    const match = String(draft?.draft_code || '').trim().match(/(\d+)$/);
+                    const num = match ? parseInt(match[1], 10) : (fallbackIdx + 1);
+                    const safeNum = Number.isFinite(num) && num > 0 ? num : (fallbackIdx + 1);
+                    return 'DRAFT-' + String(safeNum).padStart(4, '0');
+                };
+
+                const setDraftExpanded = expanded => {
+                    isDraftExpanded = Boolean(expanded);
+                    draftBox?.classList.toggle('is-expanded', isDraftExpanded);
+                    draftToggle?.setAttribute('aria-expanded', isDraftExpanded ? 'true' : 'false');
+                    if (draftToggleLabelEl) {
+                        draftToggleLabelEl.textContent = isDraftExpanded ? 'Tutup Draft' : 'Lihat Draft';
+                    }
+                };
+
+                const deleteBookingDraft = draftId => {
+                    if (!draftId) return;
+                    SERVER_DRAFTS = SERVER_DRAFTS.filter(d => String(d.id) !== String(draftId));
+                    setLocalDrafts(getLocalDrafts().filter(d => String(d.id) !== String(draftId)));
+
+                    if (CSRF_TOKEN && navigator.onLine) {
+                        const delUrl = DELETE_DRAFT_TEMPLATE.replace('__DRAFT_KEY__', encodeURIComponent(draftId));
+                        fetch(delUrl, {
                             method: 'DELETE',
                             headers: {
-                                'X-CSRF-TOKEN': CSRF_TOKEN,
                                 'Accept': 'application/json',
+                                'X-CSRF-TOKEN': CSRF_TOKEN,
                             },
                             keepalive: true,
                         }).catch(() => {});
                     }
 
                     renderDraftSectionAndRows();
-                    renderBorrowerBookings();
+                    applyFilters();
                 };
 
-                const formatDraftNumber = (draft, index) => {
-                    const match = String(draft.draft_code || '').trim().match(/(\d+)$/);
-                    const num = match ? parseInt(match[1], 10) : (index + 1);
-                    const safeNum = Number.isFinite(num) && num > 0 ? num : (index + 1);
-                    return 'DRAFT-' + String(safeNum).padStart(4, '0');
-                };
+                const renderDraftSectionAndRows = () => {
+                    const drafts = getMergedDrafts();
+                    if (draftBoxCountEl) draftBoxCountEl.textContent = String(drafts.length);
+                    const tabDraftCountEl = document.getElementById('count-Draft');
+                    if (tabDraftCountEl) tabDraftCountEl.textContent = String(drafts.length);
 
-                const formatDraftUpdatedAt = isoString => {
-                    if (!isoString) return 'Baru saja';
-                    try {
-                        const d = new Date(isoString);
-                        if (Number.isNaN(d.getTime())) return 'Tersimpan';
-                        return d.toLocaleDateString('id-ID', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                        }) + ', ' + d.toLocaleTimeString('id-ID', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                        });
-                    } catch {
-                        return 'Tersimpan';
-                    }
-                };
+                    tbody?.querySelectorAll('.borrower-draft-table-row').forEach(el => el.remove());
 
-                function renderDraftSectionAndRows() {
-                    const drafts = getSavedDrafts();
-                    const draftBox = document.getElementById('borrowerDraftBox');
-                    const draftList = document.getElementById('borrowerDraftList');
-                    const draftBoxCount = document.getElementById('draftBoxCount');
-                    const tabDraftCount = document.getElementById('tabDraftCount');
-                    const tbody = document.getElementById('borrowerTableBody');
-
-                    if (draftBoxCount) draftBoxCount.textContent = String(drafts.length);
-                    if (tabDraftCount) tabDraftCount.textContent = String(drafts.length);
-
-                    document.querySelectorAll('.borrower-draft-table-row').forEach(el => el.remove());
-
-                    if (drafts.length === 0) {
-                        draftBox?.classList.remove('has-drafts', 'is-expanded');
-                        const toggleBtn = document.getElementById('borrowerDraftToggle');
-                        const toggleLabel = document.getElementById('draftToggleLabel');
-                        toggleBtn?.setAttribute('aria-expanded', 'false');
-                        if (toggleLabel) toggleLabel.textContent = 'Lihat Draft';
-                        if (draftList) draftList.innerHTML = '';
+                    if (!drafts.length) {
+                        draftBox?.classList.remove('has-drafts');
+                        setDraftExpanded(false);
+                        if (draftListEl) draftListEl.innerHTML = '';
                         return;
                     }
 
                     draftBox?.classList.add('has-drafts');
 
-                    const mapDraftData = (draft, idx) => {
-                        const draftCode = formatDraftNumber(draft, idx);
-                        const eventTitle = (draft.event_name || '').trim() || 'Pengajuan Belum Berjudul';
-                        const audName = AUDITORIUM_NAMES[draft.auditorium_id] || draft.auditorium_name || 'Auditorium belum dipilih';
-                        const dateText = draft.booking_date || 'Tanggal belum diisi';
-                        const timeText = (draft.start_time && draft.end_time) ? ` · ${draft.start_time}–${draft.end_time}` : '';
-                        const continueUrl = `${BOOKING_CREATE_URL}?draft_id=${encodeURIComponent(draft.id)}`;
-                        const draftMeta = `${draftCode} · ${audName} (${dateText}${timeText})`;
+                    const orderedForCode = [...drafts].reverse();
+                    const codeById = new Map();
+                    orderedForCode.forEach((d, i) => {
+                        codeById.set(String(d.id), resolveDraftCode(d, i));
+                    });
+
+                    const mapDraftViewData = (d, idx) => {
+                        const id = String(d.id);
+                        const draftCode = codeById.get(id) || resolveDraftCode(d, idx);
+                        const audName = (d.auditorium_id ? AUDITORIUM_MAP[d.auditorium_id] : '') || d.auditorium_name || 'Auditorium belum dipilih';
+                        const title = (d.event_name || '').trim() || 'Pengajuan Belum Berjudul';
+                        const dateLabel = d.booking_date ? formatDraftDate(d.booking_date) : 'Tanggal belum diisi';
+                        const sessionPart = (d.start_time && d.end_time) ? ` · ${d.start_time}–${d.end_time}` : '';
+                        const continueUrl = `${CREATE_URL}${CREATE_URL.includes('?') ? '&' : '?'}draft_id=${encodeURIComponent(id)}`;
+                        const draftMeta = `${draftCode} · ${audName} (${dateLabel}${sessionPart})`;
                         return {
+                            id,
                             draftCode,
-                            eventTitle,
                             audName,
-                            dateText,
-                            timeText,
+                            title,
+                            dateLabel,
+                            sessionPart,
                             continueUrl,
                             draftMeta
                         };
                     };
 
-                    if (draftList) {
-                        draftList.innerHTML = drafts.map((draft, idx) => {
+                    if (draftListEl) {
+                        draftListEl.innerHTML = drafts.map((d, idx) => {
                             const {
+                                id,
                                 draftCode,
-                                eventTitle,
                                 audName,
-                                dateText,
-                                timeText,
+                                title,
+                                dateLabel,
+                                sessionPart,
                                 continueUrl,
                                 draftMeta
-                            } = mapDraftData(draft, idx);
+                            } = mapDraftViewData(d, idx);
                             return `
-                        <div class="bp-draft-item">
-                            <div>
-                                <div class="bp-draft-item-top">
-                                    <span class="bp-status st-draft">
-                                        <span class="bp-status-dot"></span>
-                                        Draft Otomatis
-                                    </span>
-                                    <span class="bp-code">${escapeHtml(draftCode)}</span>
-                                </div>
-                                <h3 class="bp-draft-item-title">${escapeHtml(eventTitle)}</h3>
-                                <div class="bp-draft-item-meta">
-                                    <div>${escapeHtml(audName)}</div>
-                                    <div>${escapeHtml(dateText + timeText)}</div>
-                                </div>
-                            </div>
-
-                            <div class="bp-draft-item-footer">
-                                <span class="bp-draft-time">Disimpan ${escapeHtml(formatDraftUpdatedAt(draft.updated_at))}</span>
-                                <div class="bp-draft-actions">
-                                    <a href="${continueUrl}" class="bp-btn bp-btn-continue">Lanjutkan</a>
-                                    <button type="button"
-                                        class="bp-btn bp-btn-draft-del js-open-delete-draft"
-                                        data-draft-id="${escapeHtml(draft.id)}"
-                                        data-draft-title="${escapeHtml(eventTitle)}"
-                                        data-draft-meta="${escapeHtml(draftMeta)}"
-                                        title="Hapus Draft">
-                                        Hapus
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    `;
+<div class="bp-draft-item" data-draft-id="${escapeHtml(id)}">
+<div>
+<div class="bp-draft-item-top">
+<span class="bp-status st-draft">
+<span class="bp-status-dot"></span>
+<span>Draft Otomatis</span>
+</span>
+<span class="bp-code">${escapeHtml(draftCode)}</span>
+</div>
+<h3 class="bp-draft-item-title">${escapeHtml(title)}</h3>
+<div class="bp-draft-item-meta">
+<div>${escapeHtml(audName)}</div>
+<div>${escapeHtml(dateLabel + sessionPart)}</div>
+</div>
+</div>
+<div class="bp-draft-item-footer">
+<span class="bp-draft-time">Disimpan ${escapeHtml(formatDraftTime(d.updated_at))}</span>
+<div class="bp-draft-actions">
+<a href="${escapeHtml(continueUrl)}" class="bp-btn bp-btn-continue">Lanjutkan</a>
+<button type="button"
+class="bp-btn bp-btn-draft-del js-open-delete-draft"
+data-draft-id="${escapeHtml(id)}"
+data-draft-title="${escapeHtml(title)}"
+data-draft-meta="${escapeHtml(draftMeta)}"
+title="Hapus draft">
+Hapus
+</button>
+</div>
+</div>
+</div>
+`;
                         }).join('');
                     }
 
                     if (tbody) {
                         const fragment = document.createDocumentFragment();
-                        drafts.forEach((draft, idx) => {
+                        drafts.forEach((d, idx) => {
                             const {
+                                id,
                                 draftCode,
-                                eventTitle,
                                 audName,
-                                timeText,
+                                title,
+                                sessionPart,
                                 continueUrl,
                                 draftMeta
-                            } = mapDraftData(draft, idx);
-                            const dateText = draft.booking_date || '-';
-                            const searchBlob = [draftCode, eventTitle, draft.organization || '', audName, dateText, 'draft'].join(' ').toLowerCase();
+                            } = mapDraftViewData(d, idx);
+                            const rawDateText = d.booking_date ? formatDraftDate(d.booking_date) : '-';
+                            const searchBlob = [draftCode, title, d.organization || '', audName, rawDateText, 'draft'].join(' ').toLowerCase();
 
                             const tr = document.createElement('tr');
                             tr.className = 'borrower-booking-row borrower-draft-table-row';
                             tr.dataset.status = 'Draft';
-                            tr.dataset.auditorium = draft.auditorium_id || '';
-                            tr.dataset.date = draft.booking_date || '';
+                            tr.dataset.auditorium = d.auditorium_id || '';
+                            tr.dataset.date = d.booking_date || '';
+                            tr.dataset.code = draftCode.toLowerCase();
                             tr.dataset.search = searchBlob;
 
                             tr.innerHTML = `
-                        <td>
-                            <span class="bp-code">${escapeHtml(draftCode)}</span>
-                            <span class="bp-sub">${escapeHtml(formatDraftUpdatedAt(draft.updated_at))}</span>
-                        </td>
-                        <td>
-                            <span class="bp-primary">${escapeHtml(eventTitle)}</span>
-                            ${draft.organization ? `<span class="bp-sub">${escapeHtml(draft.organization)}</span>` : ''}
-                        </td>
-                        <td>
-                            <span class="bp-primary">${escapeHtml(audName)}</span>
-                            <span class="bp-sub">${escapeHtml(dateText + timeText)}</span>
-                        </td>
-                        <td>
-                            <span class="bp-status st-draft">
-                                <span class="bp-status-dot"></span>
-                                Draft
-                            </span>
-                        </td>
-                        <td><span class="bp-sub">[Draft tersimpan]</span></td>
-                        <td>
-                            <div class="bp-action-row">
-                                <a href="${continueUrl}" class="bp-btn bp-view">
-                                    <i data-lucide="edit-3"></i>
-                                    Lanjutkan
-                                </a>
-                                <button type="button"
-                                    class="bp-btn bp-reject js-open-delete-draft"
-                                    data-draft-id="${escapeHtml(draft.id)}"
-                                    data-draft-title="${escapeHtml(eventTitle)}"
-                                    data-draft-meta="${escapeHtml(draftMeta)}">
-                                    <i data-lucide="trash-2"></i>
-                                    Hapus
-                                </button>
-                            </div>
-                        </td>
-                    `;
+<td>
+<span class="bp-code">${escapeHtml(draftCode)}</span>
+<span class="bp-sub">${escapeHtml(formatDraftTime(d.updated_at))}</span>
+</td>
+<td>
+<span class="bp-primary">${escapeHtml(title)}</span>
+${d.organization ? `<span class="bp-sub">${escapeHtml(d.organization)}</span>` : ''}
+</td>
+<td>
+<span class="bp-primary">${escapeHtml(audName)}</span>
+<span class="bp-sub">${escapeHtml(rawDateText + sessionPart)}</span>
+</td>
+<td>
+<span class="bp-status st-draft">
+<span class="bp-status-dot"></span>
+<span>Draft</span>
+</span>
+</td>
+<td><span class="bp-sub">[Draft tersimpan]</span></td>
+<td>
+<div class="bp-action-row">
+<a href="${escapeHtml(continueUrl)}" class="bp-btn bp-view">
+<i data-lucide="edit-3"></i>
+<span>Lanjutkan</span>
+</a>
+<button type="button"
+class="bp-btn bp-reject js-open-delete-draft"
+data-draft-id="${escapeHtml(id)}"
+data-draft-title="${escapeHtml(title)}"
+data-draft-meta="${escapeHtml(draftMeta)}">
+<i data-lucide="trash-2"></i>
+<span>Hapus</span>
+</button>
+</div>
+</td>
+`;
                             fragment.appendChild(tr);
                         });
                         tbody.prepend(fragment);
                     }
 
                     window.lucide?.createIcons();
-                }
-
-                /* ==========================================================================
-                   4. MODALS & DRAWERS (DELETE / CANCEL / DETAIL / PDF)
-                   ========================================================================== */
-                const deleteBookingModal = document.getElementById('deleteBookingModal');
-                const deleteBookingForm = document.getElementById('deleteBookingForm');
-                const deleteBookingModalTitle = document.getElementById('deleteBookingModalTitle');
-                const deleteBookingModalDesc = document.getElementById('deleteBookingModalDesc');
-                const deleteBookingTargetName = document.getElementById('deleteBookingTargetName');
-                const deleteBookingTargetMeta = document.getElementById('deleteBookingTargetMeta');
-                const confirmDeleteBookingBtn = document.getElementById('confirmDeleteBookingBtn');
-
-                const closeBookingDrawer = () => {
-                    document.getElementById('bookingOverlay')?.classList.remove('is-open');
-                    document.getElementById('bookingPanel')?.classList.remove('is-open');
-                    unlockBookingPageScroll();
                 };
 
-                const openBookingDrawer = (id, button) => {
-                    const template = document.getElementById(`booking-drawer-${id}`);
-                    const overlay = document.getElementById('bookingOverlay');
-                    const panel = document.getElementById('bookingPanel');
-                    const body = document.getElementById('bookingDrawerBody');
-                    const subtitle = document.getElementById('bookingDrawerSubtitle');
+                window.handleBorrowerBookingCreate = (event, href) => {
+                    if (event) event.preventDefault();
+                    const nowMs = Date.now();
+                    const newDraftId = 'draft_' + nowMs;
+                    const drafts = getMergedDrafts();
+                    let maxNum = 0;
+                    drafts.forEach((d, idx) => {
+                        const m = String(d?.draft_code || '').trim().match(/(\d+)$/);
+                        const n = m ? parseInt(m[1], 10) : (idx + 1);
+                        if (Number.isFinite(n) && n > maxNum) maxNum = n;
+                    });
 
-                    if (!template || !overlay || !panel || !body) return;
-                    button?.blur?.();
+                    const payload = {
+                        id: newDraftId,
+                        draft_id: newDraftId,
+                        draft_code: 'DRAFT-' + String(maxNum + 1).padStart(4, '0'),
+                        auditorium_id: '',
+                        auditorium_name: '',
+                        booking_date: '',
+                        start_time: '',
+                        end_time: '',
+                        event_name: '',
+                        organization: '',
+                        event_description: '',
+                        surat_number: '',
+                        surat_date: '',
+                        updated_at: new Date().toISOString(),
+                    };
 
-                    body.innerHTML = template.innerHTML;
-                    const scrollArea = body.querySelector('.bp-drawer-scroll');
-                    if (scrollArea) scrollArea.scrollTop = 0;
+                    const nextList = [payload, ...drafts];
+                    setLocalDrafts(nextList);
 
-                    if (subtitle) {
-                        subtitle.textContent = button?.dataset.bookingSubtitle ||
-                            'Rincian jadwal, kelengkapan dokumen, dan catatan verifikasi.';
+                    const targetUrl = `${href || CREATE_URL}${(href || CREATE_URL).includes('?') ? '&' : '?'}draft_id=${encodeURIComponent(newDraftId)}`;
+
+                    if (DRAFT_SYNC_URL && CSRF_TOKEN && navigator.onLine) {
+                        fetch(DRAFT_SYNC_URL, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': CSRF_TOKEN,
+                            },
+                            body: JSON.stringify(payload),
+                            keepalive: true,
+                        }).catch(() => {}).finally(() => {
+                            window.location.href = targetUrl;
+                        });
+                    } else {
+                        window.location.href = targetUrl;
                     }
 
-                    window.lucide?.createIcons();
-                    lockBookingPageScroll();
-                    overlay.classList.add('is-open');
-                    panel.classList.add('is-open');
-                    panel.focus({
-                        preventScroll: true
+                    return false;
+                };
+
+                draftToggle?.addEventListener('click', () => {
+                    setDraftExpanded(!isDraftExpanded);
+                });
+
+                renderDraftSectionAndRows();
+
+                const getAllTableRows = () => Array.from(tbody?.querySelectorAll('tr.borrower-booking-row') || []);
+
+                const updateTabCounts = () => {
+                    const q = (searchInput?.value || '').trim().toLowerCase();
+                    const aud = auditoriumInput?.value || '';
+                    const dt = dateInput?.value || '';
+
+                    const counts = {
+                        all: 0,
+                        Draft: 0,
+                        Pending: 0,
+                        Disetujui: 0,
+                        'Perlu Revisi': 0,
+                        Ditolak: 0,
+                        Dibatalkan: 0,
+                    };
+
+                    getAllTableRows().forEach(tr => {
+                        const matchSearch = !q || (tr.dataset.search || '').includes(q);
+                        const matchAud = !aud || tr.dataset.auditorium === aud;
+                        const matchDate = !dt || tr.dataset.date === dt;
+
+                        if (matchSearch && matchAud && matchDate) {
+                            const st = tr.dataset.status;
+                            if (st !== 'Draft') {
+                                counts.all++;
+                            }
+                            if (Object.prototype.hasOwnProperty.call(counts, st)) {
+                                counts[st]++;
+                            }
+                        }
+                    });
+
+                    Object.entries(counts).forEach(([key, val]) => {
+                        const el = document.getElementById(`count-${key}`);
+                        if (el) el.textContent = val;
                     });
                 };
 
-                const openDeleteDraftModal = (draftId, title, meta) => {
-                    if (!deleteBookingModal) return;
-                    closeBookingDrawer();
-                    pendingDraftDeleteId = draftId;
-                    if (deleteBookingForm) deleteBookingForm.action = '';
-                    if (deleteBookingModalTitle) deleteBookingModalTitle.textContent = 'Hapus Draft Pengajuan?';
-                    if (deleteBookingModalDesc) deleteBookingModalDesc.textContent = 'Tindakan ini bersifat permanen dan data draft tidak dapat dipulihkan setelah dihapus.';
-                    if (deleteBookingTargetName) deleteBookingTargetName.textContent = title || 'Draft Pengajuan';
-                    if (deleteBookingTargetMeta) deleteBookingTargetMeta.textContent = meta || '-';
-                    if (confirmDeleteBookingBtn) confirmDeleteBookingBtn.textContent = 'Ya, Hapus';
+                const getMatchingRows = () => {
+                    const q = (searchInput?.value || '').trim().toLowerCase();
+                    const aud = auditoriumInput?.value || '';
+                    const dt = dateInput?.value || '';
 
-                    lockBookingPageScroll();
-                    deleteBookingModal.classList.add('is-open');
-                };
-
-                const openCancelBookingModal = (cancelUrl, title, meta) => {
-                    if (!deleteBookingModal || !deleteBookingForm) return;
-                    closeBookingDrawer();
-                    pendingDraftDeleteId = null;
-                    deleteBookingForm.action = cancelUrl || '';
-                    if (deleteBookingModalTitle) deleteBookingModalTitle.textContent = 'Batalkan Pengajuan?';
-                    if (deleteBookingModalDesc) deleteBookingModalDesc.textContent = 'Pengajuan peminjaman yang dibatalkan tidak akan diproses lebih lanjut oleh admin.';
-                    if (deleteBookingTargetName) deleteBookingTargetName.textContent = title || 'Pengajuan Peminjaman';
-                    if (deleteBookingTargetMeta) deleteBookingTargetMeta.textContent = meta || '-';
-                    if (confirmDeleteBookingBtn) confirmDeleteBookingBtn.textContent = 'Ya, Batalkan';
-
-                    lockBookingPageScroll();
-                    deleteBookingModal.classList.add('is-open');
-                };
-
-                const closeDeleteBookingModal = () => {
-                    if (!deleteBookingModal) return;
-                    pendingDraftDeleteId = null;
-                    deleteBookingModal.classList.remove('is-open');
-                    unlockBookingPageScroll();
-                };
-
-                deleteBookingForm?.addEventListener('submit', e => {
-                    if (pendingDraftDeleteId) {
-                        e.preventDefault();
-                        const idToDelete = pendingDraftDeleteId;
-                        closeDeleteBookingModal();
-                        deleteBookingDraft(idToDelete);
-                    }
-                });
-
-                document.getElementById('cancelDeleteBookingBtn')?.addEventListener('click', closeDeleteBookingModal);
-                deleteBookingModal?.addEventListener('click', e => {
-                    if (e.target === deleteBookingModal) closeDeleteBookingModal();
-                });
-
-                const openBorrowerPdfPreview = (url, titleText) => {
-                    const modal = document.getElementById('pdfPreviewModal');
-                    const frame = document.getElementById('pdfPreviewFrame');
-                    const titleEl = document.getElementById('pdfPreviewTitle');
-                    if (!modal || !frame) return;
-
-                    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-                    if (titleEl) titleEl.textContent = titleText || 'Pratinjau Dokumen PDF';
-
-                    lockBookingPageScroll();
-                    frame.src = url;
-                    modal.classList.add('is-open');
-                };
-
-                const closeBorrowerPdfPreview = () => {
-                    const modal = document.getElementById('pdfPreviewModal');
-                    const frame = document.getElementById('pdfPreviewFrame');
-                    modal?.classList.remove('is-open');
-                    if (frame) frame.src = 'about:blank';
-                    unlockBookingPageScroll();
-                };
-
-                /* ==========================================================================
-                   5. FILTERING, TABS & PAGINATION
-                   ========================================================================== */
-                window.setBorrowerStatusTab = status => {
-                    borrowerStatusTab = status;
-                    borrowerPage = 1;
-                    document.querySelectorAll('#borrowerStatusTabs .bp-tab').forEach(tab => {
-                        tab.classList.toggle('active', tab.dataset.statusTab === status);
+                    return getAllTableRows().filter(tr => {
+                        const matchTab = activeTab === 'all' ? true : tr.dataset.status === activeTab;
+                        const matchSearch = !q || (tr.dataset.search || '').includes(q);
+                        const matchAud = !aud || tr.dataset.auditorium === aud;
+                        const matchDate = !dt || tr.dataset.date === dt;
+                        return matchTab && matchSearch && matchAud && matchDate;
                     });
-                    renderBorrowerBookings();
                 };
 
-                const getPaginationItems = (currentPage, lastPage) => {
-                    if (lastPage <= 5) {
+                const buildPaginationPages = (totalPages, page) => {
+                    if (totalPages <= 5) {
                         return Array.from({
-                            length: Math.max(1, lastPage)
+                            length: Math.max(1, totalPages)
                         }, (_, i) => i + 1);
                     }
-                    const pageItems = [1];
-                    if (currentPage > 3) pageItems.push('...');
-
-                    const startPage = currentPage <= 3 ? 2 : Math.max(2, currentPage - 1);
-                    const endPage = currentPage <= 3 ? 3 : Math.min(lastPage - 1, currentPage + 1);
-                    for (let p = startPage; p <= endPage; p++) pageItems.push(p);
-
-                    if (currentPage < lastPage - 2) pageItems.push('...');
-                    pageItems.push(lastPage);
-                    return pageItems;
+                    const pages = [1];
+                    if (page > 3) pages.push('...');
+                    const start = page <= 3 ? 2 : Math.max(2, page - 1);
+                    const end = page <= 3 ? 3 : Math.min(totalPages - 1, page + 1);
+                    for (let p = start; p <= end; p++) pages.push(p);
+                    if (page < totalPages - 2) pages.push('...');
+                    pages.push(totalPages);
+                    return pages;
                 };
 
-                const updateBorrowerEmptyState = (q, auditorium, dateVal, statusTab) => {
-                    const emptyTitleEl = document.getElementById('borrowerEmptyTitle');
-                    const emptySubEl = document.getElementById('borrowerEmptySub');
-                    if (!emptyTitleEl || !emptySubEl) return;
+                const renderPagination = (totalFiltered, perPage, page) => {
+                    if (!paginationWrap || !paginationInfo || !paginationNav) return;
 
-                    emptyTitleEl.textContent = 'Belum ada data peminjaman';
-                    const hasFilter = Boolean(q || auditorium || dateVal);
+                    if (totalFiltered === 0) {
+                        paginationWrap.style.display = 'none';
+                        paginationInfo.textContent = '';
+                        paginationNav.innerHTML = '';
+                        return;
+                    }
 
-                    if (hasFilter) {
-                        emptySubEl.textContent = statusTab ?
-                            `Belum ada data peminjaman pada tab ${statusTab} yang sesuai filter.` :
-                            'Belum ada data peminjaman yang sesuai filter.';
-                    } else if (statusTab) {
-                        emptySubEl.textContent = `Belum ada data peminjaman pada tab ${statusTab}.`;
+                    const totalPages = Math.max(1, Math.ceil(totalFiltered / perPage));
+                    const safePage = Math.min(Math.max(1, page), totalPages);
+                    const startIdx = (safePage - 1) * perPage;
+                    const endIdx = Math.min(startIdx + perPage, totalFiltered);
+
+                    paginationWrap.style.display = 'flex';
+                    paginationInfo.textContent = `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalFiltered} data`;
+
+                    let html = '';
+                    if (safePage <= 1) {
+                        html += `<button type="button" class="bp-page-btn is-disabled" disabled aria-label="Halaman sebelumnya"><i data-lucide="chevron-left"></i></button>`;
                     } else {
-                        emptySubEl.innerHTML = 'Klik tombol <strong>Ajukan Peminjaman</strong> untuk membuat pengajuan baru.';
+                        html += `<button type="button" class="bp-page-btn" data-page="${safePage - 1}" aria-label="Halaman sebelumnya"><i data-lucide="chevron-left"></i></button>`;
                     }
+
+                    buildPaginationPages(totalPages, safePage).forEach(p => {
+                        if (p === '...') {
+                            html += `<span class="bp-page-btn is-dots" aria-hidden="true">...</span>`;
+                        } else if (p === safePage) {
+                            html += `<button type="button" class="bp-page-btn is-active" aria-current="page">${p}</button>`;
+                        } else {
+                            html += `<button type="button" class="bp-page-btn" data-page="${p}">${p}</button>`;
+                        }
+                    });
+
+                    if (safePage >= totalPages) {
+                        html += `<button type="button" class="bp-page-btn is-disabled" disabled aria-label="Halaman berikutnya"><i data-lucide="chevron-right"></i></button>`;
+                    } else {
+                        html += `<button type="button" class="bp-page-btn" data-page="${safePage + 1}" aria-label="Halaman berikutnya"><i data-lucide="chevron-right"></i></button>`;
+                    }
+
+                    paginationNav.innerHTML = html;
+                    window.lucide?.createIcons();
                 };
 
-                function getMatchedBookingRows() {
-                    const rows = Array.from(document.querySelectorAll('.borrower-booking-row'));
-                    const q = (document.getElementById('borrowerSearchInput')?.value || '').trim().toLowerCase();
-                    const auditorium = (document.getElementById('borrowerAuditoriumFilter')?.value || '').trim();
-                    const dateVal = (document.getElementById('borrowerDateFilter')?.value || '').trim();
+                const applyFilters = () => {
+                    updateTabCounts();
 
-                    return {
-                        rows,
-                        q,
-                        auditorium,
-                        dateVal,
-                        matched: rows.filter(row => {
-                            if (borrowerStatusTab && row.dataset.status !== borrowerStatusTab) return false;
-                            if (auditorium && row.dataset.auditorium !== auditorium) return false;
-                            if (dateVal && row.dataset.date !== dateVal) return false;
-                            if (q && !(row.dataset.search || '').includes(q)) return false;
-                            return true;
-                        }),
-                    };
-                }
+                    const allRows = getAllTableRows();
+                    const matching = getMatchingRows();
+                    const perPage = Math.max(1, parseInt(perPageInput?.value || '10', 10) || 10);
+                    const totalPages = Math.max(1, Math.ceil(matching.length / perPage));
+                    if (currentPage > totalPages) currentPage = totalPages;
 
-                function renderBorrowerBookings() {
-                    const {
-                        rows,
-                        q,
-                        auditorium,
-                        dateVal,
-                        matched
-                    } = getMatchedBookingRows();
-                    const emptyRow = document.getElementById('borrowerFilterEmptyRow');
-                    const pagination = document.getElementById('borrowerPagination');
-                    const info = document.getElementById('borrowerPaginationInfo');
-                    const nav = document.getElementById('borrowerPaginationNav');
+                    const startIdx = (currentPage - 1) * perPage;
+                    const endIdx = startIdx + perPage;
+                    const visibleSet = new Set(matching.slice(startIdx, endIdx));
 
-                    const total = matched.length;
-                    const totalPages = Math.max(1, Math.ceil(total / borrowerPerPage));
-                    if (borrowerPage > totalPages) borrowerPage = totalPages;
-                    const start = total === 0 ? 0 : (borrowerPage - 1) * borrowerPerPage;
-                    const end = Math.min(start + borrowerPerPage, total);
-
-                    rows.forEach(row => {
-                        row.style.display = 'none';
-                    });
-                    matched.slice(start, end).forEach(row => {
-                        row.style.display = '';
+                    allRows.forEach(tr => {
+                        tr.style.display = visibleSet.has(tr) ? '' : 'none';
                     });
 
-                    if (emptyRow) {
-                        const isEmpty = total === 0;
-                        emptyRow.style.display = isEmpty ? 'table-row' : 'none';
-                        if (isEmpty) {
-                            updateBorrowerEmptyState(q, auditorium, dateVal, borrowerStatusTab);
-                            window.lucide?.createIcons();
+                    tbody?.querySelectorAll('.bp-dynamic-empty-row').forEach(el => el.remove());
+
+                    if (matching.length === 0) {
+                        const q = (searchInput?.value || '').trim();
+                        const aud = (auditoriumInput?.value || '').trim();
+                        const dt = (dateInput?.value || '').trim();
+                        const hasFilter = Boolean(q || aud || dt);
+
+                        let emptySubHtml = 'Klik tombol <strong>Ajukan Peminjaman</strong> untuk membuat pengajuan baru.';
+                        if (hasFilter) {
+                            emptySubHtml = activeTab !== 'all' ?
+                                `Belum ada data peminjaman pada tab ${escapeHtml(activeTab)} yang sesuai filter.` :
+                                'Belum ada data peminjaman yang sesuai filter.';
+                        } else if (activeTab !== 'all') {
+                            emptySubHtml = `Belum ada data peminjaman pada tab ${escapeHtml(activeTab)}.`;
                         }
+
+                        const emptyTr = document.createElement('tr');
+                        emptyTr.className = 'bp-dynamic-empty-row';
+                        emptyTr.innerHTML = `
+<td colspan="6" class="bp-empty-cell">
+<div class="bp-empty">
+<div class="bp-empty-icon"><i data-lucide="inbox"></i></div>
+<strong>Belum ada data peminjaman</strong>
+<div class="bp-empty-sub">${emptySubHtml}</div>
+</div>
+</td>
+`;
+                        tbody?.appendChild(emptyTr);
+                        window.lucide?.createIcons();
                     }
 
-                    if (info) {
-                        info.textContent = total === 0 ?
-                            'Menampilkan 0–0 dari 0 data' :
-                            `Menampilkan ${start + 1}–${end} dari ${total} data`;
+                    if (topControls) {
+                        topControls.classList.toggle('is-hidden', allRows.length === 0);
+                        topControls.style.display = allRows.length > 0 ? 'flex' : 'none';
                     }
 
-                    if (pagination) pagination.style.display = total > 0 ? 'flex' : 'none';
-                    if (nav) {
-                        nav.innerHTML = '';
-                        const prevSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
-                        const nextSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
+                    renderPagination(matching.length, perPage, currentPage);
+                };
 
-                        const createNavArrow = (isDisabled, label, svg, onClick) => {
-                            const el = document.createElement(isDisabled ? 'span' : 'button');
-                            if (!isDisabled) el.type = 'button';
-                            el.className = `bp-page-btn${isDisabled ? ' is-disabled' : ''}`;
-                            if (isDisabled) el.setAttribute('aria-disabled', 'true');
-                            el.setAttribute('aria-label', label);
-                            el.innerHTML = svg;
-                            if (!isDisabled) el.addEventListener('click', onClick);
-                            return el;
-                        };
-
-                        nav.appendChild(createNavArrow(borrowerPage <= 1, 'Halaman sebelumnya', prevSvg, () => {
-                            borrowerPage -= 1;
-                            renderBorrowerBookings();
-                        }));
-
-                        getPaginationItems(borrowerPage, totalPages).forEach(itemPage => {
-                            if (itemPage === '...') {
-                                const dots = document.createElement('span');
-                                dots.className = 'bp-page-btn is-dots';
-                                dots.textContent = '...';
-                                nav.appendChild(dots);
-                            } else if (itemPage === borrowerPage) {
-                                const activeSpan = document.createElement('span');
-                                activeSpan.className = 'bp-page-btn is-active';
-                                activeSpan.setAttribute('aria-current', 'page');
-                                activeSpan.textContent = String(itemPage);
-                                nav.appendChild(activeSpan);
-                            } else {
-                                const pageBtn = document.createElement('button');
-                                pageBtn.type = 'button';
-                                pageBtn.className = 'bp-page-btn';
-                                pageBtn.textContent = String(itemPage);
-                                pageBtn.addEventListener('click', () => {
-                                    borrowerPage = itemPage;
-                                    renderBorrowerBookings();
-                                });
-                                nav.appendChild(pageBtn);
-                            }
-                        });
-
-                        nav.appendChild(createNavArrow(borrowerPage >= totalPages, 'Halaman berikutnya', nextSvg, () => {
-                            borrowerPage += 1;
-                            renderBorrowerBookings();
-                        }));
-                    }
-                }
-
-                /* ==========================================================================
-                   6. INITIALIZATION, DEEP-LINK SYNC & GLOBAL EVENT LISTENERS
-                   ========================================================================== */
-                renderDraftSectionAndRows();
-                window.lucide?.createIcons();
-
-                const draftBox = document.getElementById('borrowerDraftBox');
-                const draftToggleBtn = document.getElementById('borrowerDraftToggle');
-                const draftToggleLabel = document.getElementById('draftToggleLabel');
-
-                draftToggleBtn?.addEventListener('click', () => {
-                    const expanded = draftBox.classList.toggle('is-expanded');
-                    draftToggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-                    if (draftToggleLabel) draftToggleLabel.textContent = expanded ? 'Tutup Draft' : 'Lihat Draft';
-                });
-
-                const searchInput = document.getElementById('borrowerSearchInput');
-                const clearBtn = document.getElementById('clearBorrowerSearch');
-                const dateInput = document.getElementById('borrowerDateFilter');
-                const resetBtn = document.getElementById('resetBorrowerFilter');
-
-                const toggleClear = () => clearBtn?.classList.toggle('show', (searchInput?.value || '').trim().length > 0);
+                const syncClearSearchBtn = () => {
+                    clearSearchBtn?.classList.toggle('show', Boolean((searchInput?.value || '').trim().length > 0));
+                };
 
                 searchInput?.addEventListener('input', () => {
-                    toggleClear();
-                    borrowerPage = 1;
-                    renderBorrowerBookings();
+                    syncClearSearchBtn();
+                    currentPage = 1;
+                    applyFilters();
                 });
 
-                clearBtn?.addEventListener('click', () => {
+                clearSearchBtn?.addEventListener('click', () => {
+                    if (!searchInput) return;
                     searchInput.value = '';
-                    toggleClear();
+                    syncClearSearchBtn();
+                    currentPage = 1;
+                    applyFilters();
                     searchInput.focus();
-                    borrowerPage = 1;
-                    renderBorrowerBookings();
                 });
 
                 dateInput?.addEventListener('click', function() {
@@ -4139,136 +3804,379 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 });
 
                 dateInput?.addEventListener('change', () => {
-                    borrowerPage = 1;
-                    renderBorrowerBookings();
+                    currentPage = 1;
+                    applyFilters();
                 });
 
                 resetBtn?.addEventListener('click', () => {
                     if (searchInput) searchInput.value = '';
-                    glassSelectControllers.auditoriumFilter?.setValue('', true);
+                    syncClearSearchBtn();
+                    glassSelectApis.auditoriumFilter?.setValue('', true);
                     if (dateInput) dateInput.value = '';
-                    toggleClear();
+                    activeTab = 'all';
+                    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === 'all'));
                     document.querySelectorAll('.borrower-booking-row.is-deep-linked')
                         .forEach(tr => tr.classList.remove('is-deep-linked'));
-                    window.setBorrowerStatusTab('');
+                    currentPage = 1;
+                    applyFilters();
                 });
 
-                // Sinkronisasi parameter pencarian & auto-open detail dari Dashboard / Notifikasi
-                const urlParams = new URLSearchParams(window.location.search);
-                const queryFromUrl = (urlParams.get('q') || urlParams.get('search') || '').trim();
-                const targetBookingId = (urlParams.get('booking_id') || urlParams.get('open') || '').trim();
+                tabs.forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        tabs.forEach(t => t.classList.remove('active'));
+                        tab.classList.add('active');
+                        activeTab = tab.dataset.tab || 'all';
+                        currentPage = 1;
+                        applyFilters();
+                    });
+                });
 
-                if (queryFromUrl && searchInput) {
-                    searchInput.value = queryFromUrl;
-                }
-                toggleClear();
-                renderBorrowerBookings();
-
-                if (targetBookingId || queryFromUrl) {
-                    let targetBtn = targetBookingId ?
-                        document.querySelector(`[data-open-drawer="${CSS.escape(targetBookingId)}"]`) :
-                        null;
-
-                    if (!targetBtn && queryFromUrl) {
-                        const {
-                            matched
-                        } = getMatchedBookingRows();
-                        if (matched.length === 1) {
-                            targetBtn = matched[0].querySelector('[data-open-drawer]');
-                        }
-                    }
-
-                    if (targetBtn) {
-                        const targetRow = targetBtn.closest('tr');
-                        if (targetRow) {
-                            const {
-                                matched
-                            } = getMatchedBookingRows();
-                            const rowIndex = matched.indexOf(targetRow);
-                            if (rowIndex >= 0) {
-                                borrowerPage = Math.floor(rowIndex / borrowerPerPage) + 1;
-                                renderBorrowerBookings();
-                            }
-                            targetRow.classList.add('is-deep-linked');
-                            targetRow.scrollIntoView({
-                                behavior: 'smooth',
-                                block: 'center'
-                            });
-                        }
-
-                        if (targetBookingId) {
-                            openBookingDrawer(targetBtn.dataset.openDrawer, targetBtn);
-                        }
-                    }
-
-                    if (targetBookingId) {
-                        urlParams.delete('booking_id');
-                        urlParams.delete('open');
-                        const cleanUrl = window.location.pathname + (urlParams.toString() ? `?${urlParams.toString()}` : '');
-                        window.history.replaceState({}, '', cleanUrl);
-                    }
-                }
-
-                window.addEventListener('storage', e => {
-                    if (e.key === DRAFT_STORAGE_KEY) {
-                        renderDraftSectionAndRows();
-                        renderBorrowerBookings();
+                paginationNav?.addEventListener('click', e => {
+                    const btn = e.target.closest('button[data-page]');
+                    if (!btn || btn.disabled || btn.classList.contains('is-disabled')) return;
+                    const nextPage = parseInt(btn.dataset.page || '1', 10);
+                    if (Number.isFinite(nextPage) && nextPage >= 1 && nextPage !== currentPage) {
+                        currentPage = nextPage;
+                        applyFilters();
                     }
                 });
 
-                document.addEventListener('click', event => {
-                    const detailButton = event.target.closest('[data-open-drawer]');
-                    if (detailButton) {
-                        openBookingDrawer(detailButton.dataset.openDrawer, detailButton);
+                const openDetailPanel = data => {
+                    if (!panel || !overlay || !panelBody) return;
+
+                    clearTimeout(panelCloseTimer);
+
+                    const feedbacks = Array.isArray(data.feedbacks) ? data.feedbacks : [];
+                    const noteItems = feedbacks.filter(fb => fb && String(fb.text || '').trim() !== '');
+
+                    const notesHtml = noteItems.length > 0 ? `
+<div class="bp-drawer-admin-notes">
+<div class="bp-drawer-admin-notes-head">
+<strong>Riwayat Catatan</strong>
+<span>${noteItems.length} catatan</span>
+</div>
+<div class="bp-admin-note-history-list">
+${noteItems.map(fb => {
+const typeCls = escapeHtml(fb.type || 'is-general');
+const titleTxt = escapeHtml(fb.title || 'Catatan');
+const timeTxt = fb.time ? `<time>${escapeHtml(fb.time)}</time>` : '';
+const bodyTxt = escapeHtml(fb.text || '');
+return `
+<div class="bp-admin-note-history-item ${typeCls}">
+<div class="bp-admin-note-history-meta">
+<strong>${titleTxt}</strong>
+${timeTxt}
+</div>
+<p>${bodyTxt}</p>
+</div>
+`;
+}).join('')}
+</div>
+</div>
+` : '';
+
+                    const historyHtml = noteItems.length > 0 ? `
+<div class="bp-drawer-history">
+<strong>Riwayat Proses Pengajuan</strong>
+<div class="bp-history-steps">
+${noteItems.map((fb, idx) => {
+const statusLabel = String(fb.status || fb.title || 'Proses').trim();
+const lowerSt = statusLabel.toLowerCase();
+const isOngoing = lowerSt === 'pending' || lowerSt === 'menunggu' || lowerSt === 'perlu revisi';
+const isResubmit = lowerSt.includes('revisi dikirim');
+const isRejected = lowerSt.includes('ditolak') || lowerSt.includes('dibatalkan');
+const isFinal = !isOngoing && !isResubmit && !isRejected && (idx === noteItems.length - 1);
+
+const stepCls = [
+'bp-history-step',
+isOngoing ? 'is-ongoing' : '',
+isResubmit ? 'is-resubmit' : '',
+isRejected ? 'is-rejected' : '',
+isFinal ? 'is-final' : '',
+].filter(Boolean).join(' ');
+
+return `
+<div class="${stepCls}">
+<div class="bp-history-step-circle">${idx + 1}</div>
+<div class="bp-history-step-content">
+<span>${escapeHtml(statusLabel)}</span>
+${fb.time ? `<small>${escapeHtml(fb.time)}</small>` : ''}
+<p>${escapeHtml(fb.text || '')}</p>
+</div>
+</div>
+`;
+}).join('')}
+</div>
+</div>
+` : '';
+
+                    const letterBtnHtml = data.hasLetter ?
+                        `<button type="button" data-open-pdf="${escapeHtml(data.letterUrl)}" data-pdf-title="Surat Peminjaman · ${escapeHtml(data.code)}"><i data-lucide="file-text"></i><span>Lihat Surat PDF</span></button>` :
+                        `<span class="bp-document-empty">Belum ada surat</span>`;
+
+                    const proposalBtnHtml = data.hasProposal ?
+                        `<button type="button" data-open-pdf="${escapeHtml(data.proposalUrl)}" data-pdf-title="Proposal Kegiatan · ${escapeHtml(data.code)}"><i data-lucide="file-text"></i><span>Lihat Proposal PDF</span></button>` :
+                        `<span class="bp-document-empty">Belum ada proposal</span>`;
+
+                    const editFooterBtn = data.status === 'Perlu Revisi' && data.editUrl ?
+                        `<a href="${escapeHtml(data.editUrl)}" class="bp-btn bp-edit"><i data-lucide="pencil"></i><span>Edit &amp; Kirim Revisi Pengajuan</span></a>` :
+                        '';
+
+                    const cancelFooterBtn = data.status === 'Pending' && data.cancelUrl ?
+                        `<button type="button" class="bp-btn bp-reject" id="drawerCancelBookingBtn" data-cancel-url="${escapeHtml(data.cancelUrl)}" data-booking-code="${escapeHtml(data.code)}" data-event-name="${escapeHtml(data.event)}"><i data-lucide="x"></i><span>Batalkan Pengajuan</span></button>` :
+                        '';
+
+                    const footerHtml = (editFooterBtn || cancelFooterBtn) ?
+                        `<div class="bp-drawer-footer">${editFooterBtn}${cancelFooterBtn}</div>` :
+                        '';
+
+                    const unitJabatanLabel = escapeHtml(data.applicantFacultyProdiLabel || 'Unit / Biro dan Jabatan');
+                    const unitJabatanValue = escapeHtml(data.applicantFacultyProdi || '—');
+
+                    panelBody.innerHTML = `
+<div class="bp-drawer-scroll">
+<div class="bp-drawer-summary">
+<div class="bp-drawer-summary-top">
+<span class="bp-code">${escapeHtml(data.code)}</span>
+<span class="bp-status ${escapeHtml(data.statusClass || 'st-pending')}"><span class="bp-status-dot"></span><span>${escapeHtml(data.status)}</span></span>
+</div>
+<h3>${escapeHtml(data.event)}</h3>
+<p class="bp-drawer-date">${escapeHtml(data.auditorium)} · ${escapeHtml(data.date)} · ${escapeHtml(data.session)}</p>
+</div>
+
+<div class="bp-request-detail-list">
+<div class="bp-request-detail-row"><small>Nama Pegawai</small><strong>${escapeHtml(data.applicantName || '—')}</strong></div>
+<div class="bp-request-detail-row"><small>NIP</small><strong>${escapeHtml(data.applicantNip || '—')}</strong></div>
+<div class="bp-request-detail-row"><small>Email</small><strong class="bp-detail-email-single" title="${escapeHtml(data.applicantEmail || '—')}">${escapeHtml(data.applicantEmail || '—')}</strong></div>
+<div class="bp-request-detail-row"><small>No. Telepon</small><strong>${escapeHtml(data.applicantPhone || '—')}</strong></div>
+<div class="bp-request-detail-row is-full"><small>${unitJabatanLabel}</small><strong>${unitJabatanValue}</strong></div>
+<div class="bp-request-detail-row"><small>Unit Kerja / Jabatan Kegiatan</small><strong>${escapeHtml(data.organization || '—')}</strong></div>
+<div class="bp-request-detail-row"><small>No. Surat &amp; Tanggal</small><strong>${escapeHtml(data.letterNumber || '—')} · ${escapeHtml(data.letterDate || '—')}</strong></div>
+<div class="bp-request-detail-row is-full"><small>Deskripsi Kegiatan</small><p>${escapeHtml(data.description || '—')}</p></div>
+</div>
+
+<div class="bp-request-documents">
+<div class="bp-request-document"><small>Surat Peminjaman</small>${letterBtnHtml}</div>
+<div class="bp-request-document"><small>Proposal Kegiatan</small>${proposalBtnHtml}</div>
+</div>
+
+${notesHtml}
+${historyHtml}
+</div>
+${footerHtml}
+`;
+
+                    panelBody.querySelectorAll('[data-open-pdf]').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            openPdfModal(btn.dataset.openPdf, btn.dataset.pdfTitle || 'Pratinjau Dokumen');
+                        });
+                    });
+
+                    panelBody.querySelector('#drawerCancelBookingBtn')?.addEventListener('click', function() {
+                        openCancelModal(this.dataset.cancelUrl, this.dataset.bookingCode, this.dataset.eventName);
+                    });
+
+                    window.lucide?.createIcons();
+
+                    overlay.classList.add('is-open');
+                    panel.classList.add('is-open');
+                    panel.setAttribute('aria-hidden', 'false');
+                    syncPageScrollLock();
+                    setTimeout(() => closePanelBtn?.focus(), 40);
+                };
+
+                const closeDetailPanel = () => {
+                    if (!panel || !overlay) return;
+                    panel.classList.remove('is-open');
+                    panel.setAttribute('aria-hidden', 'true');
+                    overlay.classList.remove('is-open');
+                    syncPageScrollLock();
+                    clearTimeout(panelCloseTimer);
+                    panelCloseTimer = setTimeout(() => {
+                        if (panelBody && !panel.classList.contains('is-open')) {
+                            panelBody.innerHTML = '';
+                        }
+                    }, 340);
+                };
+
+                closePanelBtn?.addEventListener('click', closeDetailPanel);
+                overlay?.addEventListener('click', closeDetailPanel);
+
+                const openPdfModal = (url, title) => {
+                    if (!url || !pdfBackdrop || !pdfFrame) return;
+                    if (pdfTitle) pdfTitle.textContent = title || 'Pratinjau Dokumen';
+                    pdfFrame.src = url;
+                    pdfBackdrop.classList.add('is-open');
+                    pdfBackdrop.setAttribute('aria-hidden', 'false');
+                    syncPageScrollLock();
+                };
+
+                const closePdfModal = () => {
+                    if (!pdfBackdrop) return;
+                    pdfBackdrop.classList.remove('is-open');
+                    pdfBackdrop.setAttribute('aria-hidden', 'true');
+                    if (pdfFrame) pdfFrame.src = 'about:blank';
+                    syncPageScrollLock();
+                };
+
+                closePdfBtn?.addEventListener('click', closePdfModal);
+                pdfBackdrop?.addEventListener('click', e => {
+                    if (e.target === pdfBackdrop) closePdfModal();
+                });
+
+                const openDeleteDraftModal = (draftId, title, meta) => {
+                    if (!draftId || !cancelBackdrop) return;
+                    closeDetailPanel();
+                    pendingCancelUrl = '';
+                    pendingDeleteDraftId = draftId;
+                    if (cancelTitleEl) cancelTitleEl.textContent = 'Hapus Draft Pengajuan?';
+                    if (cancelDescEl) cancelDescEl.textContent = 'Tindakan ini bersifat permanen dan data draft tidak dapat dipulihkan setelah dihapus.';
+                    if (cancelEventNameEl) cancelEventNameEl.textContent = title || 'Draft Pengajuan';
+                    if (cancelCodeEl) cancelCodeEl.textContent = meta || '-';
+                    if (cancelConfirmBtn) cancelConfirmBtn.textContent = 'Ya, Hapus';
+                    cancelBackdrop.classList.add('is-open');
+                    cancelBackdrop.setAttribute('aria-hidden', 'false');
+                    syncPageScrollLock();
+                };
+
+                const openCancelModal = (url, code, eventName) => {
+                    if (!url || !cancelBackdrop) return;
+                    closeDetailPanel();
+                    pendingDeleteDraftId = '';
+                    pendingCancelUrl = url;
+                    if (cancelTitleEl) cancelTitleEl.textContent = 'Batalkan Pengajuan?';
+                    if (cancelDescEl) cancelDescEl.textContent = 'Pengajuan peminjaman yang dibatalkan tidak akan diproses oleh admin. Tindakan ini tidak dapat dikembalikan.';
+                    if (cancelEventNameEl) cancelEventNameEl.textContent = eventName || '-';
+                    if (cancelCodeEl) cancelCodeEl.textContent = code || '-';
+                    if (cancelConfirmBtn) cancelConfirmBtn.textContent = 'Ya, Batalkan';
+                    cancelBackdrop.classList.add('is-open');
+                    cancelBackdrop.setAttribute('aria-hidden', 'false');
+                    syncPageScrollLock();
+                };
+
+                const closeCancelModal = () => {
+                    if (!cancelBackdrop) return;
+                    cancelBackdrop.classList.remove('is-open');
+                    cancelBackdrop.setAttribute('aria-hidden', 'true');
+                    pendingCancelUrl = '';
+                    pendingDeleteDraftId = '';
+                    syncPageScrollLock();
+                };
+
+                cancelDismissBtn?.addEventListener('click', closeCancelModal);
+                cancelBackdrop?.addEventListener('click', e => {
+                    if (e.target === cancelBackdrop) closeCancelModal();
+                });
+
+                cancelConfirmBtn?.addEventListener('click', () => {
+                    if (pendingDeleteDraftId) {
+                        const draftIdToDelete = pendingDeleteDraftId;
+                        closeCancelModal();
+                        deleteBookingDraft(draftIdToDelete);
                         return;
                     }
 
-                    const deleteDraftBtn = event.target.closest('.js-open-delete-draft');
+                    if (!pendingCancelUrl) return;
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = pendingCancelUrl;
+                    form.style.display = 'none';
+
+                    if (CSRF_TOKEN) {
+                        const tokenInput = document.createElement('input');
+                        tokenInput.type = 'hidden';
+                        tokenInput.name = '_token';
+                        tokenInput.value = CSRF_TOKEN;
+                        form.appendChild(tokenInput);
+                    }
+
+                    const methodInput = document.createElement('input');
+                    methodInput.type = 'hidden';
+                    methodInput.name = '_method';
+                    methodInput.value = 'PATCH';
+                    form.appendChild(methodInput);
+
+                    document.body.appendChild(form);
+                    form.submit();
+                });
+
+                document.addEventListener('keydown', e => {
+                    if (e.key !== 'Escape') return;
+                    if (cancelBackdrop?.classList.contains('is-open')) {
+                        closeCancelModal();
+                        return;
+                    }
+                    if (pdfBackdrop?.classList.contains('is-open')) {
+                        closePdfModal();
+                        return;
+                    }
+                    if (panel?.classList.contains('is-open')) {
+                        closeDetailPanel();
+                        return;
+                    }
+                    closeAllGlassSelects(null);
+                });
+
+                document.addEventListener('click', e => {
+                    const deleteDraftBtn = e.target.closest('.js-open-delete-draft');
                     if (deleteDraftBtn) {
                         openDeleteDraftModal(
                             deleteDraftBtn.dataset.draftId,
                             deleteDraftBtn.dataset.draftTitle,
                             deleteDraftBtn.dataset.draftMeta
                         );
+                    }
+                });
+
+                tbody?.addEventListener('click', e => {
+                    const detailBtn = e.target.closest('.bp-view[data-booking]');
+                    if (detailBtn?.dataset.booking) {
+                        try {
+                            openDetailPanel(JSON.parse(detailBtn.dataset.booking));
+                        } catch {
+                            // Abaikan data detail yang tidak valid
+                        }
                         return;
                     }
 
-                    const previewButton = event.target.closest('[data-preview-pdf]');
-                    if (previewButton) {
-                        openBorrowerPdfPreview(previewButton.dataset.previewPdf, previewButton.dataset.pdfTitle);
-                        return;
-                    }
-
-                    if (event.target.closest('#closePdfPreview') || event.target.id === 'pdfPreviewModal') {
-                        closeBorrowerPdfPreview();
-                        return;
-                    }
-
-                    const cancelBookingBtn = event.target.closest('.js-open-cancel-booking');
-                    if (cancelBookingBtn) {
-                        openCancelBookingModal(
-                            cancelBookingBtn.dataset.cancelUrl,
-                            cancelBookingBtn.dataset.bookingTitle,
-                            cancelBookingBtn.dataset.bookingMeta
+                    const cancelBtn = e.target.closest('.bp-reject[data-cancel-url]');
+                    if (cancelBtn) {
+                        openCancelModal(
+                            cancelBtn.dataset.cancelUrl,
+                            cancelBtn.dataset.bookingCode,
+                            cancelBtn.dataset.eventName
                         );
-                        return;
-                    }
-
-                    if (event.target.closest('#closeBookingDrawer') || event.target.id === 'bookingOverlay') {
-                        closeBookingDrawer();
                     }
                 });
 
-                document.addEventListener('keydown', event => {
-                    if (event.key !== 'Escape') return;
-                    if (document.getElementById('pdfPreviewModal')?.classList.contains('is-open')) {
-                        closeBorrowerPdfPreview();
-                    } else if (deleteBookingModal?.classList.contains('is-open')) {
-                        closeDeleteBookingModal();
-                    } else if (document.getElementById('bookingPanel')?.classList.contains('is-open')) {
-                        closeBookingDrawer();
+                window.addEventListener('storage', e => {
+                    if (e.key === DRAFT_STORAGE_KEY) {
+                        renderDraftSectionAndRows();
+                        applyFilters();
                     }
                 });
-            });
+
+                syncClearSearchBtn();
+                applyFilters();
+
+                const targetSearch = (searchInput?.value || '').trim().toLowerCase();
+                if (targetSearch) {
+                    const matchedRows = getMatchingRows();
+                    const matchedRow = matchedRows.find(tr => (tr.dataset.code || '').includes(targetSearch) || (tr.dataset.search || '').includes(targetSearch));
+                    if (matchedRow) {
+                        const perPage = Math.max(1, parseInt(perPageInput?.value || '10', 10) || 10);
+                        const rowIndex = matchedRows.indexOf(matchedRow);
+                        if (rowIndex >= 0) {
+                            currentPage = Math.floor(rowIndex / perPage) + 1;
+                            applyFilters();
+                        }
+                        matchedRow.classList.add('is-deep-linked');
+                        matchedRow.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'center',
+                        });
+                    }
+                }
+            })();
         </script>
         @endsection

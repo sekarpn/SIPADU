@@ -301,10 +301,22 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 --bp-glass-shadow: 0 8px 28px rgba(22, 54, 38, .06);
                 }
 
+                .booking-page,
+                .booking-page *,
+                .booking-page *::before,
+                .booking-page *::after,
+                .sipadu-booking-panel,
+                .sipadu-booking-panel *,
+                .sipadu-decision-backdrop,
+                .sipadu-decision-backdrop * {
+                box-sizing: border-box;
+                }
+
                 .booking-page {
                 color: var(--bp-ink);
                 width: 100%;
-                box-sizing: border-box;
+                max-width: 100%;
+                overflow-x: hidden;
                 }
 
                 .booking-page,
@@ -334,6 +346,10 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 margin: 0 0 22px;
                 }
 
+                .booking-page .bp-heading > div {
+                min-width: 0;
+                }
+
                 .booking-page .bp-heading h1 {
                 font-size: 25px;
                 font-weight: 800;
@@ -359,6 +375,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
 
                 .booking-page .bp-stats-scorecard .bp-stat {
                 display: block;
+                min-width: 0;
                 padding: 17px 18px;
                 background: var(--bp-glass-bg);
                 backdrop-filter: blur(18px) saturate(150%);
@@ -366,7 +383,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 border: var(--bp-glass-border);
                 border-radius: 16px;
                 box-shadow: var(--bp-glass-shadow);
-                box-sizing: border-box;
                 }
 
                 .booking-page .bp-stats-scorecard .bp-stat-top {
@@ -375,12 +391,14 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 justify-content: space-between;
                 gap: 10px;
                 margin-bottom: 8px;
+                min-width: 0;
                 }
 
                 .booking-page .bp-stats-scorecard .bp-stat-top small {
                 color: #324a3c;
                 font-size: 12.5px;
                 font-weight: 600;
+                min-width: 0;
                 }
 
                 .booking-page .bp-stats-scorecard .bp-stat-icon {
@@ -458,13 +476,15 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 box-shadow: var(--bp-glass-shadow);
                 border-radius: 16px;
                 overflow: hidden;
+                max-width: 100%;
                 }
 
                 .booking-page .bp-table-top-controls {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                gap: 16px;
+                flex-wrap: wrap;
+                gap: 12px 16px;
                 padding: 12px 18px;
                 background: rgba(255, 255, 255, .25);
                 border-bottom: 1px solid var(--bp-line);
@@ -522,7 +542,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 display: flex;
                 gap: 10px;
                 align-items: center;
-                flex-wrap: nowrap;
+                flex-wrap: wrap;
                 min-width: 0;
                 }
 
@@ -530,7 +550,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 position: relative;
                 flex: 0 1 280px;
                 width: 280px;
-                min-width: 200px;
+                min-width: 180px;
                 }
 
                 .booking-page .bp-search input {
@@ -544,7 +564,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 font-size: 12.5px;
                 font-weight: 500;
                 outline: none;
-                box-sizing: border-box;
                 transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
                 }
 
@@ -606,7 +625,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 font-size: 12.5px;
                 font-weight: 600;
                 width: 160px;
-                min-width: 160px;
+                min-width: 145px;
                 flex: 0 0 160px;
                 cursor: pointer;
                 transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
@@ -636,7 +655,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 gap: 6px;
                 white-space: nowrap;
                 flex-shrink: 0;
-                box-sizing: border-box;
                 transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
                 }
 
@@ -655,6 +673,8 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 /* TABLE STYLING */
                 .booking-page .bp-table-wrap {
                 width: 100%;
+                max-width: 100%;
+                min-width: 0;
                 overflow-x: auto;
                 -webkit-overflow-scrolling: touch;
                 transition: opacity .15s ease;
@@ -666,9 +686,15 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
 
                 .booking-page table {
                 width: 100%;
+                max-width: 100%;
                 border-collapse: collapse;
-                min-width: 820px;
+                min-width: 780px;
                 font-size: 13px;
+                }
+
+                .booking-page table.is-empty {
+                min-width: 0;
+                table-layout: fixed;
                 }
 
                 .booking-page th {
@@ -694,30 +720,30 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 transition: background .18s ease;
                 }
 
-                .booking-page th:nth-child(1),
-                .booking-page td:nth-child(1) {
+                .booking-page table:not(.is-empty) th:nth-child(1),
+                .booking-page table:not(.is-empty) td:nth-child(1) {
                 width: 24%;
                 }
 
-                .booking-page th:nth-child(2),
-                .booking-page td:nth-child(2) {
+                .booking-page table:not(.is-empty) th:nth-child(2),
+                .booking-page table:not(.is-empty) td:nth-child(2) {
                 width: 24%;
                 }
 
-                .booking-page th:nth-child(3),
-                .booking-page td:nth-child(3) {
+                .booking-page table:not(.is-empty) th:nth-child(3),
+                .booking-page table:not(.is-empty) td:nth-child(3) {
                 width: 30%;
                 }
 
-                .booking-page th:nth-child(4),
-                .booking-page td:nth-child(4) {
+                .booking-page table:not(.is-empty) th:nth-child(4),
+                .booking-page table:not(.is-empty) td:nth-child(4) {
                 width: 12%;
                 text-align: left;
                 white-space: nowrap;
                 }
 
-                .booking-page th:last-child,
-                .booking-page td:last-child {
+                .booking-page table:not(.is-empty) th:last-child,
+                .booking-page table:not(.is-empty) td:last-child {
                 width: 1%;
                 white-space: nowrap;
                 text-align: right;
@@ -725,9 +751,11 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 }
 
                 .booking-page td.bp-empty-cell {
+                width: 100%;
                 text-align: center;
-                width: auto;
                 white-space: normal;
+                padding: 0;
+                border-bottom: 0;
                 }
 
                 .booking-page tbody tr:hover td {
@@ -938,6 +966,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 color: #92400e;
                 font-size: 10px;
                 font-weight: 800;
+                white-space: nowrap;
                 }
 
                 .booking-page .bp-conflict-chip svg {
@@ -951,6 +980,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 text-align: center;
                 color: var(--bp-muted);
                 font-size: 13px;
+                max-width: 100%;
                 }
 
                 .booking-page .bp-empty-icon {
@@ -988,6 +1018,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 .booking-page .bp-pagination-nav {
                 display: inline-flex;
                 align-items: center;
+                flex-wrap: wrap;
                 gap: 6px;
                 margin-left: auto;
                 }
@@ -1007,7 +1038,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 justify-content: center;
                 text-decoration: none;
                 transition: background .18s ease, color .18s ease, border-color .18s ease;
-                box-sizing: border-box;
                 user-select: none;
                 }
 
@@ -1042,7 +1072,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 }
 
                 /* ==========================================================================
-                DRAWER TINJAU PENGAJUAN & PRIORITAS (DISAMAKAN DENGAN HALAMAN LAPORAN)
+                DRAWER TINJAU PENGAJUAN & PRIORITAS
                 ========================================================================== */
                 .sipadu-booking-overlay {
                 position: fixed;
@@ -1119,6 +1149,10 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 position: relative;
                 z-index: 25;
                 touch-action: none;
+                }
+
+                .sipadu-booking-panel-header > div {
+                min-width: 0;
                 }
 
                 .sipadu-booking-panel-header h2 {
@@ -1220,6 +1254,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 line-height: 1.35;
                 font-weight: 800;
                 letter-spacing: -.015em;
+                overflow-wrap: anywhere;
                 }
 
                 .bp-drawer-date {
@@ -1277,6 +1312,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 color: #5c7265;
                 font-size: 12px;
                 font-weight: 500;
+                overflow-wrap: anywhere;
                 }
 
                 .bp-request-documents {
@@ -1290,6 +1326,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 display: flex;
                 flex-direction: column;
                 gap: 6px;
+                min-width: 0;
                 padding: 12px 14px;
                 border: 1px solid rgba(22, 54, 38, .08);
                 border-radius: 12px;
@@ -1307,6 +1344,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 align-items: center;
                 gap: 6px;
                 width: max-content;
+                max-width: 100%;
                 border: 0;
                 background: transparent;
                 color: #237c4d;
@@ -1320,6 +1358,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 .bp-request-document button svg {
                 width: 14px;
                 height: 14px;
+                flex-shrink: 0;
                 }
 
                 .bp-document-empty {
@@ -1340,6 +1379,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
+                flex-wrap: wrap;
                 gap: 8px;
                 margin-bottom: 10px;
                 }
@@ -1465,7 +1505,8 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                gap: 10px;
+                flex-wrap: wrap;
+                gap: 6px 10px;
                 margin-bottom: 10px;
                 }
 
@@ -1476,6 +1517,12 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 color: #9a5818;
                 font-size: 12.5px;
                 font-weight: 800;
+                }
+
+                .bp-conflict-title svg {
+                width: 15px;
+                height: 15px;
+                flex-shrink: 0;
                 }
 
                 .bp-conflict-hint {
@@ -1507,6 +1554,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
+                flex-wrap: wrap;
                 gap: 10px;
                 }
 
@@ -1538,12 +1586,14 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 font-size: 14px;
                 font-weight: 800;
                 line-height: 1.4;
+                overflow-wrap: anywhere;
                 }
 
                 .bp-conflict-meta {
                 margin: 0;
                 color: #64786c;
                 font-size: 12px;
+                overflow-wrap: anywhere;
                 }
 
                 .bp-conflict-tags {
@@ -1561,9 +1611,10 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 color: #4c6456;
                 font-size: 10.5px;
                 font-weight: 700;
+                overflow-wrap: anywhere;
                 }
 
-                /* RIWAYAT KEPUTUSAN (STEP TIMELINE SEPERTI LAPORAN) */
+                /* RIWAYAT KEPUTUSAN */
                 .bp-drawer-history {
                 margin-top: 18px;
                 padding-top: 14px;
@@ -1597,7 +1648,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 min-width: 124px;
                 text-align: center;
                 padding: 0 8px;
-                box-sizing: border-box;
                 }
 
                 .bp-history-step:not(:last-child)::after {
@@ -1709,6 +1759,8 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 border-radius: 12px;
                 font-size: 12.5px;
                 font-weight: 700;
+                white-space: normal;
+                line-height: 1.35;
                 }
 
                 .bp-drawer-actions-row {
@@ -1774,6 +1826,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
+                gap: 12px;
                 padding: 13px 18px;
                 border-bottom: 1px solid rgba(22, 54, 38, .09);
                 color: #163626;
@@ -1864,7 +1917,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 min-height: 86px;
                 resize: vertical;
                 outline: none;
-                box-sizing: border-box;
                 }
 
                 .sipadu-booking-modal textarea:focus {
@@ -1883,6 +1935,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 .bp-modal-actions {
                 display: flex;
                 justify-content: flex-end;
+                flex-wrap: wrap;
                 gap: 10px;
                 margin-top: 18px;
                 }
@@ -1923,6 +1976,10 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 }
 
                 @media (max-width: 600px) {
+                .booking-page .bp-empty {
+                padding: 34px 16px;
+                }
+
                 .sipadu-booking-panel {
                 top: 10px;
                 right: 10px;
@@ -1945,6 +2002,10 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 padding: 13px 16px 18px;
                 }
 
+                .bp-drawer-actions-row {
+                grid-template-columns: 1fr;
+                }
+
                 .bp-request-documents,
                 .bp-request-detail-list {
                 grid-template-columns: 1fr;
@@ -1965,10 +2026,15 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 height: 96vh;
                 border-radius: 12px;
                 }
+
+                .sipadu-booking-modal {
+                padding: 18px;
+                }
                 }
 
                 @media (max-width: 520px) {
                 .booking-page .bp-stats-scorecard {
+                grid-template-columns: 1fr;
                 gap: 10px;
                 }
 
@@ -2004,13 +2070,27 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 }
 
                 .booking-page .bp-filter {
-                flex: 1 1 auto;
+                flex: 1 1 140px;
                 width: auto;
                 min-width: 0;
                 }
 
                 .booking-page .bp-reset-btn {
                 flex: 0 0 auto;
+                }
+
+                .booking-page .bp-pagination {
+                padding: 12px;
+                }
+
+                .booking-page .bp-pagination-nav {
+                margin-left: 0;
+                width: 100%;
+                justify-content: center;
+                }
+
+                .bp-modal-actions .bp-btn {
+                flex: 1 1 auto;
                 }
                 }
                 </style>
@@ -2126,7 +2206,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                         </div>
 
                         <div class="bp-table-wrap" id="bookingTableWrap">
-                            <table>
+                            <table class="{{ $bookings->isEmpty() ? 'is-empty' : '' }}">
                                 <thead>
                                     <tr>
                                         <th>Pengajuan</th>
@@ -2469,8 +2549,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                                     data-decision-status="Disetujui"
                                     data-approved-conflicts="{{ $approvedConflicts }}"
                                     data-pending-conflicts="{{ $pendingConflicts }}"
-                                    @disabled($approvedConflicts> 0)
-                                    >
+                                    @disabled($approvedConflicts> 0)>
                                     @if($approvedConflicts > 0)
                                     Jadwal Sudah Terkunci ({{ $approvedConflicts }} Disetujui)
                                     @elseif($pendingConflicts > 0)

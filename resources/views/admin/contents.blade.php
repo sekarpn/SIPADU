@@ -11,26 +11,28 @@
         --cp-green-dark: #1f7a49;
         width: 100% !important;
         max-width: 100% !important;
+        min-width: 0 !important;
         box-sizing: border-box !important;
         padding: 0 0 35px !important;
         color: var(--cp-ink);
         isolation: isolate;
-        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif !important;
     }
 
     .content-page,
-    .content-page button,
-    .content-page input,
-    .content-page select,
-    .content-page textarea,
+    .content-page *,
+    .content-page *::before,
+    .content-page *::after,
     .sipadu-content-panel,
-    .sipadu-content-panel button,
-    .sipadu-content-panel input,
-    .sipadu-content-panel select,
-    .sipadu-content-panel textarea,
+    .sipadu-content-panel *,
+    .sipadu-content-panel *::before,
+    .sipadu-content-panel *::after,
     .sipadu-delete-modal,
-    .sipadu-delete-modal button {
-        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    .sipadu-delete-modal *,
+    .sipadu-delete-modal *::before,
+    .sipadu-delete-modal *::after {
+        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif !important;
+        box-sizing: border-box;
     }
 
     /* ==========================================================================
@@ -40,23 +42,33 @@
         display: flex !important;
         justify-content: space-between !important;
         align-items: center !important;
-        gap: 20px;
+        gap: 16px;
         margin-bottom: 20px;
         flex-wrap: wrap;
+        min-width: 0;
+    }
+
+    .content-heading>div {
+        min-width: 0;
+        flex: 1 1 260px;
     }
 
     .content-heading h1 {
-        font-size: 26px;
+        font-size: clamp(21px, 2.4vw, 26px);
         font-weight: 800;
         letter-spacing: -0.03em;
         color: #163626;
         margin: 0 0 5px;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
     }
 
     .content-heading p {
         font-size: 13px;
         color: #4c6456;
         margin: 0;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
     }
 
     /* TOMBOL (TANPA BAYANGAN) */
@@ -68,7 +80,6 @@
         padding: 7px 14px;
         border: 1px solid transparent;
         border-radius: 10px;
-        font-family: inherit;
         font-size: 12px;
         font-weight: 700;
         text-decoration: none;
@@ -96,14 +107,12 @@
         padding: 11px 18px;
         font-size: 12.5px;
         border-radius: 11px;
-        box-shadow: none !important;
     }
 
     .content-btn-primary:hover {
         background: #1a633c !important;
         border-color: #1a633c !important;
         transform: translateY(-2px);
-        box-shadow: none !important;
     }
 
     .content-btn-primary svg {
@@ -118,38 +127,32 @@
         padding: 10px 16px;
         font-size: 12.5px;
         border-radius: 11px;
-        box-shadow: none !important;
     }
 
     .content-btn-secondary:hover {
         background: #e8efe9 !important;
         border-color: #c5d6cc !important;
         color: #163626 !important;
-        box-shadow: none !important;
     }
 
     .content-btn-edit {
         background: #fef3c7 !important;
         color: #854d0e !important;
         border-color: rgba(217, 119, 6, 0.24) !important;
-        box-shadow: none !important;
     }
 
     .content-btn-edit:hover {
         background: #fde68a !important;
-        box-shadow: none !important;
     }
 
     .content-btn-delete {
         background: #fee2e2 !important;
         color: #b91c1c !important;
         border-color: rgba(220, 38, 38, 0.22) !important;
-        box-shadow: none !important;
     }
 
     .content-btn-delete:hover {
         background: #fecaca !important;
-        box-shadow: none !important;
     }
 
     .content-btn-danger-solid {
@@ -159,91 +162,11 @@
         padding: 10px 18px;
         font-size: 12.5px;
         border-radius: 11px;
-        box-shadow: none !important;
     }
 
     .content-btn-danger-solid:hover {
         background: #b91c1c !important;
         border-color: #b91c1c !important;
-        box-shadow: none !important;
-    }
-
-    /* ==========================================================================
-       KONTAINER UTAMA (GLASSMORPHISM - TERISOLASI DARI COMPOSITING GLITCH)
-       ========================================================================== */
-    .dash-feed-panel {
-        position: relative;
-        isolation: isolate;
-        transform: translateZ(0);
-        -webkit-backface-visibility: hidden;
-        backface-visibility: hidden;
-        background: rgba(224, 237, 228, 0.58) !important;
-        backdrop-filter: blur(16px) saturate(150%) !important;
-        -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.92) !important;
-        border-radius: 18px !important;
-        box-shadow: 0 10px 32px rgba(22, 54, 38, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
-        padding: 22px 22px 24px;
-        min-width: 0;
-        width: 100%;
-        box-sizing: border-box;
-    }
-
-    .dash-feed-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 14px;
-    }
-
-    .dash-feed-head-left {
-        display: flex;
-        align-items: baseline;
-        gap: 7px;
-        min-width: 0;
-    }
-
-    .dash-feed-head h2 {
-        margin: 0;
-        font-size: 15.5px;
-        font-weight: 800;
-        color: #163626;
-        letter-spacing: -0.02em;
-    }
-
-    .dash-feed-count {
-        font-size: 12px;
-        font-weight: 700;
-        color: #64786c;
-    }
-
-    .dash-feed-more {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        color: #1f7a49;
-        background: transparent;
-        border: 0;
-        padding: 0;
-        font-size: 12px;
-        font-weight: 700;
-        white-space: nowrap;
-        flex-shrink: 0;
-        cursor: pointer;
-        box-shadow: none !important;
-        transition: color .15s ease;
-    }
-
-    .dash-feed-more:hover {
-        color: #145332;
-        text-decoration: underline;
-        text-underline-offset: 3px;
-    }
-
-    .dash-feed-more svg {
-        width: 14px;
-        height: 14px;
     }
 
     /* ==========================================================================
@@ -255,6 +178,7 @@
         gap: 14px !important;
         align-items: stretch !important;
         width: 100% !important;
+        min-width: 0 !important;
         margin: 10px 0 20px;
     }
 
@@ -267,14 +191,15 @@
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;
-        padding: 22px 24px;
+        min-width: 0 !important;
+        width: 100% !important;
+        padding: 20px 22px;
         border-radius: 14px;
         background: #ffffff !important;
         border: 1px solid #d8e5dc;
         box-shadow: 0 3px 12px rgba(22, 54, 38, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.9);
         color: #163626;
-        box-sizing: border-box !important;
-        transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+        transition: background .18s ease, border-color .22s ease, transform .18s ease, box-shadow .22s ease;
     }
 
     .proto-card:hover {
@@ -304,9 +229,11 @@
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 14px;
+        gap: 12px;
         margin-bottom: 12px;
         background: #ffffff;
+        min-width: 0;
+        transition: margin-bottom .28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .proto-card-heading {
@@ -322,6 +249,7 @@
         color: #163626;
         line-height: 1.35;
         letter-spacing: -0.015em;
+        overflow-wrap: anywhere;
         transition: color .15s ease;
     }
 
@@ -355,19 +283,64 @@
         flex-shrink: 0;
     }
 
-    .proto-card-sub .cat-name {
-        font-weight: 600;
-        color: #465d50;
-    }
-
-    .proto-card-sub .sub-dot {
-        color: #9cb0a4;
-        flex-shrink: 0;
-    }
-
     .proto-card-sub .count-highlight {
         font-weight: 600;
         color: #1f7a49;
+    }
+
+    .proto-card-top-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    /* TOMBOL DROPDOWN KONTEN (HANYA TAMPIL DI HP) */
+    .mobile-card-toggle {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border-radius: 9px;
+        border: 1px solid #d6e2db;
+        background: #f4f8f5;
+        color: #163626;
+        cursor: pointer;
+        flex-shrink: 0;
+        box-shadow: none !important;
+        transition: background .2s ease, border-color .2s ease, color .2s ease;
+    }
+
+    .mobile-card-toggle:hover {
+        background: #e6f2ea;
+        border-color: #b7cfc0;
+        color: #1f7a49;
+    }
+
+    .mobile-card-toggle svg {
+        width: 16px;
+        height: 16px;
+        transition: transform .32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .proto-card.is-mobile-open .mobile-card-toggle {
+        background: #e6f2ea;
+        border-color: #9ec2ab;
+        color: #1f7a49;
+    }
+
+    .proto-card.is-mobile-open .mobile-card-toggle svg {
+        transform: rotate(180deg);
+    }
+
+    .proto-card-collapsible {
+        min-width: 0;
+    }
+
+    .proto-card-collapsible-inner {
+        min-width: 0;
     }
 
     /* PILL BADGE KANAN ATAS */
@@ -375,13 +348,14 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 4px 12px;
+        padding: 4px 11px;
         border-radius: 999px;
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 700;
         white-space: nowrap;
         flex-shrink: 0;
-        line-height: 1.2;
+        max-width: 100%;
+        line-height: 1.25;
         letter-spacing: 0.02em;
     }
 
@@ -427,7 +401,7 @@
         font-size: 12.8px;
         line-height: 1.6;
         color: #3d5446;
-        word-break: break-word;
+        overflow-wrap: anywhere;
     }
 
     .content-view-steps {
@@ -466,6 +440,7 @@
         border-radius: 11px;
         background: #f7fbf8;
         border: 1px solid rgba(22, 54, 38, 0.07);
+        min-width: 0;
     }
 
     .content-view-step-num {
@@ -495,6 +470,7 @@
         color: #163626;
         line-height: 1.35;
         margin-bottom: 2px;
+        overflow-wrap: anywhere;
     }
 
     .content-view-step-desc {
@@ -502,7 +478,7 @@
         font-size: 12px;
         line-height: 1.5;
         color: #4c6456;
-        word-break: break-word;
+        overflow-wrap: anywhere;
     }
 
     /* FAQ MODE VIEW */
@@ -526,6 +502,7 @@
         border-radius: 11px;
         background: #f7fbf8;
         border: 1px solid rgba(22, 54, 38, 0.07);
+        min-width: 0;
     }
 
     .content-view-faq-q {
@@ -537,6 +514,7 @@
         color: #163626;
         line-height: 1.4;
         margin-bottom: 5px;
+        overflow-wrap: anywhere;
     }
 
     .content-view-faq-q-tag {
@@ -560,7 +538,7 @@
         font-size: 12px;
         line-height: 1.5;
         color: #4c6456;
-        word-break: break-word;
+        overflow-wrap: anywhere;
     }
 
     .content-view-faq-a-tag {
@@ -582,7 +560,7 @@
         flex: 1;
     }
 
-    /* Informasi Kontak dan Layanan MODE VIEW */
+    /* INFORMASI KONTAK DAN LAYANAN MODE VIEW */
     .content-view-contact-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -637,6 +615,7 @@
         font-weight: 700;
         color: #64786c;
         line-height: 1.2;
+        overflow-wrap: anywhere;
     }
 
     .content-view-contact-meta span {
@@ -657,10 +636,11 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 10px;
         padding-top: 10px;
         border-top: 1px solid rgba(22, 54, 38, 0.06);
         background: #ffffff;
+        min-width: 0;
     }
 
     .proto-meta-item {
@@ -671,6 +651,7 @@
         font-weight: 500;
         color: #3d5446;
         min-width: 0;
+        flex: 1 1 auto;
     }
 
     .proto-meta-item svg {
@@ -756,7 +737,6 @@
         border: 1px solid #e2ebe5;
         border-radius: 18px;
         box-shadow: -12px 10px 42px rgba(22, 54, 38, .12);
-        box-sizing: border-box;
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -786,14 +766,19 @@
 
     .sipadu-content-panel-header {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
-        gap: 16px;
+        gap: 14px;
         padding: 20px 22px 14px;
         background: #ffffff;
         border-bottom: 1px solid #ebf0ed;
         flex-shrink: 0;
         touch-action: none;
+    }
+
+    .sipadu-content-panel-header>div {
+        min-width: 0;
+        flex: 1;
     }
 
     .sipadu-content-panel-header h2 {
@@ -803,6 +788,7 @@
         font-weight: 800;
         letter-spacing: -.02em;
         line-height: 1.35;
+        overflow-wrap: anywhere;
     }
 
     .sipadu-content-panel-header p {
@@ -810,6 +796,8 @@
         color: #718078;
         font-size: 12px;
         font-weight: 500;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
     }
 
     .sipadu-content-panel-close {
@@ -859,6 +847,7 @@
         border: 1.5px solid #237c4d;
         border-radius: 16px;
         background: #ffffff;
+        min-width: 0;
     }
 
     .content-drawer-card-top {
@@ -866,6 +855,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
+        flex-wrap: wrap;
         margin-bottom: 12px;
         padding-bottom: 12px;
         border-bottom: 1px solid rgba(22, 54, 38, .08);
@@ -896,15 +886,14 @@
     .content-drawer-card input,
     .content-drawer-card textarea {
         width: 100% !important;
+        max-width: 100% !important;
         padding: 10px 13px;
         border: 1px solid #d5e1da;
         border-radius: 12px;
         background: #ffffff;
-        font-family: inherit;
         font-size: 13px;
         line-height: 1.55;
         color: #163626;
-        box-sizing: border-box !important;
         outline: none;
         transition: border-color .2s ease, box-shadow .2s ease;
     }
@@ -938,7 +927,8 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        flex-wrap: wrap;
+        gap: 8px;
         margin: 16px 0 6px;
     }
 
@@ -969,12 +959,14 @@
         display: flex;
         flex-direction: column;
         gap: 11px;
+        min-width: 0;
     }
 
     .repeater-item,
     .contact-field-box,
     .contact-other-row {
         transition: border-color .2s ease, background .2s ease, opacity .18s ease, transform .18s ease;
+        min-width: 0;
     }
 
     .repeater-item {
@@ -1009,6 +1001,7 @@
         display: inline-flex;
         align-items: center;
         gap: 7px;
+        min-width: 0;
     }
 
     .drag-handle {
@@ -1024,6 +1017,7 @@
         flex-shrink: 0;
         user-select: none;
         -webkit-user-select: none;
+        touch-action: none;
         transition: background .15s ease, color .15s ease;
     }
 
@@ -1066,6 +1060,7 @@
         color: #b91c1c;
         font-size: 11px;
         font-weight: 700;
+        flex-shrink: 0;
         cursor: pointer;
         box-shadow: none !important;
         transition: background .15s ease;
@@ -1080,6 +1075,7 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
+        min-width: 0;
     }
 
     .repeater-mini-label {
@@ -1115,11 +1111,12 @@
         box-shadow: none !important;
     }
 
-    /* FIELD Informasi Kontak dan Layanan DENGAN IKON & DRAG HANDLE */
+    /* FIELD INFORMASI KONTAK DAN LAYANAN DENGAN IKON & DRAG HANDLE */
     .contact-fields-stack {
         display: flex;
         flex-direction: column;
         gap: 10px;
+        min-width: 0;
     }
 
     .contact-field-box {
@@ -1150,6 +1147,7 @@
         font-size: 12px !important;
         font-weight: 700 !important;
         color: #163626 !important;
+        min-width: 0;
     }
 
     .contact-icon-wrap {
@@ -1190,6 +1188,7 @@
         font-size: 11.5px;
         line-height: 1.55;
         color: #854d0e;
+        overflow-wrap: anywhere;
     }
 
     .content-drawer-hint strong {
@@ -1230,7 +1229,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 20px;
+        padding: 16px;
         background: rgba(12, 28, 19, 0.36);
         backdrop-filter: blur(2px);
         -webkit-backdrop-filter: blur(2px);
@@ -1250,13 +1249,14 @@
 
     .sipadu-delete-dialog {
         width: min(410px, 100%);
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
         background: #ffffff;
         border-radius: 18px;
         padding: 24px 24px 20px;
         border: 1px solid #e2ebe5;
         box-shadow: 0 20px 54px rgba(22, 54, 38, .18);
         text-align: center;
-        box-sizing: border-box;
         transform: translateY(8px) scale(0.97);
         opacity: 0;
         transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
@@ -1297,7 +1297,7 @@
         font-size: 13px;
         line-height: 1.55;
         color: #4c6456;
-        word-break: break-word;
+        overflow-wrap: anywhere;
     }
 
     .sipadu-delete-dialog p strong {
@@ -1330,19 +1330,17 @@
             top: 12px;
             right: 12px;
             bottom: 12px;
-            width: min(440px, calc(100vw - 24px));
+            width: min(460px, calc(100vw - 24px));
             max-height: calc(100dvh - 24px);
             border-radius: 18px;
         }
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
         .content-heading {
-            align-items: flex-start !important;
-        }
-
-        .content-heading h1 {
-            font-size: 22px;
+            align-items: stretch !important;
+            gap: 12px;
+            margin-bottom: 16px;
         }
 
         .content-heading .content-btn-primary {
@@ -1353,28 +1351,85 @@
             padding: 0 0 28px !important;
         }
 
-        .dash-feed-panel {
-            padding: 16px 15px 17px !important;
+        .content-cards {
+            gap: 10px !important;
+            margin: 8px 0 18px;
         }
 
         .proto-card {
-            padding: 18px 18px;
+            padding: 15px 15px;
+            border-radius: 13px;
         }
 
         .proto-card-top {
-            flex-wrap: wrap;
-            gap: 8px;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 0;
+        }
+
+        .proto-card.is-mobile-open .proto-card-top {
+            margin-bottom: 12px;
+        }
+
+        .proto-card-top-right {
+            gap: 6px;
+        }
+
+        .mobile-card-toggle {
+            display: inline-flex;
+        }
+
+        /* Animasi dropdown mulus tanpa lompat tinggi */
+        .proto-card-collapsible {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            visibility: hidden;
+            transition:
+                grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.24s ease,
+                visibility 0s linear 0.34s;
+        }
+
+        .proto-card-collapsible-inner {
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .proto-card.is-mobile-open .proto-card-collapsible {
+            grid-template-rows: 1fr;
+            opacity: 1;
+            visibility: visible;
+            transition:
+                grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.26s ease 0.05s,
+                visibility 0s linear 0s;
+        }
+
+        .proto-badge {
+            padding: 4px 9px;
+            font-size: 10px;
         }
 
         .proto-schedule-bar {
             flex-direction: column;
-            align-items: flex-start;
-            gap: 9px;
+            align-items: stretch;
+            gap: 10px;
+        }
+
+        .proto-meta-item span {
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
         }
 
         .content-actions {
             width: 100%;
             justify-content: flex-end !important;
+        }
+
+        .content-actions .content-btn {
+            flex: 1 1 0;
         }
 
         .content-view-contact-grid {
@@ -1389,30 +1444,58 @@
             width: auto;
             max-width: calc(100vw - 20px);
             max-height: calc(100dvh - 20px);
-            border-radius: 18px;
+            border-radius: 16px;
         }
 
         .sipadu-content-panel-header {
-            padding: 16px 18px 12px;
+            padding: 16px 16px 12px;
         }
 
         .sipadu-content-panel-body {
-            padding: 12px 18px 18px;
+            padding: 12px 16px 16px;
+        }
+
+        .content-drawer-card {
+            padding: 14px;
+            border-radius: 14px;
         }
 
         .sipadu-content-panel-footer {
-            padding: 12px 18px 14px;
+            padding: 12px 16px 14px;
         }
 
         .contact-other-row {
             grid-template-columns: auto 1fr;
         }
+
+        .contact-other-row .js-other-value {
+            grid-column: 1 / -1;
+        }
+
+        .contact-other-row .repeater-remove-btn {
+            grid-column: 1 / -1;
+            width: 100%;
+        }
+
+        .sipadu-delete-actions {
+            grid-template-columns: 1fr;
+        }
     }
 
     @media (prefers-reduced-motion: reduce) {
+
         .proto-card,
-        .content-btn {
-            transition: none;
+        .proto-card-top,
+        .proto-card-collapsible,
+        .content-btn,
+        .mobile-card-toggle,
+        .mobile-card-toggle svg,
+        .sipadu-content-overlay,
+        .sipadu-content-panel,
+        .sipadu-delete-modal,
+        .sipadu-delete-dialog {
+            transition: none !important;
+            animation: none !important;
         }
     }
 </style>
@@ -1433,182 +1516,219 @@
 
     {{-- DAFTAR KARTU KONTEN --}}
     <div class="content-cards">
-            @if($contents->count() > 0)
-                @foreach($contents as $c)
-                    @php
-                        $keyLower = strtolower((string) $c->key);
-                        $keyLabel = match($keyLower) {
-                            'alur'    => 'ALUR PENGAJUAN',
-                            'sop'     => 'SOP',
-                            'faq'     => 'FAQ',
-                            'contact' => 'INFORMASI KONTAK DAN LAYANAN',
-                            default   => strtoupper($keyLower),
-                        };
-                        $badgeClass = match($keyLower) {
-                            'alur'    => 'badge-alur',
-                            'sop'     => 'badge-sop',
-                            'faq'     => 'badge-faq',
-                            'contact' => 'badge-contact',
-                            default   => 'badge-default',
-                        };
+        @if($contents->count() > 0)
+        @foreach($contents as $c)
+        @php
+        $keyLower = strtolower((string) $c->key);
+        $keyLabel = match($keyLower) {
+        'alur' => 'ALUR PENGAJUAN',
+        'sop' => 'SOP',
+        'faq' => 'FAQ',
+        'contact' => 'INFORMASI KONTAK DAN LAYANAN',
+        default => strtoupper($keyLower),
+        };
+        $badgeClass = match($keyLower) {
+        'alur' => 'badge-alur',
+        'sop' => 'badge-sop',
+        'faq' => 'badge-faq',
+        'contact' => 'badge-contact',
+        default => 'badge-default',
+        };
 
-                        $parsedBody = json_decode((string) $c->body, true);
-                        $isStructured = is_array($parsedBody) && isset($parsedBody['type']);
-                        $items = $isStructured && isset($parsedBody['items']) && is_array($parsedBody['items'])
-                            ? $parsedBody['items']
-                            : [];
+        $parsedBody = json_decode((string) $c->body, true);
+        $isStructured = is_array($parsedBody) && isset($parsedBody['type']);
+        $items = $isStructured && isset($parsedBody['items']) && is_array($parsedBody['items'])
+        ? $parsedBody['items']
+        : [];
 
-                        $contactCount = 0;
-                        if ($isStructured && $parsedBody['type'] === 'contact') {
-                            $defaultOrder = ['whatsapp', 'email', 'website', 'phone', 'instagram', 'address', 'hours'];
-                            foreach ($defaultOrder as $ck) {
-                                if (!empty($parsedBody[$ck])) {
-                                    $contactCount++;
-                                }
-                            }
-                            if (!empty($parsedBody['others']) && is_array($parsedBody['others'])) {
-                                foreach ($parsedBody['others'] as $oc) {
-                                    if (!empty($oc['value'])) {
-                                        $contactCount++;
-                                    }
-                                }
-                            }
-                        }
+        $contactCount = 0;
+        if ($isStructured && $parsedBody['type'] === 'contact') {
+        $defaultOrder = ['whatsapp', 'email', 'website', 'phone', 'instagram', 'address', 'hours'];
+        foreach ($defaultOrder as $ck) {
+        if (!empty($parsedBody[$ck])) {
+        $contactCount++;
+        }
+        }
+        if (!empty($parsedBody['others']) && is_array($parsedBody['others'])) {
+        foreach ($parsedBody['others'] as $oc) {
+        if (!empty($oc['value'])) {
+        $contactCount++;
+        }
+        }
+        }
+        }
 
-                        $itemCountSummary = match(true) {
-                            $isStructured && $parsedBody['type'] === 'alur'    => count($items) . ' Langkah',
-                            $isStructured && $parsedBody['type'] === 'sop'     => count($items) . ' Ketentuan',
-                            $isStructured && $parsedBody['type'] === 'faq'     => count($items) . ' Pertanyaan',
-                            $isStructured && $parsedBody['type'] === 'contact' => $contactCount . ' Kontak Aktif',
-                            default                                            => 'Informasi Kontak',
-                        };
+        $itemCountSummary = match(true) {
+        $isStructured && $parsedBody['type'] === 'alur' => count($items) . ' Langkah',
+        $isStructured && $parsedBody['type'] === 'sop' => count($items) . ' Ketentuan',
+        $isStructured && $parsedBody['type'] === 'faq' => count($items) . ' Pertanyaan',
+        $isStructured && $parsedBody['type'] === 'contact' => $contactCount . ' Kontak Aktif',
+        default => 'Informasi Kontak',
+        };
 
-                        $updatedText = !empty($c->updated_at)
-                            ? 'Terakhir Diperbarui ' . \Carbon\Carbon::parse($c->updated_at, 'Asia/Jakarta')->locale('id')->translatedFormat('d F Y')
-                            : 'Tampil di Landing & Peminjam';
-                    @endphp
+        $updatedText = !empty($c->updated_at)
+        ? 'Terakhir Diperbarui ' . \Carbon\Carbon::parse($c->updated_at, 'Asia/Jakarta')->locale('id')->translatedFormat('d F Y')
+        : 'Tampil di Landing & Peminjam';
+        @endphp
 
-                    <article class="proto-card" id="contentCard-{{ $c->id }}">
-                        <div class="proto-card-main">
-                            {{-- BAGIAN ATAS KARTU: JUDUL, SUB-INFO BERIKON & PILL BADGE KANAN --}}
-                            <div class="proto-card-top">
-                                <div class="proto-card-heading">
-                                    <h3 class="proto-card-title">{{ $c->title }}</h3>
-                                    <p class="proto-card-sub">
-                                        <span class="proto-sub-item">
-                                            <i data-lucide="layers"></i>
-                                            <span class="count-highlight">{{ $itemCountSummary }}</span>
-                                        </span>
-                                    </p>
-                                </div>
+        <article class="proto-card" id="contentCard-{{ $c->id }}">
+            <div class="proto-card-main">
+                {{-- BAGIAN ATAS KARTU: JUDUL, SUB-INFO BERIKON, PILL BADGE & DROPDOWN HP --}}
+                <div class="proto-card-top">
+                    <div class="proto-card-heading">
+                        <h3 class="proto-card-title">{{ $c->title }}</h3>
+                        <p class="proto-card-sub">
+                            <span class="proto-sub-item">
+                                <i data-lucide="layers"></i>
+                                <span class="count-highlight">{{ $itemCountSummary }}</span>
+                            </span>
+                        </p>
+                    </div>
 
-                                <span class="proto-badge {{ $badgeClass }}">{{ $keyLabel }}</span>
-                            </div>
+                    <div class="proto-card-top-right">
+                        <span class="proto-badge {{ $badgeClass }}">{{ $keyLabel }}</span>
+                        <button
+                            type="button"
+                            class="mobile-card-toggle"
+                            aria-expanded="false"
+                            aria-label="Buka atau tutup detail {{ $c->title }}"
+                            onclick="toggleMobileContentCard(this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
 
-                            {{-- ISI UTAMA KONTEN --}}
-                            @if($isStructured && $parsedBody['type'] === 'alur' && count($items) > 0)
-                                <div class="content-view-steps">
-                                    @foreach($items as $idx => $step)
-                                        <div class="content-view-step-item">
-                                            <span class="content-view-step-num">{{ $idx + 1 }}</span>
-                                            <div class="content-view-step-content">
-                                                @if(!empty($step['title']))
-                                                    <span class="content-view-step-title">{{ $step['title'] }}</span>
-                                                @endif
-                                                <span class="content-view-step-desc">{{ $step['description'] ?? '' }}</span>
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
-
-                            @elseif($isStructured && $parsedBody['type'] === 'sop' && count($items) > 0)
-                                <div class="content-view-steps">
-                                    @foreach($items as $idx => $rule)
-                                        <div class="content-view-step-item">
-                                            <span class="content-view-step-num">{{ $idx + 1 }}</span>
-                                            <div class="content-view-step-content">
-                                                @if(!empty($rule['title']))
-                                                    <span class="content-view-step-title">{{ $rule['title'] }}</span>
-                                                @endif
-                                                <span class="content-view-step-desc">{{ $rule['description'] ?? '' }}</span>
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
-
-                            @elseif($isStructured && $parsedBody['type'] === 'faq' && count($items) > 0)
-                                <div class="content-view-faq-list">
-                                    @foreach($items as $idx => $faq)
-                                        <div class="content-view-faq-item">
-                                            <div class="content-view-faq-q">
-                                                <span class="content-view-faq-q-tag">Q{{ $idx + 1 }}</span>
-                                                <span>{{ $faq['question'] ?? '' }}</span>
-                                            </div>
-                                            @if(!empty($faq['answer']))
-                                                <div class="content-view-faq-a">
-                                                    <span class="content-view-faq-a-tag">A{{ $idx + 1 }}</span>
-                                                    <span class="content-view-faq-a-text">{{ $faq['answer'] }}</span>
-                                                </div>
-                                            @endif
-                                        </div>
-                                    @endforeach
-                                </div>
-
-                            @elseif($isStructured && $parsedBody['type'] === 'contact')
-                                @php
-                                    $defaultOrder = ['whatsapp', 'email', 'website', 'phone', 'instagram', 'address', 'hours'];
-                                    $savedOrder = isset($parsedBody['order']) && is_array($parsedBody['order']) ? $parsedBody['order'] : [];
-                                    $orderedKeys = array_values(array_unique(array_merge($savedOrder, $defaultOrder)));
-                                @endphp
-                                <div class="content-view-contact-grid">
-                                    @foreach($orderedKeys as $cKey)
-                                        @if(!empty($parsedBody[$cKey]))
-                                            <div class="content-view-contact-item">
-                                                <span class="content-view-contact-icon">
-                                                    @if($cKey === 'whatsapp')
-                                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.26-5.04-4.46-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.59-.37.79-.37.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.02.96.3.15.49.22.56.34.07.12.07.71-.17 1.39z"/></svg>
-                                                    @elseif($cKey === 'email')
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                                                    @elseif($cKey === 'website')
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
-                                                    @elseif($cKey === 'phone')
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                                                    @elseif($cKey === 'instagram')
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
-                                                    @elseif($cKey === 'address')
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                                                    @else
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                                    @endif
-                                                </span>
-                                                <div class="content-view-contact-meta">
-                                                    <small>{{ match($cKey) { 'whatsapp' => 'WhatsApp', 'email' => 'Email', 'website' => 'Website', 'phone' => 'Telepon', 'instagram' => 'Instagram', 'address' => 'Lokasi', 'hours' => 'Jam Layanan', default => ucfirst($cKey) } }}</small>
-                                                    <span>{{ $parsedBody[$cKey] }}</span>
-                                                </div>
-                                            </div>
-                                        @endif
-                                    @endforeach
-
-                                    @if(!empty($parsedBody['others']) && is_array($parsedBody['others']))
-                                        @foreach($parsedBody['others'] as $otherContact)
-                                            @if(!empty($otherContact['value']))
-                                                <div class="content-view-contact-item">
-                                                    <span class="content-view-contact-icon">
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                                                    </span>
-                                                    <div class="content-view-contact-meta">
-                                                        <small>{{ !empty($otherContact['label']) ? $otherContact['label'] : 'Kontak Lainnya' }}</small>
-                                                        <span>{{ $otherContact['value'] }}</span>
-                                                    </div>
-                                                </div>
-                                            @endif
-                                        @endforeach
+                {{-- ISI UTAMA KONTEN (BENTUK TETAP SAMA SAAT DIBUKA) --}}
+                <div class="proto-card-collapsible">
+                    <div class="proto-card-collapsible-inner">
+                        @if($isStructured && $parsedBody['type'] === 'alur' && count($items) > 0)
+                        <div class="content-view-steps">
+                            @foreach($items as $idx => $step)
+                            <div class="content-view-step-item">
+                                <span class="content-view-step-num">{{ $idx + 1 }}</span>
+                                <div class="content-view-step-content">
+                                    @if(!empty($step['title']))
+                                    <span class="content-view-step-title">{{ $step['title'] }}</span>
                                     @endif
+                                    <span class="content-view-step-desc">{{ $step['description'] ?? '' }}</span>
                                 </div>
-                            @else
-                                <p class="content-plain-text">{{ \Illuminate\Support\Str::limit($c->body, 220) }}</p>
+                            </div>
+                            @endforeach
+                        </div>
+
+                        @elseif($isStructured && $parsedBody['type'] === 'sop' && count($items) > 0)
+                        <div class="content-view-steps">
+                            @foreach($items as $idx => $rule)
+                            <div class="content-view-step-item">
+                                <span class="content-view-step-num">{{ $idx + 1 }}</span>
+                                <div class="content-view-step-content">
+                                    @if(!empty($rule['title']))
+                                    <span class="content-view-step-title">{{ $rule['title'] }}</span>
+                                    @endif
+                                    <span class="content-view-step-desc">{{ $rule['description'] ?? '' }}</span>
+                                </div>
+                            </div>
+                            @endforeach
+                        </div>
+
+                        @elseif($isStructured && $parsedBody['type'] === 'faq' && count($items) > 0)
+                        <div class="content-view-faq-list">
+                            @foreach($items as $idx => $faq)
+                            <div class="content-view-faq-item">
+                                <div class="content-view-faq-q">
+                                    <span class="content-view-faq-q-tag">Q{{ $idx + 1 }}</span>
+                                    <span>{{ $faq['question'] ?? '' }}</span>
+                                </div>
+                                @if(!empty($faq['answer']))
+                                <div class="content-view-faq-a">
+                                    <span class="content-view-faq-a-tag">A{{ $idx + 1 }}</span>
+                                    <span class="content-view-faq-a-text">{{ $faq['answer'] }}</span>
+                                </div>
+                                @endif
+                            </div>
+                            @endforeach
+                        </div>
+
+                        @elseif($isStructured && $parsedBody['type'] === 'contact')
+                        @php
+                        $defaultOrder = ['whatsapp', 'email', 'website', 'phone', 'instagram', 'address', 'hours'];
+                        $savedOrder = isset($parsedBody['order']) && is_array($parsedBody['order']) ? $parsedBody['order'] : [];
+                        $orderedKeys = array_values(array_unique(array_merge($savedOrder, $defaultOrder)));
+                        @endphp
+                        <div class="content-view-contact-grid">
+                            @foreach($orderedKeys as $cKey)
+                            @if(!empty($parsedBody[$cKey]))
+                            <div class="content-view-contact-item">
+                                <span class="content-view-contact-icon">
+                                    @if($cKey === 'whatsapp')
+                                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                        <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.26-5.04-4.46-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.59-.37.79-.37.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.02.96.3.15.49.22.56.34.07.12.07.71-.17 1.39z" />
+                                    </svg>
+                                    @elseif($cKey === 'email')
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect width="20" height="16" x="2" y="4" rx="2" />
+                                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                                    </svg>
+                                    @elseif($cKey === 'website')
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10" />
+                                        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                                        <path d="M2 12h20" />
+                                    </svg>
+                                    @elseif($cKey === 'phone')
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                                    </svg>
+                                    @elseif($cKey === 'instagram')
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                                        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                                    </svg>
+                                    @elseif($cKey === 'address')
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                                        <circle cx="12" cy="10" r="3" />
+                                    </svg>
+                                    @else
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10" />
+                                        <polyline points="12 6 12 12 16 14" />
+                                    </svg>
+                                    @endif
+                                </span>
+                                <div class="content-view-contact-meta">
+                                    <small>{{ match($cKey) { 'whatsapp' => 'WhatsApp', 'email' => 'Email', 'website' => 'Website', 'phone' => 'Telepon', 'instagram' => 'Instagram', 'address' => 'Lokasi', 'hours' => 'Jam Layanan', default => ucfirst($cKey) } }}</small>
+                                    <span>{{ $parsedBody[$cKey] }}</span>
+                                </div>
+                            </div>
+                            @endif
+                            @endforeach
+
+                            @if(!empty($parsedBody['others']) && is_array($parsedBody['others']))
+                            @foreach($parsedBody['others'] as $otherContact)
+                            @if(!empty($otherContact['value']))
+                            <div class="content-view-contact-item">
+                                <span class="content-view-contact-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                                    </svg>
+                                </span>
+                                <div class="content-view-contact-meta">
+                                    <small>{{ !empty($otherContact['label']) ? $otherContact['label'] : 'Kontak Lainnya' }}</small>
+                                    <span>{{ $otherContact['value'] }}</span>
+                                </div>
+                            </div>
+                            @endif
+                            @endforeach
                             @endif
                         </div>
+                        @else
+                        <p class="content-plain-text">{{ \Illuminate\Support\Str::limit($c->body, 220) }}</p>
+                        @endif
 
                         {{-- BAR BAWAH KARTU --}}
                         <div class="proto-schedule-bar">
@@ -1625,8 +1745,7 @@
                                     data-key="{{ $c->key }}"
                                     data-title="{{ $c->title }}"
                                     data-body-encoded="{{ base64_encode((string) $c->body) }}"
-                                    onclick="fillContentForm(this)"
-                                >
+                                    onclick="fillContentForm(this)">
                                     Edit
                                 </button>
 
@@ -1639,21 +1758,23 @@
                                         data-form-id="deleteContentForm-{{ $c->id }}"
                                         data-title="{{ $c->title }}"
                                         data-key-label="{{ $keyLabel }}"
-                                        onclick="openDeleteContentModal(this)"
-                                    >
+                                        onclick="openDeleteContentModal(this)">
                                         Hapus
                                     </button>
                                 </form>
                             </div>
                         </div>
-                    </article>
-                @endforeach
-            @else
-                <div class="dash-empty-state">
-                    <h3>Belum Ada Konten Informasi</h3>
-                    <p>Silakan klik tombol Tambah Konten untuk menambahkan data.</p>
+                    </div>
                 </div>
-            @endif
+            </div>
+        </article>
+        @endforeach
+        @else
+        <div class="dash-empty-state">
+            <h3>Belum Ada Konten Informasi</h3>
+            <p>Silakan klik tombol Tambah Konten untuk menambahkan data.</p>
+        </div>
+        @endif
     </div>
 </div>
 
@@ -1668,8 +1789,7 @@
     data-old-body="{{ base64_encode((string) old('body', '')) }}"
     role="dialog"
     aria-modal="true"
-    aria-labelledby="contentFormHeading"
->
+    aria-labelledby="contentFormHeading">
     <header class="sipadu-content-panel-header">
         <div>
             <h2 id="contentFormHeading">Tambah Konten Baru</h2>
@@ -1677,7 +1797,8 @@
         </div>
         <button type="button" class="sipadu-content-panel-close" onclick="closeContentForm()" aria-label="Tutup">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
             </svg>
         </button>
     </header>
@@ -1695,10 +1816,10 @@
 
                 <label for="contentKey">Jenis Konten <span class="req">*</span></label>
                 <select id="contentKey" name="key" required onchange="handleContentTypeChange()">
-                    <option value="alur" @selected(old('key', 'alur') === 'alur')>Alur Pengajuan</option>
-                    <option value="sop" @selected(old('key') === 'sop')>SOP</option>
-                    <option value="faq" @selected(old('key') === 'faq')>FAQ</option>
-                    <option value="contact" @selected(old('key') === 'contact')>Informasi Kontak dan Layanan</option>
+                    <option value="alur" @selected(old('key', 'alur' )==='alur' )>Alur Pengajuan</option>
+                    <option value="sop" @selected(old('key', 'alur' )==='sop' )>SOP</option>
+                    <option value="faq" @selected(old('key', 'alur' )==='faq' )>FAQ</option>
+                    <option value="contact" @selected(old('key', 'alur' )==='contact' )>Informasi Kontak dan Layanan</option>
                 </select>
 
                 <label for="contentTitle">Judul <span class="req">*</span></label>
@@ -1756,12 +1877,21 @@
                             <div class="contact-field-top">
                                 <label class="contact-field-label" for="contactWhatsapp">
                                     <span class="contact-icon-wrap">
-                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.26-5.04-4.46-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.59-.37.79-.37.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.02.96.3.15.49.22.56.34.07.12.07.71-.17 1.39z"/></svg>
+                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.26-5.04-4.46-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.59-.37.79-.37.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.02.96.3.15.49.22.56.34.07.12.07.71-.17 1.39z" />
+                                        </svg>
                                     </span>
                                     WhatsApp
                                 </label>
                                 <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="9" cy="5" r="1" />
+                                        <circle cx="9" cy="12" r="1" />
+                                        <circle cx="9" cy="19" r="1" />
+                                        <circle cx="15" cy="5" r="1" />
+                                        <circle cx="15" cy="12" r="1" />
+                                        <circle cx="15" cy="19" r="1" />
+                                    </svg>
                                 </span>
                             </div>
                             <input type="text" id="contactWhatsapp" placeholder="Contoh: 081234567890">
@@ -1771,12 +1901,22 @@
                             <div class="contact-field-top">
                                 <label class="contact-field-label" for="contactEmail">
                                     <span class="contact-icon-wrap">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <rect width="20" height="16" x="2" y="4" rx="2" />
+                                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                                        </svg>
                                     </span>
                                     Email
                                 </label>
                                 <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="9" cy="5" r="1" />
+                                        <circle cx="9" cy="12" r="1" />
+                                        <circle cx="9" cy="19" r="1" />
+                                        <circle cx="15" cy="5" r="1" />
+                                        <circle cx="15" cy="12" r="1" />
+                                        <circle cx="15" cy="19" r="1" />
+                                    </svg>
                                 </span>
                             </div>
                             <input type="email" id="contactEmail" placeholder="Contoh: auditorium@upnvj.ac.id">
@@ -1786,12 +1926,23 @@
                             <div class="contact-field-top">
                                 <label class="contact-field-label" for="contactWebsite">
                                     <span class="contact-icon-wrap">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <circle cx="12" cy="12" r="10" />
+                                            <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                                            <path d="M2 12h20" />
+                                        </svg>
                                     </span>
                                     Website
                                 </label>
                                 <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="9" cy="5" r="1" />
+                                        <circle cx="9" cy="12" r="1" />
+                                        <circle cx="9" cy="19" r="1" />
+                                        <circle cx="15" cy="5" r="1" />
+                                        <circle cx="15" cy="12" r="1" />
+                                        <circle cx="15" cy="19" r="1" />
+                                    </svg>
                                 </span>
                             </div>
                             <input type="text" id="contactWebsite" placeholder="Contoh: https://upnvj.ac.id">
@@ -1801,12 +1952,21 @@
                             <div class="contact-field-top">
                                 <label class="contact-field-label" for="contactPhone">
                                     <span class="contact-icon-wrap">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                                        </svg>
                                     </span>
                                     Telepon Kantor
                                 </label>
                                 <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="9" cy="5" r="1" />
+                                        <circle cx="9" cy="12" r="1" />
+                                        <circle cx="9" cy="19" r="1" />
+                                        <circle cx="15" cy="5" r="1" />
+                                        <circle cx="15" cy="12" r="1" />
+                                        <circle cx="15" cy="19" r="1" />
+                                    </svg>
                                 </span>
                             </div>
                             <input type="text" id="contactPhone" placeholder="Contoh: (021) 7656971">
@@ -1816,12 +1976,23 @@
                             <div class="contact-field-top">
                                 <label class="contact-field-label" for="contactInstagram">
                                     <span class="contact-icon-wrap">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                                            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                                            <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                                        </svg>
                                     </span>
                                     Instagram
                                 </label>
                                 <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="9" cy="5" r="1" />
+                                        <circle cx="9" cy="12" r="1" />
+                                        <circle cx="9" cy="19" r="1" />
+                                        <circle cx="15" cy="5" r="1" />
+                                        <circle cx="15" cy="12" r="1" />
+                                        <circle cx="15" cy="19" r="1" />
+                                    </svg>
                                 </span>
                             </div>
                             <input type="text" id="contactInstagram" placeholder="Contoh: @upnvj_official">
@@ -1831,12 +2002,22 @@
                             <div class="contact-field-top">
                                 <label class="contact-field-label" for="contactAddress">
                                     <span class="contact-icon-wrap">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                                            <circle cx="12" cy="10" r="3" />
+                                        </svg>
                                     </span>
                                     Lokasi Ruang / Gedung
                                 </label>
                                 <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="9" cy="5" r="1" />
+                                        <circle cx="9" cy="12" r="1" />
+                                        <circle cx="9" cy="19" r="1" />
+                                        <circle cx="15" cy="5" r="1" />
+                                        <circle cx="15" cy="12" r="1" />
+                                        <circle cx="15" cy="19" r="1" />
+                                    </svg>
                                 </span>
                             </div>
                             <input type="text" id="contactAddress" placeholder="Contoh: Gedung Rektorat Lt. 1, UPN Veteran Jakarta">
@@ -1846,12 +2027,22 @@
                             <div class="contact-field-top">
                                 <label class="contact-field-label" for="contactHours">
                                     <span class="contact-icon-wrap">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <circle cx="12" cy="12" r="10" />
+                                            <polyline points="12 6 12 12 16 14" />
+                                        </svg>
                                     </span>
                                     Jam Layanan
                                 </label>
                                 <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="9" cy="5" r="1" />
+                                        <circle cx="9" cy="12" r="1" />
+                                        <circle cx="9" cy="19" r="1" />
+                                        <circle cx="15" cy="5" r="1" />
+                                        <circle cx="15" cy="12" r="1" />
+                                        <circle cx="15" cy="19" r="1" />
+                                    </svg>
                                 </span>
                             </div>
                             <input type="text" id="contactHours" placeholder="Contoh: Senin - Jumat, 08.00 - 16.00 WIB">
@@ -1891,11 +2082,11 @@
     <div class="sipadu-delete-dialog">
         <div class="sipadu-delete-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 6h18"/>
-                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
-                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
-                <line x1="10" x2="10" y1="11" y2="17"/>
-                <line x1="14" x2="14" y1="11" y2="17"/>
+                <path d="M3 6h18" />
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                <line x1="10" x2="10" y1="11" y2="17" />
+                <line x1="14" x2="14" y1="11" y2="17" />
             </svg>
         </div>
         <h3 id="deleteContentModalTitle">Hapus Konten Informasi?</h3>
@@ -1912,831 +2103,885 @@
 </div>
 
 <script>
-const TITLE_PLACEHOLDERS = {
-    alur: 'Contoh: Alur Peminjaman Auditorium UPNVJ',
-    sop: 'Contoh: Standar Operasional Prosedur (SOP) Peminjaman',
-    faq: 'Contoh: Pertanyaan yang Sering Diajukan (FAQ)',
-    contact: 'Contoh: Hubungi Admin Layanan Auditorium'
-};
+    const TITLE_PLACEHOLDERS = {
+        alur: 'Contoh: Alur Peminjaman Auditorium UPNVJ',
+        sop: 'Contoh: Standar Operasional Prosedur (SOP) Peminjaman',
+        faq: 'Contoh: Pertanyaan yang Sering Diajukan (FAQ)',
+        contact: 'Contoh: Hubungi Admin Layanan Auditorium'
+    };
 
-const DRAG_HANDLE_SVG = `
+    const DRAG_HANDLE_SVG = `
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/>
         <circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>
     </svg>
 `;
 
-const DEFAULT_CONTACT_KEYS = ['whatsapp', 'email', 'website', 'phone', 'instagram', 'address', 'hours'];
-let pendingDeleteFormId = null;
+    const DEFAULT_CONTACT_KEYS = ['whatsapp', 'email', 'website', 'phone', 'instagram', 'address', 'hours'];
+    let pendingDeleteFormId = null;
 
-function clearSelectedContentCards() {
-    document.querySelectorAll('.proto-card').forEach(card => {
-        card.classList.remove('is-active');
-    });
-}
-
-function syncContentKeyBadge() {
-    const keySelect = document.getElementById('contentKey');
-    const badge = document.getElementById('contentDrawerKeyBadge');
-    const val = (keySelect?.value || 'alur').toLowerCase();
-    const labelMap = {
-        alur: 'ALUR',
-        sop: 'SOP',
-        faq: 'FAQ',
-        contact: 'CONTACT'
-    };
-    const classMap = {
-        alur: 'badge-alur',
-        sop: 'badge-sop',
-        faq: 'badge-faq',
-        contact: 'badge-contact'
-    };
-    if (badge) {
-        badge.textContent = labelMap[val] || val.toUpperCase();
-        badge.className = 'proto-badge ' + (classMap[val] || 'badge-default');
-    }
-}
-
-function handleContentTypeChange() {
-    const keyVal = (document.getElementById('contentKey')?.value || 'alur').toLowerCase();
-    syncContentKeyBadge();
-
-    document.querySelectorAll('.content-type-builder').forEach(section => {
-        section.style.display = 'none';
-    });
-
-    const activeBuilder = document.getElementById('builder-' + keyVal);
-    if (activeBuilder) {
-        activeBuilder.style.display = 'block';
+    function toggleMobileContentCard(btn) {
+        const card = btn ? btn.closest('.proto-card') : null;
+        if (!card) return;
+        const isOpen = card.classList.toggle('is-mobile-open');
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     }
 
-    const titleInput = document.getElementById('contentTitle');
-    if (titleInput) {
-        titleInput.placeholder = TITLE_PLACEHOLDERS[keyVal] || 'Masukkan judul konten informasi';
+    function clearSelectedContentCards() {
+        document.querySelectorAll('.proto-card').forEach(card => {
+            card.classList.remove('is-active');
+        });
     }
 
-    if (keyVal === 'alur' && document.querySelectorAll('#alurItemsContainer .repeater-item').length === 0) {
-        addAlurField();
-    } else if (keyVal === 'sop' && document.querySelectorAll('#sopItemsContainer .repeater-item').length === 0) {
-        addSopField();
-    } else if (keyVal === 'faq' && document.querySelectorAll('#faqItemsContainer .repeater-item').length === 0) {
-        addFaqField();
-    }
-}
-
-function renumberRepeater(containerId, labelPrefix) {
-    const container = document.getElementById(containerId);
-    if (!container) return;
-    const items = container.querySelectorAll('.repeater-item');
-    items.forEach((item, index) => {
-        const badge = item.querySelector('.repeater-badge');
+    function syncContentKeyBadge() {
+        const keySelect = document.getElementById('contentKey');
+        const badge = document.getElementById('contentDrawerKeyBadge');
+        const val = (keySelect?.value || 'alur').toLowerCase();
+        const labelMap = {
+            alur: 'ALUR',
+            sop: 'SOP',
+            faq: 'FAQ',
+            contact: 'CONTACT'
+        };
+        const classMap = {
+            alur: 'badge-alur',
+            sop: 'badge-sop',
+            faq: 'badge-faq',
+            contact: 'badge-contact'
+        };
         if (badge) {
-            badge.textContent = labelPrefix + ' ' + (index + 1);
+            badge.textContent = labelMap[val] || val.toUpperCase();
+            badge.className = 'proto-badge ' + (classMap[val] || 'badge-default');
         }
-        const removeBtn = item.querySelector('.repeater-remove-btn');
-        if (removeBtn) {
-            removeBtn.style.display = items.length > 1 ? 'inline-flex' : 'none';
+    }
+
+    function handleContentTypeChange() {
+        const keyVal = (document.getElementById('contentKey')?.value || 'alur').toLowerCase();
+        syncContentKeyBadge();
+
+        document.querySelectorAll('.content-type-builder').forEach(section => {
+            section.style.display = 'none';
+        });
+
+        const activeBuilder = document.getElementById('builder-' + keyVal);
+        if (activeBuilder) {
+            activeBuilder.style.display = 'block';
         }
-    });
-}
 
-function addAlurField(data = {}) {
-    const container = document.getElementById('alurItemsContainer');
-    if (!container) return;
+        const titleInput = document.getElementById('contentTitle');
+        if (titleInput) {
+            titleInput.placeholder = TITLE_PLACEHOLDERS[keyVal] || 'Masukkan judul konten informasi';
+        }
 
-    const item = document.createElement('div');
-    item.className = 'repeater-item js-sortable-item';
-    item.innerHTML = `
+        if (keyVal === 'alur' && document.querySelectorAll('#alurItemsContainer .repeater-item').length === 0) {
+            addAlurField();
+        } else if (keyVal === 'sop' && document.querySelectorAll('#sopItemsContainer .repeater-item').length === 0) {
+            addSopField();
+        } else if (keyVal === 'faq' && document.querySelectorAll('#faqItemsContainer .repeater-item').length === 0) {
+            addFaqField();
+        }
+    }
+
+    function renumberRepeater(containerId, labelPrefix) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        const items = container.querySelectorAll('.repeater-item');
+        items.forEach((item, index) => {
+            const badge = item.querySelector('.repeater-badge');
+            if (badge) {
+                badge.textContent = labelPrefix + ' ' + (index + 1);
+            }
+            const removeBtn = item.querySelector('.repeater-remove-btn');
+            if (removeBtn) {
+                removeBtn.style.display = items.length > 1 ? 'inline-flex' : 'none';
+            }
+        });
+    }
+
+    function createRepeaterItem({
+        badgeLabel,
+        removeHandler,
+        titleLabel,
+        titleClass,
+        titlePlaceholder,
+        descLabel,
+        descClass,
+        descPlaceholder,
+        descRows,
+        data = {}
+    }) {
+        const item = document.createElement('div');
+        item.className = 'repeater-item js-sortable-item';
+        item.innerHTML = `
         <div class="repeater-item-head">
             <div class="repeater-head-left">
                 <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">${DRAG_HANDLE_SVG}</span>
-                <span class="repeater-badge">Alur 1</span>
+                <span class="repeater-badge">${badgeLabel}</span>
             </div>
-            <button type="button" class="repeater-remove-btn" onclick="removeRepeaterItem(this, 'alurItemsContainer', 'Alur')">Hapus</button>
+            <button type="button" class="repeater-remove-btn" onclick="${removeHandler}">Hapus</button>
         </div>
         <div class="repeater-field-group">
             <div>
-                <label class="repeater-mini-label">Judul Langkah (Opsional)</label>
-                <input type="text" class="js-alur-title" placeholder="Contoh: Login & Pilih Jadwal Auditorium">
+                <label class="repeater-mini-label">${titleLabel}</label>
+                <input type="text" class="${titleClass}" placeholder="${titlePlaceholder}">
             </div>
             <div>
-                <label class="repeater-mini-label">Keterangan Langkah <span class="req">*</span></label>
-                <textarea class="js-alur-desc" rows="2" placeholder="Tuliskan penjelasan langkah pengajuan..."></textarea>
+                <label class="repeater-mini-label">${descLabel} <span class="req">*</span></label>
+                <textarea class="${descClass}" rows="${descRows}" placeholder="${descPlaceholder}"></textarea>
             </div>
         </div>
     `;
-    item.querySelector('.js-alur-title').value = data.title || '';
-    item.querySelector('.js-alur-desc').value = data.description || '';
-    container.appendChild(item);
-    renumberRepeater('alurItemsContainer', 'Alur');
-}
+        const titleEl = item.querySelector('.' + titleClass);
+        const descEl = item.querySelector('.' + descClass);
+        if (titleEl) titleEl.value = data.title || data.question || '';
+        if (descEl) descEl.value = data.description || data.answer || '';
+        return item;
+    }
 
-function addSopField(data = {}) {
-    const container = document.getElementById('sopItemsContainer');
-    if (!container) return;
+    function addAlurField(data = {}) {
+        const container = document.getElementById('alurItemsContainer');
+        if (!container) return;
 
-    const item = document.createElement('div');
-    item.className = 'repeater-item js-sortable-item';
-    item.innerHTML = `
-        <div class="repeater-item-head">
-            <div class="repeater-head-left">
-                <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">${DRAG_HANDLE_SVG}</span>
-                <span class="repeater-badge">Poin SOP 1</span>
-            </div>
-            <button type="button" class="repeater-remove-btn" onclick="removeRepeaterItem(this, 'sopItemsContainer', 'Poin SOP')">Hapus</button>
-        </div>
-        <div class="repeater-field-group">
-            <div>
-                <label class="repeater-mini-label">Judul Ketentuan (Opsional)</label>
-                <input type="text" class="js-sop-title" placeholder="Contoh: Ketentuan Waktu & Perizinan">
-            </div>
-            <div>
-                <label class="repeater-mini-label">Isi Ketentuan SOP <span class="req">*</span></label>
-                <textarea class="js-sop-desc" rows="2" placeholder="Tuliskan isi peraturan atau standar operasional..."></textarea>
-            </div>
-        </div>
-    `;
-    item.querySelector('.js-sop-title').value = data.title || '';
-    item.querySelector('.js-sop-desc').value = data.description || '';
-    container.appendChild(item);
-    renumberRepeater('sopItemsContainer', 'Poin SOP');
-}
+        const item = createRepeaterItem({
+            badgeLabel: 'Alur 1',
+            removeHandler: "removeRepeaterItem(this, 'alurItemsContainer', 'Alur')",
+            titleLabel: 'Judul Langkah (Opsional)',
+            titleClass: 'js-alur-title',
+            titlePlaceholder: 'Contoh: Login & Pilih Jadwal Auditorium',
+            descLabel: 'Keterangan Langkah',
+            descClass: 'js-alur-desc',
+            descPlaceholder: 'Tuliskan penjelasan langkah pengajuan...',
+            descRows: 2,
+            data
+        });
+        container.appendChild(item);
+        renumberRepeater('alurItemsContainer', 'Alur');
+    }
 
-function addFaqField(data = {}) {
-    const container = document.getElementById('faqItemsContainer');
-    if (!container) return;
+    function addSopField(data = {}) {
+        const container = document.getElementById('sopItemsContainer');
+        if (!container) return;
 
-    const item = document.createElement('div');
-    item.className = 'repeater-item js-sortable-item';
-    item.innerHTML = `
-        <div class="repeater-item-head">
-            <div class="repeater-head-left">
-                <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">${DRAG_HANDLE_SVG}</span>
-                <span class="repeater-badge">FAQ 1</span>
-            </div>
-            <button type="button" class="repeater-remove-btn" onclick="removeRepeaterItem(this, 'faqItemsContainer', 'FAQ')">Hapus</button>
-        </div>
-        <div class="repeater-field-group">
-            <div>
-                <label class="repeater-mini-label">Pertanyaan <span class="req">*</span></label>
-                <input type="text" class="js-faq-question" placeholder="Contoh: Kapan maksimal pengajuan peminjaman auditorium?">
-            </div>
-            <div>
-                <label class="repeater-mini-label">Jawaban <span class="req">*</span></label>
-                <textarea class="js-faq-answer" rows="3" placeholder="Tuliskan jawaban dari pertanyaan di atas..."></textarea>
-            </div>
-        </div>
-    `;
-    item.querySelector('.js-faq-question').value = data.question || '';
-    item.querySelector('.js-faq-answer').value = data.answer || '';
-    container.appendChild(item);
-    renumberRepeater('faqItemsContainer', 'FAQ');
-}
+        const item = createRepeaterItem({
+            badgeLabel: 'Poin SOP 1',
+            removeHandler: "removeRepeaterItem(this, 'sopItemsContainer', 'Poin SOP')",
+            titleLabel: 'Judul Ketentuan (Opsional)',
+            titleClass: 'js-sop-title',
+            titlePlaceholder: 'Contoh: Ketentuan Waktu & Perizinan',
+            descLabel: 'Isi Ketentuan SOP',
+            descClass: 'js-sop-desc',
+            descPlaceholder: 'Tuliskan isi peraturan atau standar operasional...',
+            descRows: 2,
+            data
+        });
+        container.appendChild(item);
+        renumberRepeater('sopItemsContainer', 'Poin SOP');
+    }
 
-function addOtherContactField(data = {}) {
-    const container = document.getElementById('contactOthersContainer');
-    if (!container) return;
+    function addFaqField(data = {}) {
+        const container = document.getElementById('faqItemsContainer');
+        if (!container) return;
 
-    const row = document.createElement('div');
-    row.className = 'contact-other-row js-sortable-item';
-    row.innerHTML = `
+        const item = createRepeaterItem({
+            badgeLabel: 'FAQ 1',
+            removeHandler: "removeRepeaterItem(this, 'faqItemsContainer', 'FAQ')",
+            titleLabel: 'Pertanyaan',
+            titleClass: 'js-faq-question',
+            titlePlaceholder: 'Contoh: Kapan maksimal pengajuan peminjaman auditorium?',
+            descLabel: 'Jawaban',
+            descClass: 'js-faq-answer',
+            descPlaceholder: 'Tuliskan jawaban dari pertanyaan di atas...',
+            descRows: 3,
+            data
+        });
+        container.appendChild(item);
+        renumberRepeater('faqItemsContainer', 'FAQ');
+    }
+
+    function addOtherContactField(data = {}) {
+        const container = document.getElementById('contactOthersContainer');
+        if (!container) return;
+
+        const row = document.createElement('div');
+        row.className = 'contact-other-row js-sortable-item';
+        row.innerHTML = `
         <span class="drag-handle js-drag-handle" title="Tarik untuk mengubah urutan">${DRAG_HANDLE_SVG}</span>
         <input type="text" class="js-other-label" placeholder="Label (mis: Telegram)">
         <input type="text" class="js-other-value" placeholder="Nomor / Username / Link">
         <button type="button" class="repeater-remove-btn" onclick="this.parentElement.remove()">Hapus</button>
     `;
-    row.querySelector('.js-other-label').value = data.label || '';
-    row.querySelector('.js-other-value').value = data.value || '';
-    container.appendChild(row);
-}
-
-function removeRepeaterItem(btn, containerId, labelPrefix) {
-    const item = btn.closest('.repeater-item');
-    if (item) {
-        item.remove();
-        renumberRepeater(containerId, labelPrefix);
+        row.querySelector('.js-other-label').value = data.label || '';
+        row.querySelector('.js-other-value').value = data.value || '';
+        container.appendChild(row);
     }
-}
 
-function reorderContactChannelBoxes(orderKeys) {
-    const container = document.getElementById('contactChannelsContainer');
-    if (!container) return;
-    const keys = Array.isArray(orderKeys) && orderKeys.length > 0 ? orderKeys : DEFAULT_CONTACT_KEYS;
-    const fullOrder = [...new Set([...keys, ...DEFAULT_CONTACT_KEYS])];
-
-    fullOrder.forEach(key => {
-        const box = container.querySelector(`[data-contact-key="${key}"]`);
-        if (box) {
-            container.appendChild(box);
-        }
-    });
-}
-
-function resetAllBuilders() {
-    document.getElementById('alurItemsContainer').innerHTML = '';
-    document.getElementById('sopItemsContainer').innerHTML = '';
-    document.getElementById('faqItemsContainer').innerHTML = '';
-    document.getElementById('contactOthersContainer').innerHTML = '';
-
-    reorderContactChannelBoxes(DEFAULT_CONTACT_KEYS);
-    document.getElementById('contactWhatsapp').value = '';
-    document.getElementById('contactEmail').value = '';
-    document.getElementById('contactWebsite').value = '';
-    document.getElementById('contactPhone').value = '';
-    document.getElementById('contactInstagram').value = '';
-    document.getElementById('contactAddress').value = '';
-    document.getElementById('contactHours').value = '';
-}
-
-function populateBuildersFromBody(keyVal, rawBody) {
-    resetAllBuilders();
-    let parsed = null;
-    if (rawBody && rawBody.trim().startsWith('{')) {
-        try {
-            parsed = JSON.parse(rawBody);
-        } catch (e) {
-            parsed = null;
+    function removeRepeaterItem(btn, containerId, labelPrefix) {
+        const item = btn.closest('.repeater-item');
+        if (item) {
+            item.remove();
+            renumberRepeater(containerId, labelPrefix);
         }
     }
 
-    if (keyVal === 'alur') {
-        if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
-            parsed.items.forEach(item => addAlurField(item));
-        } else if (rawBody && rawBody.trim() !== '') {
-            const lines = rawBody.split(/\r?\n/).map(l => l.replace(/^\d+[\.\)]\s*/, '').trim()).filter(Boolean);
-            (lines.length ? lines : [rawBody.trim()]).forEach(line => addAlurField({ description: line }));
-        } else {
-            addAlurField();
-        }
-    } else if (keyVal === 'sop') {
-        if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
-            parsed.items.forEach(item => addSopField(item));
-        } else if (rawBody && rawBody.trim() !== '') {
-            const lines = rawBody.split(/\r?\n/).map(l => l.replace(/^(\d+[\.\)]|-)\s*/, '').trim()).filter(Boolean);
-            (lines.length ? lines : [rawBody.trim()]).forEach(line => addSopField({ description: line }));
-        } else {
-            addSopField();
-        }
-    } else if (keyVal === 'faq') {
-        if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
-            parsed.items.forEach(item => addFaqField(item));
-        } else if (rawBody && rawBody.trim() !== '') {
-            addFaqField({ question: '', answer: rawBody.trim() });
-        } else {
-            addFaqField();
-        }
-    } else if (keyVal === 'contact') {
-        if (parsed && parsed.type === 'contact') {
-            if (Array.isArray(parsed.order)) {
-                reorderContactChannelBoxes(parsed.order);
-            }
-            document.getElementById('contactWhatsapp').value = parsed.whatsapp || '';
-            document.getElementById('contactEmail').value = parsed.email || '';
-            document.getElementById('contactWebsite').value = parsed.website || '';
-            document.getElementById('contactPhone').value = parsed.phone || '';
-            document.getElementById('contactInstagram').value = parsed.instagram || '';
-            document.getElementById('contactAddress').value = parsed.address || '';
-            document.getElementById('contactHours').value = parsed.hours || '';
-            if (Array.isArray(parsed.others)) {
-                parsed.others.forEach(o => addOtherContactField(o));
-            }
-        } else if (rawBody && rawBody.trim() !== '') {
-            addOtherContactField({ label: 'Info Kontak', value: rawBody.trim() });
-        }
-    }
-}
+    function reorderContactChannelBoxes(orderKeys) {
+        const container = document.getElementById('contactChannelsContainer');
+        if (!container) return;
+        const keys = Array.isArray(orderKeys) && orderKeys.length > 0 ? orderKeys : DEFAULT_CONTACT_KEYS;
+        const fullOrder = [...new Set([...keys, ...DEFAULT_CONTACT_KEYS])];
 
-function serializeActiveBuilder() {
-    const keyVal = (document.getElementById('contentKey')?.value || 'alur').toLowerCase();
-    const hiddenBody = document.getElementById('contentBody');
-
-    if (keyVal === 'alur') {
-        const items = [];
-        const rows = document.querySelectorAll('#alurItemsContainer .repeater-item');
-        for (const row of rows) {
-            const title = row.querySelector('.js-alur-title')?.value.trim() || '';
-            const description = row.querySelector('.js-alur-desc')?.value.trim() || '';
-            if (!description) {
-                alert('Mohon isi keterangan pada setiap langkah alur pengajuan.');
-                row.querySelector('.js-alur-desc')?.focus();
-                return false;
-            }
-            items.push({ title, description });
-        }
-        if (items.length === 0) {
-            alert('Minimal harus ada 1 langkah alur pengajuan.');
-            return false;
-        }
-        hiddenBody.value = JSON.stringify({ type: 'alur', items });
-        return true;
-    }
-
-    if (keyVal === 'sop') {
-        const items = [];
-        const rows = document.querySelectorAll('#sopItemsContainer .repeater-item');
-        for (const row of rows) {
-            const title = row.querySelector('.js-sop-title')?.value.trim() || '';
-            const description = row.querySelector('.js-sop-desc')?.value.trim() || '';
-            if (!description) {
-                alert('Mohon isi ketentuan pada setiap poin SOP.');
-                row.querySelector('.js-sop-desc')?.focus();
-                return false;
-            }
-            items.push({ title, description });
-        }
-        if (items.length === 0) {
-            alert('Minimal harus ada 1 poin ketentuan SOP.');
-            return false;
-        }
-        hiddenBody.value = JSON.stringify({ type: 'sop', items });
-        return true;
-    }
-
-    if (keyVal === 'faq') {
-        const items = [];
-        const rows = document.querySelectorAll('#faqItemsContainer .repeater-item');
-        for (const row of rows) {
-            const question = row.querySelector('.js-faq-question')?.value.trim() || '';
-            const answer = row.querySelector('.js-faq-answer')?.value.trim() || '';
-            if (!question || !answer) {
-                alert('Mohon lengkapi kolom pertanyaan dan jawaban pada setiap item FAQ.');
-                (!question ? row.querySelector('.js-faq-question') : row.querySelector('.js-faq-answer'))?.focus();
-                return false;
-            }
-            items.push({ question, answer });
-        }
-        if (items.length === 0) {
-            alert('Minimal harus ada 1 pertanyaan dan jawaban FAQ.');
-            return false;
-        }
-        hiddenBody.value = JSON.stringify({ type: 'faq', items });
-        return true;
-    }
-
-    if (keyVal === 'contact') {
-        const whatsapp = document.getElementById('contactWhatsapp')?.value.trim() || '';
-        const email = document.getElementById('contactEmail')?.value.trim() || '';
-        const website = document.getElementById('contactWebsite')?.value.trim() || '';
-        const phone = document.getElementById('contactPhone')?.value.trim() || '';
-        const instagram = document.getElementById('contactInstagram')?.value.trim() || '';
-        const address = document.getElementById('contactAddress')?.value.trim() || '';
-        const hours = document.getElementById('contactHours')?.value.trim() || '';
-
-        const order = Array.from(document.querySelectorAll('#contactChannelsContainer [data-contact-key]'))
-            .map(el => el.dataset.contactKey)
-            .filter(Boolean);
-
-        const others = [];
-        document.querySelectorAll('#contactOthersContainer .contact-other-row').forEach(row => {
-            const label = row.querySelector('.js-other-label')?.value.trim() || '';
-            const value = row.querySelector('.js-other-value')?.value.trim() || '';
-            if (label || value) {
-                others.push({ label, value });
+        fullOrder.forEach(key => {
+            const box = container.querySelector(`[data-contact-key="${key}"]`);
+            if (box) {
+                container.appendChild(box);
             }
         });
-
-        const hasAnyContact = Boolean(whatsapp || email || website || phone || instagram || address || hours || others.length > 0);
-        if (!hasAnyContact) {
-            alert('Mohon isi minimal satu informasi kontak (WhatsApp, Email, Website, dll).');
-            document.getElementById('contactWhatsapp')?.focus();
-            return false;
-        }
-
-        hiddenBody.value = JSON.stringify({
-            type: 'contact',
-            order,
-            whatsapp,
-            email,
-            website,
-            phone,
-            instagram,
-            address,
-            hours,
-            others
-        });
-        return true;
     }
 
-    return true;
-}
+    function resetAllBuilders() {
+        document.getElementById('alurItemsContainer').innerHTML = '';
+        document.getElementById('sopItemsContainer').innerHTML = '';
+        document.getElementById('faqItemsContainer').innerHTML = '';
+        document.getElementById('contactOthersContainer').innerHTML = '';
 
-/* ==========================================================================
-   DRAG & DROP REORDERING UNTUK SEMUA ITEM DI DALAM MODE CRUD
-   ========================================================================== */
-function initSortableContainers() {
-    let activeDragItem = null;
-    let activeContainer = null;
+        reorderContactChannelBoxes(DEFAULT_CONTACT_KEYS);
+        document.getElementById('contactWhatsapp').value = '';
+        document.getElementById('contactEmail').value = '';
+        document.getElementById('contactWebsite').value = '';
+        document.getElementById('contactPhone').value = '';
+        document.getElementById('contactInstagram').value = '';
+        document.getElementById('contactAddress').value = '';
+        document.getElementById('contactHours').value = '';
+    }
 
-    document.addEventListener('pointerdown', function (e) {
-        const handle = e.target.closest('.js-drag-handle');
-        if (!handle) return;
-
-        const item = handle.closest('.js-sortable-item');
-        const container = item ? item.closest('.js-sortable-list') : null;
-        if (!item || !container) return;
-
-        e.preventDefault();
-        activeDragItem = item;
-        activeContainer = container;
-        activeDragItem.classList.add('is-dragging');
-        document.body.style.cursor = 'grabbing';
-    });
-
-    document.addEventListener('pointermove', function (e) {
-        if (!activeDragItem || !activeContainer) return;
-
-        const siblings = Array.from(activeContainer.querySelectorAll(':scope > .js-sortable-item'))
-            .filter(el => el !== activeDragItem);
-
-        let inserted = false;
-        for (const sibling of siblings) {
-            const rect = sibling.getBoundingClientRect();
-            const midpoint = rect.top + rect.height / 2;
-            if (e.clientY < midpoint) {
-                activeContainer.insertBefore(activeDragItem, sibling);
-                inserted = true;
-                break;
+    function populateBuildersFromBody(keyVal, rawBody) {
+        resetAllBuilders();
+        let parsed = null;
+        if (rawBody && rawBody.trim().startsWith('{')) {
+            try {
+                parsed = JSON.parse(rawBody);
+            } catch (e) {
+                parsed = null;
             }
         }
 
-        if (!inserted && siblings.length > 0) {
-            activeContainer.appendChild(activeDragItem);
+        if (keyVal === 'alur') {
+            if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+                parsed.items.forEach(item => addAlurField(item));
+            } else if (rawBody && rawBody.trim() !== '') {
+                const lines = rawBody.split(/\r?\n/).map(l => l.replace(/^\d+[\.\)]\s*/, '').trim()).filter(Boolean);
+                (lines.length ? lines : [rawBody.trim()]).forEach(line => addAlurField({
+                    description: line
+                }));
+            } else {
+                addAlurField();
+            }
+        } else if (keyVal === 'sop') {
+            if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+                parsed.items.forEach(item => addSopField(item));
+            } else if (rawBody && rawBody.trim() !== '') {
+                const lines = rawBody.split(/\r?\n/).map(l => l.replace(/^(\d+[\.\)]|-)\s*/, '').trim()).filter(Boolean);
+                (lines.length ? lines : [rawBody.trim()]).forEach(line => addSopField({
+                    description: line
+                }));
+            } else {
+                addSopField();
+            }
+        } else if (keyVal === 'faq') {
+            if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+                parsed.items.forEach(item => addFaqField(item));
+            } else if (rawBody && rawBody.trim() !== '') {
+                addFaqField({
+                    question: '',
+                    answer: rawBody.trim()
+                });
+            } else {
+                addFaqField();
+            }
+        } else if (keyVal === 'contact') {
+            if (parsed && parsed.type === 'contact') {
+                if (Array.isArray(parsed.order)) {
+                    reorderContactChannelBoxes(parsed.order);
+                }
+                document.getElementById('contactWhatsapp').value = parsed.whatsapp || '';
+                document.getElementById('contactEmail').value = parsed.email || '';
+                document.getElementById('contactWebsite').value = parsed.website || '';
+                document.getElementById('contactPhone').value = parsed.phone || '';
+                document.getElementById('contactInstagram').value = parsed.instagram || '';
+                document.getElementById('contactAddress').value = parsed.address || '';
+                document.getElementById('contactHours').value = parsed.hours || '';
+                if (Array.isArray(parsed.others)) {
+                    parsed.others.forEach(o => addOtherContactField(o));
+                }
+            } else if (rawBody && rawBody.trim() !== '') {
+                addOtherContactField({
+                    label: 'Info Kontak',
+                    value: rawBody.trim()
+                });
+            }
         }
-    });
-
-    function finishDrag() {
-        if (!activeDragItem || !activeContainer) return;
-
-        activeDragItem.classList.remove('is-dragging');
-        document.body.style.cursor = '';
-
-        const sortType = activeContainer.dataset.sortType;
-        if (sortType === 'alur') {
-            renumberRepeater('alurItemsContainer', 'Alur');
-        } else if (sortType === 'sop') {
-            renumberRepeater('sopItemsContainer', 'Poin SOP');
-        } else if (sortType === 'faq') {
-            renumberRepeater('faqItemsContainer', 'FAQ');
-        }
-
-        activeDragItem = null;
-        activeContainer = null;
     }
 
-    document.addEventListener('pointerup', finishDrag);
-    document.addEventListener('pointercancel', finishDrag);
-}
+    function serializeActiveBuilder() {
+        const keyVal = (document.getElementById('contentKey')?.value || 'alur').toLowerCase();
+        const hiddenBody = document.getElementById('contentBody');
 
-/* ==========================================================================
-   SEMBUNYIKAN SCROLLBAR UTAMA & KUNCI BACKGROUND/TOPBAR TANPA BERGESER
-   ========================================================================== */
-let isBackgroundScrollLocked = false;
-let lockedWindowX = 0;
-let lockedWindowY = 0;
-let prevHtmlOverflow = '';
-let prevBodyOverflow = '';
-let prevBodyPaddingRight = '';
-let compensatedFixedBars = [];
-let lockedScrollParents = [];
+        if (keyVal === 'alur' || keyVal === 'sop') {
+            const isAlur = keyVal === 'alur';
+            const containerSelector = isAlur ? '#alurItemsContainer .repeater-item' : '#sopItemsContainer .repeater-item';
+            const titleSelector = isAlur ? '.js-alur-title' : '.js-sop-title';
+            const descSelector = isAlur ? '.js-alur-desc' : '.js-sop-desc';
+            const emptyAlert = isAlur ?
+                'Mohon isi keterangan pada setiap langkah alur pengajuan.' :
+                'Mohon isi ketentuan pada setiap poin SOP.';
+            const minAlert = isAlur ?
+                'Minimal harus ada 1 langkah alur pengajuan.' :
+                'Minimal harus ada 1 poin ketentuan SOP.';
 
-function getScrollableAncestors(el) {
-    const parents = [];
-    let current = el ? el.parentElement : null;
-    while (current && current !== document.body && current !== document.documentElement) {
-        const style = window.getComputedStyle(current);
-        if (/(auto|scroll)/.test(style.overflowY)) {
-            const sbWidth = Math.max(0, current.offsetWidth - current.clientWidth);
-            parents.push({
-                el: current,
-                top: current.scrollTop,
-                left: current.scrollLeft,
-                prevOverflowY: current.style.overflowY,
-                prevPaddingRight: current.style.paddingRight,
-                sbWidth: sbWidth
+            const items = [];
+            const rows = document.querySelectorAll(containerSelector);
+            for (const row of rows) {
+                const title = row.querySelector(titleSelector)?.value.trim() || '';
+                const description = row.querySelector(descSelector)?.value.trim() || '';
+                if (!description) {
+                    alert(emptyAlert);
+                    row.querySelector(descSelector)?.focus();
+                    return false;
+                }
+                items.push({
+                    title,
+                    description
+                });
+            }
+            if (items.length === 0) {
+                alert(minAlert);
+                return false;
+            }
+            hiddenBody.value = JSON.stringify({
+                type: keyVal,
+                items
             });
+            return true;
         }
-        current = current.parentElement;
-    }
-    return parents;
-}
 
-function getContentFixedOrStickyBars() {
-    const bars = [];
-    document.querySelectorAll('header, nav, .topbar, .navbar, .panel-topbar, .app-topbar, [data-topbar]').forEach(function (el) {
-        if (el.closest('#contentFormPanel, #contentOverlay, #deleteContentModal')) return;
-        const style = window.getComputedStyle(el);
-        if (style.position === 'fixed' || style.position === 'sticky') {
-            bars.push({
-                el: el,
-                prevPaddingRight: el.style.paddingRight,
-                computedPaddingRight: parseFloat(style.paddingRight) || 0
+        if (keyVal === 'faq') {
+            const items = [];
+            const rows = document.querySelectorAll('#faqItemsContainer .repeater-item');
+            for (const row of rows) {
+                const question = row.querySelector('.js-faq-question')?.value.trim() || '';
+                const answer = row.querySelector('.js-faq-answer')?.value.trim() || '';
+                if (!question || !answer) {
+                    alert('Mohon lengkapi kolom pertanyaan dan jawaban pada setiap item FAQ.');
+                    (!question ? row.querySelector('.js-faq-question') : row.querySelector('.js-faq-answer'))?.focus();
+                    return false;
+                }
+                items.push({
+                    question,
+                    answer
+                });
+            }
+            if (items.length === 0) {
+                alert('Minimal harus ada 1 pertanyaan dan jawaban FAQ.');
+                return false;
+            }
+            hiddenBody.value = JSON.stringify({
+                type: 'faq',
+                items
             });
+            return true;
         }
-    });
-    return bars;
-}
 
-function getAllowedContentScrollContainer(target) {
-    if (!(target instanceof Element)) return null;
-    return target.closest('.sipadu-content-panel-body');
-}
+        if (keyVal === 'contact') {
+            const whatsapp = document.getElementById('contactWhatsapp')?.value.trim() || '';
+            const email = document.getElementById('contactEmail')?.value.trim() || '';
+            const website = document.getElementById('contactWebsite')?.value.trim() || '';
+            const phone = document.getElementById('contactPhone')?.value.trim() || '';
+            const instagram = document.getElementById('contactInstagram')?.value.trim() || '';
+            const address = document.getElementById('contactAddress')?.value.trim() || '';
+            const hours = document.getElementById('contactHours')?.value.trim() || '';
 
-function handleLockedContentWheel(e) {
-    if (!isBackgroundScrollLocked) return;
-    const allowed = getAllowedContentScrollContainer(e.target);
-    if (!allowed) {
-        e.preventDefault();
-        return;
+            const order = Array.from(document.querySelectorAll('#contactChannelsContainer [data-contact-key]'))
+                .map(el => el.dataset.contactKey)
+                .filter(Boolean);
+
+            const others = [];
+            document.querySelectorAll('#contactOthersContainer .contact-other-row').forEach(row => {
+                const label = row.querySelector('.js-other-label')?.value.trim() || '';
+                const value = row.querySelector('.js-other-value')?.value.trim() || '';
+                if (label || value) {
+                    others.push({
+                        label,
+                        value
+                    });
+                }
+            });
+
+            const hasAnyContact = Boolean(whatsapp || email || website || phone || instagram || address || hours || others.length > 0);
+            if (!hasAnyContact) {
+                alert('Mohon isi minimal satu informasi kontak (WhatsApp, Email, Website, dll).');
+                document.getElementById('contactWhatsapp')?.focus();
+                return false;
+            }
+
+            hiddenBody.value = JSON.stringify({
+                type: 'contact',
+                order,
+                whatsapp,
+                email,
+                website,
+                phone,
+                instagram,
+                address,
+                hours,
+                others
+            });
+            return true;
+        }
+
+        return true;
     }
-    const atTop = allowed.scrollTop <= 0 && e.deltaY < 0;
-    const atBottom = Math.ceil(allowed.scrollTop + allowed.clientHeight) >= allowed.scrollHeight && e.deltaY > 0;
-    if (atTop || atBottom) {
-        e.preventDefault();
-    }
-}
 
-function handleLockedContentTouchMove(e) {
-    if (!isBackgroundScrollLocked) return;
-    if (!getAllowedContentScrollContainer(e.target)) {
-        e.preventDefault();
-    }
-}
+    /* ==========================================================================
+       DRAG & DROP REORDERING UNTUK SEMUA ITEM DI DALAM MODE CRUD
+       ========================================================================== */
+    function initSortableContainers() {
+        let activeDragItem = null;
+        let activeContainer = null;
 
-function handleLockedWindowScroll() {
-    if (!isBackgroundScrollLocked) return;
-    if (window.scrollX !== lockedWindowX || window.scrollY !== lockedWindowY) {
-        window.scrollTo({ left: lockedWindowX, top: lockedWindowY, behavior: 'instant' });
-    }
-    lockedScrollParents.forEach(item => {
-        if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
-        if (item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
-    });
-}
+        document.addEventListener('pointerdown', function(e) {
+            const handle = e.target.closest('.js-drag-handle');
+            if (!handle) return;
 
-function handleLockedKeydown(e) {
-    if (!isBackgroundScrollLocked) return;
-    const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
-    if (!scrollKeys.includes(e.key)) return;
-    if (getAllowedContentScrollContainer(e.target)) return;
-    e.preventDefault();
-}
+            const item = handle.closest('.js-sortable-item');
+            const container = item ? item.closest('.js-sortable-list') : null;
+            if (!item || !container) return;
 
-function lockContentPageScroll() {
-    if (isBackgroundScrollLocked) return;
-    isBackgroundScrollLocked = true;
-    lockedWindowX = window.scrollX;
-    lockedWindowY = window.scrollY;
-
-    const winScrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
-    const bodyComputedPR = parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
-
-    prevHtmlOverflow = document.documentElement.style.overflow;
-    prevBodyOverflow = document.body.style.overflow;
-    prevBodyPaddingRight = document.body.style.paddingRight;
-
-    lockedScrollParents = getScrollableAncestors(document.querySelector('.content-page'));
-    compensatedFixedBars = getContentFixedOrStickyBars();
-
-    if (winScrollbarWidth > 0) {
-        document.body.style.paddingRight = (bodyComputedPR + winScrollbarWidth) + 'px';
-        compensatedFixedBars.forEach(bar => {
-            bar.el.style.paddingRight = (bar.computedPaddingRight + winScrollbarWidth) + 'px';
+            e.preventDefault();
+            activeDragItem = item;
+            activeContainer = container;
+            activeDragItem.classList.add('is-dragging');
+            document.body.style.cursor = 'grabbing';
         });
-    }
 
-    document.documentElement.style.overflow = 'hidden';
-    document.body.style.overflow = 'hidden';
+        document.addEventListener('pointermove', function(e) {
+            if (!activeDragItem || !activeContainer) return;
 
-    lockedScrollParents.forEach(item => {
-        const computedPR = parseFloat(window.getComputedStyle(item.el).paddingRight) || 0;
-        if (item.sbWidth > 0) {
-            item.el.style.paddingRight = (computedPR + item.sbWidth) + 'px';
+            const siblings = Array.from(activeContainer.querySelectorAll(':scope > .js-sortable-item'))
+                .filter(el => el !== activeDragItem);
+
+            let inserted = false;
+            for (const sibling of siblings) {
+                const rect = sibling.getBoundingClientRect();
+                const midpoint = rect.top + rect.height / 2;
+                if (e.clientY < midpoint) {
+                    activeContainer.insertBefore(activeDragItem, sibling);
+                    inserted = true;
+                    break;
+                }
+            }
+
+            if (!inserted && siblings.length > 0) {
+                activeContainer.appendChild(activeDragItem);
+            }
+        });
+
+        function finishDrag() {
+            if (!activeDragItem || !activeContainer) return;
+
+            activeDragItem.classList.remove('is-dragging');
+            document.body.style.cursor = '';
+
+            const sortType = activeContainer.dataset.sortType;
+            if (sortType === 'alur') {
+                renumberRepeater('alurItemsContainer', 'Alur');
+            } else if (sortType === 'sop') {
+                renumberRepeater('sopItemsContainer', 'Poin SOP');
+            } else if (sortType === 'faq') {
+                renumberRepeater('faqItemsContainer', 'FAQ');
+            }
+
+            activeDragItem = null;
+            activeContainer = null;
         }
-        item.el.style.overflowY = 'hidden';
-        item.el.scrollTop = item.top;
-        item.el.addEventListener('scroll', handleLockedWindowScroll, { passive: true });
-    });
 
-    document.addEventListener('wheel', handleLockedContentWheel, { passive: false, capture: true });
-    document.addEventListener('touchmove', handleLockedContentTouchMove, { passive: false, capture: true });
-    window.addEventListener('scroll', handleLockedWindowScroll, { passive: true });
-    document.addEventListener('keydown', handleLockedKeydown, { passive: false });
-}
-
-function unlockContentPageScroll() {
-    const isDrawerOpen = document.getElementById('contentFormPanel')?.classList.contains('is-open');
-    const isDeleteOpen = document.getElementById('deleteContentModal')?.classList.contains('is-open');
-    if (isDrawerOpen || isDeleteOpen) return;
-
-    if (!isBackgroundScrollLocked) return;
-    isBackgroundScrollLocked = false;
-
-    document.documentElement.style.overflow = prevHtmlOverflow;
-    document.body.style.overflow = prevBodyOverflow;
-    document.body.style.paddingRight = prevBodyPaddingRight;
-
-    compensatedFixedBars.forEach(bar => {
-        bar.el.style.paddingRight = bar.prevPaddingRight;
-    });
-    compensatedFixedBars = [];
-
-    document.removeEventListener('wheel', handleLockedContentWheel, { capture: true });
-    document.removeEventListener('touchmove', handleLockedContentTouchMove, { capture: true });
-    window.removeEventListener('scroll', handleLockedWindowScroll);
-    lockedScrollParents.forEach(item => {
-        item.el.removeEventListener('scroll', handleLockedWindowScroll);
-        item.el.style.overflowY = item.prevOverflowY;
-        item.el.style.paddingRight = item.prevPaddingRight;
-        item.el.scrollTop = item.top;
-    });
-    lockedScrollParents = [];
-    document.removeEventListener('keydown', handleLockedKeydown);
-}
-
-function showContentPanel() {
-    lockContentPageScroll();
-    const drawer = document.getElementById('contentFormPanel');
-    document.getElementById('contentOverlay')?.classList.add('is-open');
-    drawer?.classList.add('is-open');
-    const body = drawer?.querySelector('.sipadu-content-panel-body');
-    if (body) body.scrollTop = 0;
-    drawer?.focus({ preventScroll: true });
-}
-
-function closeContentForm() {
-    document.getElementById('contentOverlay')?.classList.remove('is-open');
-    document.getElementById('contentFormPanel')?.classList.remove('is-open');
-    clearSelectedContentCards();
-    unlockContentPageScroll();
-}
-
-function openDeleteContentModal(btn) {
-    if (btn && typeof btn.blur === 'function') {
-        btn.blur();
-    }
-    const modal = document.getElementById('deleteContentModal');
-    const textEl = document.getElementById('deleteContentModalText');
-    if (!modal) return;
-
-    pendingDeleteFormId = btn.dataset.formId || null;
-    const title = btn.dataset.title || 'konten ini';
-    const keyLabel = btn.dataset.keyLabel || '';
-
-    if (textEl) {
-        textEl.innerHTML = `Apakah Anda yakin ingin menghapus konten <strong>${escapeHtml(title)}</strong>${keyLabel ? ` (${escapeHtml(keyLabel)})` : ''}? Tindakan ini tidak dapat dibatalkan.`;
+        document.addEventListener('pointerup', finishDrag);
+        document.addEventListener('pointercancel', finishDrag);
     }
 
-    lockContentPageScroll();
-    modal.setAttribute('aria-hidden', 'false');
-    modal.classList.add('is-open');
-}
+    /* ==========================================================================
+       SEMBUNYIKAN SCROLLBAR UTAMA & KUNCI BACKGROUND/TOPBAR TANPA BERGESER
+       ========================================================================== */
+    let isBackgroundScrollLocked = false;
+    let lockedWindowX = 0;
+    let lockedWindowY = 0;
+    let prevHtmlOverflow = '';
+    let prevBodyOverflow = '';
+    let prevBodyPaddingRight = '';
+    let compensatedFixedBars = [];
+    let lockedScrollParents = [];
 
-function closeDeleteContentModal() {
-    const modal = document.getElementById('deleteContentModal');
-    if (!modal) return;
-    modal.classList.remove('is-open');
-    modal.setAttribute('aria-hidden', 'true');
-    pendingDeleteFormId = null;
-    unlockContentPageScroll();
-}
-
-function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-}
-
-function openAddContentForm(triggerBtn) {
-    if (triggerBtn && typeof triggerBtn.blur === 'function') {
-        triggerBtn.blur();
-    }
-    clearSelectedContentCards();
-    document.getElementById('contentFormHeading').textContent = 'Tambah Konten Baru';
-    document.getElementById('contentFormSubtitle').textContent = 'Tambahkan panduan alur, SOP, FAQ, atau kontak baru.';
-    document.getElementById('contentDrawerModeLabel').textContent = 'FORMULIR KONTEN - BARU';
-
-    const submitBtn = document.getElementById('contentSubmitBtn');
-    submitBtn.textContent = 'Simpan Konten';
-    submitBtn.className = 'content-btn content-btn-primary';
-
-    document.getElementById('contentKey').value = 'alur';
-    document.getElementById('contentTitle').value = '';
-    document.getElementById('contentBody').value = '';
-
-    populateBuildersFromBody('alur', '');
-    handleContentTypeChange();
-
-    showContentPanel();
-    if (window.innerWidth > 900) {
-        setTimeout(() => document.getElementById('contentTitle')?.focus({ preventScroll: true }), 400);
-    }
-}
-
-function decodeBase64Utf8(encoded) {
-    if (!encoded) return '';
-    try {
-        const binary = atob(encoded);
-        const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
-        return new TextDecoder('utf-8').decode(bytes);
-    } catch (error) {
-        console.error('Konten gagal dibaca:', error);
-        return '';
-    }
-}
-
-function fillContentForm(btn) {
-    if (btn && typeof btn.blur === 'function') {
-        btn.blur();
-    }
-    clearSelectedContentCards();
-    const card = document.getElementById(btn.dataset.cardId);
-    if (card) card.classList.add('is-active');
-
-    const keyVal = (btn.dataset.key || 'alur').toLowerCase();
-    document.getElementById('contentFormHeading').textContent = 'Edit Konten Informasi';
-    document.getElementById('contentFormSubtitle').textContent = keyVal.toUpperCase() + ' - ' + (btn.dataset.title || 'Konten');
-    document.getElementById('contentDrawerModeLabel').textContent = 'TINJAU & EDIT - ' + keyVal.toUpperCase();
-
-    const submitBtn = document.getElementById('contentSubmitBtn');
-    submitBtn.textContent = 'Simpan Perubahan';
-    submitBtn.className = 'content-btn content-btn-primary';
-
-    document.getElementById('contentKey').value = keyVal;
-    document.getElementById('contentTitle').value = btn.dataset.title || '';
-
-    const decodedBody = decodeBase64Utf8(btn.dataset.bodyEncoded || '');
-    document.getElementById('contentBody').value = decodedBody;
-
-    populateBuildersFromBody(keyVal, decodedBody);
-    handleContentTypeChange();
-
-    showContentPanel();
-    if (window.innerWidth > 900) {
-        setTimeout(() => document.getElementById('contentTitle')?.focus({ preventScroll: true }), 400);
-    }
-}
-
-document.getElementById('contentForm')?.addEventListener('submit', function (event) {
-    if (!serializeActiveBuilder()) {
-        event.preventDefault();
-    }
-});
-
-document.getElementById('confirmDeleteContentBtn')?.addEventListener('click', function () {
-    if (pendingDeleteFormId) {
-        const targetForm = document.getElementById(pendingDeleteFormId);
-        if (targetForm) {
-            targetForm.submit();
+    function getScrollableAncestors(el) {
+        const parents = [];
+        let current = el ? el.parentElement : null;
+        while (current && current !== document.body && current !== document.documentElement) {
+            const style = window.getComputedStyle(current);
+            if (/(auto|scroll)/.test(style.overflowY)) {
+                const sbWidth = Math.max(0, current.offsetWidth - current.clientWidth);
+                parents.push({
+                    el: current,
+                    top: current.scrollTop,
+                    left: current.scrollLeft,
+                    prevOverflowY: current.style.overflowY,
+                    prevPaddingRight: current.style.paddingRight,
+                    sbWidth: sbWidth
+                });
+            }
+            current = current.parentElement;
         }
+        return parents;
     }
-});
 
-document.getElementById('deleteContentModal')?.addEventListener('click', function (e) {
-    if (e.target === this) {
-        closeDeleteContentModal();
+    function getContentFixedOrStickyBars() {
+        const bars = [];
+        document.querySelectorAll('header, nav, .topbar, .navbar, .panel-topbar, .app-topbar, [data-topbar]').forEach(function(el) {
+            if (el.closest('#contentFormPanel, #contentOverlay, #deleteContentModal')) return;
+            const style = window.getComputedStyle(el);
+            if (style.position === 'fixed' || style.position === 'sticky') {
+                bars.push({
+                    el: el,
+                    prevPaddingRight: el.style.paddingRight,
+                    computedPaddingRight: parseFloat(style.paddingRight) || 0
+                });
+            }
+        });
+        return bars;
     }
-});
 
-document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') {
-        if (document.getElementById('deleteContentModal')?.classList.contains('is-open')) {
-            closeDeleteContentModal();
+    function getAllowedContentScrollContainer(target) {
+        if (!(target instanceof Element)) return null;
+        return target.closest('.sipadu-content-panel-body');
+    }
+
+    function handleLockedContentWheel(e) {
+        if (!isBackgroundScrollLocked) return;
+        const allowed = getAllowedContentScrollContainer(e.target);
+        if (!allowed) {
+            e.preventDefault();
             return;
         }
-        if (document.getElementById('contentFormPanel')?.classList.contains('is-open')) {
-            closeContentForm();
+        const atTop = allowed.scrollTop <= 0 && e.deltaY < 0;
+        const atBottom = Math.ceil(allowed.scrollTop + allowed.clientHeight) >= allowed.scrollHeight && e.deltaY > 0;
+        if (atTop || atBottom) {
+            e.preventDefault();
         }
     }
-});
 
-document.addEventListener('DOMContentLoaded', function () {
-    if (window.lucide) {
-        lucide.createIcons();
+    function handleLockedContentTouchMove(e) {
+        if (!isBackgroundScrollLocked) return;
+        if (!getAllowedContentScrollContainer(e.target)) {
+            e.preventDefault();
+        }
     }
 
-    /* HOIST OVERLAY, DRAWER, DAN MODAL KE BODY */
-    const overlay = document.getElementById('contentOverlay');
-    const drawer = document.getElementById('contentFormPanel');
-    const deleteModal = document.getElementById('deleteContentModal');
+    function handleLockedWindowScroll() {
+        if (!isBackgroundScrollLocked) return;
+        if (window.scrollX !== lockedWindowX || window.scrollY !== lockedWindowY) {
+            window.scrollTo({
+                left: lockedWindowX,
+                top: lockedWindowY,
+                behavior: 'instant'
+            });
+        }
+        lockedScrollParents.forEach(item => {
+            if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
+            if (item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
+        });
+    }
 
-    [overlay, drawer, deleteModal].forEach(function (el) {
-        if (el && el.parentElement !== document.body) {
-            document.body.appendChild(el);
+    function handleLockedKeydown(e) {
+        if (!isBackgroundScrollLocked) return;
+        const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+        if (!scrollKeys.includes(e.key)) return;
+        if (getAllowedContentScrollContainer(e.target)) return;
+        e.preventDefault();
+    }
+
+    function lockContentPageScroll() {
+        if (isBackgroundScrollLocked) return;
+        isBackgroundScrollLocked = true;
+        lockedWindowX = window.scrollX;
+        lockedWindowY = window.scrollY;
+
+        const winScrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+        const bodyComputedPR = parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
+
+        prevHtmlOverflow = document.documentElement.style.overflow;
+        prevBodyOverflow = document.body.style.overflow;
+        prevBodyPaddingRight = document.body.style.paddingRight;
+
+        lockedScrollParents = getScrollableAncestors(document.querySelector('.content-page'));
+        compensatedFixedBars = getContentFixedOrStickyBars();
+
+        if (winScrollbarWidth > 0) {
+            document.body.style.paddingRight = (bodyComputedPR + winScrollbarWidth) + 'px';
+            compensatedFixedBars.forEach(bar => {
+                bar.el.style.paddingRight = (bar.computedPaddingRight + winScrollbarWidth) + 'px';
+            });
+        }
+
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+
+        lockedScrollParents.forEach(item => {
+            const computedPR = parseFloat(window.getComputedStyle(item.el).paddingRight) || 0;
+            if (item.sbWidth > 0) {
+                item.el.style.paddingRight = (computedPR + item.sbWidth) + 'px';
+            }
+            item.el.style.overflowY = 'hidden';
+            item.el.scrollTop = item.top;
+            item.el.addEventListener('scroll', handleLockedWindowScroll, {
+                passive: true
+            });
+        });
+
+        document.addEventListener('wheel', handleLockedContentWheel, {
+            passive: false,
+            capture: true
+        });
+        document.addEventListener('touchmove', handleLockedContentTouchMove, {
+            passive: false,
+            capture: true
+        });
+        window.addEventListener('scroll', handleLockedWindowScroll, {
+            passive: true
+        });
+        document.addEventListener('keydown', handleLockedKeydown, {
+            passive: false
+        });
+    }
+
+    function unlockContentPageScroll() {
+        const isDrawerOpen = document.getElementById('contentFormPanel')?.classList.contains('is-open');
+        const isDeleteOpen = document.getElementById('deleteContentModal')?.classList.contains('is-open');
+        if (isDrawerOpen || isDeleteOpen) return;
+
+        if (!isBackgroundScrollLocked) return;
+        isBackgroundScrollLocked = false;
+
+        document.documentElement.style.overflow = prevHtmlOverflow;
+        document.body.style.overflow = prevBodyOverflow;
+        document.body.style.paddingRight = prevBodyPaddingRight;
+
+        compensatedFixedBars.forEach(bar => {
+            bar.el.style.paddingRight = bar.prevPaddingRight;
+        });
+        compensatedFixedBars = [];
+
+        document.removeEventListener('wheel', handleLockedContentWheel, {
+            capture: true
+        });
+        document.removeEventListener('touchmove', handleLockedContentTouchMove, {
+            capture: true
+        });
+        window.removeEventListener('scroll', handleLockedWindowScroll);
+        lockedScrollParents.forEach(item => {
+            item.el.removeEventListener('scroll', handleLockedWindowScroll);
+            item.el.style.overflowY = item.prevOverflowY;
+            item.el.style.paddingRight = item.prevPaddingRight;
+            item.el.scrollTop = item.top;
+        });
+        lockedScrollParents = [];
+        document.removeEventListener('keydown', handleLockedKeydown);
+    }
+
+    function showContentPanel() {
+        lockContentPageScroll();
+        const drawer = document.getElementById('contentFormPanel');
+        document.getElementById('contentOverlay')?.classList.add('is-open');
+        drawer?.classList.add('is-open');
+        const body = drawer?.querySelector('.sipadu-content-panel-body');
+        if (body) body.scrollTop = 0;
+        drawer?.focus({
+            preventScroll: true
+        });
+    }
+
+    function closeContentForm() {
+        document.getElementById('contentOverlay')?.classList.remove('is-open');
+        document.getElementById('contentFormPanel')?.classList.remove('is-open');
+        clearSelectedContentCards();
+        unlockContentPageScroll();
+    }
+
+    function openDeleteContentModal(btn) {
+        if (btn && typeof btn.blur === 'function') {
+            btn.blur();
+        }
+        const modal = document.getElementById('deleteContentModal');
+        const textEl = document.getElementById('deleteContentModalText');
+        if (!modal) return;
+
+        pendingDeleteFormId = btn.dataset.formId || null;
+        const title = btn.dataset.title || 'konten ini';
+        const keyLabel = btn.dataset.keyLabel || '';
+
+        if (textEl) {
+            textEl.innerHTML = `Apakah Anda yakin ingin menghapus konten <strong>${escapeHtml(title)}</strong>${keyLabel ? ` (${escapeHtml(keyLabel)})` : ''}? Tindakan ini tidak dapat dibatalkan.`;
+        }
+
+        lockContentPageScroll();
+        modal.setAttribute('aria-hidden', 'false');
+        modal.classList.add('is-open');
+    }
+
+    function closeDeleteContentModal() {
+        const modal = document.getElementById('deleteContentModal');
+        if (!modal) return;
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        pendingDeleteFormId = null;
+        unlockContentPageScroll();
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    function openAddContentForm(triggerBtn) {
+        if (triggerBtn && typeof triggerBtn.blur === 'function') {
+            triggerBtn.blur();
+        }
+        clearSelectedContentCards();
+        document.getElementById('contentFormHeading').textContent = 'Tambah Konten Baru';
+        document.getElementById('contentFormSubtitle').textContent = 'Tambahkan panduan alur, SOP, FAQ, atau kontak baru.';
+        document.getElementById('contentDrawerModeLabel').textContent = 'FORMULIR KONTEN - BARU';
+
+        const submitBtn = document.getElementById('contentSubmitBtn');
+        submitBtn.textContent = 'Simpan Konten';
+        submitBtn.className = 'content-btn content-btn-primary';
+
+        document.getElementById('contentKey').value = 'alur';
+        document.getElementById('contentTitle').value = '';
+        document.getElementById('contentBody').value = '';
+
+        populateBuildersFromBody('alur', '');
+        handleContentTypeChange();
+
+        showContentPanel();
+        if (window.innerWidth > 900) {
+            setTimeout(() => document.getElementById('contentTitle')?.focus({
+                preventScroll: true
+            }), 400);
+        }
+    }
+
+    function decodeBase64Utf8(encoded) {
+        if (!encoded) return '';
+        try {
+            const binary = atob(encoded);
+            const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+            return new TextDecoder('utf-8').decode(bytes);
+        } catch (error) {
+            console.error('Konten gagal dibaca:', error);
+            return '';
+        }
+    }
+
+    function fillContentForm(btn) {
+        if (btn && typeof btn.blur === 'function') {
+            btn.blur();
+        }
+        clearSelectedContentCards();
+        const card = document.getElementById(btn.dataset.cardId);
+        if (card) card.classList.add('is-active');
+
+        const keyVal = (btn.dataset.key || 'alur').toLowerCase();
+        document.getElementById('contentFormHeading').textContent = 'Edit Konten Informasi';
+        document.getElementById('contentFormSubtitle').textContent = keyVal.toUpperCase() + ' - ' + (btn.dataset.title || 'Konten');
+        document.getElementById('contentDrawerModeLabel').textContent = 'TINJAU & EDIT - ' + keyVal.toUpperCase();
+
+        const submitBtn = document.getElementById('contentSubmitBtn');
+        submitBtn.textContent = 'Simpan Perubahan';
+        submitBtn.className = 'content-btn content-btn-primary';
+
+        document.getElementById('contentKey').value = keyVal;
+        document.getElementById('contentTitle').value = btn.dataset.title || '';
+
+        const decodedBody = decodeBase64Utf8(btn.dataset.bodyEncoded || '');
+        document.getElementById('contentBody').value = decodedBody;
+
+        populateBuildersFromBody(keyVal, decodedBody);
+        handleContentTypeChange();
+
+        showContentPanel();
+        if (window.innerWidth > 900) {
+            setTimeout(() => document.getElementById('contentTitle')?.focus({
+                preventScroll: true
+            }), 400);
+        }
+    }
+
+    document.getElementById('contentForm')?.addEventListener('submit', function(event) {
+        if (!serializeActiveBuilder()) {
+            event.preventDefault();
         }
     });
 
-    initSortableContainers();
+    document.getElementById('confirmDeleteContentBtn')?.addEventListener('click', function() {
+        if (pendingDeleteFormId) {
+            const targetForm = document.getElementById(pendingDeleteFormId);
+            if (targetForm) {
+                targetForm.submit();
+            }
+        }
+    });
 
-    const initialKey = (document.getElementById('contentKey')?.value || 'alur').toLowerCase();
-    const oldBodyDecoded = decodeBase64Utf8(drawer?.dataset.oldBody || '');
+    document.getElementById('deleteContentModal')?.addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeDeleteContentModal();
+        }
+    });
 
-    populateBuildersFromBody(initialKey, oldBodyDecoded);
-    handleContentTypeChange();
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            if (document.getElementById('deleteContentModal')?.classList.contains('is-open')) {
+                closeDeleteContentModal();
+                return;
+            }
+            if (document.getElementById('contentFormPanel')?.classList.contains('is-open')) {
+                closeContentForm();
+            }
+        }
+    });
 
-    if (drawer?.dataset.hasErrors === '1') {
-        showContentPanel();
-    }
-});
+    document.addEventListener('DOMContentLoaded', function() {
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+
+        const overlay = document.getElementById('contentOverlay');
+        const drawer = document.getElementById('contentFormPanel');
+        const deleteModal = document.getElementById('deleteContentModal');
+
+        [overlay, drawer, deleteModal].forEach(function(el) {
+            if (el && el.parentElement !== document.body) {
+                document.body.appendChild(el);
+            }
+        });
+
+        initSortableContainers();
+
+        const initialKey = (document.getElementById('contentKey')?.value || 'alur').toLowerCase();
+        const oldBodyDecoded = decodeBase64Utf8(drawer?.dataset.oldBody || '');
+
+        populateBuildersFromBody(initialKey, oldBodyDecoded);
+        handleContentTypeChange();
+
+        if (drawer?.dataset.hasErrors === '1') {
+            showContentPanel();
+        }
+    });
 </script>
 
 @endsection

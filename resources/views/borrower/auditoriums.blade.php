@@ -36,32 +36,38 @@ if ($profileRoleDetail === '') $missingProfileFields[] = $isEmployee ? 'Jabatan'
 $isProfileComplete = count($missingProfileFields) === 0;
 $profileEditUrl = route($profileRoutePrefix . '.profile');
 @endphp
+
 <style>
     .aud-page {
         --ap-ink: #163626;
         --ap-muted: #4c6456;
         --ap-subtle: #64786c;
-        --ap-line: rgba(22, 54, 38, .09);
-        --ap-green: #1f7a49;
-        --ap-green-hover: #176139;
+        --ap-line: #e2ebe5;
+        --ap-green: #237c4d;
+        --ap-green-hover: #1b663f;
         --ap-ease: cubic-bezier(.22, 1, .36, 1);
-        --ap-glass-bg: linear-gradient(145deg,
-                rgba(255, 255, 255, .72) 0%,
-                rgba(255, 255, 255, .45) 100%);
+        --ap-glass-bg: linear-gradient(145deg, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .45) 100%);
         --ap-glass-border: 1px solid rgba(255, 255, 255, .58);
         --ap-glass-shadow: 0 8px 28px rgba(22, 54, 38, .06);
         color: var(--ap-ink);
         width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: hidden;
         box-sizing: border-box;
         font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
     }
 
     .aud-page,
-    .aud-page button,
-    .aud-page input,
-    .aud-page select,
-    .aud-page textarea {
+    .aud-page *,
+    .aud-page *::before,
+    .aud-page *::after,
+    .profile-guard-backdrop,
+    .profile-guard-backdrop *,
+    .profile-guard-backdrop *::before,
+    .profile-guard-backdrop *::after {
         font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+        box-sizing: border-box;
     }
 
     /* PAGE HEADER */
@@ -70,7 +76,12 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         justify-content: space-between;
         align-items: flex-end;
         gap: 18px;
+        flex-wrap: wrap;
         margin: 0 0 20px;
+    }
+
+    .aud-page .ap-heading>div {
+        min-width: 0;
     }
 
     .aud-page .ap-heading h1 {
@@ -79,6 +90,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         letter-spacing: -.03em;
         margin: 0;
         color: var(--ap-ink);
+        line-height: 1.25;
     }
 
     .aud-page .ap-heading p {
@@ -88,7 +100,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         line-height: 1.55;
     }
 
-    /* FILTER BAR (DI BAWAH TOPBAR) */
+    /* FILTER BAR */
     .aud-page .ap-toolbar {
         position: relative;
         z-index: 5;
@@ -105,14 +117,14 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         align-items: center;
         flex-wrap: nowrap;
         width: 100%;
-        box-sizing: border-box;
+        min-width: 0;
     }
 
     .aud-page .ap-search {
         position: relative;
         flex: 1.5 1 0;
         width: auto;
-        min-width: 200px;
+        min-width: 180px;
     }
 
     .aud-page .ap-search input {
@@ -127,7 +139,6 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         font-weight: 500;
         outline: none;
         box-shadow: none !important;
-        box-sizing: border-box;
         transition: border-color .2s ease, background .2s ease;
     }
 
@@ -153,47 +164,49 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         height: 16px;
     }
 
+    /* TOMBOL RESET DISAMAKAN DENGAN HALAMAN DATA AUDITORIUM ADMIN (.aud-btn-secondary) */
     .aud-page .ap-reset-btn {
-        height: 40px;
-        padding: 0 14px;
-        border-radius: 12px;
-        border: 1px solid rgba(22, 54, 38, .14);
-        background: rgba(255, 255, 255, .82);
-        color: var(--ap-muted);
-        font-size: 12.5px;
-        font-weight: 700;
-        text-decoration: none;
-        box-shadow: none !important;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 6px;
+        padding: 10px 16px;
+        border: 1px solid #d6e2db;
+        border-radius: 11px;
+        background: #f4f7f5;
+        color: var(--ap-ink);
+        font-size: 12.5px;
+        font-weight: 700;
+        line-height: 1;
+        text-decoration: none;
+        box-shadow: none;
         white-space: nowrap;
         flex-shrink: 0;
-        box-sizing: border-box;
         cursor: pointer;
-        transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+        transition: background .2s ease, transform .15s ease, border-color .2s ease;
     }
 
     .aud-page .ap-reset-btn:hover {
-        background: #ffffff;
-        border-color: rgba(31, 122, 73, .32);
-        color: var(--ap-green);
+        background: #e8efe9;
+        border-color: #c7d6cd;
         transform: translateY(-1px);
-        box-shadow: none !important;
+    }
+
+    .aud-page .ap-reset-btn:active {
+        transform: translateY(0);
     }
 
     .aud-page .ap-reset-btn svg {
         width: 14px;
         height: 14px;
+        flex-shrink: 0;
     }
 
-    /* CUSTOM GLASS SELECT DROPDOWN (DISAMAKAN DENGAN HALAMAN PEMINJAMAN SAYA) */
+    /* CUSTOM GLASS SELECT DROPDOWN */
     .aud-page .glass-select {
         position: relative;
         z-index: 6;
         min-width: 0;
-        box-sizing: border-box;
     }
 
     .aud-page .glass-select.is-open {
@@ -202,12 +215,12 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
 
     .aud-page .glass-select--filter {
         flex: 1 1 0;
-        min-width: 205px;
+        min-width: 195px;
     }
 
     .aud-page .glass-select--status {
         flex: 1 1 0;
-        min-width: 165px;
+        min-width: 155px;
     }
 
     .aud-page .glass-select-trigger {
@@ -219,7 +232,6 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         border: 1px solid rgba(22, 54, 38, .12);
         background-color: rgba(255, 255, 255, .86);
         color: #172b20;
-        font-family: inherit;
         font-size: 12.5px;
         font-weight: 600;
         text-align: left;
@@ -230,7 +242,6 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         gap: 8px;
         cursor: pointer;
         outline: none;
-        box-sizing: border-box;
         transition: border-color .22s var(--ap-ease), background-color .22s var(--ap-ease), color .22s var(--ap-ease);
     }
 
@@ -240,7 +251,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
     }
 
     .aud-page .glass-select-trigger:hover {
-        border-color: #2f7d58;
+        border-color: var(--ap-green);
         background-color: #ffffff;
         box-shadow: none !important;
     }
@@ -248,7 +259,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
     .aud-page .glass-select.is-open .glass-select-trigger,
     .aud-page .glass-select-trigger:focus-visible {
         background-color: #ffffff;
-        border-color: #2f7d58;
+        border-color: var(--ap-green);
         box-shadow: none !important;
     }
 
@@ -275,7 +286,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
 
     .aud-page .glass-select.is-open .glass-select-chevron {
         transform: translateY(-50%) rotate(180deg);
-        color: #2f7d58;
+        color: var(--ap-green);
     }
 
     .aud-page .glass-select-menu {
@@ -286,13 +297,14 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         z-index: 15;
         max-height: 248px;
         overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 6px;
         border-radius: 12px;
         background-color: #ffffff;
         border: 1px solid #d6e0da;
         box-shadow: 0 12px 28px rgba(15, 23, 42, .12);
         scrollbar-width: thin;
-        scrollbar-color: #2f7d58 rgba(47, 125, 88, .10);
+        scrollbar-color: var(--ap-green) rgba(35, 124, 77, .10);
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
@@ -305,12 +317,12 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
     }
 
     .aud-page .glass-select-menu::-webkit-scrollbar-track {
-        background-color: rgba(47, 125, 88, .10);
+        background-color: rgba(35, 124, 77, .10);
         border-radius: 999px;
     }
 
     .aud-page .glass-select-menu::-webkit-scrollbar-thumb {
-        background-color: #2f7d58;
+        background-color: var(--ap-green);
         border-radius: 999px;
     }
 
@@ -362,12 +374,11 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         color: var(--ap-ink);
         box-shadow: none !important;
         outline: none;
-        box-sizing: border-box;
     }
 
     .aud-page input.glass-select-search-input:focus {
         background-color: #ffffff;
-        border-color: #2f7d58;
+        border-color: var(--ap-green);
         box-shadow: none !important;
     }
 
@@ -386,7 +397,6 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         border-radius: 8px;
         background-color: transparent;
         color: var(--ap-ink);
-        font-family: inherit;
         font-size: 12.5px;
         font-weight: 500;
         text-align: left;
@@ -407,14 +417,14 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
     .aud-page .glass-select-option:hover,
     .aud-page .glass-select-option:focus-visible {
         background-color: #eaf4ef;
-        color: #2f7d58;
+        color: var(--ap-green);
         box-shadow: none !important;
         outline: none;
     }
 
     .aud-page .glass-select-option.is-selected {
-        background-color: rgba(47, 125, 88, .14);
-        color: #2f7d58;
+        background-color: rgba(35, 124, 77, .14);
+        color: var(--ap-green);
         font-weight: 700;
     }
 
@@ -422,21 +432,24 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         width: 14px;
         height: 14px;
         flex-shrink: 0;
-        color: #2f7d58;
+        color: var(--ap-green);
     }
 
-    /* GRID KARTU AUDITORIUM (2 KOLOM SEPERTI ADMIN) */
+    /* GRID KARTU AUDITORIUM */
     .aud-page .ap-grid {
         position: relative;
         z-index: 1;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 20px;
+        width: 100%;
+        min-width: 0;
     }
 
     .aud-page .ap-card {
         position: relative;
         z-index: 1;
+        min-width: 0;
         background: #ffffff;
         border: 1px solid rgba(22, 54, 38, .09);
         border-radius: 20px;
@@ -450,7 +463,83 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
     .aud-page .ap-card:hover {
         transform: translateY(-3px);
         box-shadow: 0 14px 32px rgba(22, 54, 38, .09);
-        border-color: rgba(31, 122, 73, .24);
+        border-color: rgba(35, 124, 77, .24);
+    }
+
+    /* HEADER DROPDOWN KARTU (AKTIF DI LAYAR KECIL / HP) */
+    .aud-page .ap-mobile-toggle {
+        display: none;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ap-ink);
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .aud-page .ap-mobile-toggle:focus-visible {
+        outline: none;
+    }
+
+    .aud-page .ap-mobile-toggle-main {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .aud-page .ap-mobile-title {
+        font-size: 15px;
+        font-weight: 800;
+        line-height: 1.35;
+        color: var(--ap-ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .aud-page .ap-mobile-chevron {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #f0f6f2;
+        color: var(--ap-ink);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: transform .25s var(--ap-ease), background .18s ease, color .18s ease;
+    }
+
+    .aud-page .ap-mobile-chevron svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .aud-page .ap-card.is-mobile-open .ap-mobile-chevron {
+        transform: rotate(180deg);
+        background: #e1f2e8;
+        color: var(--ap-green-hover);
+    }
+
+    .aud-page .ap-mobile-collapse {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .aud-page .ap-mobile-collapse-inner {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
     }
 
     /* THUMBNAIL FOTO / PLACEHOLDER GEDUNG */
@@ -513,6 +602,8 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         font-weight: 800;
         color: var(--ap-ink);
         line-height: 1.35;
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     .aud-page .ap-badge {
@@ -552,6 +643,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
     .aud-page .ap-detail-row {
         margin: 0;
         color: var(--ap-muted);
+        overflow-wrap: anywhere;
     }
 
     .aud-page .ap-detail-row strong {
@@ -575,13 +667,15 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         justify-content: center;
         gap: 8px;
         width: 100%;
-        height: 42px;
+        min-height: 42px;
+        padding: 8px 14px;
         border-radius: 12px;
         background: var(--ap-green);
         color: #ffffff !important;
         font-size: 13px;
         font-weight: 700;
         text-decoration: none !important;
+        text-align: center;
         border: 0;
         cursor: pointer;
         transition: background .18s ease, transform .18s ease;
@@ -595,15 +689,22 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
     .aud-page .ap-cta.is-disabled {
         background: #e2e8f0;
         color: #64748b !important;
-        pointer-events: none;
+        cursor: default;
+        pointer-events: auto;
+    }
+
+    .aud-page .ap-cta.is-disabled:hover {
+        background: #e2e8f0;
+        transform: none;
     }
 
     .aud-page .ap-cta svg {
         width: 16px;
         height: 16px;
+        flex-shrink: 0;
     }
 
-    /* POP-UP PERINGATAN PROFIL BELUM LENGKAP (SELARAS AJUKAN PEMINJAMAN + TOMBOL TUTUP) */
+    /* POP-UP PERINGATAN PROFIL BELUM LENGKAP */
     .profile-guard-backdrop {
         position: fixed;
         inset: 0;
@@ -645,7 +746,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         box-shadow: 0 20px 48px rgba(12, 32, 21, 0.22);
         transform: translateY(10px) scale(0.98);
         transition: transform .26s cubic-bezier(.22, 1, .36, 1);
-        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        color: #163626;
     }
 
     .profile-guard-modal::-webkit-scrollbar {
@@ -744,7 +845,6 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         border: 1px solid rgba(22, 54, 38, .18);
         background-color: #ffffff;
         color: #163626;
-        font-family: inherit;
         font-size: 12.5px;
         font-weight: 700;
         cursor: pointer;
@@ -764,17 +864,16 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         min-height: 40px;
         padding: 0 18px;
         border-radius: 10px;
-        border: 1px solid #176139;
-        background-color: #1f7a49;
+        border: 1px solid var(--ap-green-hover);
+        background-color: var(--ap-green);
         color: #ffffff !important;
         text-decoration: none !important;
-        font-family: inherit;
         font-size: 12.5px;
         font-weight: 700;
     }
 
     .profile-guard-btn-primary:hover {
-        background-color: #176139;
+        background-color: var(--ap-green-hover);
     }
 
     /* EMPTY STATE */
@@ -789,10 +888,11 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         font-size: 13px;
     }
 
-    @media (max-width: 960px) {
+    /* RESPONSIVE TABLET & LAYAR MENENGAH (<= 1024px) */
+    @media (max-width: 1024px) {
         .aud-page .ap-toolbar {
-            align-items: stretch;
             flex-wrap: wrap;
+            gap: 10px;
         }
 
         .aud-page .ap-search {
@@ -805,28 +905,123 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         .aud-page .glass-select--status {
             flex: 1 1 calc(50% - 6px);
             min-width: 0;
-            width: 100%;
+            width: auto;
         }
 
         .aud-page .ap-reset-btn {
-            flex: 1 1 100%;
-            width: 100%;
+            flex: 0 0 auto;
         }
+    }
 
-        .aud-page .ap-grid {
-            grid-template-columns: minmax(0, 1fr);
-        }
-
-        .aud-page .ap-thumb {
-            height: 190px;
+    /* RESPONSIVE HP & LAYAR KECIL (<= 540px): TIAP KARTU MENJADI DROPDOWN */
+    @media (max-width: 540px) {
+        .aud-page .ap-heading {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 6px;
+            margin-bottom: 14px;
         }
 
         .aud-page .ap-heading h1 {
             font-size: 21px;
         }
 
+        .aud-page .ap-toolbar {
+            padding: 12px;
+            gap: 10px;
+            margin-bottom: 16px;
+            flex-direction: column;
+            align-items: stretch;
+            border-radius: 14px;
+        }
+
+        .aud-page .ap-search {
+            flex: 1 1 auto;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .aud-page .glass-select--filter,
+        .aud-page .glass-select--status,
+        .aud-page .ap-reset-btn {
+            flex: 1 1 auto;
+            width: 100%;
+        }
+
+        .aud-page .ap-grid {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 12px;
+        }
+
+        .aud-page .ap-card {
+            padding: 14px 16px;
+            border-radius: 16px;
+        }
+
+        .aud-page .ap-card:hover {
+            transform: none;
+        }
+
+        .aud-page .ap-mobile-toggle {
+            display: flex;
+        }
+
+        .aud-page .ap-card.is-mobile-open .ap-mobile-toggle {
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #ebf0ed;
+        }
+
+        .aud-page .ap-mobile-collapse {
+            display: grid;
+            grid-template-rows: 0fr;
+            flex: initial;
+            opacity: 0;
+            transition: grid-template-rows 0.28s var(--ap-ease), opacity 0.2s ease;
+        }
+
+        .aud-page .ap-card.is-mobile-open .ap-mobile-collapse {
+            grid-template-rows: 1fr;
+            opacity: 1;
+        }
+
+        .aud-page .ap-mobile-collapse-inner {
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .aud-page .ap-card-head {
+            display: none;
+        }
+
+        .aud-page .ap-thumb {
+            height: 165px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+        }
+
+        .aud-page .ap-details {
+            margin-bottom: 14px;
+            gap: 5px;
+        }
+
+        .aud-page .ap-card-footer {
+            padding-top: 12px;
+        }
+
         .profile-guard-modal {
             padding: 20px 18px;
+            border-radius: 16px;
+        }
+
+        .profile-guard-actions {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+
+        .profile-guard-btn-secondary,
+        .profile-guard-btn-primary {
+            width: 100%;
         }
     }
 </style>
@@ -895,13 +1090,16 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
                     <i data-lucide="check" class="glass-check-svg"></i>
                 </button>
                 @foreach($auditoriums as $filterAuditorium)
+                @php
+                $filterCampus = trim((string) ($filterAuditorium->lokasi_kampus ?? $filterAuditorium->location ?? ''));
+                @endphp
                 <button type="button"
                     class="glass-select-option"
                     role="option"
                     aria-selected="false"
                     data-value="{{ $filterAuditorium->id }}"
                     data-name="{{ $filterAuditorium->name }}"
-                    data-search-text="{{ strtolower($filterAuditorium->name) }}">
+                    data-search-text="{{ strtolower($filterAuditorium->name . ' ' . $filterCampus) }}">
                     <span>{{ $filterAuditorium->name }}</span>
                 </button>
                 @endforeach
@@ -991,8 +1189,8 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         }
         }
 
-        $campusLocation = $toText($aud->campus_location ?? $aud->lokasi_kampus ?? $aud->location ?? null, 'UPN Veteran Jakarta');
-        $buildingLocation = $toText($aud->building_location ?? $aud->lokasi_gedung ?? $aud->building ?? null, 'Belum diisi');
+        $campusLocation = $toText($aud->lokasi_kampus ?? $aud->campus_location ?? $aud->location ?? null, 'UPN Veteran Jakarta');
+        $buildingLocation = $toText($aud->lokasi_gedung ?? $aud->building_location ?? $aud->building ?? null, 'Belum diisi');
         $hoursText = $toText($aud->operational_hours ?? $aud->jam_operasional ?? null, '07:00 - 17:00');
         $capacityVal = is_scalar($aud->capacity ?? $aud->kapasitas ?? null) ? ($aud->capacity ?? $aud->kapasitas) : null;
         $facilitiesText = $toText($aud->facilities ?? $aud->fasilitas ?? null, 'Informasi menyusul');
@@ -1010,81 +1208,101 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
 
         <article
             class="ap-card auditorium-card-item"
+            id="userAuditoriumCard-{{ $aud->id }}"
             data-auditorium-id="{{ $aud->id }}"
             data-status="{{ $isActive ? 'aktif' : 'nonaktif' }}"
             data-search="{{ $searchBlob }}">
-            {{-- FOTO / PLACEHOLDER IKON GEDUNG --}}
-            <div class="ap-thumb">
-                @if($photoUrl)
-                <img
-                    src="{{ $photoUrl }}"
-                    alt="Foto {{ $aud->name }}"
-                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                <div class="ap-thumb-placeholder" style="display: none;">
-                    <i data-lucide="building-2"></i>
-                    <span>Foto auditorium belum tersedia</span>
-                </div>
-                @else
-                <div class="ap-thumb-placeholder">
-                    <i data-lucide="building-2"></i>
-                    <span>Foto auditorium belum tersedia</span>
-                </div>
-                @endif
-            </div>
-
-            {{-- JUDUL & STATUS --}}
-            <div class="ap-card-head">
-                <h3>{{ $aud->name }}</h3>
-                <span class="ap-badge {{ $isActive ? 'is-active' : 'is-inactive' }}">
-                    {{ $isActive ? 'Aktif' : 'Nonaktif' }}
+            <button type="button"
+                class="ap-mobile-toggle"
+                aria-expanded="false"
+                aria-controls="userAudCollapse-{{ $aud->id }}"
+                onclick="toggleMobileUserAudCard(this)">
+                <span class="ap-mobile-toggle-main">
+                    <span class="ap-mobile-title">{{ $aud->name }}</span>
+                    <span class="ap-badge {{ $isActive ? 'is-active' : 'is-inactive' }}">
+                        {{ $isActive ? 'Aktif' : 'Nonaktif' }}
+                    </span>
                 </span>
-            </div>
-
-            {{-- DETAIL INFORMASI LENGKAP --}}
-            <div class="ap-details">
-                <p class="ap-detail-row">
-                    <strong>Lokasi Kampus:</strong> {{ $campusLocation ?: 'Belum diisi' }}
-                </p>
-                <p class="ap-detail-row">
-                    <strong>Lokasi Gedung:</strong> {{ $buildingLocation ?: 'Belum diisi' }}
-                </p>
-                <p class="ap-detail-row">
-                    <strong>Jam Operasional:</strong> {{ $hoursText ?: '07:00 - 17:00' }}
-                </p>
-                <p class="ap-detail-row">
-                    <strong>Kapasitas:</strong> {{ $capacityVal ? $capacityVal . ' orang' : 'Belum diisi' }}
-                </p>
-                <p class="ap-detail-row">
-                    <strong>Fasilitas:</strong> {{ $facilitiesText ?: 'Informasi menyusul' }}
-                </p>
-                <p class="ap-detail-row">
-                    <strong>Deskripsi:</strong> {{ $descText ?: 'Informasi kapasitas dan fasilitas menunggu konfirmasi pengelola.' }}
-                </p>
-            </div>
-
-            {{-- TOMBOL AJUKAN PEMINJAMAN --}}
-            <div class="ap-card-footer">
-                @if($isActive)
-                @if($isProfileComplete)
-                <a href="{{ route('borrower.booking.create', ['auditorium_id' => $aud->id]) }}"
-                    class="ap-cta">
-                    <i data-lucide="calendar-plus"></i>
-                    <span>Ajukan Peminjaman</span>
-                </a>
-                @else
-                <button type="button"
-                    class="ap-cta"
-                    data-booking-url="{{ route('borrower.booking.create', ['auditorium_id' => $aud->id]) }}"
-                    onclick="handleProfileGuardedBooking(event, this.dataset.bookingUrl)">
-                    <i data-lucide="calendar-plus"></i>
-                    <span>Ajukan Peminjaman</span>
-                </button>
-                @endif
-                @else
-                <span class="ap-cta is-disabled">
-                    Tidak Tersedia untuk Dipinjam
+                <span class="ap-mobile-chevron" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 12 15 18 9" />
+                    </svg>
                 </span>
-                @endif
+            </button>
+
+            <div class="ap-mobile-collapse" id="userAudCollapse-{{ $aud->id }}">
+                <div class="ap-mobile-collapse-inner">
+                    <div class="ap-thumb">
+                        @if($photoUrl)
+                        <img
+                            src="{{ $photoUrl }}"
+                            alt="Foto {{ $aud->name }}"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div class="ap-thumb-placeholder" style="display: none;">
+                            <i data-lucide="building-2"></i>
+                            <span>Foto auditorium belum tersedia</span>
+                        </div>
+                        @else
+                        <div class="ap-thumb-placeholder">
+                            <i data-lucide="building-2"></i>
+                            <span>Foto auditorium belum tersedia</span>
+                        </div>
+                        @endif
+                    </div>
+
+                    <div class="ap-card-head">
+                        <h3>{{ $aud->name }}</h3>
+                        <span class="ap-badge {{ $isActive ? 'is-active' : 'is-inactive' }}">
+                            {{ $isActive ? 'Aktif' : 'Nonaktif' }}
+                        </span>
+                    </div>
+
+                    <div class="ap-details">
+                        <p class="ap-detail-row">
+                            <strong>Lokasi Kampus:</strong> {{ $campusLocation ?: 'Belum diisi' }}
+                        </p>
+                        <p class="ap-detail-row">
+                            <strong>Lokasi Gedung:</strong> {{ $buildingLocation ?: 'Belum diisi' }}
+                        </p>
+                        <p class="ap-detail-row">
+                            <strong>Jam Operasional:</strong> {{ $hoursText ?: '07:00 - 17:00' }}
+                        </p>
+                        <p class="ap-detail-row">
+                            <strong>Kapasitas:</strong> {{ $capacityVal ? $capacityVal . ' orang' : 'Belum diisi' }}
+                        </p>
+                        <p class="ap-detail-row">
+                            <strong>Fasilitas:</strong> {{ $facilitiesText ?: 'Informasi menyusul' }}
+                        </p>
+                        <p class="ap-detail-row">
+                            <strong>Deskripsi:</strong> {{ $descText ?: 'Informasi kapasitas dan fasilitas menunggu konfirmasi pengelola.' }}
+                        </p>
+                    </div>
+
+                    <div class="ap-card-footer">
+                        @if($isActive)
+                        @if($isProfileComplete)
+                        <a href="{{ route('borrower.booking.create', ['auditorium_id' => $aud->id]) }}"
+                            class="ap-cta"
+                            onclick="event.stopPropagation()">
+                            <i data-lucide="calendar-plus"></i>
+                            <span>Ajukan Peminjaman</span>
+                        </a>
+                        @else
+                        <button type="button"
+                            class="ap-cta"
+                            data-booking-url="{{ route('borrower.booking.create', ['auditorium_id' => $aud->id]) }}"
+                            onclick="event.stopPropagation(); handleProfileGuardedBooking(event, this.dataset.bookingUrl)">
+                            <i data-lucide="calendar-plus"></i>
+                            <span>Ajukan Peminjaman</span>
+                        </button>
+                        @endif
+                        @else
+                        <span class="ap-cta is-disabled" onclick="event.stopPropagation()">
+                            Tidak Tersedia untuk Dipinjam
+                        </span>
+                        @endif
+                    </div>
+                </div>
             </div>
         </article>
         @empty
@@ -1101,7 +1319,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
     </div>
 </div>
 
-{{-- POP-UP PERINGATAN PROFIL BELUM LENGKAP (SELARAS AJUKAN PEMINJAMAN + TOMBOL TUTUP) --}}
+{{-- POP-UP PERINGATAN PROFIL BELUM LENGKAP --}}
 <div class="profile-guard-backdrop"
     id="profileGuardModal"
     role="dialog"
@@ -1133,6 +1351,24 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
 </div>
 
 <script>
+    function toggleMobileUserAudCard(btn) {
+        if (window.innerWidth > 540) return;
+        const card = btn.closest('.auditorium-card-item');
+        if (!card) return;
+
+        const willOpen = !card.classList.contains('is-mobile-open');
+        document.querySelectorAll('.auditorium-card-item.is-mobile-open').forEach(function(otherCard) {
+            if (otherCard !== card) {
+                otherCard.classList.remove('is-mobile-open');
+                const otherBtn = otherCard.querySelector('.ap-mobile-toggle');
+                if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        card.classList.toggle('is-mobile-open', willOpen);
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    }
+
     let audGuardScrollLocked = false;
     let audGuardScrollX = 0;
     let audGuardScrollY = 0;
@@ -1396,9 +1632,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
             }
         }
 
-        /* ==========================================================================
-           CUSTOM GLASS SELECT (SINKRON DENGAN HALAMAN PEMINJAMAN SAYA)
-           ========================================================================== */
+        /* CUSTOM GLASS SELECT */
         const allGlassSelects = Array.from(document.querySelectorAll('.aud-page [data-glass-select]'));
         const glassSelectControllers = {};
 

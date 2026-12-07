@@ -302,7 +302,7 @@ $wizardSteps = [
 
 <style>
     /* ==========================================================================
-1. VARIABLES, RESET & WATERMARK REMOVAL
+       1. VARIABLES, FONT CONSISTENCY & WATERMARK REMOVAL
        ========================================================================== */
     .booking-page-wrapper {
         --bp-ink: #172b20;
@@ -320,17 +320,27 @@ $wizardSteps = [
         --bp-ease: cubic-bezier(.22, 1, .36, 1);
         width: 100%;
         max-width: 100%;
+        min-width: 0;
         padding: clamp(4px, 1vw, 10px) clamp(2px, 0.8vw, 6px) clamp(28px, 4vw, 44px);
         overflow-x: clip;
         color: var(--bp-ink);
-        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif !important;
     }
 
     .booking-page-wrapper,
     .booking-page-wrapper *,
     .booking-page-wrapper *::before,
-    .booking-page-wrapper *::after {
+    .booking-page-wrapper *::after,
+    .profile-guard-backdrop,
+    .profile-guard-backdrop *,
+    .profile-guard-backdrop *::before,
+    .profile-guard-backdrop *::after,
+    .doc-preview-backdrop,
+    .doc-preview-backdrop *,
+    .doc-preview-backdrop *::before,
+    .doc-preview-backdrop *::after {
         box-sizing: border-box;
+        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif !important;
     }
 
     .booking-page-wrapper *:not(.preview-media-overlay),
@@ -362,15 +372,21 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-2. LAYOUT & CONTAINERS
+       2. LAYOUT & CONTAINERS
        ========================================================================== */
     .bp-page-head {
-        margin: 0 0 clamp(18px, 2.4vw, 24px);
+        margin: 0 0 clamp(16px, 2.2vw, 24px);
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 14px;
+        gap: 12px 14px;
         flex-wrap: wrap;
+        min-width: 0;
+    }
+
+    .bp-page-head>div {
+        min-width: 0;
+        flex: 1 1 240px;
     }
 
     .bp-page-head h1 {
@@ -380,6 +396,7 @@ $wizardSteps = [
         letter-spacing: -.03em;
         line-height: 1.25;
         color: var(--bp-ink);
+        overflow-wrap: anywhere;
     }
 
     .bp-page-head p {
@@ -387,13 +404,15 @@ $wizardSteps = [
         font-size: clamp(12.5px, 1.4vw, 13.5px);
         line-height: 1.55;
         color: var(--bp-muted);
+        overflow-wrap: anywhere;
     }
 
     .bp-back-link {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 7px;
-        height: 40px;
+        min-height: 40px;
         padding: 0 15px;
         border-radius: 11px;
         border: 1px solid rgba(22, 54, 38, .14);
@@ -403,6 +422,7 @@ $wizardSteps = [
         font-weight: 700;
         text-decoration: none !important;
         white-space: nowrap;
+        flex-shrink: 0;
         transition: background-color .18s ease, border-color .18s ease;
     }
 
@@ -423,6 +443,7 @@ $wizardSteps = [
         border: 1px solid rgba(217, 119, 6, .35);
         border-left: 4px solid #d97706;
         color: #92400e;
+        min-width: 0;
     }
 
     .bp-revision-banner-icon {
@@ -476,7 +497,7 @@ $wizardSteps = [
         min-width: 0;
         width: 100%;
         margin: 0;
-        padding: clamp(16px, 2.2vw, 26px);
+        padding: clamp(14px, 2vw, 26px);
         border-radius: 20px;
         background-color: var(--bp-glass-base);
         backdrop-filter: blur(18px) saturate(150%);
@@ -491,18 +512,18 @@ $wizardSteps = [
         -webkit-backdrop-filter: blur(16px) saturate(155%);
         border: 1px solid rgba(255, 255, 255, .90);
         border-radius: 16px;
-        padding: clamp(18px, 2.4vw, 26px);
+        padding: clamp(14px, 2.2vw, 26px);
         box-shadow: 0 4px 16px rgba(15, 23, 42, .04), inset 0 1px 0 rgba(255, 255, 255, .95);
         min-width: 0;
     }
 
     .bp-stepper-container {
-        padding: clamp(16px, 2vw, 22px);
-        margin-bottom: clamp(16px, 2vw, 22px);
+        padding: clamp(12px, 1.8vw, 22px);
+        margin-bottom: clamp(14px, 2vw, 22px);
     }
 
     /* ==========================================================================
-3. WIZARD STEPPER & TRANSITIONS
+       3. WIZARD STEPPER & TRANSITIONS
        ========================================================================== */
     .wizard-stepper {
         display: grid;
@@ -511,6 +532,7 @@ $wizardSteps = [
         gap: 6px;
         padding: 2px;
         width: 100%;
+        min-width: 0;
     }
 
     .wizard-step-item {
@@ -523,9 +545,8 @@ $wizardSteps = [
         text-align: center;
         background-color: transparent;
         border: 0;
-        padding: 4px;
+        padding: 4px 2px;
         cursor: pointer;
-        font-family: inherit;
     }
 
     .wizard-step-item:not(:last-child)::after {
@@ -613,6 +634,7 @@ $wizardSteps = [
     .wizard-steps-viewport {
         position: relative;
         width: 100%;
+        min-width: 0;
         transition: height .38s var(--bp-ease);
     }
 
@@ -623,6 +645,7 @@ $wizardSteps = [
     .form-step-panel {
         display: none;
         opacity: 0;
+        min-width: 0;
     }
 
     .form-step-panel.is-active {
@@ -670,9 +693,10 @@ $wizardSteps = [
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 10px 14px;
-        margin-bottom: 22px;
+        margin-bottom: 20px;
         padding-bottom: 14px;
         border-bottom: 1px solid var(--bp-line);
+        min-width: 0;
     }
 
     .step-panel-header h3 {
@@ -680,6 +704,7 @@ $wizardSteps = [
         font-size: clamp(15.5px, 1.8vw, 17px);
         font-weight: 800;
         color: var(--bp-ink);
+        overflow-wrap: anywhere;
     }
 
     .step-counter-pill {
@@ -693,10 +718,11 @@ $wizardSteps = [
         font-size: 11.5px;
         font-weight: 700;
         white-space: nowrap;
+        flex-shrink: 0;
     }
 
     /* ==========================================================================
-4. FORM FIELDS & CUSTOM GLASS SELECT
+       4. FORM FIELDS & CUSTOM GLASS SELECT
        ========================================================================== */
     .form-grid-2 {
         display: grid;
@@ -752,7 +778,6 @@ $wizardSteps = [
         border-radius: 9px;
         background-color: #ffffff;
         color: var(--bp-ink);
-        font-family: inherit;
         font-size: 14px;
         outline: none;
         transition: border-color .22s var(--bp-ease), box-shadow .22s var(--bp-ease);
@@ -761,6 +786,7 @@ $wizardSteps = [
     .booking-form input[type="text"],
     .booking-form input[type="date"] {
         height: 46px;
+        min-height: 46px;
     }
 
     .booking-form textarea {
@@ -805,13 +831,12 @@ $wizardSteps = [
         width: 100%;
         max-width: 100%;
         min-width: 0;
-        height: 46px;
-        padding: 0 38px 0 14px;
+        min-height: 46px;
+        padding: 8px 38px 8px 14px;
         border-radius: 9px;
         border: 1px solid #dce5e0;
         background-color: #ffffff;
         color: #172b20;
-        font-family: inherit;
         font-size: 13.5px;
         text-align: left;
         display: flex;
@@ -839,6 +864,7 @@ $wizardSteps = [
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        line-height: 1.35;
     }
 
     .glass-select-chevron {
@@ -864,7 +890,7 @@ $wizardSteps = [
         right: 0;
         top: calc(100% + 6px);
         z-index: 95;
-        max-width: min(100%, 520px);
+        max-width: 100%;
         max-height: 248px;
         overflow-y: auto;
         padding: 6px;
@@ -919,6 +945,7 @@ $wizardSteps = [
     .booking-form input.glass-select-search-input {
         width: 100%;
         height: 36px;
+        min-height: 36px;
         padding: 0 10px 0 31px;
         border-radius: 8px;
         border: 1px solid #d6e0da;
@@ -956,7 +983,6 @@ $wizardSteps = [
         border-radius: 8px;
         background-color: transparent;
         color: var(--bp-ink);
-        font-family: inherit;
         font-size: 12.5px;
         font-weight: 500;
         text-align: left;
@@ -993,16 +1019,17 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-5. APPLICANT CARD, SESSIONS & UPLOAD DROPZONES
+       5. APPLICANT CARD, SESSIONS & UPLOAD DROPZONES
        ========================================================================== */
     .applicant-card {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 18px 22px;
-        padding: 20px 22px;
+        gap: 16px 22px;
+        padding: clamp(14px, 2vw, 20px) clamp(14px, 2.2vw, 22px);
         background-color: rgba(244, 249, 246, .90);
         border: 1px solid #dce5e0;
         border-radius: 14px;
+        min-width: 0;
     }
 
     .applicant-item {
@@ -1061,6 +1088,7 @@ $wizardSteps = [
         font-weight: 700;
         color: var(--bp-ink);
         margin-bottom: 3px;
+        overflow-wrap: anywhere;
     }
 
     .applicant-profile-notice-text span,
@@ -1069,6 +1097,7 @@ $wizardSteps = [
         font-size: 12px;
         color: var(--bp-muted);
         line-height: 1.5;
+        overflow-wrap: anywhere;
     }
 
     .btn-edit-profile-link,
@@ -1102,12 +1131,15 @@ $wizardSteps = [
         color: var(--bp-subtle);
         font-size: 12px;
         margin: 0 0 14px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
     }
 
     .session-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
+        gap: 12px 14px;
+        min-width: 0;
     }
 
     .session-card {
@@ -1117,10 +1149,9 @@ $wizardSteps = [
         border: 1.5px solid #dce5e0;
         border-radius: 12px;
         background-color: #ffffff;
-        padding: 15px 14px;
+        padding: 14px 12px;
         cursor: pointer;
         text-align: center;
-        font-family: inherit;
         color: var(--bp-ink);
         display: flex;
         flex-direction: column;
@@ -1145,14 +1176,16 @@ $wizardSteps = [
     .session-card strong {
         font-size: 13.5px;
         font-weight: 800;
-        white-space: nowrap;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
     }
 
     .session-card span:not(.session-check) {
         font-size: 12px;
         font-weight: 600;
         color: var(--bp-muted);
-        white-space: nowrap;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
     }
 
     .session-card.active strong,
@@ -1217,6 +1250,7 @@ $wizardSteps = [
         border-radius: 11px;
         background-color: #f0fdf4;
         border: 1px solid #bbf7d0;
+        min-width: 0;
     }
 
     .doc-existing-meta {
@@ -1253,7 +1287,7 @@ $wizardSteps = [
         align-items: center;
         justify-content: center;
         text-align: center;
-        padding: 24px 20px;
+        padding: clamp(18px, 3vw, 24px) clamp(14px, 2.5vw, 20px);
         border: 1.5px dashed #3e9b6b !important;
         border-radius: 16px;
         background-color: #f2f8f4;
@@ -1279,12 +1313,15 @@ $wizardSteps = [
         align-items: center;
         justify-content: center;
         margin-bottom: 11px;
+        flex-shrink: 0;
     }
 
     .doc-aud-upload-title {
         font-size: 13px;
         font-weight: 700;
         color: #163626;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
     }
 
     .doc-aud-upload-title span {
@@ -1296,6 +1333,8 @@ $wizardSteps = [
         margin-top: 5px;
         font-size: 11.5px;
         color: #566e60;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
     }
 
     .doc-upload-warning {
@@ -1308,6 +1347,7 @@ $wizardSteps = [
         color: #991b1b;
         font-size: 11.5px;
         font-weight: 600;
+        overflow-wrap: anywhere;
     }
 
     .doc-uploaded-inline {
@@ -1330,7 +1370,6 @@ $wizardSteps = [
 
     .doc-uploaded-inline>* {
         min-width: 0;
-        overflow-wrap: anywhere;
     }
 
     .doc-uploaded-meta {
@@ -1378,7 +1417,6 @@ $wizardSteps = [
         border-radius: 7px;
         background-color: #fef2f2;
         color: #b91c1c;
-        font-family: inherit;
         font-size: 11.5px;
         font-weight: 700;
         cursor: pointer;
@@ -1391,19 +1429,21 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-6. REVIEW SUMMARY & WIZARD NAVIGATION
+       6. REVIEW SUMMARY & WIZARD NAVIGATION
        ========================================================================== */
     .review-sections-stack {
         display: flex;
         flex-direction: column;
         gap: 16px;
+        min-width: 0;
     }
 
     .review-group-card {
-        padding: 16px 18px;
+        padding: clamp(14px, 2vw, 16px) clamp(14px, 2.2vw, 18px);
         border-radius: 13px;
         background-color: rgba(244, 249, 246, .85);
         border: 1px solid #dce5e0;
+        min-width: 0;
     }
 
     .review-group-title {
@@ -1421,11 +1461,13 @@ $wizardSteps = [
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px 20px;
+        min-width: 0;
     }
 
     .review-field-item {
         display: flex;
         flex-direction: column;
+        align-items: flex-start;
         gap: 4px;
         min-width: 0;
     }
@@ -1442,8 +1484,9 @@ $wizardSteps = [
 
     .review-field-value {
         display: inline-flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 7px;
+        max-width: 100%;
         font-size: 13px;
         font-weight: 700;
         color: var(--bp-ink);
@@ -1453,6 +1496,7 @@ $wizardSteps = [
     .review-field-value svg {
         width: 14px;
         height: 14px;
+        margin-top: 2px;
         color: var(--bp-green);
         flex-shrink: 0;
     }
@@ -1467,7 +1511,6 @@ $wizardSteps = [
         border: 1px solid rgba(47, 125, 88, .35);
         background-color: #ffffff;
         color: var(--bp-green);
-        font-family: inherit;
         font-size: 12.5px;
         font-weight: 700;
         white-space: nowrap;
@@ -1496,6 +1539,7 @@ $wizardSteps = [
         font-size: 12px;
         color: #92400e;
         line-height: 1.55;
+        overflow-wrap: anywhere;
     }
 
     .notice {
@@ -1503,6 +1547,7 @@ $wizardSteps = [
         font-size: 11.5px;
         font-weight: 600;
         color: #b32e2e;
+        overflow-wrap: anywhere;
     }
 
     .wizard-nav-footer {
@@ -1523,6 +1568,7 @@ $wizardSteps = [
     .btn-wizard-prev {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 7px;
         min-height: 44px;
         padding: 0 18px;
@@ -1530,7 +1576,6 @@ $wizardSteps = [
         border: 1px solid #dce5e0;
         background-color: #ffffff;
         color: var(--bp-muted);
-        font-family: inherit;
         font-size: 13px;
         font-weight: 700;
         cursor: pointer;
@@ -1540,6 +1585,7 @@ $wizardSteps = [
     .btn-submit-booking {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 7px;
         min-height: 44px;
         padding: 0 22px;
@@ -1547,7 +1593,6 @@ $wizardSteps = [
         border: 1px solid var(--bp-green-dark);
         background-color: var(--bp-green-mid);
         color: #ffffff;
-        font-family: inherit;
         font-size: 13px;
         font-weight: 700;
         cursor: pointer;
@@ -1559,7 +1604,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-7. SIDEBAR AUDITORIUM PREVIEW
+       7. SIDEBAR AUDITORIUM PREVIEW
        ========================================================================== */
     .booking-summary-col {
         flex: 0 0 0;
@@ -1686,6 +1731,7 @@ $wizardSteps = [
         font-size: 15px;
         font-weight: 800;
         color: #ffffff;
+        overflow-wrap: anywhere;
     }
 
     .preview-info {
@@ -1696,6 +1742,7 @@ $wizardSteps = [
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 10px;
         padding-bottom: 11px;
         margin-bottom: 11px;
         border-bottom: 1px dashed var(--bp-line);
@@ -1713,6 +1760,7 @@ $wizardSteps = [
         padding: 3px 10px;
         border-radius: 999px;
         font-size: 11.5px;
+        white-space: nowrap;
     }
 
     .preview-detail-list {
@@ -1728,6 +1776,7 @@ $wizardSteps = [
         display: flex;
         flex-direction: column;
         gap: 2px;
+        min-width: 0;
     }
 
     .preview-detail-label {
@@ -1741,6 +1790,7 @@ $wizardSteps = [
         font-size: 12px;
         font-weight: 700;
         color: var(--bp-ink);
+        overflow-wrap: anywhere;
     }
 
     .preview-facilities-label {
@@ -1764,10 +1814,11 @@ $wizardSteps = [
         background-color: #f1f6f3;
         font-size: 11.5px;
         font-weight: 600;
+        overflow-wrap: anywhere;
     }
 
     /* ==========================================================================
-8. POPUP PROFILE GUARD & PDF MODAL
+       8. POPUP PROFILE GUARD & PDF MODAL
        ========================================================================== */
     .profile-guard-backdrop,
     .doc-preview-backdrop {
@@ -1776,7 +1827,7 @@ $wizardSteps = [
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 18px;
+        padding: clamp(12px, 3vw, 18px);
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
@@ -1811,18 +1862,17 @@ $wizardSteps = [
 
     .profile-guard-modal {
         width: min(460px, 100%);
-        max-height: calc(100dvh - 36px);
+        max-height: calc(100dvh - 24px);
         overflow-y: auto;
         overscroll-behavior: contain;
         background-color: #ffffff;
         border: 1px solid #e2ebe5;
         border-radius: 20px;
-        padding: 24px;
+        padding: clamp(18px, 3vw, 24px);
         box-shadow: 0 20px 48px rgba(12, 32, 21, 0.22);
         opacity: 0;
         transform: translate3d(0, 12px, 0) scale(0.98);
         transition: opacity .28s cubic-bezier(.22, 1, .36, 1), transform .28s cubic-bezier(.22, 1, .36, 1);
-        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
     }
 
     .profile-guard-backdrop.is-open .profile-guard-modal {
@@ -1883,6 +1933,7 @@ $wizardSteps = [
         font-weight: 800;
         line-height: 1.3;
         color: #163626;
+        overflow-wrap: anywhere;
     }
 
     .profile-guard-desc {
@@ -1890,6 +1941,7 @@ $wizardSteps = [
         font-size: 13px;
         line-height: 1.55;
         color: #4c6456;
+        overflow-wrap: anywhere;
     }
 
     .profile-guard-list-box {
@@ -1945,7 +1997,6 @@ $wizardSteps = [
         background-color: #1f7a49;
         color: #ffffff !important;
         text-decoration: none !important;
-        font-family: inherit;
         font-size: 12.5px;
         font-weight: 700;
     }
@@ -1958,7 +2009,7 @@ $wizardSteps = [
         position: relative;
         z-index: 2;
         width: min(860px, 100%);
-        height: min(86vh, 760px);
+        height: min(86dvh, 760px);
         background-color: #ffffff;
         border: 1px solid #dce5df;
         border-radius: 18px;
@@ -1973,8 +2024,9 @@ $wizardSteps = [
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        padding: 15px 20px;
+        flex-wrap: wrap;
+        gap: 10px 12px;
+        padding: 14px 18px;
         border-bottom: 1px solid #ebf0ed;
         background-color: #ffffff;
     }
@@ -1984,6 +2036,7 @@ $wizardSteps = [
         align-items: center;
         gap: 10px;
         min-width: 0;
+        flex: 1 1 200px;
     }
 
     .doc-preview-badge {
@@ -2026,6 +2079,7 @@ $wizardSteps = [
         display: inline-flex;
         align-items: center;
         gap: 5px;
+        white-space: nowrap;
     }
 
     .doc-preview-newtab:hover {
@@ -2067,7 +2121,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-9. RESPONSIVE MEDIA QUERIES
+       9. RESPONSIVE MEDIA QUERIES
        ========================================================================== */
     @media (max-width: 1180px) {
 
@@ -2093,6 +2147,12 @@ $wizardSteps = [
 
     @media (max-width: 768px) {
 
+        .bp-back-link,
+        .btn-edit-profile-link,
+        .btn-template {
+            width: 100%;
+        }
+
         .booking-form .form-grid-2,
         .review-grid-rows {
             grid-template-columns: minmax(0, 1fr);
@@ -2101,11 +2161,26 @@ $wizardSteps = [
 
         .booking-form .session-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px;
+            gap: 10px;
+        }
+
+        .wizard-nav-footer {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+
+        .wizard-nav-footer .btn-wizard-prev,
+        .wizard-nav-footer .btn-wizard-next,
+        .wizard-nav-footer .btn-submit-booking {
+            width: 100%;
         }
     }
 
     @media (max-width: 600px) {
+        .wizard-stepper {
+            gap: 2px;
+        }
+
         .wizard-step-item:not(:last-child)::after {
             top: 15px;
             left: calc(50% + 14px);
@@ -2119,15 +2194,23 @@ $wizardSteps = [
         }
 
         .wizard-step-label {
+            margin-top: 6px;
             font-size: 9px;
+            line-height: 1.25;
         }
 
         .applicant-card {
             grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .doc-preview-modal {
+            height: min(90dvh, 760px);
+            border-radius: 14px;
         }
 
         .profile-guard-modal {
-            padding: 20px 18px;
+            padding: 20px 16px;
         }
     }
 
@@ -2146,11 +2229,22 @@ $wizardSteps = [
             min-height: 44px;
             padding-left: 11px;
             padding-right: 34px;
+            font-size: 13px;
         }
 
         .booking-form .doc-uploaded-inline {
             align-items: flex-start;
             flex-wrap: wrap;
+        }
+
+        .booking-form .doc-uploaded-actions {
+            width: 100%;
+            justify-content: flex-end;
+        }
+
+        .review-preview-btn {
+            width: 100%;
+            justify-content: flex-start;
         }
     }
 </style>
@@ -2876,7 +2970,7 @@ $wizardSteps = [
         };
 
         /* ==========================================================================
-0. POPUP SCROLL LOCK & LOCKED PROFILE GUARD
+           0. POPUP SCROLL LOCK & LOCKED PROFILE GUARD
            ========================================================================== */
         let popupWheelBlocker = null;
         let popupTouchBlocker = null;
@@ -2952,7 +3046,8 @@ $wizardSteps = [
             if (!profileGuardModal) return;
             if (profileGuardMissingList) {
                 const fields = Array.isArray(missingFields) && missingFields.length > 0 ?
-                    missingFields : ['Data Profil'];
+                    missingFields :
+                    ['Data Profil'];
                 profileGuardMissingList.innerHTML = '';
                 fields.forEach(field => {
                     const chip = document.createElement('span');
@@ -2985,7 +3080,7 @@ $wizardSteps = [
         }
 
         /* ==========================================================================
-1. CUSTOM GLASS SELECT
+           1. CUSTOM GLASS SELECT
            ========================================================================== */
         const allGlassSelects = Array.from(document.querySelectorAll('.booking-page-wrapper [data-glass-select]'));
         const glassSelectControllers = {};
@@ -3124,7 +3219,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-2. SIDEBAR AUDITORIUM PREVIEW & SLIDESHOW
+           2. SIDEBAR AUDITORIUM PREVIEW & SLIDESHOW
            ========================================================================== */
         const auditoriumSelect = document.getElementById('auditoriumSelect');
         const auditoriumError = document.getElementById('auditoriumError');
@@ -3262,7 +3357,7 @@ $wizardSteps = [
         };
 
         /* ==========================================================================
-3. H-7 DATE VALIDATION & SESSION CARDS
+           3. H-7 DATE VALIDATION & SESSION CARDS
            ========================================================================== */
         const bookingDateInput = document.getElementById('bookingDateInput');
         const bookingDateWarning = document.getElementById('bookingDateWarning');
@@ -3317,7 +3412,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-4. FILE UPLOAD & PDF PREVIEW (STEP 5)
+           4. FILE UPLOAD & PDF PREVIEW (STEP 5)
            ========================================================================== */
         const MAX_PDF_BYTES = 10 * 1024 * 1024;
         const formatBytes = bytes => {
@@ -3425,7 +3520,6 @@ $wizardSteps = [
                     if (input) input.value = '';
                     bar?.classList.remove('is-visible');
                     if (dropzone) dropzone.style.display = 'flex';
-                    // Kembalikan kartu file lama saat mode revisi jika file pengganti dihapus
                     if (existingCard) existingCard.style.display = 'flex';
                     return;
                 }
@@ -3445,7 +3539,6 @@ $wizardSteps = [
 
                 showWarning('');
                 if (errorEl) errorEl.style.display = 'none';
-                // Otomatis sembunyikan kartu file lama agar langsung terganti dengan file baru
                 if (existingCard) existingCard.style.display = 'none';
                 if (nameEl) nameEl.textContent = file.name;
                 if (sizeEl) sizeEl.textContent = formatBytes(file.size) ? `(${formatBytes(file.size)})` : '';
@@ -3549,7 +3642,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-5. AUTO-SAVE DRAFT (7 DAYS TTL)
+           5. AUTO-SAVE DRAFT (7 DAYS TTL)
            ========================================================================== */
         const CURRENT_USER_ID = bookingForm?.dataset.userId || 'guest';
         const DRAFT_SYNC_URL = bookingForm?.dataset.draftUrl || '';
@@ -3712,7 +3805,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-6. MULTI-STEP WIZARD NAVIGATION & SUMMARY
+           6. MULTI-STEP WIZARD NAVIGATION & SUMMARY
            ========================================================================== */
         const stepButtons = Array.from(document.querySelectorAll('.wizard-step-item'));
         const stepPanels = Array.from(document.querySelectorAll('.form-step-panel'));
@@ -3936,7 +4029,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-7. INITIALIZATION
+           7. INITIALIZATION
            ========================================================================== */
         const restoreDraftToForm = () => {
             if (isEditMode) return;

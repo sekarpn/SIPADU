@@ -2,7 +2,7 @@
 
 @section('content')
 <script>
-    /* Apply navigation state before paint to prevent sidebar flashes. */
+    /* Terapkan status awal sebelum paint agar tidak terjadi flash pada sidebar. */
     (function() {
         try {
             var root = document.documentElement;
@@ -30,6 +30,7 @@
 </script>
 
 <style>
+    /* LATAR BELAKANG & TIPOGRAFI UTAMA */
     html,
     body,
     .app-layout {
@@ -54,49 +55,11 @@
         overflow-y: visible !important;
     }
 
-    /* SCROLLBAR */
-    html,
-    body,
-    .app-layout>.sidebar,
-    .sipadu-table-scroll,
-    .sipadu-notif-list {
-        scrollbar-width: thin;
-        scrollbar-color: rgba(110, 118, 114, 0.52) rgba(148, 163, 155, 0.14);
-    }
-
-    ::-webkit-scrollbar {
-        width: 6px;
-        height: 6px;
-    }
-
-    ::-webkit-scrollbar-track {
-        background: rgba(148, 163, 155, 0.14);
-    }
-
-    ::-webkit-scrollbar-thumb {
-        background: rgba(110, 118, 114, 0.52);
-        border-radius: 999px;
-        border: 2px solid transparent;
-        background-clip: content-box;
-    }
-
-    ::-webkit-scrollbar-thumb:hover,
-    ::-webkit-scrollbar-thumb:active {
-        background: rgba(31, 122, 73, 0.55);
-        border: 2px solid transparent;
-        background-clip: content-box;
-    }
-
-    ::-webkit-scrollbar-corner {
-        background: transparent;
-    }
-
-    /* KONSISTENSI TIPOGRAFI */
     .app-layout,
     .app-layout *,
     .app-layout *::before,
     .app-layout *::after {
-        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif !important;
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif !important;
     }
 
     .app-layout svg,
@@ -104,7 +67,7 @@
         font-family: inherit !important;
     }
 
-    /* MAIN LAYOUT */
+    /* STRUKTUR LAYOUT UTAMA */
     .app-layout {
         display: flex;
         width: 100%;
@@ -139,7 +102,6 @@
         transition: width .24s ease, min-width .24s ease !important;
     }
 
-    /* SIDEBAR NAVIGATION HOVER */
     .app-layout>.sidebar a,
     .app-layout>.sidebar .nav-link,
     .app-layout>.sidebar .nav-item,
@@ -177,7 +139,7 @@
         transition: margin-left .24s ease !important;
     }
 
-    /* COLLAPSED DESKTOP SIDEBAR */
+    /* SIDEBAR KECIL / COLLAPSED */
     .app-layout.sidebar-closed>.sidebar,
     html.sipadu-sidebar-closed .app-layout>.sidebar {
         transform: none !important;
@@ -206,6 +168,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 10px;
         width: auto !important;
         min-height: 64px;
         height: 64px;
@@ -230,7 +193,7 @@
         left: 106px !important;
     }
 
-    /* CHATBOT TETAP DIAM (STAY) & TIDAK HILANG SAAT REFRESH */
+    /* CHATBOT TETAP DIAM SAAT REFRESH & NAVIGASI */
     .app-layout~div:not(.sipadu-profile-modal-host),
     .app-layout~section,
     .app-layout~aside {
@@ -242,7 +205,7 @@
         view-transition-name: sipadu-chatbot-2;
     }
 
-    /* SIDEBAR TOGGLE */
+    /* TOMBOL TOGGLE SIDEBAR */
     #sidebarToggle {
         display: flex !important;
         width: 38px;
@@ -260,7 +223,7 @@
         cursor: pointer;
         flex: none;
         box-shadow: 0 4px 14px rgba(22, 54, 38, .05) !important;
-        transition: background .2s ease;
+        transition: background .2s ease, color .2s ease;
     }
 
     #sidebarToggle:hover {
@@ -279,12 +242,15 @@
         display: flex;
         align-items: center;
         gap: 12px;
+        min-width: 0;
+        flex-shrink: 0;
     }
 
     .sipadu-notif-wrap {
         position: relative;
         display: inline-flex;
         align-items: center;
+        flex-shrink: 0;
     }
 
     .sipadu-notif-trigger {
@@ -350,7 +316,8 @@
         position: absolute;
         top: calc(100% + 10px);
         right: 0;
-        width: min(415px, calc(100vw - 28px));
+        width: min(415px, calc(100vw - 24px));
+        max-width: calc(100vw - 20px);
         background: #ffffff !important;
         border: 1px solid #e2ece6;
         border-radius: 16px;
@@ -363,6 +330,7 @@
         transform-origin: top right;
         pointer-events: none;
         transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+        box-sizing: border-box;
     }
 
     .sipadu-notif-dropdown.is-open {
@@ -374,12 +342,18 @@
 
     .sipadu-notif-header {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
-        gap: 10px;
-        padding: 13px 16px;
+        gap: 8px 10px;
+        flex-wrap: wrap;
+        padding: 12px 14px;
         border-bottom: 1px solid #edf2ef;
         background: #f8fbf9;
+    }
+
+    .sipadu-notif-header>div:first-child {
+        min-width: 0;
+        flex: 1 1 130px;
     }
 
     .sipadu-notif-header strong {
@@ -387,19 +361,23 @@
         font-size: 13px;
         font-weight: 800;
         color: #163626;
+        line-height: 1.3;
     }
 
     .sipadu-notif-header span {
         display: block;
-        margin-top: 1px;
+        margin-top: 2px;
         font-size: 11px;
         font-weight: 500;
         color: #64786c;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
     }
 
     .sipadu-notif-header-actions {
         display: inline-flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 4px;
         flex-shrink: 0;
     }
@@ -411,7 +389,7 @@
         box-shadow: none !important;
         font-size: 11px;
         font-weight: 700;
-        padding: 5px 8px;
+        padding: 5px 7px;
         border-radius: 8px;
         cursor: pointer;
         transition: background .16s ease, color .16s ease;
@@ -435,20 +413,23 @@
     }
 
     .sipadu-notif-list {
-        max-height: 390px;
+        max-height: min(390px, 65dvh);
         overflow-y: auto;
+        overflow-x: hidden;
         overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
     }
 
     .sipadu-notif-item {
         position: relative;
         display: flex;
         align-items: flex-start;
-        gap: 10px;
-        padding: 12px 12px 12px 15px;
+        gap: 8px;
+        padding: 11px 10px 11px 13px;
         border-bottom: 1px solid rgba(22, 54, 38, .06);
         background: #ffffff;
         transition: background .16s ease, opacity .18s ease, transform .18s ease;
+        box-sizing: border-box;
     }
 
     .sipadu-notif-item:last-child {
@@ -471,7 +452,7 @@
     .sipadu-notif-item-link {
         display: flex;
         align-items: flex-start;
-        gap: 11px;
+        gap: 10px;
         flex: 1;
         min-width: 0;
         text-decoration: none !important;
@@ -479,8 +460,8 @@
     }
 
     .sipadu-notif-item-icon {
-        width: 35px;
-        height: 35px;
+        width: 34px;
+        height: 34px;
         border-radius: 10px;
         display: grid;
         place-items: center;
@@ -569,6 +550,7 @@
     .sipadu-notif-item-body {
         flex: 1;
         min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     .sipadu-notif-item-top {
@@ -585,6 +567,7 @@
         gap: 6px;
         flex-wrap: wrap;
         min-width: 0;
+        flex: 1;
     }
 
     .sipadu-notif-code-badge {
@@ -607,6 +590,8 @@
         font-weight: 700;
         color: #163626;
         line-height: 1.35;
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     .sipadu-notif-dot {
@@ -629,13 +614,14 @@
         line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
+        overflow-wrap: anywhere;
     }
 
     .sipadu-notif-meta-row {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 5px 10px;
+        gap: 4px 10px;
         margin: 2px 0 4px;
         font-size: 11px;
         font-weight: 600;
@@ -647,6 +633,12 @@
         align-items: center;
         gap: 4px;
         min-width: 0;
+        max-width: 100%;
+    }
+
+    .sipadu-notif-meta-chip span {
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     .sipadu-notif-meta-chip svg {
@@ -666,12 +658,14 @@
         line-clamp: 3;
         -webkit-box-orient: vertical;
         overflow: hidden;
+        overflow-wrap: anywhere;
     }
 
     .sipadu-notif-item-body small {
         display: block;
         font-size: 10.5px;
         color: #718578;
+        line-height: 1.35;
     }
 
     .sipadu-notif-delete-btn {
@@ -702,7 +696,7 @@
     }
 
     .sipadu-notif-empty {
-        padding: 34px 20px;
+        padding: 32px 18px;
         text-align: center;
     }
 
@@ -741,6 +735,8 @@
         position: relative;
         display: inline-flex;
         align-items: center;
+        min-width: 0;
+        flex-shrink: 0;
     }
 
     .topbar-user {
@@ -755,6 +751,7 @@
         color: #163626 !important;
         padding: 4px 8px 4px 6px;
         border-radius: 999px;
+        min-width: 0;
         transition: background .2s ease;
     }
 
@@ -765,14 +762,20 @@
 
     .topbar-user-info {
         text-align: right;
+        min-width: 0;
     }
 
     .topbar-user-info strong {
         display: block;
         font-size: 12px;
+        max-width: 180px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .topbar-user-info small {
+        display: block;
         font-size: 10px;
         color: #64786c;
     }
@@ -805,6 +808,7 @@
         width: 14px;
         height: 14px;
         color: #324a3c;
+        flex-shrink: 0;
         transition: transform .2s ease;
     }
 
@@ -816,7 +820,7 @@
         position: absolute;
         top: calc(100% + 10px);
         right: 0;
-        width: 225px;
+        width: min(225px, calc(100vw - 24px));
         padding: 8px;
         border-radius: 15px;
         background: #ffffff !important;
@@ -828,6 +832,7 @@
         transform-origin: top right;
         transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
         z-index: 100;
+        box-sizing: border-box;
     }
 
     .topbar-profile-dropdown.open .topbar-dropdown-menu {
@@ -921,7 +926,7 @@
         stroke: #b91c1c !important;
     }
 
-    /* PAGE CONTENT */
+    /* KONTEN HALAMAN */
     .app-layout>main>.main-content {
         padding: 0 28px 28px;
         max-width: 1600px;
@@ -968,7 +973,7 @@
         transform: translateZ(0) !important;
         backface-visibility: hidden !important;
         will-change: opacity !important;
-        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif !important;
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif !important;
     }
 
     .sipadu-profile-modal-host>div,
@@ -977,6 +982,9 @@
     .sipadu-profile-modal-host [class*="modal-card"],
     .sipadu-profile-modal-host [class*="modal-content"],
     .sipadu-profile-modal-host [class*="dialog"] {
+        max-width: min(92vw, 680px);
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
         transform: translateZ(0);
         backface-visibility: hidden;
     }
@@ -995,6 +1003,7 @@
         gap: 8px !important;
         overflow-x: auto !important;
         overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
         padding: 0 18px !important;
         border: 0 !important;
         border-bottom: 1px solid rgba(22, 54, 38, .12) !important;
@@ -1190,7 +1199,7 @@
         -webkit-overflow-scrolling: touch;
     }
 
-    /* HILANGKAN SCROLLBAR (GLITCH) SAAT TABEL BELUM MEMILIKI DATA */
+    /* SEMBUNYIKAN SCROLLBAR SAAT TABEL KOSONG */
     .sipadu-table-scroll.is-empty,
     .app-layout>main>.main-content .table-wrap.is-empty,
     .app-layout>main>.main-content .dashboard-table-wrap.is-empty,
@@ -1381,7 +1390,7 @@
         box-sizing: border-box;
     }
 
-    /* LUCIDE & SORTABLE TABLE HEADERS */
+    /* IKON & SORTABLE TABLE HEADER */
     .main-content svg.lucide,
     .app-layout svg.lucide,
     .topbar svg.lucide,
@@ -1433,7 +1442,7 @@
         opacity: 1;
     }
 
-    /* RESPONSIVE */
+    /* RESPONSIVE TABLET & LAYAR MENENGAH */
     @media (max-width: 1024px) {
         .app-layout>main>.main-content {
             padding: 0 18px 24px !important;
@@ -1450,8 +1459,24 @@
         html.sipadu-sidebar-closed .app-layout>main>.topbar {
             left: 104px !important;
         }
+
+        .app-layout>main>.main-content table:not([class*="fc-"]) {
+            min-width: 680px;
+        }
+
+        .app-layout>main>.main-content table:not([class*="fc-"]) th,
+        .app-layout>main>.main-content table:not([class*="fc-"]) td {
+            padding: 12px 14px !important;
+        }
+
+        .app-layout>main>.main-content table:not([class*="fc-"]) th:first-child,
+        .app-layout>main>.main-content table:not([class*="fc-"]) td:first-child:not([colspan]) {
+            width: 190px !important;
+            max-width: 190px !important;
+        }
     }
 
+    /* RESPONSIVE HP (<= 640px) */
     @media (max-width: 640px) {
 
         html,
@@ -1477,8 +1502,8 @@
             top: 0 !important;
             bottom: 0 !important;
             left: 0 !important;
-            height: 100vh !important;
-            max-height: 100vh !important;
+            height: 100dvh !important;
+            max-height: 100dvh !important;
             width: min(84vw, 300px) !important;
             min-width: min(84vw, 300px) !important;
             border-radius: 0 16px 16px 0 !important;
@@ -1519,23 +1544,53 @@
             min-height: 60px !important;
             height: 60px !important;
             margin: 0 !important;
-            padding: 10px 16px !important;
+            padding: 10px 14px !important;
             border-radius: 16px !important;
         }
 
         .app-layout>main>.main-content {
             margin-top: 14px !important;
-            padding: 0 18px 24px !important;
+            padding: 0 16px 24px !important;
             width: 100% !important;
             max-width: 100% !important;
+            zoom: 1 !important;
         }
 
         .topbar-right {
-            gap: 10px !important;
+            gap: 8px !important;
+        }
+
+        .sipadu-notif-wrap {
+            position: static !important;
         }
 
         .sipadu-notif-dropdown {
-            right: -54px;
+            top: calc(100% + 8px) !important;
+            left: 0 !important;
+            right: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            transform-origin: top center;
+        }
+
+        .sipadu-notif-item {
+            padding: 10px 8px 10px 11px;
+            gap: 6px;
+        }
+
+        .sipadu-notif-item-link {
+            gap: 8px;
+        }
+
+        .sipadu-notif-item-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+        }
+
+        .sipadu-notif-delete-btn {
+            width: 24px;
+            height: 24px;
         }
 
         .app-layout>main>.main-content .sipadu-underline-tabs,
@@ -1561,6 +1616,22 @@
             font-size: 12.5px !important;
         }
 
+        .app-layout>main>.main-content table:not([class*="fc-"]) {
+            min-width: 580px;
+        }
+
+        .app-layout>main>.main-content table:not([class*="fc-"]) th,
+        .app-layout>main>.main-content table:not([class*="fc-"]) td {
+            padding: 11px 12px !important;
+            font-size: 12px !important;
+        }
+
+        .app-layout>main>.main-content table:not([class*="fc-"]) th:first-child,
+        .app-layout>main>.main-content table:not([class*="fc-"]) td:first-child:not([colspan]) {
+            width: 155px !important;
+            max-width: 155px !important;
+        }
+
         .sipadu-table-top {
             padding: 11px 14px;
         }
@@ -1579,13 +1650,14 @@
         }
     }
 
+    /* RESPONSIVE HP KECIL (<= 520px) */
     @media (max-width: 520px) {
         .app-layout>main {
             padding-top: 68px !important;
         }
 
         .app-layout>main>.main-content {
-            padding: 0 14px 20px !important;
+            padding: 0 12px 20px !important;
             margin-top: 12px !important;
         }
 
@@ -1611,6 +1683,14 @@
             gap: 6px !important;
         }
 
+        .sipadu-notif-header {
+            padding: 10px 12px;
+        }
+
+        .sipadu-notif-list {
+            max-height: min(340px, 60dvh);
+        }
+
         #sidebarToggle,
         .sipadu-notif-trigger {
             width: 36px !important;
@@ -1618,7 +1698,7 @@
         }
     }
 
-    /* GLOBAL SCROLLBAR STANDARD (SERAGAM DENGAN SCROLLBAR UTAMA DI SEMUA PANEL DETAIL, ADD & EDIT) */
+    /* GLOBAL SCROLLBAR STANDARD */
     html,
     body,
     body *,
@@ -1677,7 +1757,7 @@
         background: transparent !important;
     }
 
-    /* TRANSISI PERPINDAHAN FITUR SIDEBAR: TOPBAR, SIDEBAR & CHATBOT STAY, MAIN CONTENT SMOOTH TANPA SCROLLBAR TAMBAHAN */
+    /* TRANSISI PERPINDAHAN FITUR SIDEBAR */
     @view-transition {
         navigation: auto;
     }
@@ -2183,9 +2263,12 @@
 
         if (!layout || !toggle) return;
 
-        const mobile = () => window.matchMedia('(max-width: 640px)').matches;
+        const isMobile = () => window.matchMedia('(max-width: 640px)').matches;
+        const isCompactViewport = () => window.innerWidth <= 1024;
+        let previousWidth = window.innerWidth;
+        let userManualOverride = false;
 
-        /* Siapkan halaman sidebar saat diarahkan kursor agar perpindahan terasa lebih cepat. */
+        /* PREFETCH HALAMAN SIDEBAR SAAT HOVER / FOCUS */
         const prefetchedSidebarUrls = new Set();
 
         function prepareSidebarPage(anchor) {
@@ -2201,7 +2284,7 @@
             }
 
             if (targetUrl.origin !== window.location.origin ||
-                targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search ||
+                (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) ||
                 /\/(logout|login)(\/|$)/i.test(targetUrl.pathname) ||
                 prefetchedSidebarUrls.has(targetUrl.href)) return;
 
@@ -2234,7 +2317,7 @@
                 const anchor = event.target.closest('a[href]');
                 if (!anchor || event.defaultPrevented || event.button !== 0 ||
                     event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
-                    anchor.target && anchor.target !== '_self' || anchor.hasAttribute('download')) return;
+                    (anchor.target && anchor.target !== '_self') || anchor.hasAttribute('download')) return;
 
                 let targetUrl;
                 try {
@@ -2244,10 +2327,10 @@
                 }
 
                 if (targetUrl.origin !== window.location.origin ||
-                    targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search ||
+                    (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) ||
                     /\/(logout|login)(\/|$)/i.test(targetUrl.pathname)) return;
 
-                if (mobile()) {
+                if (isMobile()) {
                     layout.classList.remove('mobile-sidebar-open');
                 }
 
@@ -2269,21 +2352,18 @@
             } catch (e) {}
         }
 
-        function renderIcon(open) {
-            if (mobile()) {
-                toggle.innerHTML = '<i data-lucide="menu"></i>';
-            } else {
-                toggle.innerHTML = open ?
-                    '<i data-lucide="panel-left-close"></i>' :
-                    '<i data-lucide="panel-left-open"></i>';
-            }
+        /* IKON BUKA/TUTUP SIDEBAR SERAGAM DI SEMUA MODE */
+        function renderSidebarToggleIcon(isOpen) {
+            const iconName = isOpen ? 'panel-left-close' : 'panel-left-open';
+            toggle.innerHTML = '<i data-lucide="' + iconName + '"></i>';
+            toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
 
             if (window.lucide) {
                 window.lucide.createIcons();
             }
         }
 
-        function desktopOpen(open, persist = true) {
+        function setDesktopSidebarOpen(open, persist = true) {
             layout.classList.toggle('sidebar-closed', !open);
             document.documentElement.classList.toggle('sipadu-sidebar-closed', !open);
 
@@ -2291,47 +2371,73 @@
                 saveState(open);
             }
 
-            renderIcon(open);
+            renderSidebarToggleIcon(open);
         }
 
-        function mobileOpen(open) {
+        function setMobileSidebarOpen(open) {
             layout.classList.toggle('mobile-sidebar-open', open);
-            renderIcon(open);
+            renderSidebarToggleIcon(open);
         }
 
-        function sync() {
-            if (mobile()) {
+        function syncSidebarResponsive(fromResize = false) {
+            const currentWidth = window.innerWidth;
+            const widthShrank = fromResize && currentWidth < previousWidth;
+
+            if (isMobile()) {
                 document.documentElement.classList.add('sipadu-mobile');
-                layout.classList.remove('mobile-sidebar-open', 'sidebar-closed');
-                renderIcon(false);
+                layout.classList.remove('sidebar-closed');
+                document.documentElement.classList.remove('sipadu-sidebar-closed');
+                const openMobile = layout.classList.contains('mobile-sidebar-open');
+                renderSidebarToggleIcon(openMobile);
             } else {
                 document.documentElement.classList.remove('sipadu-mobile');
-                const isHalfScreen = window.innerWidth <= 1024;
-                const saved = getSavedState();
-                const open = saved === 'closed' ? false : !isHalfScreen;
-                desktopOpen(open, false);
+                layout.classList.remove('mobile-sidebar-open');
+
+                if (fromResize && widthShrank && isCompactViewport()) {
+                    userManualOverride = false;
+                    setDesktopSidebarOpen(false, false);
+                } else if (!fromResize) {
+                    const saved = getSavedState();
+                    const shouldBeOpen = saved === 'closed' ? false : !isCompactViewport();
+                    setDesktopSidebarOpen(shouldBeOpen, false);
+                } else if (!userManualOverride) {
+                    const saved = getSavedState();
+                    const shouldBeOpen = saved === 'closed' ? false : !isCompactViewport();
+                    setDesktopSidebarOpen(shouldBeOpen, false);
+                } else {
+                    const currentOpen = !layout.classList.contains('sidebar-closed') && !document.documentElement.classList.contains('sipadu-sidebar-closed');
+                    renderSidebarToggleIcon(currentOpen);
+                }
             }
+
+            previousWidth = currentWidth;
         }
 
-        sync();
+        syncSidebarResponsive(false);
 
         requestAnimationFrame(function() {
             document.documentElement.classList.add('sidebar-ready');
         });
 
         toggle.addEventListener('click', function() {
-            if (mobile()) {
-                mobileOpen(!layout.classList.contains('mobile-sidebar-open'));
+            if (isMobile()) {
+                setMobileSidebarOpen(!layout.classList.contains('mobile-sidebar-open'));
             } else {
-                desktopOpen(layout.classList.contains('sidebar-closed'));
+                userManualOverride = true;
+                const currentlyClosed = layout.classList.contains('sidebar-closed') || document.documentElement.classList.contains('sipadu-sidebar-closed');
+                setDesktopSidebarOpen(currentlyClosed, true);
             }
         });
 
         if (backdrop) {
             backdrop.addEventListener('click', function() {
-                mobileOpen(false);
+                setMobileSidebarOpen(false);
             });
         }
+
+        window.addEventListener('resize', function() {
+            syncSidebarResponsive(true);
+        });
 
         /* DROPDOWN NOTIFIKASI & PROFIL DI TOPBAR */
         const notifWrap = document.getElementById('sipaduNotifWrap');
@@ -2440,7 +2546,7 @@
             });
 
             document.addEventListener('click', function(e) {
-                if (!notifWrap.contains(e.target)) {
+                if (!notifWrap.contains(e.target) && !notifDropdown.contains(e.target)) {
                     closeNotifDropdown();
                 }
             });
@@ -2528,13 +2634,11 @@
 
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
-                if (mobile()) mobileOpen(false);
+                if (isMobile()) setMobileSidebarOpen(false);
                 closeNotifDropdown();
                 closeProfileDropdown();
             }
         });
-
-        window.addEventListener('resize', sync);
 
         /* SERAGAMKAN SEMUA TAB FILTER MENJADI UNDERLINE TAB */
         document.querySelectorAll('.main-content [class*="-tabs"], .main-content .tabs, .main-content [role="tablist"]').forEach(function(tabBar) {
@@ -2550,7 +2654,7 @@
             });
         });
 
-        /* SINKRONISASI STATUS KOSONG TABEL AGAR SCROLLBAR TIDAK MUNCUL SAAT BELUM ADA DATA */
+        /* SINKRONISASI STATUS KOSONG TABEL */
         function syncTableEmptyState(table) {
             if (!table || table.closest('[class*="fc-"]')) return;
             const tbody = table.querySelector('tbody');
@@ -2692,7 +2796,7 @@
 
         document.querySelectorAll('.main-content table').forEach(initTablePagination);
 
-        /* SEARCH BAR UNIVERSAL: DETEKSI KODE SPD & SELURUH DATA DI DALAM TABEL */
+        /* SEARCH BAR UNIVERSAL */
         (function() {
             const main = document.querySelector('.main-content');
             if (!main) return;
@@ -2891,7 +2995,7 @@
 @include('components.sipadu-chatbot')
 
 <script>
-    /* Pastikan setiap elemen chatbot memiliki view-transition-name unik agar tetap diam (stay) saat navigasi & refresh. */
+    /* Pastikan setiap elemen chatbot memiliki view-transition-name unik agar tetap diam saat navigasi & refresh. */
     (function() {
         var idx = 0;
         document.querySelectorAll('.app-layout ~ *').forEach(function(el) {

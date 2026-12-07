@@ -34,13 +34,20 @@
             font-family: inherit !important;
         }
 
+        /* Cegah horizontal overflow di seluruh viewport termasuk saat animasi toast */
+        html,
+        body {
+            max-width: 100%;
+            overflow-x: clip;
+        }
+
         /* Samakan jarak kanan dan kiri seluruh kontainer glass & white di pengaturan dengan kontainer sebelah kiri */
-        [data-settings-page],
-        [class*="settings-page"],
-        [id*="settingsPage"],
-        [class*="profile-page"],
-        [class*="password-page"],
-        [class*="notification-page"] {
+        :is([data-settings-page],
+            [class*="settings-page"],
+            [id*="settingsPage"],
+            [class*="profile-page"],
+            [class*="password-page"],
+            [class*="notification-page"]) {
             width: 100% !important;
             max-width: 100% !important;
             margin-left: 0 !important;
@@ -50,45 +57,12 @@
             box-sizing: border-box !important;
         }
 
-        [data-settings-page] .glass-card,
-        [data-settings-page] .card-glass,
-        [data-settings-page] [class*="glass"],
-        [data-settings-page] .white-card,
-        [data-settings-page] .card-white,
-        [data-settings-page] [class*="white"],
-        [data-settings-page] .card,
-        [data-settings-page] .panel-card,
-        [data-settings-page] .box,
-        [class*="settings-page"] .glass-card,
-        [class*="settings-page"] .card-glass,
-        [class*="settings-page"] [class*="glass"],
-        [class*="settings-page"] .white-card,
-        [class*="settings-page"] .card-white,
-        [class*="settings-page"] [class*="white"],
-        [class*="settings-page"] .card,
-        [class*="settings-page"] .panel-card,
-        [class*="settings-page"] .box,
-        [id*="settingsPage"] .glass-card,
-        [id*="settingsPage"] .card-glass,
-        [id*="settingsPage"] [class*="glass"],
-        [id*="settingsPage"] .white-card,
-        [id*="settingsPage"] .card-white,
-        [id*="settingsPage"] [class*="white"],
-        [id*="settingsPage"] .card,
-        [id*="settingsPage"] .panel-card,
-        [id*="settingsPage"] .box,
-        [class*="profile-page"] [class*="glass"],
-        [class*="profile-page"] [class*="white"],
-        [class*="profile-page"] .card,
-        [class*="profile-page"] .box,
-        [class*="password-page"] [class*="glass"],
-        [class*="password-page"] [class*="white"],
-        [class*="password-page"] .card,
-        [class*="password-page"] .box,
-        [class*="notification-page"] [class*="glass"],
-        [class*="notification-page"] [class*="white"],
-        [class*="notification-page"] .card,
-        [class*="notification-page"] .box {
+        :is([data-settings-page],
+            [class*="settings-page"],
+            [id*="settingsPage"],
+            [class*="profile-page"],
+            [class*="password-page"],
+            [class*="notification-page"]) :is(.glass-card, .card-glass, [class*="glass"], .white-card, .card-white, [class*="white"], .card, .panel-card, .box) {
             width: 100% !important;
             max-width: 100% !important;
             min-width: 0 !important;
@@ -116,15 +90,15 @@
         /* ==========================================================================
            HILANGKAN SELURUH BANNER ALERT YANG STAY DI LAYAR (SEMUA HALAMAN)
            ========================================================================== */
-        div.flash,
-        div.alert,
-        section.alert,
-        aside.alert,
-        div[class$="-alert"]:not(.sipadu-toast),
-        section[class$="-alert"]:not(.sipadu-toast),
-        aside[class$="-alert"]:not(.sipadu-toast),
-        div[class*="-alert "]:not(.sipadu-toast),
-        div[role="alert"]:not(.sipadu-toast) {
+        :is(div.flash,
+            div.alert,
+            section.alert,
+            aside.alert,
+            div[class$="-alert"],
+            section[class$="-alert"],
+            aside[class$="-alert"],
+            div[class*="-alert "],
+            div[role="alert"]):not(.sipadu-toast) {
             display: none !important;
         }
 
@@ -213,7 +187,7 @@
             font-size: 12.5px !important;
             font-weight: 500 !important;
             line-height: 1.5 !important;
-            word-break: break-word !important;
+            overflow-wrap: anywhere !important;
         }
 
         .sipadu-toast-close {
@@ -367,14 +341,14 @@
             .sipadu-toast-container {
                 top: calc(14px + env(safe-area-inset-top, 0px)) !important;
                 bottom: auto !important;
-                right: 14px !important;
-                left: 14px !important;
+                right: 12px !important;
+                left: 12px !important;
                 width: auto !important;
                 align-items: stretch !important;
             }
 
             .sipadu-toast {
-                padding: 13px 38px 15px 13px !important;
+                padding: 13px 40px 15px 13px !important;
                 border-radius: 14px !important;
                 gap: 10px !important;
                 transform: translate3d(0, -18px, 0) scale(0.98);
@@ -405,13 +379,36 @@
 
             .sipadu-toast-message {
                 font-size: 12px !important;
+                max-height: 40vh;
+                overflow-y: auto;
             }
 
             .sipadu-toast-close {
-                width: 28px !important;
-                height: 28px !important;
-                top: 9px !important;
-                right: 9px !important;
+                width: 30px !important;
+                height: 30px !important;
+                top: 8px !important;
+                right: 8px !important;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .sipadu-toast-container {
+                right: 10px !important;
+                left: 10px !important;
+            }
+
+            .sipadu-toast {
+                padding: 12px 36px 14px 11px !important;
+                gap: 8px !important;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .sipadu-toast,
+            .sipadu-toast-close,
+            .sipadu-toast-progress {
+                transition: none !important;
             }
         }
     </style>
@@ -434,31 +431,16 @@
     ? $firstError . ' (+' . $extraErrorCount . ' kesalahan lainnya)'
     : $firstError,
     ];
-    } elseif (session('error')) {
+    } else {
+    foreach (['error' => 'error', 'warning' => 'warning', 'success' => 'success', 'info' => 'info', 'status' => 'info'] as $sessionKey => $toastType) {
+    if (session($sessionKey)) {
     $sipaduToasts[] = [
-    'type' => 'error',
-    'message' => session('error'),
+    'type' => $toastType,
+    'message' => session($sessionKey),
     ];
-    } elseif (session('warning')) {
-    $sipaduToasts[] = [
-    'type' => 'warning',
-    'message' => session('warning'),
-    ];
-    } elseif (session('success')) {
-    $sipaduToasts[] = [
-    'type' => 'success',
-    'message' => session('success'),
-    ];
-    } elseif (session('info')) {
-    $sipaduToasts[] = [
-    'type' => 'info',
-    'message' => session('info'),
-    ];
-    } elseif (session('status')) {
-    $sipaduToasts[] = [
-    'type' => 'info',
-    'message' => session('status'),
-    ];
+    break;
+    }
+    }
     }
     @endphp
 
@@ -475,14 +457,6 @@
     @yield('content')
 
     <script>
-        document.querySelectorAll('[data-confirm]').forEach(function(el) {
-            el.addEventListener('click', function(e) {
-                if (!confirm(el.dataset.confirm)) {
-                    e.preventDefault();
-                }
-            });
-        });
-
         (function() {
             const TOAST_META = {
                 success: {
@@ -523,6 +497,24 @@
                 'div[role="alert"]'
             ].join(', ');
 
+            const CLASS_TYPE_MAP = [{
+                    classes: ['error', 'is-error', 'danger', 'alert-danger'],
+                    type: 'error'
+                },
+                {
+                    classes: ['warning', 'is-warning', 'alert-warning'],
+                    type: 'warning'
+                },
+                {
+                    classes: ['info', 'is-info', 'alert-info'],
+                    type: 'info'
+                },
+                {
+                    classes: ['success', 'is-success', 'alert-success'],
+                    type: 'success'
+                }
+            ];
+
             let activeToast = null;
 
             function ensureContainer() {
@@ -541,10 +533,10 @@
             }
 
             function classifyTypeByContent(message, fallbackType) {
-                const text = String(message || '').toLowerCase();
                 if (fallbackType && TOAST_META[fallbackType]) {
                     return fallbackType;
                 }
+                const text = String(message || '').toLowerCase();
                 if (/(gagal|ditolak|kesalahan|tidak dapat|tidak valid|tidak cocok|error|wajib diisi)/.test(text)) {
                     return 'error';
                 }
@@ -686,6 +678,17 @@
                 startTimer();
             };
 
+            function detectElementToastType(el) {
+                for (const entry of CLASS_TYPE_MAP) {
+                    if (entry.classes.some(function(cls) {
+                            return el.classList.contains(cls);
+                        })) {
+                        return entry.type;
+                    }
+                }
+                return null;
+            }
+
             function extractInlineAlerts(root) {
                 const scope = root || document;
                 const extracted = [];
@@ -697,20 +700,12 @@
                     if (el.dataset.toastAbsorbed === '1') return;
                     el.dataset.toastAbsorbed = '1';
 
-                    let type = null;
-                    if (el.classList.contains('error') || el.classList.contains('is-error') || el.classList.contains('danger') || el.classList.contains('alert-danger')) {
-                        type = 'error';
-                    } else if (el.classList.contains('warning') || el.classList.contains('is-warning') || el.classList.contains('alert-warning')) {
-                        type = 'warning';
-                    } else if (el.classList.contains('info') || el.classList.contains('is-info') || el.classList.contains('alert-info')) {
-                        type = 'info';
-                    } else if (el.classList.contains('success') || el.classList.contains('is-success') || el.classList.contains('alert-success')) {
-                        type = 'success';
-                    }
-
-                    const listItems = Array.from(el.querySelectorAll('li')).map(function(li) {
-                        return li.textContent.trim();
-                    }).filter(Boolean);
+                    const type = detectElementToastType(el);
+                    const listItems = Array.from(el.querySelectorAll('li'))
+                        .map(function(li) {
+                            return li.textContent.trim();
+                        })
+                        .filter(Boolean);
 
                     const rawText = listItems.length > 0 ?
                         (listItems.length > 1 ? listItems[0] + ' (+' + (listItems.length - 1) + ' lainnya)' : listItems[0]) :
@@ -720,9 +715,8 @@
                     el.remove();
 
                     if (rawText) {
-                        const resolvedType = classifyTypeByContent(rawText, type);
                         extracted.push({
-                            type: resolvedType,
+                            type: classifyTypeByContent(rawText, type),
                             title: listItems.length > 0 ? 'Periksa Kembali Data' : null,
                             message: rawText
                         });
@@ -732,7 +726,22 @@
                 return extracted;
             }
 
+            function pickHighestPriority(items) {
+                if (!items || items.length === 0) return null;
+                return items.slice().sort(function(a, b) {
+                    return (TOAST_META[b.type]?.priority || 0) - (TOAST_META[a.type]?.priority || 0);
+                })[0];
+            }
+
             document.addEventListener('DOMContentLoaded', function() {
+                document.querySelectorAll('[data-confirm]').forEach(function(el) {
+                    el.addEventListener('click', function(e) {
+                        if (!confirm(el.dataset.confirm)) {
+                            e.preventDefault();
+                        }
+                    });
+                });
+
                 const container = ensureContainer();
                 const candidates = [];
 
@@ -755,12 +764,9 @@
                     candidates.push(item);
                 });
 
-                if (candidates.length > 0) {
-                    candidates.sort(function(a, b) {
-                        return (TOAST_META[b.type]?.priority || 0) - (TOAST_META[a.type]?.priority || 0);
-                    });
-                    const chosen = candidates[0];
-                    window.sipaduNotify(chosen.message, chosen.type, chosen.title);
+                const chosenInitial = pickHighestPriority(candidates);
+                if (chosenInitial) {
+                    window.sipaduNotify(chosenInitial.message, chosenInitial.type, chosenInitial.title);
                 }
 
                 if (window.MutationObserver && document.body) {
@@ -769,10 +775,9 @@
                             mutation.addedNodes.forEach(function(node) {
                                 if (node.nodeType !== 1) return;
                                 if (node.id === 'sipaduToastContainer' || node.classList.contains('sipadu-toast')) return;
-                                const dynamicAlerts = extractInlineAlerts(node.parentElement || document);
-                                if (dynamicAlerts.length > 0) {
-                                    const chosen = dynamicAlerts[0];
-                                    window.sipaduNotify(chosen.message, chosen.type, chosen.title);
+                                const chosenDynamic = pickHighestPriority(extractInlineAlerts(node.parentElement || document));
+                                if (chosenDynamic) {
+                                    window.sipaduNotify(chosenDynamic.message, chosenDynamic.type, chosenDynamic.title);
                                 }
                             });
                         });

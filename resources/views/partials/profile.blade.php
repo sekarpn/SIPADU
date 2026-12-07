@@ -81,7 +81,7 @@ $activeTab = 'profil';
 @endphp
 
 <style>
-    /* PASTIKAN HANYA SATU SCROLLBAR UTAMA YANG MUNCUL (CEGAH SCROLLBAR GANDA PADA LAYOUT PANEL) */
+    /* CEGAH SCROLLBAR GANDA PADA LAYOUT PANEL */
     html,
     body {
         overflow-x: hidden;
@@ -103,13 +103,21 @@ $activeTab = 'profil';
         scrollbar-gutter: stable;
     }
 
-    /* SAAT DROPDOWN TERBUKA, KUNCI SCROLL HALAMAN UTAMA AGAR TIDAK MEMUNCULKAN SCROLLBAR VERTIKAL TAMBAHAN */
+    /* KUNCI SCROLL HALAMAN SAAT DROPDOWN TERBUKA */
     body.dropdown-scroll-locked,
     body.dropdown-scroll-locked .panel-shell,
     body.dropdown-scroll-locked .panel-main,
     body.dropdown-scroll-locked .panel-content,
     body.dropdown-scroll-locked main {
         overflow-y: hidden !important;
+    }
+
+    .settings-shell,
+    .settings-shell *,
+    .settings-shell *::before,
+    .settings-shell *::after {
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+        box-sizing: border-box;
     }
 
     .settings-shell {
@@ -130,13 +138,11 @@ $activeTab = 'profil';
         width: 100%;
         padding: 0;
         margin: 0;
-        box-sizing: border-box;
         color: var(--st-ink);
-        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
         overflow: visible;
     }
 
-    /* HILANGKAN EFEK GARIS MIRING / SHEEN WATERMARK PADA KONTAINER */
+    /* HILANGKAN EFEK SHEEN / WATERMARK DEKORATIF */
     .settings-container::before,
     .settings-container::after,
     .settings-inner-card::before,
@@ -146,7 +152,7 @@ $activeTab = 'profil';
         background: none !important;
     }
 
-    /* PAGE HEADER */
+    /* HEADER HALAMAN */
     .settings-header {
         margin-bottom: 20px;
     }
@@ -186,10 +192,9 @@ $activeTab = 'profil';
         border: 1px solid rgba(248, 113, 113, .4);
     }
 
-    /* KONTAINER UTAMA PEMBUNGKUS PROFIL, PASSWORD, DAN NOTIFIKASI (PADDING ATAS, BAWAH, KANAN, KIRI SAMA) */
+    /* KONTAINER UTAMA */
     .settings-container {
         width: 100%;
-        box-sizing: border-box;
         background: var(--st-glass);
         background-image: none;
         backdrop-filter: blur(18px) saturate(150%);
@@ -201,7 +206,7 @@ $activeTab = 'profil';
         overflow: visible;
     }
 
-    /* HEADER JUDUL SEKSI DENGAN IKON KOTAK HIJAU */
+    /* HEADER SEKSI */
     .settings-section-header {
         display: flex;
         align-items: center;
@@ -248,11 +253,10 @@ $activeTab = 'profil';
         gap: 20px;
     }
 
-    /* INNER CARDS GLASS DI DALAM KONTAINER UTAMA (PADDING ATAS, BAWAH, KANAN, KIRI SAMA) */
+    /* INNER CARD GLASS */
     .settings-inner-card {
         position: relative;
         margin: 0;
-        box-sizing: border-box;
         background: var(--st-card-glass);
         background-image: none;
         backdrop-filter: blur(16px) saturate(150%);
@@ -297,7 +301,7 @@ $activeTab = 'profil';
         color: var(--st-subtle);
     }
 
-    /* TOP IDENTITY SUMMARY CARD */
+    /* KARTU IDENTITAS & FOTO PROFIL */
     .settings-identity-card {
         display: flex;
         align-items: center;
@@ -405,6 +409,7 @@ $activeTab = 'profil';
         font-size: 17px;
         font-weight: 800;
         color: var(--st-ink);
+        word-break: break-word;
     }
 
     .settings-identity-meta .meta-email {
@@ -466,7 +471,7 @@ $activeTab = 'profil';
         height: 12px;
     }
 
-    /* AKSI FOTO PROFIL (MUNCUL SAAT KARTU IDENTITAS DI-EDIT) */
+    /* KONTROL EDIT FOTO */
     .settings-photo-editor {
         margin-top: 12px;
         padding-top: 12px;
@@ -543,7 +548,7 @@ $activeTab = 'profil';
         overscroll-behavior: none !important;
     }
 
-    /* MODAL PREVIEW & ATUR FOTO PROFIL (BACKDROP DIGELAPKAN TANPA BLUR & SMOOTH CLOSE) */
+    /* MODAL PREVIEW & ATUR FOTO PROFIL */
     .settings-photo-modal {
         position: fixed;
         inset: 0;
@@ -551,12 +556,13 @@ $activeTab = 'profil';
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 24px;
+        padding: 20px;
         background: rgba(15, 23, 42, .46);
         overscroll-behavior: contain;
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
         transition: opacity .26s cubic-bezier(.16, 1, .3, 1), visibility .26s cubic-bezier(.16, 1, .3, 1);
     }
 
@@ -571,14 +577,15 @@ $activeTab = 'profil';
         margin: auto;
         width: 100%;
         max-width: 420px;
+        max-height: calc(100dvh - 40px);
+        overflow-y: auto;
         border-radius: 20px;
-        padding: 24px;
+        padding: 22px;
         background: #ffffff;
         border: 1px solid #e6ece8;
         box-shadow: 0 24px 54px rgba(15, 23, 42, .22);
         color: #172b20;
-        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-        box-sizing: border-box;
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
         opacity: 0;
         transform: translateY(10px) scale(.96);
         transition: transform .26s cubic-bezier(.16, 1, .3, 1), opacity .24s cubic-bezier(.16, 1, .3, 1);
@@ -620,6 +627,7 @@ $activeTab = 'profil';
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        flex-shrink: 0;
         transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
     }
 
@@ -632,7 +640,7 @@ $activeTab = 'profil';
     .settings-photo-frame {
         width: 100%;
         aspect-ratio: 1 / 1;
-        max-height: 360px;
+        max-height: 340px;
         border-radius: 14px;
         overflow: hidden;
         background: #edf4ef;
@@ -716,6 +724,7 @@ $activeTab = 'profil';
 
     .photo-zoom-range {
         flex: 1;
+        min-width: 0;
         height: 6px;
         border-radius: 999px;
         background: #d5e2db;
@@ -743,6 +752,7 @@ $activeTab = 'profil';
         display: flex;
         align-items: center;
         justify-content: space-between;
+        flex-wrap: wrap;
         gap: 8px;
         margin-top: 16px;
     }
@@ -751,7 +761,7 @@ $activeTab = 'profil';
         justify-content: flex-end;
     }
 
-    /* EDIT BUTTON */
+    /* TOMBOL EDIT */
     .btn-card-edit {
         display: inline-flex;
         align-items: center;
@@ -786,7 +796,7 @@ $activeTab = 'profil';
         height: 13px;
     }
 
-    /* 2-COLUMN FIELD GRID */
+    /* GRID 2 KOLOM */
     .settings-fields-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -802,7 +812,6 @@ $activeTab = 'profil';
         grid-column: 1 / -1;
     }
 
-    /* LABEL DISAMAKAN DENGAN HALAMAN LOGIN */
     .settings-field label {
         display: block;
         margin: 0 0 8px;
@@ -815,17 +824,15 @@ $activeTab = 'profil';
         position: relative;
     }
 
-    /* INPUT FIELD DISAMAKAN DENGAN HALAMAN LOGIN */
     .settings-field input {
         width: 100%;
         height: 44px;
-        box-sizing: border-box;
         padding: 0 13px;
         border-radius: 8px;
         border: 1px solid #dce5e0;
         background: #ffffff;
         color: #172b20;
-        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
         font-size: 13px;
         font-weight: 400;
         outline: none;
@@ -836,7 +843,6 @@ $activeTab = 'profil';
         color: #8c9991;
     }
 
-    /* SAAT BELUM KLIK EDIT (MODE VIEW): DEFAULT ABU-ABU MUDA, TANPA GARIS CARET (|), TETAP BISA DI-BLOCK & COPY */
     .settings-field input[readonly],
     .settings-field input:disabled {
         background: var(--st-locked-bg) !important;
@@ -868,7 +874,6 @@ $activeTab = 'profil';
         caret-color: transparent !important;
     }
 
-    /* SAAT KLIK EDIT: FIELD BERWARNA PUTIH AKTIF */
     .settings-field input:not([readonly]):not(:disabled) {
         background: #ffffff;
         border-color: #dce5e0;
@@ -887,7 +892,6 @@ $activeTab = 'profil';
         padding-right: 48px;
     }
 
-    /* TOMBOL IKON MATA DISAMAKAN PERSIS DENGAN HALAMAN LOGIN (.password-toggle) */
     .settings-eye-btn {
         position: absolute;
         top: 5px;
@@ -924,13 +928,12 @@ $activeTab = 'profil';
     .glass-select-trigger {
         width: 100%;
         height: 44px;
-        box-sizing: border-box;
         padding: 0 38px 0 13px;
         border-radius: 8px;
         border: 1px solid #dce5e0;
         background: #ffffff;
         color: #172b20;
-        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
         font-size: 13px;
         font-weight: 400;
         text-align: left;
@@ -947,7 +950,6 @@ $activeTab = 'profil';
         color: #8c9991;
     }
 
-    /* SAAT BELUM KLIK EDIT: DEFAULT ABU-ABU MUDA, TANPA GARIS CARET, TETAP BISA DI-BLOCK & COPY */
     .glass-select.is-locked,
     .glass-select.is-locked *,
     .glass-select.is-locked .glass-select-trigger,
@@ -1015,7 +1017,6 @@ $activeTab = 'profil';
         color: #2f7d58;
     }
 
-    /* MENU DROPDOWN GLASSMORPHISM: DIBATASI UKURANNYA AGAR SCROLL HANYA DI DALAM DROPDOWN */
     .glass-select-menu {
         position: absolute;
         left: 0;
@@ -1031,7 +1032,6 @@ $activeTab = 'profil';
         -webkit-backdrop-filter: blur(22px) saturate(160%);
         border: 1px solid rgba(22, 54, 38, .12);
         box-shadow: 0 12px 28px rgba(15, 23, 42, .12), inset 0 1px 0 rgba(255, 255, 255, .9);
-        box-sizing: border-box;
     }
 
     .glass-select.open-upward .glass-select-menu {
@@ -1069,13 +1069,12 @@ $activeTab = 'profil';
     .settings-field .glass-select-search {
         width: 100%;
         height: 34px;
-        box-sizing: border-box;
         padding: 0 10px 0 32px;
         border-radius: 8px;
         border: 1px solid #dce5e0;
         background: #f8fbf9 !important;
         color: #172b20 !important;
-        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
         font-size: 12px;
         font-weight: 400;
         outline: none;
@@ -1123,7 +1122,6 @@ $activeTab = 'profil';
 
     .glass-select-option {
         width: 100%;
-        box-sizing: border-box;
         padding: 8px 11px;
         border: 0;
         border-radius: 8px;
@@ -1200,6 +1198,7 @@ $activeTab = 'profil';
         display: flex;
         align-items: center;
         justify-content: flex-end;
+        flex-wrap: wrap;
         gap: 10px;
         margin-top: 18px;
         padding-top: 16px;
@@ -1248,7 +1247,7 @@ $activeTab = 'profil';
         background: #276b4c;
     }
 
-    /* NOTIFICATION SWITCHES (PALET HIJAU UTAMA #2f7d58) */
+    /* PENGATURAN NOTIFIKASI */
     .notification-setting-row {
         display: flex;
         align-items: center;
@@ -1273,6 +1272,7 @@ $activeTab = 'profil';
         display: flex;
         flex-direction: column;
         gap: 4px;
+        min-width: 0;
     }
 
     .notification-setting-copy strong {
@@ -1335,23 +1335,96 @@ $activeTab = 'profil';
         display: none !important;
     }
 
-    /* RESPONSIVE */
-    @media (max-width: 640px) {
+    /* RESPONSIVE TABLET & LAYAR MENENGAH (<= 900px) */
+    @media (max-width: 900px) {
         .settings-container {
-            padding: 18px;
+            padding: 20px;
+        }
+
+        .settings-inner-card {
+            padding: 20px;
+        }
+
+        .settings-fields-grid {
+            gap: 14px 16px;
+        }
+    }
+
+    /* RESPONSIVE HP (<= 640px) */
+    @media (max-width: 640px) {
+        .settings-header h1 {
+            font-size: 21px;
+        }
+
+        .settings-container {
+            padding: 16px;
+            border-radius: 16px;
+        }
+
+        .settings-section-header {
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 14px;
+        }
+
+        .settings-title-icon {
+            width: 38px;
+            height: 38px;
+        }
+
+        .settings-stack {
+            gap: 16px;
         }
 
         .settings-fields-grid {
             grid-template-columns: minmax(0, 1fr);
+            gap: 14px;
         }
 
         .settings-identity-card {
             flex-direction: column;
             align-items: stretch;
+            gap: 14px;
+        }
+
+        .settings-identity-left {
+            gap: 14px;
+        }
+
+        .settings-card-top {
+            gap: 10px;
+            margin-bottom: 14px;
         }
 
         .settings-inner-card {
+            padding: 16px;
+            border-radius: 14px;
+        }
+
+        .settings-form-actions {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+
+        .btn-settings-cancel,
+        .btn-settings-save {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .notification-setting-row {
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .settings-photo-dialog {
             padding: 18px;
+            border-radius: 16px;
+        }
+
+        .photo-crop-stage {
+            width: 240px;
+            height: 240px;
         }
     }
 </style>
@@ -1945,7 +2018,7 @@ $activeTab = 'profil';
     </div>
 </div>
 
-{{-- MODAL PREVIEW FOTO PROFIL (DITAMPILKAN DI TENGAH LAYAR DENGAN BACKDROP DIGELAPKAN & SMOOTH CLOSE) --}}
+{{-- MODAL PREVIEW FOTO PROFIL --}}
 <div id="settingsPhotoModal" class="settings-photo-modal" role="dialog" aria-modal="true" aria-labelledby="settingsPhotoModalTitle" aria-hidden="true">
     <div class="settings-photo-dialog">
         <div class="settings-photo-dialog-head">
@@ -1970,7 +2043,7 @@ $activeTab = 'profil';
     </div>
 </div>
 
-{{-- MODAL ATUR UKURAN (ZOOM IN / OUT & GESER POSISI) FOTO PROFIL SEBELUM SAVE --}}
+{{-- MODAL ATUR UKURAN FOTO PROFIL SEBELUM SAVE --}}
 <div id="photoCropModal" class="settings-photo-modal" role="dialog" aria-modal="true" aria-labelledby="photoCropModalTitle" aria-hidden="true">
     <div class="settings-photo-dialog">
         <div class="settings-photo-dialog-head">
@@ -2005,7 +2078,7 @@ $activeTab = 'profil';
                 <i data-lucide="rotate-ccw"></i>
                 <span>Reset</span>
             </button>
-            <div style="display:flex;gap:8px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button type="button" id="cancelPhotoCropBtn" class="btn-settings-cancel" style="height:36px;padding:0 14px;">Batal</button>
                 <button type="button" id="applyPhotoCropBtn" class="btn-settings-save" style="height:36px;padding:0 16px;">Terapkan Foto</button>
             </div>
@@ -2039,7 +2112,6 @@ $activeTab = 'profil';
             }
         }
 
-        /* HELPER: FOKUS & TARUH CURSOR GARIS DI UJUNG KANAN TULISAN TANPA MENGGESER SCROLL UTAMA */
         function focusAtEnd(input) {
             if (!input) return;
             const scrollX = window.scrollX;
@@ -2165,8 +2237,7 @@ $activeTab = 'profil';
 
             const optionsWrap = prodiSelect.querySelector('[data-glass-options]');
             const programs = (facultyName && Array.isArray(studyProgramsMap[facultyName])) ?
-                studyProgramsMap[facultyName] :
-                [];
+                studyProgramsMap[facultyName] : [];
 
             if (optionsWrap) {
                 const frag = document.createDocumentFragment();
@@ -2310,7 +2381,6 @@ $activeTab = 'profil';
         const photoModal = document.getElementById('settingsPhotoModal');
         const modalPhotoImg = document.getElementById('modalSettingsPhotoImg');
 
-        /* ELEMEN MODAL CROP / ZOOM */
         const cropModal = document.getElementById('photoCropModal');
         const cropStage = document.getElementById('photoCropStage');
         const cropCanvas = document.getElementById('photoCropCanvas');
@@ -2336,7 +2406,6 @@ $activeTab = 'profil';
         const savedPhotoUrl = avatarBox && avatarBox.dataset.savedPhoto ? avatarBox.dataset.savedPhoto : null;
         let currentPhotoUrl = savedPhotoUrl;
 
-        /* SINKRONKAN AVATAR DI TOPBAR JIKA GAMBARNYA BROKEN ATAU BELUM TERMUAT */
         function syncTopbarAvatar(src) {
             document.querySelectorAll('header img, nav img, [class*="topbar"] img, [class*="avatar"] img').forEach(function(img) {
                 if (img === avatarImg || img === modalPhotoImg) return;
@@ -2379,10 +2448,8 @@ $activeTab = 'profil';
             });
         }
 
-        /* SINKRONISASI AWAL SAAT HALAMAN DIMUAT */
         syncTopbarAvatar(savedPhotoUrl);
 
-        /* STATE UNTUK EDITOR ZOOM & POSISI FOTO */
         let rawCropImage = null;
         let rawFileName = 'profile.jpg';
         let rawFileType = 'image/jpeg';
@@ -2406,7 +2473,6 @@ $activeTab = 'profil';
             document.body.classList.toggle('modal-scroll-locked', locked);
         }
 
-        /* CEGAH WHEEL / TOUCH SCROLL MENEMBUS KE BACKGROUND SAAT MODAL TERBUKA */
         function preventBackgroundScroll(e) {
             if (!isAnyPhotoModalOpen()) return;
             if (cropStage && cropStage.contains(e.target)) return;
@@ -2455,7 +2521,6 @@ $activeTab = 'profil';
             }
         }
 
-        /* FALLBACK JIKA FILE GAMBAR GAGAL DIMUAT */
         if (avatarImg) {
             avatarImg.addEventListener('error', function() {
                 if (!avatarImg.getAttribute('src')) return;
@@ -2696,7 +2761,7 @@ $activeTab = 'profil';
             });
         }
 
-        /* MODE EDIT & SUBMIT MANDIRI PER MASING-MASING KONTAINER KARTU */
+        /* MODE EDIT & SUBMIT MANDIRI PER KARTU */
         document.querySelectorAll('[data-profile-card]').forEach(function(card) {
             const cardKey = card.dataset.profileCard;
             const editBtn = card.querySelector('[data-card-edit-btn]');
@@ -2899,7 +2964,7 @@ $activeTab = 'profil';
             }
         });
 
-        /* TOGGLE LIHAT PASSWORD (DISAMAKAN DENGAN HALAMAN LOGIN) */
+        /* TOGGLE LIHAT PASSWORD */
         document.querySelectorAll('[data-toggle-password]').forEach(function(button) {
             button.addEventListener('click', function() {
                 const input = document.getElementById(button.dataset.togglePassword);

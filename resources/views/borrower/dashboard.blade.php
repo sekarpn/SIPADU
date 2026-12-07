@@ -132,11 +132,11 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
        LAYOUT UTAMA & SPACING KONTAINER ATAS - BAWAH RESPONSIF
        ============================================================ */
     .dashboard-page {
-        --dash-pad-top: clamp(8px, 1.4vw, 16px);
-        --dash-pad-bottom: clamp(24px, 3vw, 36px);
-        --dash-gap: clamp(14px, 1.6vw, 20px);
-        --panel-pad-y: clamp(15px, 1.6vw, 19px);
-        --panel-pad-x: clamp(14px, 1.7vw, 20px);
+        --dash-pad-top: clamp(2px, 0.9vw, 12px);
+        --dash-pad-bottom: clamp(16px, 2.2vw, 30px);
+        --dash-gap: clamp(10px, 1.3vw, 18px);
+        --panel-pad-y: clamp(11px, 1.3vw, 18px);
+        --panel-pad-x: clamp(12px, 1.4vw, 18px);
         width: 100%;
         padding: var(--dash-pad-top) 0 var(--dash-pad-bottom);
         margin-inline: 0;
@@ -147,13 +147,13 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 14px 20px;
+        gap: 8px 12px;
         margin-bottom: var(--dash-gap);
         flex-wrap: wrap;
     }
 
     .dashboard-welcome {
-        flex: 1 1 260px;
+        flex: 1 1 210px;
         min-width: 0;
     }
 
@@ -161,7 +161,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         font-size: clamp(20px, 2.2vw, 26px);
         font-weight: 800;
         color: #163626;
-        margin: 0 0 5px;
+        margin: 0 0 2px;
         letter-spacing: -0.03em;
         line-height: 1.25;
         overflow-wrap: anywhere;
@@ -195,7 +195,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         font-size: clamp(12.5px, 1.15vw, 13.5px);
         color: #324a3c;
         margin: 0;
-        line-height: 1.45;
+        line-height: 1.4;
     }
 
     .dashboard-action {
@@ -203,8 +203,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         align-items: center;
         justify-content: center;
         gap: 8px;
-        min-height: 42px;
-        padding: 10px 18px;
+        min-height: 40px;
+        padding: 9px 16px;
         border-radius: 11px;
         background: #237c4d;
         color: #ffffff;
@@ -269,8 +269,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
-        margin-bottom: 8px;
+        gap: 8px;
+        margin-bottom: 6px;
     }
 
     .stat-top small {
@@ -281,8 +281,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .stat-icon {
-        width: 32px;
-        height: 32px;
+        width: 30px;
+        height: 30px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -291,8 +291,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .stat-icon svg {
-        width: 16px;
-        height: 16px;
+        width: 15px;
+        height: 15px;
     }
 
     .stat-icon.blue {
@@ -320,15 +320,15 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         font-size: clamp(22px, 2vw, 26px);
         font-weight: 800;
         color: #163626;
-        line-height: 1.2;
+        line-height: 1.15;
         font-variant-numeric: tabular-nums;
     }
 
     .stat-card p {
-        margin: 6px 0 0;
+        margin: 4px 0 0;
         color: #4c6456;
         font-size: 11px;
-        line-height: 1.4;
+        line-height: 1.35;
     }
 
     /* ============================================================
@@ -367,22 +367,22 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 10px 12px;
-        margin: 0 0 14px;
+        gap: 6px 10px;
+        margin: 0 0 clamp(8px, 1vw, 12px);
         padding: 0;
         flex-wrap: wrap;
     }
 
     .section-head>div:first-child {
         min-width: 0;
-        flex: 1 1 180px;
+        flex: 1 1 auto;
     }
 
     .section-head-title {
         display: flex;
         align-items: baseline;
-        gap: 7px;
-        margin: 0 0 3px;
+        gap: 6px;
+        margin: 0 0 2px;
         flex-wrap: wrap;
     }
 
@@ -396,7 +396,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .section-head>div:first-child>h2 {
-        margin-bottom: 3px;
+        margin-bottom: 2px;
     }
 
     .section-head-count {
@@ -409,7 +409,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         font-size: 11.5px;
         color: #4c6456;
         margin: 0;
-        line-height: 1.4;
+        line-height: 1.35;
     }
 
     .section-head a {
@@ -444,7 +444,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: inline-flex;
         align-items: center;
         gap: 2px;
-        padding: 3px;
+        padding: 2px;
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.92);
         border: 1px solid rgba(35, 124, 77, 0.25);
@@ -453,8 +453,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .chart-year-btn {
-        width: 26px;
-        height: 26px;
+        width: 24px;
+        height: 24px;
         border: none;
         border-radius: 50%;
         background: transparent;
@@ -491,7 +491,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 5px;
+        gap: 4px;
         border: none !important;
         background: transparent !important;
         box-shadow: none !important;
@@ -499,7 +499,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         font-family: inherit;
         font-size: 12.5px;
         font-weight: 800;
-        padding: 4px 10px;
+        padding: 3px 8px;
         margin: 0;
         border-radius: 999px;
         cursor: pointer;
@@ -571,9 +571,9 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         position: relative;
         width: 100%;
         min-width: 0;
-        height: 255px;
+        height: clamp(205px, 24vw, 250px);
         margin-top: 0;
-        padding: 12px 14px 10px;
+        padding: clamp(9px, 1.1vw, 12px) clamp(10px, 1.3vw, 14px) clamp(8px, 1vw, 10px);
         border-radius: 14px;
         background: rgba(255, 255, 255, 0.88);
         border: 1px solid rgba(22, 54, 38, 0.08);
@@ -585,16 +585,16 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 6px;
-        min-height: 24px;
+        gap: 6px 8px;
+        margin-bottom: 4px;
+        min-height: 22px;
         flex-wrap: wrap;
     }
 
     .chart-legend-inline {
         display: inline-flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
         font-size: 11px;
         font-weight: 600;
         color: #4c6456;
@@ -624,8 +624,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     .chart-click-detail {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 3px 9px;
+        gap: 5px;
+        padding: 2px 8px;
         border-radius: 999px;
         background: #eaf5ed;
         border: 1px solid rgba(35, 124, 77, 0.28);
@@ -677,9 +677,9 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     .borrower-feed-list {
         display: flex;
         flex-direction: column;
-        gap: 11px;
+        gap: clamp(8px, 1vw, 10px);
         overflow-y: auto;
-        padding: 2px 3px 4px 1px;
+        padding: 1px 2px 2px 1px;
         margin-top: 0;
         flex: 1;
         min-width: 0;
@@ -689,11 +689,11 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .upcoming-feed-list {
-        max-height: 255px;
+        max-height: 250px;
     }
 
     .borrower-feed-list {
-        max-height: 310px;
+        max-height: 300px;
     }
 
     .upcoming-feed-list::-webkit-scrollbar,
@@ -711,8 +711,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     .upcoming-card {
         display: flex;
         align-items: stretch;
-        gap: 13px;
-        padding: 13px 15px;
+        gap: clamp(9px, 1.2vw, 12px);
+        padding: clamp(10px, 1.2vw, 13px) clamp(11px, 1.4vw, 14px);
         border-radius: 14px;
         background: rgba(255, 255, 255, 0.9);
         border: 1px solid rgba(22, 54, 38, 0.09);
@@ -730,9 +730,9 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
 
     .upcoming-date-box {
         flex-shrink: 0;
-        width: 58px;
-        min-height: 62px;
-        border-radius: 12px;
+        width: 54px;
+        min-height: 58px;
+        border-radius: 11px;
         background: linear-gradient(145deg, #eaf5ed 0%, #dff0e5 100%);
         border: 1px solid rgba(35, 124, 77, 0.22);
         display: flex;
@@ -740,7 +740,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         align-items: center;
         justify-content: center;
         text-align: center;
-        padding: 6px 4px;
+        padding: 5px 4px;
     }
 
     .upcoming-date-day {
@@ -756,7 +756,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         font-weight: 800;
         letter-spacing: 0.04em;
         color: #1f7a49;
-        margin-top: 3px;
+        margin-top: 2px;
         text-transform: uppercase;
     }
 
@@ -772,8 +772,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 8px;
+        gap: 6px 8px;
+        margin-bottom: 6px;
     }
 
     .upcoming-heading {
@@ -797,13 +797,13 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .upcoming-sub {
-        margin: 3px 0 0;
+        margin: 2px 0 0;
         font-size: 11.5px;
         color: #5c7265;
         display: flex;
         align-items: center;
         flex-wrap: wrap;
-        gap: 5px 7px;
+        gap: 4px 6px;
         min-width: 0;
     }
 
@@ -848,7 +848,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        padding: 4px 10px;
+        padding: 3px 9px;
         border-radius: 999px;
         font-size: 10.5px;
         font-weight: 700;
@@ -879,8 +879,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px 10px;
-        padding-top: 8px;
+        gap: 5px 10px;
+        padding-top: 6px;
         border-top: 1px solid rgba(22, 54, 38, 0.06);
         flex-wrap: wrap;
     }
@@ -888,7 +888,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     .upcoming-meta-item {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
         font-size: 11.5px;
         font-weight: 500;
         color: #3d5446;
@@ -896,8 +896,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .upcoming-meta-item svg {
-        width: 13.5px;
-        height: 13.5px;
+        width: 13px;
+        height: 13px;
         color: #6b8274;
         flex-shrink: 0;
     }
@@ -912,7 +912,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     /* KARTU PENGAJUAN TERBARU (SELARAS ADMIN) */
     .proto-card {
         display: block;
-        padding: 14px 16px;
+        padding: clamp(11px, 1.3vw, 13px) clamp(12px, 1.4vw, 15px);
         border-radius: 14px;
         background: rgba(255, 255, 255, 0.9);
         border: 1px solid rgba(22, 54, 38, 0.09);
@@ -934,8 +934,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 10px;
+        gap: 6px 10px;
+        margin-bottom: 7px;
     }
 
     .proto-card-heading {
@@ -948,7 +948,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         font-size: 14.5px;
         font-weight: 800;
         color: #163626;
-        line-height: 1.35;
+        line-height: 1.3;
         letter-spacing: -0.015em;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -961,13 +961,13 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .proto-card-sub {
-        margin: 4px 0 0;
+        margin: 3px 0 0;
         font-size: 12px;
         color: #5c7265;
         display: flex;
         align-items: center;
         flex-wrap: wrap;
-        gap: 6px 8px;
+        gap: 4px 7px;
         min-width: 0;
     }
 
@@ -1011,7 +1011,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 4px 11px;
+        padding: 3px 10px;
         border-radius: 999px;
         font-size: 11px;
         font-weight: 700;
@@ -1052,8 +1052,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px 12px;
-        padding-top: 9px;
+        gap: 5px 10px;
+        padding-top: 7px;
         border-top: 1px solid rgba(22, 54, 38, 0.06);
         flex-wrap: wrap;
     }
@@ -1061,7 +1061,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     .proto-meta-item {
         display: inline-flex;
         align-items: center;
-        gap: 7px;
+        gap: 6px;
         font-size: 12px;
         font-weight: 500;
         color: #3d5446;
@@ -1069,8 +1069,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .proto-meta-item svg {
-        width: 14px;
-        height: 14px;
+        width: 13.5px;
+        height: 13.5px;
         color: #6b8274;
         flex-shrink: 0;
     }
@@ -1089,7 +1089,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         justify-content: center;
         text-align: center;
         color: #5e7366;
-        padding: 32px 16px;
+        padding: clamp(16px, 2.2vw, 26px) 14px;
         font-size: 12.5px;
         background: rgba(255, 255, 255, 0.55);
         border: 1px dashed rgba(22, 54, 38, 0.16);
@@ -1103,7 +1103,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     .guide-list {
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: clamp(8px, 1vw, 10px);
         margin-top: 0;
         flex: 1;
         min-width: 0;
@@ -1112,13 +1112,13 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     .guide-item {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: clamp(9px, 1.1vw, 12px);
         flex: 1;
         min-width: 0;
         background: rgba(255, 255, 255, 0.62) !important;
         border: 1px solid rgba(255, 255, 255, 0.55) !important;
         border-radius: 13px;
-        padding: 12px 14px;
+        padding: clamp(10px, 1.2vw, 12px) clamp(11px, 1.3vw, 14px);
         transition: background .18s ease;
     }
 
@@ -1127,8 +1127,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .guide-icon {
-        width: 34px;
-        height: 34px;
+        width: 32px;
+        height: 32px;
         flex-shrink: 0;
         display: flex;
         align-items: center;
@@ -1139,8 +1139,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .guide-icon svg {
-        width: 16px;
-        height: 16px;
+        width: 15px;
+        height: 15px;
     }
 
     .guide-item>div:last-child {
@@ -1158,7 +1158,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     .guide-item p {
         font-size: 11px;
         color: #4c6456;
-        line-height: 1.4;
+        line-height: 1.38;
         margin: 0;
     }
 
@@ -1174,13 +1174,13 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     .auditorium-carousel-controls {
         display: flex;
         align-items: center;
-        gap: 7px;
+        gap: 6px;
         flex-shrink: 0;
     }
 
     .auditorium-arrow {
-        width: 34px;
-        height: 34px;
+        width: 32px;
+        height: 32px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -1197,19 +1197,19 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .auditorium-arrow svg {
-        width: 17px;
-        height: 17px;
+        width: 16px;
+        height: 16px;
     }
 
     .auditorium-cards {
         display: flex;
-        gap: 16px;
+        gap: clamp(10px, 1.4vw, 16px);
         overflow-x: auto;
         scroll-behavior: smooth;
         scroll-snap-type: x mandatory;
         scrollbar-width: thin;
         scrollbar-color: rgba(22, 54, 38, 0.18) transparent;
-        padding: 2px 0 6px;
+        padding: 1px 0 4px;
     }
 
     .auditorium-cards::-webkit-scrollbar {
@@ -1253,14 +1253,14 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     .auditorium-image-wrap,
     .aud-slider {
         width: 100%;
-        height: 175px;
+        height: clamp(148px, 18vw, 175px);
         overflow: hidden;
         position: relative;
         background: #eaf4ee;
     }
 
     .aud-slider.is-modal-slider {
-        height: 250px;
+        height: 240px;
     }
 
     .aud-slider-track {
@@ -1359,7 +1359,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
 
     .auditorium-no-image {
         width: 100%;
-        height: 175px;
+        height: clamp(148px, 18vw, 175px);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -1377,7 +1377,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .auditorium-card-content {
-        padding: 15px 16px 16px;
+        padding: clamp(11px, 1.4vw, 15px) clamp(12px, 1.5vw, 16px) clamp(12px, 1.5vw, 16px);
         display: flex;
         flex-direction: column;
         flex: 1;
@@ -1389,7 +1389,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         align-items: flex-start;
         justify-content: space-between;
         gap: 8px;
-        margin-bottom: 6px;
+        margin-bottom: 5px;
     }
 
     .auditorium-card-content h3 {
@@ -1425,27 +1425,26 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     .auditorium-description {
         color: #4c6456;
         font-size: 11.5px;
-        line-height: 1.5;
-        margin: 0 0 10px;
+        line-height: 1.45;
+        margin: 0 0 8px;
         display: -webkit-box;
         line-clamp: 2;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
-        min-height: 34px;
     }
 
     .auditorium-meta {
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        margin-bottom: 14px;
+        gap: 5px;
+        margin-bottom: 10px;
     }
 
     .auditorium-meta span {
         display: flex;
         align-items: flex-start;
-        gap: 7px;
+        gap: 6px;
         font-size: 11px;
         color: #3c5446;
         font-weight: 500;
@@ -1461,14 +1460,14 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .aud-inactive-alert {
-        margin-bottom: 12px;
-        padding: 9px 11px;
+        margin-bottom: 10px;
+        padding: 8px 10px;
         border-radius: 9px;
         background: rgba(254, 242, 242, 0.96);
         border: 1px solid #fca5a5;
         color: #991b1b;
         font-size: 11px;
-        line-height: 1.5;
+        line-height: 1.45;
     }
 
     .aud-inactive-alert strong {
@@ -1490,7 +1489,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         justify-content: center;
         gap: 7px;
         text-decoration: none;
-        padding: 10px 12px;
+        padding: 9px 12px;
         border-radius: 9px;
         font-family: inherit;
         font-size: 12px;
@@ -1527,7 +1526,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         background: rgba(255, 255, 255, 0.42);
         border: 1px solid rgba(255, 255, 255, 0.35);
         border-radius: 12px;
-        padding: 25px;
+        padding: clamp(16px, 2vw, 22px) 14px;
         text-align: center;
         color: #4c6456;
         font-size: 13px;
@@ -1544,7 +1543,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: flex;
         align-items: stretch;
         justify-content: flex-end;
-        padding: 12px;
+        padding: clamp(8px, 1.5vw, 12px);
         background: rgba(12, 28, 19, 0.36);
         backdrop-filter: blur(2px);
         -webkit-backdrop-filter: blur(2px);
@@ -1581,10 +1580,10 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     .modal-close {
         position: sticky;
         float: right;
-        top: 14px;
-        right: 14px;
-        margin-right: 14px;
-        margin-bottom: -42px;
+        top: 12px;
+        right: 12px;
+        margin-right: 12px;
+        margin-bottom: -40px;
         z-index: 4;
         width: 34px;
         height: 34px;
@@ -1605,7 +1604,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
 
     .modal-no-image {
         width: 100%;
-        min-height: 200px;
+        min-height: 185px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -1618,12 +1617,12 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .modal-no-image svg {
-        width: 48px;
-        height: 48px;
+        width: 44px;
+        height: 44px;
     }
 
     .modal-content {
-        padding: 22px 24px 24px;
+        padding: clamp(16px, 2vw, 22px) clamp(16px, 2.2vw, 24px) clamp(18px, 2.2vw, 24px);
     }
 
     .modal-title-row {
@@ -1631,7 +1630,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         align-items: flex-start;
         justify-content: space-between;
         gap: 10px;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
     }
 
     .modal-content h2 {
@@ -1644,14 +1643,14 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     .modal-description {
         font-size: 13px;
         color: #4c6456;
-        line-height: 1.7;
-        margin-bottom: 18px;
+        line-height: 1.65;
+        margin-bottom: 14px;
         white-space: pre-line;
     }
 
     .modal-deactivation-box {
-        margin-bottom: 18px;
-        padding: 12px 14px;
+        margin-bottom: 14px;
+        padding: 10px 12px;
         border-radius: 12px;
         background: #fef2f2;
         border: 1px solid #fca5a5;
@@ -1663,22 +1662,22 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         color: #163626;
         font-size: 13px;
         font-weight: 800;
-        margin: 18px 0 10px;
+        margin: 14px 0 8px;
     }
 
     .modal-info-list {
         display: flex;
         flex-direction: column;
-        gap: 11px;
+        gap: 9px;
     }
 
     .modal-info-item {
         display: flex;
         align-items: flex-start;
-        gap: 10px;
+        gap: 9px;
         font-size: 12.5px;
         color: #4c6456;
-        line-height: 1.6;
+        line-height: 1.55;
     }
 
     .modal-info-item strong {
@@ -1696,11 +1695,11 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     .modal-facilities {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 6px;
     }
 
     .facility-tag {
-        padding: 7px 11px;
+        padding: 6px 10px;
         border-radius: 8px;
         background: #eaf5ed;
         color: #237c4d;
@@ -1709,8 +1708,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .modal-actions {
-        margin-top: 24px;
-        padding-top: 16px;
+        margin-top: 18px;
+        padding-top: 14px;
         border-top: 1px solid #ebf0ed;
         display: flex;
         justify-content: flex-end;
@@ -1724,7 +1723,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         justify-content: center;
         gap: 7px;
         border-radius: 10px;
-        padding: 11px 18px;
+        padding: 10px 16px;
         font-family: inherit;
         font-size: 12.5px;
         font-weight: 700;
@@ -1756,7 +1755,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 18px;
+        padding: 14px;
         background-color: rgba(12, 28, 19, 0.36);
         backdrop-filter: blur(2px);
         -webkit-backdrop-filter: blur(2px);
@@ -1775,13 +1774,13 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
 
     .profile-guard-modal {
         width: min(460px, 100%);
-        max-height: calc(100dvh - 36px);
+        max-height: calc(100dvh - 28px);
         overflow-y: auto;
         overscroll-behavior: contain;
         background-color: #ffffff;
         border: 1px solid #e2ebe5;
         border-radius: 20px;
-        padding: 24px;
+        padding: clamp(18px, 2.5vw, 24px);
         box-shadow: 0 20px 48px rgba(12, 32, 21, 0.22);
         transform: translateY(10px) scale(0.98);
         transition: transform .26s cubic-bezier(.22, 1, .36, 1);
@@ -1796,13 +1795,13 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: flex;
         align-items: center;
         justify-content: flex-start;
-        gap: 12px;
-        margin-bottom: 12px;
+        gap: 10px;
+        margin-bottom: 10px;
     }
 
     .profile-guard-icon-wrap {
-        width: 42px;
-        height: 42px;
+        width: 40px;
+        height: 40px;
         border-radius: 12px;
         background-color: #fef3c7;
         border: 1px solid rgba(217, 119, 6, .28);
@@ -1822,18 +1821,18 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     .profile-guard-desc {
-        margin: 0 0 14px;
+        margin: 0 0 12px;
         font-size: 13px;
-        line-height: 1.55;
+        line-height: 1.5;
         color: #4c6456;
     }
 
     .profile-guard-list-box {
-        padding: 12px 14px;
+        padding: 10px 12px;
         border-radius: 12px;
         background-color: #fef9ec;
         border: 1px solid rgba(217, 119, 6, .26);
-        margin-bottom: 20px;
+        margin-bottom: 16px;
     }
 
     .profile-guard-list-title {
@@ -1841,7 +1840,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         font-size: 11.5px;
         font-weight: 800;
         color: #92400e;
-        margin-bottom: 8px;
+        margin-bottom: 6px;
     }
 
     .profile-guard-chips {
@@ -1864,7 +1863,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: flex;
         align-items: center;
         justify-content: flex-end;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
     }
 
@@ -1872,8 +1871,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 40px;
-        padding: 0 16px;
+        min-height: 38px;
+        padding: 0 15px;
         border-radius: 10px;
         border: 1px solid rgba(22, 54, 38, .18);
         background-color: #ffffff;
@@ -1895,8 +1894,8 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         align-items: center;
         justify-content: center;
         gap: 7px;
-        min-height: 40px;
-        padding: 0 18px;
+        min-height: 38px;
+        padding: 0 16px;
         border-radius: 10px;
         border: 1px solid #176139;
         background-color: #1f7a49;
@@ -1916,7 +1915,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
        ============================================================ */
     @media (max-width: 1199px) {
         .auditorium-cards>.auditorium-card {
-            flex-basis: calc((100% - 16px) / 2);
+            flex-basis: calc((100% - 14px) / 2);
         }
     }
 
@@ -1933,17 +1932,19 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
 
         .upcoming-feed-list,
         .borrower-feed-list {
-            max-height: 320px;
+            max-height: 290px;
         }
     }
 
     @media (max-width: 768px) {
-        .auditorium-cards>.auditorium-card {
-            flex-basis: 85%;
+        .dashboard-page {
+            --dash-gap: 11px;
+            --panel-pad-y: 12px;
+            --panel-pad-x: 13px;
         }
 
-        .modal-content {
-            padding: 18px 18px 22px;
+        .auditorium-cards>.auditorium-card {
+            flex-basis: 86%;
         }
 
         .modal-actions a,
@@ -1955,107 +1956,282 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
 
     @media (max-width: 600px) {
         .dashboard-page {
-            --dash-pad-top: 6px;
-            --dash-pad-bottom: 24px;
-            --dash-gap: 14px;
-            --panel-pad-y: 14px;
-            --panel-pad-x: 14px;
+            --dash-pad-top: 0px;
+            --dash-pad-bottom: 16px;
+            --dash-gap: 10px;
+            --panel-pad-y: 11px;
+            --panel-pad-x: 12px;
         }
 
         .dashboard-topbar {
-            gap: 12px;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 7px;
+            margin-bottom: 10px;
+        }
+
+        .dashboard-welcome {
+            flex: none;
+            width: 100%;
+        }
+
+        .dashboard-welcome h1 {
+            margin-bottom: 2px;
+            line-height: 1.22;
+        }
+
+        .dashboard-welcome p {
+            line-height: 1.35;
         }
 
         .dashboard-topbar .dashboard-action {
             width: 100%;
+            min-height: 38px;
+            padding: 8px 14px;
         }
 
         .stats {
-            gap: 10px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 10px;
         }
 
         .stat-card {
-            padding: 13px 14px;
-            border-radius: 14px;
+            padding: 10px 11px;
+            border-radius: 13px;
+        }
+
+        .stat-top {
+            gap: 6px;
+            margin-bottom: 4px;
+        }
+
+        .stat-icon {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+        }
+
+        .stat-icon svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .stat-card p {
+            margin-top: 2px;
         }
 
         .dashboard-panel {
-            border-radius: 15px;
+            border-radius: 14px;
         }
 
         .section-head {
-            margin-bottom: 12px;
+            align-items: flex-start;
+            flex-wrap: nowrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .section-head>div:first-child {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .section-head-title {
+            gap: 5px;
+            margin-bottom: 2px;
+        }
+
+        .section-head p {
+            line-height: 1.32;
+        }
+
+        .section-head a {
+            font-size: 11.5px;
+            gap: 3px;
+            padding-top: 2px;
+        }
+
+        .section-head a svg {
+            width: 13px;
+            height: 13px;
+        }
+
+        .chart-year-nav {
+            padding: 2px;
+            gap: 1px;
+        }
+
+        .chart-year-btn {
+            width: 22px;
+            height: 22px;
+        }
+
+        .chart-year-trigger {
+            padding: 2px 6px;
+            gap: 3px;
+        }
+
+        .chart-canvas-wrap {
+            height: 195px;
+            padding: 8px 8px 6px;
+            border-radius: 12px;
+        }
+
+        .chart-toolbar-row {
+            gap: 4px 8px;
+            margin-bottom: 4px;
+            min-height: 20px;
+        }
+
+        .upcoming-feed-list,
+        .borrower-feed-list {
+            max-height: 260px;
             gap: 8px;
         }
 
         .upcoming-card {
-            padding: 12px 13px;
-            gap: 10px;
+            padding: 9px 10px;
+            gap: 9px;
+            border-radius: 12px;
         }
 
         .upcoming-date-box {
-            width: 52px;
-            min-height: 56px;
+            width: 46px;
+            min-height: 50px;
             border-radius: 10px;
+            padding: 4px 3px;
         }
 
         .upcoming-date-day {
-            font-size: 16px;
+            font-size: 15px;
         }
 
         .upcoming-card-top,
         .proto-card-top {
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
+            align-items: flex-start;
             gap: 6px;
+            margin-bottom: 5px;
         }
 
         .proto-card {
-            padding: 13px 14px;
+            padding: 10px 11px;
+            border-radius: 12px;
         }
 
         .upcoming-schedule-bar,
         .proto-schedule-bar {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 5px;
-            padding-top: 8px;
+            flex-direction: row;
+            align-items: center;
+            justify-content: flex-start;
+            flex-wrap: wrap;
+            gap: 3px 10px;
+            padding-top: 5px;
+        }
+
+        .dash-empty-state {
+            padding: 16px 12px;
+            border-radius: 11px;
+        }
+
+        .guide-list {
+            gap: 7px;
+        }
+
+        .guide-item {
+            padding: 9px 11px;
+            gap: 9px;
+            border-radius: 11px;
+        }
+
+        .guide-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+        }
+
+        .auditorium-arrow {
+            width: 28px;
+            height: 28px;
+        }
+
+        .auditorium-arrow svg {
+            width: 15px;
+            height: 15px;
+        }
+
+        .auditorium-cards {
+            gap: 10px;
+            padding: 0 0 2px;
         }
 
         .auditorium-cards>.auditorium-card {
-            flex-basis: 89%;
+            flex-basis: 86%;
         }
 
-        .chart-canvas-wrap {
-            height: 230px;
-            padding: 10px 10px 8px;
+        .auditorium-image-wrap,
+        .aud-slider,
+        .auditorium-no-image {
+            height: 138px;
+        }
+
+        .auditorium-card-content {
+            padding: 10px 12px 11px;
+        }
+
+        .auditorium-card-head {
+            gap: 6px;
+            margin-bottom: 4px;
+        }
+
+        .auditorium-description {
+            margin-bottom: 6px;
+        }
+
+        .auditorium-meta {
+            gap: 3px;
+            margin-bottom: 8px;
+        }
+
+        .auditorium-actions a,
+        .auditorium-actions button.btn-booking,
+        .auditorium-actions .btn-booking-disabled {
+            padding: 8px 10px;
         }
 
         .auditorium-modal {
-            padding: 10px;
+            padding: 8px;
         }
 
         .auditorium-modal-box {
-            width: calc(100vw - 20px);
-            max-height: calc(100dvh - 20px);
-            border-radius: 18px;
+            width: calc(100vw - 16px);
+            max-height: calc(100dvh - 16px);
+            border-radius: 16px;
         }
 
         .aud-slider.is-modal-slider {
-            height: 205px !important;
+            height: 195px !important;
         }
 
-        .profile-guard-modal {
-            padding: 20px 18px;
+        .profile-guard-actions {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+
+        .profile-guard-btn-secondary,
+        .profile-guard-btn-primary {
+            width: 100%;
         }
     }
 
-    @media (max-width: 400px) {
+    @media (max-width: 330px) {
         .stats {
             grid-template-columns: minmax(0, 1fr);
         }
 
-        .auditorium-cards>.auditorium-card {
-            flex-basis: 94%;
+        .section-head {
+            flex-wrap: wrap;
         }
     }
 
