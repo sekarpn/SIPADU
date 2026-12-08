@@ -272,6 +272,8 @@ $contactIcons = [
     html {
         scroll-behavior: smooth;
         scroll-padding-top: var(--nav-offset);
+        max-width: 100%;
+        overflow-x: hidden;
         overflow-x: clip;
         scrollbar-width: thin;
         scrollbar-color: rgba(22, 54, 38, 0.18) transparent;
@@ -297,6 +299,8 @@ $contactIcons = [
     body {
         margin: 0;
         padding-top: var(--nav-offset);
+        max-width: 100%;
+        overflow-x: hidden;
         overflow-x: clip;
         color: var(--lp-ink);
         font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
@@ -311,6 +315,7 @@ $contactIcons = [
         width: min(1480px, calc(100% - clamp(16px, 4vw, 72px)));
         margin: 6px auto 24px;
         border-radius: clamp(16px, 1.8vw, 24px);
+        overflow: hidden;
         overflow: clip;
         background: var(--lp-glass);
         border: 1px solid rgba(255, 255, 255, .68);
@@ -425,6 +430,8 @@ $contactIcons = [
         transform: translateX(-50%);
         z-index: 9998;
         width: calc(100% - 20px);
+        max-height: calc(100dvh - 96px);
+        overflow-y: auto;
         padding: 12px;
         border-radius: 16px;
         background: rgba(255, 255, 255, .94);
@@ -1264,6 +1271,10 @@ $contactIcons = [
         gap: 28px;
     }
 
+    .footer-grid>div {
+        min-width: 0;
+    }
+
     .footer h4 {
         font-size: 12px;
         margin: 0 0 10px;
@@ -1315,6 +1326,7 @@ $contactIcons = [
         font-size: 11px;
         color: var(--lp-muted);
         min-width: 0;
+        max-width: 100%;
     }
 
     .footer-contact-row svg {
@@ -1354,14 +1366,14 @@ $contactIcons = [
         transform: none;
     }
 
-    /* LAPTOP MENENGAH (<= 1240px) */
-    @media (max-width: 1240px) {
+    /* DESKTOP & LAPTOP MENENGAH (<= 1320px) */
+    @media (max-width: 1320px) {
         .hero-copy {
-            width: min(560px, 60vw);
+            width: min(520px, calc(100% - 390px));
         }
 
         .hero h1 {
-            font-size: clamp(20px, 2.85vw, 42px);
+            font-size: clamp(20px, 2.75vw, 40px);
         }
 
         .note,
@@ -1370,6 +1382,21 @@ $contactIcons = [
         .integration-card {
             width: 170px;
             padding: 13px;
+        }
+    }
+
+    /* SMALL LAPTOP & TABLET LANDSCAPE (<= 1100px) */
+    @media (max-width: 1100px) {
+        .hero-copy {
+            width: min(680px, 100%);
+        }
+
+        .hero h1 {
+            font-size: clamp(24px, 3.8vw, 44px);
+        }
+
+        .float-card {
+            display: none;
         }
     }
 
@@ -1409,17 +1436,18 @@ $contactIcons = [
             font-size: clamp(22px, 4.4vw, 38px);
         }
 
-        .float-card {
-            display: none;
-        }
-
         .section,
         .dark-section {
             padding: 48px 20px;
         }
 
+        .alur-steps-track {
+            scroll-snap-type: x proximity;
+        }
+
         .alur-step-node {
             flex: 0 0 calc((100% - 24px) / 2.3);
+            scroll-snap-align: start;
         }
 
         .steps,
@@ -1470,6 +1498,7 @@ $contactIcons = [
         .lnav-drawer {
             top: 72px;
             width: calc(100% - 12px);
+            max-height: calc(100dvh - 84px);
         }
 
         .brand span {
@@ -1489,8 +1518,14 @@ $contactIcons = [
         }
 
         .hero h1 {
-            font-size: clamp(16.5px, 5vw, 25px);
-            line-height: 1.22;
+            font-size: clamp(18px, 5.4vw, 26px);
+            line-height: 1.24;
+        }
+
+        .hero h1 .lead,
+        .hero h1 .soft {
+            white-space: normal;
+            text-wrap: balance;
         }
 
         .hero p {
@@ -1522,7 +1557,7 @@ $contactIcons = [
         }
 
         .alur-step-node {
-            flex: 0 0 min(82%, 300px);
+            flex: 0 0 min(84%, 300px);
             padding: 16px;
             border-radius: 14px;
         }
@@ -1530,6 +1565,10 @@ $contactIcons = [
         .step {
             padding: 18px;
             border-radius: 14px;
+        }
+
+        .step b {
+            font-size: 30px;
         }
 
         .panduan-card {
@@ -1544,6 +1583,10 @@ $contactIcons = [
         .faq-pill-card {
             padding: 14px 15px;
             border-radius: 14px;
+        }
+
+        .faq-pill-header {
+            gap: 10px;
         }
 
         .faq-pill-question {
@@ -1568,6 +1611,16 @@ $contactIcons = [
             padding-top: 16px;
         }
 
+        .cta-contact-card {
+            align-items: flex-start;
+        }
+
+        .cta-contact-meta span {
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.4;
+        }
+
         .footer {
             padding: 28px 14px 18px;
         }
@@ -1580,10 +1633,34 @@ $contactIcons = [
         .footer-grid>div:first-child {
             grid-column: auto;
         }
+
+        .footer a {
+            padding: 2px 0;
+        }
+
+        .footer-contact-row {
+            align-items: flex-start;
+        }
+
+        .footer-contact-row span,
+        .footer-contact-row a {
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.45;
+        }
     }
 
     /* HANDPHONE LAYAR SANGAT SEMPIT (<= 380px) */
     @media (max-width: 380px) {
+        .lnav {
+            padding: 6px 8px;
+            gap: 4px;
+        }
+
+        .brand {
+            gap: 6px;
+        }
+
         .brand img {
             width: 24px;
             height: 24px;
@@ -1594,17 +1671,25 @@ $contactIcons = [
         }
 
         .lnav-actions {
-            gap: 5px;
+            gap: 4px;
         }
 
         .lbtn {
-            padding: 6px 9px;
+            padding: 6px 8px;
             font-size: 10.5px;
         }
 
         .lnav-toggle {
             width: 32px;
             height: 32px;
+        }
+
+        .hero h1 {
+            font-size: clamp(16.5px, 5.2vw, 20px);
+        }
+
+        .alur-step-node {
+            flex: 0 0 min(86%, 260px);
         }
     }
 </style>
