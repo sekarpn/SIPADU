@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Auditorium;
 use App\Models\SiteContent;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\Schema;
 
 class ChatbotController extends Controller
 {
+    private const CAMPUS_LIMO = 'UPNVJ-Kampus Limo';
+    private const CAMPUS_PONLAB = 'UPNVJ-Kampus Pondok Labu';
+    private const MIN_ADVANCE_DAYS = 7;
+
     public function reply(Request $request)
     {
         $validated = $request->validate([
@@ -28,11 +32,12 @@ class ChatbotController extends Controller
         $message    = mb_strtolower($rawMessage);
         $action     = (string) ($validated['action'] ?? '');
 
-        $auditoriums = Auditorium::where('is_active', true)->orderBy('name')->get();
+        $allAuditoriums    = Auditorium::orderByDesc('is_active')->orderBy('name')->get();
+        $activeAuditoriums = $allAuditoriums->where('is_active', true)->values();
 
-        // Input manual untuk cek jadwal: contoh 'cek jadwal BTI 2026-12-20' atau 'BTI 20/12/2026'.
-        if ($rawMessage !== '' && preg_match('/\b(cek|lihat|jadwal|tersedia|ketersediaan)\b/i', $message)) {
-            $matchedRoom = $this->findAuditoriumByKeyword($message, $auditoriums);
+        // Input manual untuk cek jadwal (toleran typo pada kata 'cek/jadwal/tersedia' maupun nama auditorium)
+        if ($rawMessage !== '' && $this->messageHasFuzzyKeyword($message, ['cek', 'lihat', 'jadwal', 'tersedia', 'ketersediaan', 'booking', 'kosong'])) {
+            $matchedRoom = $this->findAuditoriumByKeyword($message, $allAuditoriums);
             $manualDate = null;
             if (preg_match('/\b(\d{4}-\d{2}-\d{2})\b/', $rawMessage, $dateMatch)) {
                 try {
@@ -46,24 +51,43 @@ class ChatbotController extends Controller
                 }
             }
             if ($matchedRoom && $manualDate) {
+                if (!$matchedRoom->is_active) {
+                    $reason = !empty($matchedRoom->deactivation_reason) ? " ({$matchedRoom->deactivation_reason})" : '';
+                    return response()->json([
+                        'reply' => "**{$matchedRoom->name}** saat ini berstatus **Nonaktif**{$reason}, sehingga belum dapat dipinjam atau dicek jadwalnya.",
+                        'quick_replies' => $this->defaultQuickReplies(),
+                    ]);
+                }
                 return $this->handleCheckAvailability($matchedRoom->id, $manualDate);
             }
         }
 
-        // 1. AKSI INTERAKTIF UI (DATE PICKER & CEK JADWAL LANGSUNG)
+        // 1. AKSI INTERAKTIF UI (DATE PICKER & CEK JADWAL LANGSUNG — MINIMAL H-7 SEJAK HARI INI)
         if ($action === 'ask_date') {
-            $room = Auditorium::where('is_active', true)->find((int) $request->input('auditorium_id'));
+            $room = Auditorium::find((int) $request->input('auditorium_id'));
             if (!$room) {
-                return response()->json(['reply' => 'Auditorium tidak ditemukan atau sedang tidak aktif. Silakan pilih auditorium lain.', 'quick_replies' => $this->defaultQuickReplies()]);
+                return response()->json([
+                    'reply' => 'Auditorium tidak ditemukan. Silakan pilih auditorium lain.',
+                    'quick_replies' => $this->defaultQuickReplies(),
+                ]);
             }
-            $audId = $room->id;
-            $audName = $room->name;
+            if (!$room->is_active) {
+                $reason = !empty($room->deactivation_reason) ? " ({$room->deactivation_reason})" : '';
+                return response()->json([
+                    'reply' => "**{$room->name}** saat ini berstatus **Nonaktif**{$reason}, sehingga tidak tersedia untuk peminjaman.",
+                    'quick_replies' => $this->defaultQuickReplies(),
+                ]);
+            }
+
+            $minDate = $this->minBookableDate();
+            $minDateFormatted = $minDate->locale('id')->translatedFormat('d F Y');
 
             return response()->json([
-                'reply' => "Silakan pilih tanggal rencana penggunaan untuk **{$audName}**:",
+                'reply' => "Silakan pilih tanggal rencana penggunaan untuk **{$room->name}** (minimal H-7 sebelum kegiatan):",
                 'show_date_picker' => true,
-                'auditorium_id' => $audId,
-                'auditorium_name' => $audName,
+                'min_date' => $minDate->format('Y-m-d'),
+                'auditorium_id' => $room->id,
+                'auditorium_name' => $room->name,
             ]);
         }
 
@@ -85,16 +109,15 @@ class ChatbotController extends Controller
             ]);
         }
 
-        // Semua pertanyaan manual yang bukan aksi UI atau sapaan diteruskan ke AI.
-        // Pengguna bebas bertanya dengan kalimat sendiri, bukan hanya memakai quick reply.
-        // AI tetap dibatasi oleh fakta aktual yang dikumpulkan dari database SIPADU.
-        $isGreeting = in_array($message, ['halo', 'hai', 'hi', 'menu', 'mulai', 'start', 'p'], true);
+        // 2. PERTANYAAN NATURAL KE GEMINI AI DENGAN DETEKSI TYPO & FAKTA DATABASE TERKELOMPOK PER LOKASI KAMPUS
+        $isGreeting = in_array($message, ['halo', 'hai', 'hi', 'menu', 'mulai', 'start', 'p', 'hallo', 'helo'], true);
         $apiKey = config('services.gemini.key');
 
         if (!$isGreeting && $rawMessage !== '' && !empty($apiKey)) {
             $aiResponse = $this->askAiWithDatabaseFacts(
                 $rawMessage,
-                $auditoriums,
+                $allAuditoriums,
+                $activeAuditoriums,
                 $request->input('participants')
             );
 
@@ -103,37 +126,58 @@ class ChatbotController extends Controller
             }
         }
 
-        // 3. FALLBACK LOKAL (JIKA SAPAAN AWAL / API KEY BELUM DIISI / OFFLINE)
-        return $this->localRuleFallback($message, $action, $auditoriums, $request->input('participants'));
+        // 3. FALLBACK LOKAL DENGAN FUZZY TYPO DETECTION
+        return $this->localRuleFallback($message, $action, $allAuditoriums, $activeAuditoriums, $request->input('participants'));
+    }
+
+    /**
+     * Tanggal paling awal yang dapat dicek & diajukan peminjamannya (H+7 sejak hari ini).
+     */
+    private function minBookableDate(): Carbon
+    {
+        return now()->startOfDay()->addDays(self::MIN_ADVANCE_DAYS);
     }
 
     /**
      * Mengumpulkan fakta database real-time lalu meminta AI menjawab strictly berdasarkan fakta tersebut.
      */
-    private function askAiWithDatabaseFacts(string $userQuestion, Collection $auditoriums, $explicitParticipants = null): ?array
-    {
-        $factsContext = $this->buildDatabaseFacts($auditoriums);
+    private function askAiWithDatabaseFacts(
+        string $userQuestion,
+        Collection $allAuditoriums,
+        Collection $activeAuditoriums,
+        $explicitParticipants = null
+    ): ?array {
+        $factsContext = $this->buildDatabaseFacts($allAuditoriums);
         $today = now()->locale('id')->translatedFormat('d F Y');
+        $minDate = $this->minBookableDate();
+        $minDateFormatted = $minDate->locale('id')->translatedFormat('d F Y');
+        $minDateIso = $minDate->format('Y-m-d');
 
         $systemPrompt = <<<PROMPT
 Anda adalah **Asisten SIPADU**, asisten informasi untuk Sistem Peminjaman Auditorium UPN Veteran Jakarta.
 Tanggal hari ini: {$today}.
+Tanggal paling awal yang dapat dicek/diajukan peminjamannya (aturan H-7 sebelum kegiatan berlangsung): {$minDateFormatted} ({$minDateIso}).
 
-TUJUAN:
-Pahami kebutuhan pengguna dari kalimat bebas yang mereka ketik sendiri. Jangan mengharuskan pengguna memakai contoh pertanyaan, tombol, kata kunci tertentu, atau format kalimat tertentu. Tangkap maksud pertanyaan meskipun bahasanya santai, ada typo ringan, singkatan, atau beberapa kebutuhan digabung dalam satu pesan.
+TUJUAN & DETEKSI TYPO:
+Pahami kebutuhan pengguna dari kalimat bebas yang mereka ketik sendiri, meskipun terdapat **typo / salah ketik** (misalnya: "auditorum", "auditrium", "lmo", "limoo", "ponlb", "pondk labu", "bti", "wahdin", "jadwl", "syrat", "alr", "kapasits", "pesrta", huruf tertukar, huruf ganda, atau huruf hilang), bahasa santai, maupun singkatan ("ponlab" = UPNVJ-Kampus Pondok Labu, "limo" = UPNVJ-Kampus Limo).
+Cocokkan kata yang typo tersebut ke istilah, lokasi kampus, atau nama auditorium yang paling mendekati di dalam FAKTA DATABASE SIPADU tanpa menyalahkan atau menegur pengguna atas typo-nya.
 
 CARA MENJAWAB:
-1. Identifikasi maksud pengguna terlebih dahulu, lalu jawab langsung sesuai kebutuhan. Jangan sekadar mengulang daftar menu atau quick reply.
-2. Gunakan seluruh bagian FAKTA DATABASE SIPADU yang relevan. Informasi dapat berasal dari data auditorium, konten SOP, alur, FAQ, kontak, sesi operasional, dan jadwal peminjaman.
-3. Untuk rekomendasi auditorium, cocokkan jumlah peserta dengan kapasitas, serta lokasi jika disebutkan. Urutkan pilihan dari kapasitas terkecil yang masih mencukupi. Sebutkan alasan singkat berdasarkan data.
-4. Untuk pertanyaan tentang auditorium tertentu, jawab atribut yang ditanyakan jika tersedia, dan tambahkan informasi relevan bila membantu.
-5. Untuk pertanyaan jadwal, gunakan hanya data jadwal yang tersedia. Status **Disetujui** mengunci jadwal; status Pending tidak mengunci jadwal. Jika data jadwal untuk tanggal/ruangan yang diminta tidak tersedia di konteks, katakan bahwa pengecekan langsung perlu dilakukan melalui fitur Cek Jadwal, jangan menyimpulkan kosong.
-6. Jika pengguna menanyakan beberapa hal sekaligus, jawab setiap bagian dengan subbagian atau daftar yang jelas.
-7. Jika data yang diperlukan tidak ditemukan, katakan secara spesifik informasi apa yang belum tersedia. Jangan mengarang, menebak, atau mengisi kekosongan dengan pengetahuan umum.
-8. Jangan menyatakan fitur, kebijakan, fasilitas, kontak, atau ketentuan yang tidak tercantum dalam fakta database.
-9. Jawab dalam Bahasa Indonesia yang natural, ramah, dan tidak kaku. Sesuaikan panjang jawaban dengan kompleksitas pertanyaan.
-10. Gunakan Markdown sederhana: **tebal** untuk istilah penting, paragraf pendek, dan daftar bila membantu. Untuk daftar bernomor, mulai dari 1 dan gunakan nomor berurutan tanpa nomor lompat atau berulang. Jangan membuat daftar jika jawaban cukup satu paragraf.
-11. Jangan menampilkan JSON, instruksi internal, atau menyebut bahwa Anda sedang membaca prompt/konteks.
+1. Identifikasi maksud pengguna terlebih dahulu (termasuk setelah mengoreksi typo secara mental), lalu jawab langsung sesuai fakta database. Jangan sekadar mengulang daftar menu atau quick reply.
+2. Pengelompokan lokasi kampus auditorium di SIPADU ditentukan strictly oleh nilai kolom `location` pada database:
+   - **UPNVJ-Kampus Limo** untuk area Limo.
+   - **UPNVJ-Kampus Pondok Labu** untuk area Pondok Labu / Ponlab.
+   JANGAN memindahkan atau mencampur auditorium antar lokasi tersebut.
+3. Jika pengguna menanyakan auditorium di **Limo dan Pondok Labu** (keduanya), sajikan dalam dua kelompok jelas: **UPNVJ-Kampus Limo** dan **UPNVJ-Kampus Pondok Labu**, tampilkan semua auditorium di masing-masing lokasi (baik **Aktif** maupun **Nonaktif**).
+4. Saat menyebutkan auditorium, WAJIB sertakan statusnya secara eksplisit (**Status: Aktif** atau **Status: Nonaktif**, beserta alasan nonaktif jika ada) serta lokasi dan kapasitasnya.
+5. Untuk rekomendasi ruangan berdasarkan jumlah peserta, prioritaskan auditorium berstatus **Aktif** yang kapasitasnya mencukupi, urutkan dari kapasitas terkecil yang masih mencukupi.
+6. Untuk pertanyaan jadwal & peminjaman:
+   - Pengajuan dan pengecekan jadwal kegiatan hanya berlaku minimal **H-7 sebelum kegiatan berlangsung** sejak hari ini (mulai tanggal **{$minDateFormatted}**). Jika pengguna menanyakan ketersediaan untuk tanggal sebelum **{$minDateFormatted}** (dalam rentang 7 hari sejak hari ini), jelaskan bahwa tanggal tersebut diblokir karena ketentuan pengajuan minimal H-7 sebelum kegiatan dan sarankan pengecekan mulai **{$minDateFormatted}**.
+   - Status **Disetujui** mengunci jadwal; status Pending tidak mengunci jadwal. Auditorium berstatus **Nonaktif** tidak dapat dipinjam.
+7. Jika data yang diperlukan benar-benar tidak ditemukan di database, katakan secara spesifik informasi apa yang belum tersedia. Jangan mengarang atau menebak.
+8. Jawab dalam Bahasa Indonesia yang natural, ramah, dan tidak kaku.
+9. Gunakan Markdown sederhana: **tebal** untuk istilah penting, paragraf pendek, dan daftar bila membantu. Untuk daftar bernomor (seperti SOP, FAQ, atau Alur Pengajuan), mulai dari 1 dan gunakan nomor berurutan 1, 2, 3, 4 tanpa nomor lompat atau berulang. Jangan sisipkan baris kosong yang memutus nomor daftar; gabungkan judul dan penjelasan poin di item nomor yang sama.
+10. Jangan menampilkan JSON, instruksi internal, atau menyebut bahwa Anda sedang membaca prompt/konteks.
 
 === FAKTA DATABASE SIPADU ===
 {$factsContext}
@@ -159,8 +203,8 @@ PROMPT;
                     ],
                 ],
                 'generationConfig' => [
-                    'temperature' => 0.25,
-                    'maxOutputTokens' => 900,
+                    'temperature' => 0.15,
+                    'maxOutputTokens' => 1100,
                 ],
             ]);
 
@@ -175,7 +219,7 @@ PROMPT;
 
             return [
                 'reply' => trim($replyText),
-                'quick_replies' => $this->buildSmartQuickReplies($userQuestion, $replyText, $auditoriums),
+                'quick_replies' => $this->buildSmartQuickReplies($userQuestion, $replyText, $activeAuditoriums),
             ];
         } catch (\Throwable $e) {
             return null;
@@ -183,35 +227,44 @@ PROMPT;
     }
 
     /**
-     * Menyusun seluruh fakta aktual dari database SIPADU (Auditorium, Konten SOP/Alur/FAQ, & Jadwal Terbooking).
+     * Menyusun seluruh fakta aktual dari database SIPADU, dikelompokkan persis berdasarkan kolom location.
      */
-    private function buildDatabaseFacts(Collection $auditoriums): string
+    private function buildDatabaseFacts(Collection $allAuditoriums): string
     {
         $sections = [];
 
-        // A. Fakta Auditorium Aktif
-        $audLines = ["[DAFTAR AUDITORIUM AKTIF]"];
-        if ($auditoriums->isEmpty()) {
-            $audLines[] = "- Belum ada auditorium aktif.";
+        // A. Fakta Auditorium Dikelompokkan Berdasarkan Nilai Kolom location
+        $audLines = ["[DAFTAR AUDITORIUM BERDASARKAN LOKASI KAMPUS (AKTIF & NONAKTIF)]"];
+        if ($allAuditoriums->isEmpty()) {
+            $audLines[] = "- Belum ada data auditorium terdaftar.";
         } else {
-            foreach ($auditoriums as $aud) {
-                $facilities = is_array($aud->facilities)
-                    ? implode(', ', $aud->facilities)
-                    : ($aud->facilities ?: 'Informasi menyusul');
-                $cap = $aud->capacity ? "{$aud->capacity} orang" : 'Belum ditentukan';
-                $loc = $aud->location ?: 'Tidak disebutkan';
-                $desc = $aud->description ?: '-';
+            $grouped = $allAuditoriums->groupBy(fn($aud) => $this->normalizeCampusLocation($aud->location));
+            foreach ($grouped as $campusLocation => $rooms) {
+                $audLines[] = "\nLokasi: {$campusLocation} ({$rooms->count()} ruangan)";
+                foreach ($rooms as $aud) {
+                    $statusText = $aud->is_active ? 'Aktif' : 'Nonaktif';
+                    $reasonText = (!$aud->is_active && !empty($aud->deactivation_reason))
+                        ? " | Alasan Nonaktif: {$aud->deactivation_reason}"
+                        : '';
+                    $facilities = is_array($aud->facilities)
+                        ? implode(', ', $aud->facilities)
+                        : ($aud->facilities ?: 'Informasi menyusul');
+                    $cap = $aud->capacity ? "{$aud->capacity} orang" : 'Belum ditentukan';
+                    $rawLoc = $aud->location ?: $campusLocation;
+                    $desc = $aud->description ?: '-';
 
-                $audLines[] = "- ID: {$aud->id} | Nama: {$aud->name} | Lokasi: {$loc} | Kapasitas: {$cap} | Fasilitas: {$facilities} | Deskripsi: {$desc}";
+                    $audLines[] = "- ID: {$aud->id} | Nama: {$aud->name} | Lokasi: {$rawLoc} | Status: {$statusText}{$reasonText} | Kapasitas: {$cap} | Fasilitas: {$facilities} | Deskripsi: {$desc}";
+                }
             }
         }
         $sections[] = implode("\n", $audLines);
 
+        $minDateFormatted = $this->minBookableDate()->locale('id')->translatedFormat('d F Y');
         $sessionLines = ['[SESI DAN JAM OPERASIONAL SIPADU]'];
         foreach (config('booking_sessions.sessions', []) as $session) {
             $sessionLines[] = '- ' . ($session['label'] ?? 'Sesi') . ': ' . ($session['start'] ?? '-') . ' sampai ' . ($session['end'] ?? '-');
         }
-        $sessionLines[] = '- Pengajuan peminjaman dapat dilakukan paling lambat H-7 sebelum tanggal penggunaan.';
+        $sessionLines[] = "- Pengajuan dan pengecekan ketersediaan jadwal hanya dapat dilakukan paling lambat H-7 sebelum kegiatan berlangsung sejak hari ini (mulai tanggal {$minDateFormatted}; 7 hari sejak hari ini diblokir).";
         $sections[] = implode("\n", $sessionLines);
 
         // B. Fakta Konten Informasi (Alur, SOP, FAQ, Kontak)
@@ -230,14 +283,15 @@ PROMPT;
             $sections[] = implode("\n", $contentLines);
         }
 
-        // C. Fakta Jadwal Terpakai (45 hari ke depan)
+        // C. Fakta Jadwal Terpakai (mulai H+7 sampai 60 hari ke depan)
         if (Schema::hasTable('bookings')) {
             $dateCol = Schema::hasColumn('bookings', 'booking_date') ? 'booking_date' : null;
             $upcoming = collect();
+            $minDateStr = $this->minBookableDate()->toDateString();
             if ($dateCol && Schema::hasColumn('bookings', 'start_time') && Schema::hasColumn('bookings', 'end_time')) {
                 $upcoming = DB::table('bookings')
-                    ->whereDate($dateCol, '>=', now()->toDateString())
-                    ->whereDate($dateCol, '<=', now()->addDays(45)->toDateString())
+                    ->whereDate($dateCol, '>=', $minDateStr)
+                    ->whereDate($dateCol, '<=', now()->addDays(60)->toDateString())
                     ->where('status', 'Disetujui')
                     ->orderBy($dateCol)
                     ->orderBy('start_time')
@@ -245,11 +299,11 @@ PROMPT;
                     ->get();
             }
 
-            $bookLines = ["[JADWAL YANG SUDAH DISETUJUI DAN MENGUNCI SLOT]"];
+            $bookLines = ["[JADWAL YANG SUDAH DISETUJUI DAN MENGUNCI SLOT (MULAI {$minDateStr})]"];
             if ($upcoming->isEmpty()) {
-                $bookLines[] = "- Belum ada peminjaman berstatus Disetujui dalam 45 hari ke depan. Pengajuan Pending belum mengunci jadwal.";
+                $bookLines[] = "- Belum ada peminjaman berstatus Disetujui mulai {$minDateStr} dalam 60 hari ke depan. Pengajuan Pending belum mengunci jadwal.";
             } else {
-                $audMap = $auditoriums->pluck('name', 'id');
+                $audMap = $allAuditoriums->pluck('name', 'id');
                 foreach ($upcoming as $b) {
                     $rName = $audMap[$b->auditorium_id] ?? "Auditorium #{$b->auditorium_id}";
                     $start = substr((string) $b->start_time, 0, 5);
@@ -264,14 +318,14 @@ PROMPT;
     }
 
     /**
-     * Menambahkan tombol cepat (Cek Jadwal) secara otomatis jika jawaban AI menyebut nama auditorium.
+     * Menambahkan tombol cepat (Cek Jadwal) secara otomatis hanya untuk auditorium berstatus Aktif.
      */
-    private function buildSmartQuickReplies(string $userQuestion, string $aiReply, Collection $auditoriums): array
+    private function buildSmartQuickReplies(string $userQuestion, string $aiReply, Collection $activeAuditoriums): array
     {
         $combined = strtolower($userQuestion . ' ' . $aiReply);
         $replies = [];
 
-        foreach ($auditoriums as $aud) {
+        foreach ($activeAuditoriums as $aud) {
             if (str_contains($combined, strtolower($aud->name))) {
                 $replies[] = [
                     'label' => "Cek Jadwal {$aud->name}",
@@ -292,14 +346,50 @@ PROMPT;
 
     private function handleCheckAvailability(int $audId, string $date)
     {
-        $room = Auditorium::where('is_active', true)->find($audId);
+        $room = Auditorium::find($audId);
 
-        if (!$room || !$date || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || strtotime($date) < strtotime(now()->toDateString())) {
+        if (!$room) {
             return response()->json([
-                'reply' => 'Data auditorium atau tanggal belum lengkap. Silakan pilih ulang.',
+                'reply' => 'Data auditorium tidak ditemukan. Silakan pilih ulang.',
                 'quick_replies' => [
                     ['label' => 'Rekomendasi Ruangan', 'action' => 'recommend_room'],
                 ],
+            ]);
+        }
+
+        if (!$room->is_active) {
+            $reason = !empty($room->deactivation_reason) ? " ({$room->deactivation_reason})" : '';
+            return response()->json([
+                'reply' => "**{$room->name}** saat ini berstatus **Nonaktif**{$reason}, sehingga tidak dapat dipinjam.",
+                'quick_replies' => $this->defaultQuickReplies(),
+            ]);
+        }
+
+        if (!$date || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return response()->json([
+                'reply' => 'Format tanggal belum valid. Silakan pilih tanggal kembali pada kalender.',
+                'quick_replies' => [
+                    [
+                        'label' => 'Pilih Tanggal Ulang',
+                        'action' => 'ask_date',
+                        'auditorium_id' => $room->id,
+                        'auditorium_name' => $room->name,
+                    ],
+                ],
+            ]);
+        }
+
+        $minDate = $this->minBookableDate();
+        $selectedDate = Carbon::createFromFormat('!Y-m-d', $date)->startOfDay();
+
+        if ($selectedDate->lt($minDate)) {
+            $minDateFormatted = $minDate->locale('id')->translatedFormat('d F Y');
+            return response()->json([
+                'reply' => "Pengecekan jadwal dan pengajuan peminjaman hanya dapat dilakukan minimal **H-7 sebelum kegiatan berlangsung** sejak hari ini. Tanggal dalam 7 hari ke depan diblokir, silakan pilih tanggal mulai **{$minDateFormatted}**:",
+                'show_date_picker' => true,
+                'min_date' => $minDate->format('Y-m-d'),
+                'auditorium_id' => $room->id,
+                'auditorium_name' => $room->name,
             ]);
         }
 
@@ -342,43 +432,60 @@ PROMPT;
     }
 
     /**
-     * Fallback aturan lokal jika Gemini API offline / belum dikonfigurasi / sapaan awal.
+     * Fallback aturan lokal dengan deteksi typo (Levenshtein / fuzzy token matching) jika Gemini API offline.
      */
-    private function localRuleFallback(string $message, string $action, Collection $auditoriums, $explicitParticipants = null)
-    {
-        $matchedLocation = $this->detectLocationFilter($message, $auditoriums);
+    private function localRuleFallback(
+        string $message,
+        string $action,
+        Collection $allAuditoriums,
+        Collection $activeAuditoriums,
+        $explicitParticipants = null
+    ) {
+        $matchedCampuses = $this->detectCampusFilters($message, $allAuditoriums);
 
-        preg_match('/(\d+)\s*(orang|peserta|tamu|mahasiswa|kursi|kapasitas)/i', $message, $matches);
-        $participants = (int) ($explicitParticipants ?: ($matches[1] ?? 0));
+        // Deteksi jumlah peserta termasuk typo satuan (orng, pesrta, mhasiswa, kapastas)
+        $participants = (int) ($explicitParticipants ?: 0);
+        if ($participants <= 0 && preg_match('/\b(\d+)\s*([a-z]{3,12})/i', $message, $matches)) {
+            $unitWord = mb_strtolower($matches[2]);
+            if ($this->isFuzzyMatch($unitWord, ['orang', 'peserta', 'tamu', 'mahasiswa', 'kursi', 'kapasitas', 'org', 'pax'])) {
+                $participants = (int) $matches[1];
+            }
+        }
 
-        // 1. Rekomendasi berdasarkan jumlah peserta (+ opsional lokasi)
+        // 1. Rekomendasi berdasarkan jumlah peserta (+ opsional filter kampus)
         if ($action === 'recommend_room' || $participants > 0) {
-            $filtered = $auditoriums->filter(function ($room) use ($participants, $matchedLocation) {
+            $filtered = $activeAuditoriums->filter(function ($room) use ($participants, $matchedCampuses) {
                 $fitCap = !is_null($room->capacity) && (int) $room->capacity >= $participants;
-                $fitLoc = !$matchedLocation || str_contains(strtolower((string) $room->location), $matchedLocation);
-                return $fitCap && $fitLoc;
+                if (!$fitCap) return false;
+                if (empty($matchedCampuses)) return true;
+
+                return in_array($this->normalizeCampusLocation($room->location), $matchedCampuses, true);
             })->sortBy('capacity')->values();
 
             if ($filtered->isEmpty()) {
-                $locLabel = $matchedLocation ? " di area **" . ucwords($matchedLocation) . "**" : "";
-                $maxRoom = $auditoriums->sortByDesc('capacity')->first();
+                $locLabel = !empty($matchedCampuses)
+                    ? ' di **' . implode(' & ', $matchedCampuses) . '**'
+                    : '';
+                $maxRoom = $activeAuditoriums->sortByDesc('capacity')->first();
 
                 return response()->json([
                     'reply' => $maxRoom && $maxRoom->capacity
-                        ? "Belum ada auditorium aktif{$locLabel} yang memuat **{$participants} peserta**. Kapasitas terbesar yang tercatat adalah **{$maxRoom->name}** ({$maxRoom->capacity} orang — {$maxRoom->location})."
-                        : "Belum ada data kapasitas auditorium aktif yang cukup untuk memastikan ruangan bagi **{$participants} peserta**. Silakan konfirmasi ke pengelola.",
+                        ? "Belum ada auditorium **Aktif**{$locLabel} yang memuat **{$participants} peserta**. Kapasitas aktif terbesar yang tercatat adalah **{$maxRoom->name}** ({$maxRoom->capacity} orang — {$maxRoom->location})."
+                        : "Belum ada data kapasitas auditorium **Aktif** yang cukup untuk memastikan ruangan bagi **{$participants} peserta**. Silakan konfirmasi ke pengelola.",
                     'quick_replies' => $this->defaultQuickReplies(),
                 ]);
             }
 
-            $locSuffix = $matchedLocation ? " di **" . ucwords($matchedLocation) . "**" : "";
-            $lines = ["Berikut rekomendasi auditorium{$locSuffix} yang muat untuk **{$participants} peserta**:\n"];
+            $locSuffix = !empty($matchedCampuses)
+                ? ' di **' . implode(' & ', $matchedCampuses) . '**'
+                : '';
+            $lines = ["Berikut rekomendasi auditorium **Aktif**{$locSuffix} yang muat untuk **{$participants} peserta**:\n"];
             $quickReplies = [];
 
             foreach ($filtered as $room) {
                 $cap = $room->capacity ? "{$room->capacity} orang" : 'Kapasitas fleksibel';
-                $loc = $room->location ?: 'Kampus';
-                $lines[] = "• **{$room->name}** ({$cap} — {$loc})";
+                $loc = $room->location ?: $this->normalizeCampusLocation($room->location);
+                $lines[] = "• **{$room->name}** (Status: **Aktif** | {$cap} — {$loc})";
 
                 $quickReplies[] = [
                     'label' => "Cek Jadwal {$room->name}",
@@ -394,123 +501,176 @@ PROMPT;
             ]);
         }
 
-        // 2. Filter lokasi spesifik
-        if ($matchedLocation) {
-            $locRooms = $auditoriums->filter(
-                fn($aud) => str_contains(strtolower((string) $aud->location), $matchedLocation)
-            )->values();
-
-            $locTitle = ucwords($matchedLocation);
-
-            if ($locRooms->isEmpty()) {
-                return response()->json([
-                    'reply' => "Saat ini belum ada auditorium aktif yang terdaftar di lokasi **{$locTitle}**.",
-                    'quick_replies' => $this->defaultQuickReplies(),
-                ]);
-            }
-
-            $lines = ["Berikut daftar auditorium yang berlokasi di **{$locTitle}** ({$locRooms->count()} ruangan):\n"];
+        // 2. Filter berdasarkan lokasi kampus (misal: "di limo", "di ponlab", "di lmo dan ponlb")
+        if (!empty($matchedCampuses)) {
+            $sections = [];
             $quickReplies = [];
 
-            foreach ($locRooms as $aud) {
-                $cap = $aud->capacity ? "{$aud->capacity} orang" : 'Kapasitas fleksibel';
-                $loc = $aud->location ?: $locTitle;
-                $lines[] = "• **{$aud->name}**\n  Lokasi: {$loc} | Kapasitas: {$cap}";
+            foreach ($matchedCampuses as $campusName) {
+                $locRooms = $allAuditoriums->filter(
+                    fn($aud) => $this->normalizeCampusLocation($aud->location) === $campusName
+                )->values();
 
-                $quickReplies[] = [
-                    'label' => "Cek Jadwal {$aud->name}",
-                    'action' => 'ask_date',
-                    'auditorium_id' => $aud->id,
-                    'auditorium_name' => $aud->name,
-                ];
+                if ($locRooms->isEmpty()) {
+                    $sections[] = "**{$campusName}**\n• Belum ada auditorium yang terdaftar di lokasi ini.";
+                    continue;
+                }
+
+                $block = ["**{$campusName}** ({$locRooms->count()} ruangan):"];
+                foreach ($locRooms as $aud) {
+                    $statusBadge = $aud->is_active ? '**Aktif**' : '**Nonaktif**';
+                    $reason = (!$aud->is_active && !empty($aud->deactivation_reason)) ? " — {$aud->deactivation_reason}" : '';
+                    $cap = $aud->capacity ? "{$aud->capacity} orang" : 'Kapasitas fleksibel';
+                    $loc = $aud->location ?: $campusName;
+
+                    $block[] = "• **{$aud->name}** [{$statusBadge}{$reason}]\n  Lokasi: {$loc} | Kapasitas: {$cap}";
+
+                    if ($aud->is_active) {
+                        $quickReplies[] = [
+                            'label' => "Cek Jadwal {$aud->name}",
+                            'action' => 'ask_date',
+                            'auditorium_id' => $aud->id,
+                            'auditorium_name' => $aud->name,
+                        ];
+                    }
+                }
+                $sections[] = implode("\n", $block);
             }
 
             $quickReplies[] = ['label' => 'Menu Utama', 'message' => 'menu'];
 
             return response()->json([
-                'reply' => implode("\n", $lines),
-                'quick_replies' => $quickReplies,
+                'reply' => implode("\n\n", $sections),
+                'quick_replies' => array_slice($quickReplies, 0, 5),
             ]);
         }
 
-        // 3. Pencocokan nama auditorium spesifik
-        $matchedAud = $this->findAuditoriumByKeyword($message, $auditoriums);
+        // 3. Pencocokan nama auditorium spesifik (mendukung typo seperti 'wahdin', 'bti', 'gedng teknik')
+        $matchedAud = $this->findAuditoriumByKeyword($message, $allAuditoriums);
         if ($matchedAud) {
             $facilities = is_array($matchedAud->facilities)
                 ? implode(', ', $matchedAud->facilities)
                 : ($matchedAud->facilities ?: 'Informasi menyusul');
             $cap = $matchedAud->capacity ? "{$matchedAud->capacity} orang" : 'Belum ditentukan';
+            $statusLine = $matchedAud->is_active
+                ? '**Aktif**'
+                : '**Nonaktif**' . (!empty($matchedAud->deactivation_reason) ? " ({$matchedAud->deactivation_reason})" : '');
+
+            $quickReplies = [];
+            if ($matchedAud->is_active) {
+                $quickReplies[] = [
+                    'label' => "Cek Jadwal {$matchedAud->name}",
+                    'action' => 'ask_date',
+                    'auditorium_id' => $matchedAud->id,
+                    'auditorium_name' => $matchedAud->name,
+                ];
+            }
+            $quickReplies[] = ['label' => 'Menu Utama', 'message' => 'menu'];
 
             return response()->json([
                 'reply' => "**{$matchedAud->name}**\n"
-                    . "• **Lokasi:** " . ($matchedAud->location ?: '-') . "\n"
+                    . "• **Status:** {$statusLine}\n"
+                    . "• **Lokasi:** " . ($matchedAud->location ?: $this->normalizeCampusLocation($matchedAud->location)) . "\n"
                     . "• **Kapasitas:** {$cap}\n"
                     . "• **Fasilitas:** {$facilities}\n"
                     . "• **Deskripsi:** " . ($matchedAud->description ?: '-'),
-                'quick_replies' => [
-                    [
-                        'label' => "Cek Jadwal {$matchedAud->name}",
-                        'action' => 'ask_date',
-                        'auditorium_id' => $matchedAud->id,
-                        'auditorium_name' => $matchedAud->name,
-                    ],
-                    ['label' => 'Menu Utama', 'message' => 'menu'],
-                ],
+                'quick_replies' => $quickReplies,
             ]);
         }
 
-        // 4. Sapaan / Menu Utama
-        if (in_array($message, ['halo', 'hai', 'hi', 'menu', 'mulai', 'start', 'p'])) {
+        // 4. Daftar semua auditorium tanpa menyebut lokasi spesifik (toleran typo 'auditorum' / 'auditrium')
+        if ($this->messageHasFuzzyKeyword($message, ['auditorium', 'ruangan', 'aula'])) {
+            if ($allAuditoriums->isEmpty()) {
+                return response()->json([
+                    'reply' => 'Belum ada data auditorium yang terdaftar saat ini.',
+                    'quick_replies' => $this->defaultQuickReplies(),
+                ]);
+            }
+
+            $grouped = $allAuditoriums->groupBy(fn($aud) => $this->normalizeCampusLocation($aud->location));
+            $sections = ["Berikut daftar seluruh auditorium di SIPADU ({$allAuditoriums->count()} ruangan):"];
+            $quickReplies = [];
+
+            foreach ($grouped as $campusName => $rooms) {
+                $block = ["**{$campusName}** ({$rooms->count()} ruangan):"];
+                foreach ($rooms as $aud) {
+                    $statusBadge = $aud->is_active ? '**Aktif**' : '**Nonaktif**';
+                    $reason = (!$aud->is_active && !empty($aud->deactivation_reason)) ? " — {$aud->deactivation_reason}" : '';
+                    $capacity = $aud->capacity ? $aud->capacity . ' orang' : 'Kapasitas belum ditentukan';
+                    $loc = $aud->location ?: $campusName;
+
+                    $block[] = "• **{$aud->name}** [{$statusBadge}{$reason}]\n  Lokasi: {$loc} | Kapasitas: {$capacity}";
+
+                    if ($aud->is_active) {
+                        $quickReplies[] = [
+                            'label' => "Cek Jadwal {$aud->name}",
+                            'action' => 'ask_date',
+                            'auditorium_id' => $aud->id,
+                            'auditorium_name' => $aud->name,
+                        ];
+                    }
+                }
+                $sections[] = implode("\n", $block);
+            }
+
+            $quickReplies[] = ['label' => 'Menu Utama', 'message' => 'menu'];
+
             return response()->json([
-                'reply' => "Halo! Saya **Asisten SIPADU**. Silakan tanyakan informasi auditorium, lokasi kampus (Limo / Pondok Labu), kapasitas peserta, syarat peminjaman, atau cek jadwal.",
+                'reply' => implode("\n\n", $sections),
+                'quick_replies' => array_slice($quickReplies, 0, 5),
+            ]);
+        }
+
+        // 5. Sapaan / Menu Utama
+        if (in_array($message, ['halo', 'hai', 'hi', 'menu', 'mulai', 'start', 'p', 'hallo', 'helo'])) {
+            return response()->json([
+                'reply' => "Halo! Saya **Asisten SIPADU**. Silakan tanyakan informasi auditorium (**UPNVJ-Kampus Pondok Labu** & **UPNVJ-Kampus Limo**), kapasitas peserta, syarat peminjaman, atau cek jadwal.",
                 'quick_replies' => $this->defaultQuickReplies(),
             ]);
         }
 
-        // Daftar auditorium aktif dari database.
-        if (str_contains($message, 'daftar auditorium') || str_contains($message, 'auditorium apa saja') || $message === 'auditorium') {
-            if ($auditoriums->isEmpty()) {
-                $reply = 'Belum ada auditorium aktif yang terdaftar saat ini.';
-                $quickReplies = $this->defaultQuickReplies();
-            } else {
-                $lines = ['Berikut daftar auditorium aktif di SIPADU:'];
-                $quickReplies = [];
-                foreach ($auditoriums as $aud) {
-                    $capacity = $aud->capacity ? $aud->capacity . ' orang' : 'Kapasitas belum ditentukan';
-                    $lines[] = '• **' . $aud->name . '** | ' . ($aud->location ?: 'Lokasi belum dicantumkan') . ' | ' . $capacity;
-                    $quickReplies[] = ['label' => 'Cek ' . $aud->name, 'action' => 'ask_date', 'auditorium_id' => $aud->id, 'auditorium_name' => $aud->name];
-                }
-                $reply = implode("\n", $lines);
-            }
-            return response()->json(['reply' => $reply, 'quick_replies' => $quickReplies]);
-        }
-
-        // 5. Konten SOP / Alur / Kontak dari DB
+        // 6. Konten SOP / Alur / FAQ / Kontak dari DB (dengan pencocokan fuzzy untuk typo)
         $contents = SiteContent::all()->keyBy('key');
         $faqItem = $contents->get('faq');
         $faqData = $faqItem ? json_decode((string) $faqItem->body, true) : null;
-        if (is_array($faqData['items'] ?? null)) {
+        if (is_array($faqData['items'] ?? null) && !$this->messageHasFuzzyKeyword($message, ['faq', 'pertanyaan'])) {
             $stopWords = ['apa', 'bagaimana', 'apakah', 'saya', 'dan', 'yang', 'di', 'ke', 'untuk', 'dengan', 'jika', 'saat', 'pada', 'bisa', 'cara'];
-            $queryWords = array_values(array_filter(preg_split('/[^a-z0-9]+/i', $message), fn($word) => strlen($word) > 2 && !in_array($word, $stopWords, true)));
+            $queryWords = array_values(array_filter(
+                preg_split('/[^a-z0-9]+/i', $message),
+                fn($word) => strlen($word) > 2 && !in_array($word, $stopWords, true)
+            ));
             $bestFaq = null;
             $bestScore = 0;
+
             foreach ($faqData['items'] as $faq) {
                 $question = mb_strtolower((string) ($faq['question'] ?? ''));
-                $faqWords = array_values(array_unique(array_filter(preg_split('/[^a-z0-9]+/i', $question), fn($word) => strlen($word) > 2 && !in_array($word, $stopWords, true))));
-                $score = count(array_intersect($queryWords, $faqWords));
+                $faqWords = array_values(array_unique(array_filter(
+                    preg_split('/[^a-z0-9]+/i', $question),
+                    fn($word) => strlen($word) > 2 && !in_array($word, $stopWords, true)
+                )));
+
+                $score = 0;
+                foreach ($queryWords as $qw) {
+                    if ($this->isFuzzyMatch($qw, $faqWords)) {
+                        $score++;
+                    }
+                }
+
                 if ($score > $bestScore) {
                     $bestScore = $score;
                     $bestFaq = $faq;
                 }
             }
-            if ($bestFaq && $bestScore >= 2 && !preg_match('/\b(faq|pertanyaan)\b/i', $message)) {
+
+            if ($bestFaq && $bestScore >= 2) {
                 return response()->json([
                     'reply' => '**' . ($bestFaq['question'] ?? 'Informasi SIPADU') . "**\n\n" . ($bestFaq['answer'] ?? ''),
                     'quick_replies' => $this->defaultQuickReplies(),
                 ]);
             }
         }
-        if (str_contains($message, 'alur') || str_contains($message, 'cara pinjam')) {
+
+        if ($this->messageHasFuzzyKeyword($message, ['alur', 'pinjam', 'peminjaman', 'pengajuan', 'prosedur', 'tata'])) {
             $item = $contents->get('alur');
             return response()->json([
                 'reply' => $item ? $this->formatSiteContent($item) : "Informasi alur pengajuan belum tersedia di konten SIPADU.",
@@ -518,7 +678,7 @@ PROMPT;
             ]);
         }
 
-        if (str_contains($message, 'sop') || str_contains($message, 'syarat')) {
+        if ($this->messageHasFuzzyKeyword($message, ['sop', 'syarat', 'ketentuan', 'aturan', 'peraturan'])) {
             $item = $contents->get('sop');
             return response()->json([
                 'reply' => $item ? $this->formatSiteContent($item) : "Informasi SOP belum tersedia di konten SIPADU. Silakan hubungi pengelola auditorium untuk konfirmasi.",
@@ -526,7 +686,7 @@ PROMPT;
             ]);
         }
 
-        if (str_contains($message, 'faq') || str_contains($message, 'pertanyaan')) {
+        if ($this->messageHasFuzzyKeyword($message, ['faq', 'pertanyaan', 'tanya'])) {
             $item = $contents->get('faq');
             return response()->json([
                 'reply' => $item ? $this->formatSiteContent($item) : 'Konten FAQ belum tersedia di SIPADU.',
@@ -534,7 +694,7 @@ PROMPT;
             ]);
         }
 
-        if (str_contains($message, 'kontak') || str_contains($message, 'hubungi')) {
+        if ($this->messageHasFuzzyKeyword($message, ['kontak', 'hubungi', 'admin', 'pengelola', 'nomor', 'whatsapp'])) {
             $item = $contents->get('contact');
             return response()->json([
                 'reply' => $item ? $this->formatSiteContent($item) : 'Informasi kontak belum tersedia di SIPADU.',
@@ -542,14 +702,15 @@ PROMPT;
             ]);
         }
 
-        // Pertanyaan yang tidak cocok dengan data yang tersedia tidak boleh dijawab dengan daftar acak.
         return response()->json([
-            'reply' => 'Maaf, saya belum menemukan informasi yang sesuai dengan pertanyaan tersebut di data SIPADU. Coba tanyakan tentang daftar auditorium, lokasi, kapasitas, fasilitas, alur pengajuan, SOP, FAQ, atau jadwal peminjaman.',
+            'reply' => 'Maaf, saya belum menemukan informasi yang sesuai dengan pertanyaan tersebut di data SIPADU. Coba tanyakan tentang daftar auditorium (Limo / Pondok Labu), kapasitas, fasilitas, alur pengajuan, SOP, FAQ, atau jadwal peminjaman.',
             'quick_replies' => $this->defaultQuickReplies(),
         ]);
     }
 
-    /** Mengubah konten JSON SOP/Alur/FAQ menjadi teks chat yang mudah dibaca. */
+    /**
+     * Mengubah konten JSON SOP/Alur/FAQ menjadi daftar bernomor 1, 2, 3, 4 yang menyatu per item.
+     */
     private function formatSiteContent(SiteContent $item): string
     {
         $decoded = json_decode((string) $item->body, true);
@@ -557,52 +718,113 @@ PROMPT;
             return "**{$item->title}**\n\n" . trim(strip_tags((string) $item->body));
         }
 
-        $lines = ["**{$item->title}**"];
+        $lines = ["**{$item->title}**\n"];
         foreach ($decoded['items'] as $index => $entry) {
+            $num = $index + 1;
             if (isset($entry['question']) || isset($entry['answer'])) {
                 $question = trim((string) ($entry['question'] ?? ''));
-                $answer = trim((string) ($entry['answer'] ?? ''));
-                if ($question !== '') $lines[] = ($index + 1) . ". **{$question}**";
-                if ($answer !== '') $lines[] = $answer;
+                $answer = trim(preg_replace('/\s+/', ' ', (string) ($entry['answer'] ?? '')));
+                $head = $question !== '' ? "**{$question}**" : '';
+                $body = $answer !== '' ? ($head !== '' ? " — {$answer}" : $answer) : '';
+                if ($head !== '' || $body !== '') {
+                    $lines[] = "{$num}. {$head}{$body}";
+                }
             } else {
                 $title = trim((string) ($entry['title'] ?? ''));
-                $description = trim((string) ($entry['description'] ?? ''));
-                if ($title !== '') $lines[] = ($index + 1) . ". **{$title}**";
-                if ($description !== '') $lines[] = $description;
-            }
-        }
-
-        return implode("\n\n", $lines);
-    }
-
-    private function detectLocationFilter(string $message, Collection $auditoriums): ?string
-    {
-        $knownAreas = ['pondok labu', 'limo', 'depok', 'jakarta selatan', 'cinere'];
-
-        foreach ($auditoriums as $aud) {
-            $loc = strtolower((string) $aud->location);
-            if ($loc !== '' && preg_match('/(?:kampus|-|–)\s*([a-z0-9\s]+)$/i', $loc, $m)) {
-                $area = trim(strtolower($m[1]));
-                if ($area !== '' && !in_array($area, $knownAreas, true)) {
-                    $knownAreas[] = $area;
+                $description = trim(preg_replace('/\s+/', ' ', (string) ($entry['description'] ?? '')));
+                $head = $title !== '' ? "**{$title}**" : '';
+                $body = $description !== '' ? ($head !== '' ? " — {$description}" : $description) : '';
+                if ($head !== '' || $body !== '') {
+                    $lines[] = "{$num}. {$head}{$body}";
                 }
             }
         }
 
-        usort($knownAreas, fn($a, $b) => strlen($b) <=> strlen($a));
+        return implode("\n", $lines);
+    }
 
-        foreach ($knownAreas as $area) {
-            if (str_contains($message, $area)) {
-                return $area;
+    /**
+     * Menormalkan nilai kolom `location` pada tabel auditoriums ke label kampus baku:
+     * "UPNVJ-Kampus Limo" atau "UPNVJ-Kampus Pondok Labu".
+     */
+    private function normalizeCampusLocation(?string $location): string
+    {
+        $raw = trim((string) $location);
+        if ($raw === '') {
+            return 'Lokasi Belum Ditentukan';
+        }
+
+        $lower = mb_strtolower(preg_replace('/\s*[-–]\s*/', '-', $raw));
+
+        if (str_contains($lower, 'limo')) {
+            return self::CAMPUS_LIMO;
+        }
+
+        if (str_contains($lower, 'pondok labu') || str_contains($lower, 'ponlab')) {
+            return self::CAMPUS_PONLAB;
+        }
+
+        return $raw;
+    }
+
+    /**
+     * Mendeteksi lokasi kampus yang ditanyakan user (termasuk typo seperti 'lmo', 'limoo', 'ponlb', 'pondk labu').
+     */
+    private function detectCampusFilters(string $message, Collection $auditoriums): array
+    {
+        $phraseMap = [
+            'upnvj-kampus limo' => self::CAMPUS_LIMO,
+            'kampus limo' => self::CAMPUS_LIMO,
+            'upnvj-kampus pondok labu' => self::CAMPUS_PONLAB,
+            'kampus pondok labu' => self::CAMPUS_PONLAB,
+            'pondok labu' => self::CAMPUS_PONLAB,
+        ];
+
+        $normalizedMsg = preg_replace('/\s*[-–]\s*/', '-', $message);
+        $found = [];
+
+        foreach ($phraseMap as $needle => $canonicalCampus) {
+            if (preg_match_all('/\b' . preg_quote($needle, '/') . '\b/i', $normalizedMsg, $matches, PREG_OFFSET_CAPTURE)) {
+                $pos = $matches[0][0][1];
+                if (!isset($found[$canonicalCampus]) || $pos < $found[$canonicalCampus]) {
+                    $found[$canonicalCampus] = $pos;
+                }
             }
         }
 
-        return null;
+        preg_match_all('/[a-z0-9]+/i', $normalizedMsg, $tokenMatches, PREG_OFFSET_CAPTURE);
+        foreach ($tokenMatches[0] as [$rawToken, $pos]) {
+            $token = mb_strtolower($rawToken);
+            if (strlen($token) < 3) continue;
+
+            if ($this->isFuzzyMatch($token, ['limo'])) {
+                if (!isset($found[self::CAMPUS_LIMO]) || $pos < $found[self::CAMPUS_LIMO]) {
+                    $found[self::CAMPUS_LIMO] = $pos;
+                }
+            } elseif ($this->isFuzzyMatch($token, ['ponlab', 'pondok', 'labu'])) {
+                if (!isset($found[self::CAMPUS_PONLAB]) || $pos < $found[self::CAMPUS_PONLAB]) {
+                    $found[self::CAMPUS_PONLAB] = $pos;
+                }
+            }
+        }
+
+        asort($found);
+        return array_keys($found);
     }
 
+    /**
+     * Mencocokkan nama atau singkatan auditorium dari teks user, termasuk toleransi typo.
+     */
     private function findAuditoriumByKeyword(string $message, Collection $auditoriums): ?Auditorium
     {
-        $stopWords = ['auditorium', 'gedung', 'gd', 'dr', 'prof', 'ruang', 'dan', 'di', 'yang'];
+        $stopWords = ['auditorium', 'gedung', 'gd', 'dr', 'prof', 'ruang', 'dan', 'di', 'yang', 'kampus', 'upnvj', 'limo', 'pondok', 'labu', 'ponlab'];
+        $msgTokens = array_values(array_filter(
+            preg_split('/[^a-z0-9]+/i', $message),
+            fn($w) => strlen($w) >= 3 && !in_array($w, $stopWords, true)
+        ));
+
+        $bestAud = null;
+        $bestScore = 0;
 
         foreach ($auditoriums as $aud) {
             $fullName = strtolower((string) $aud->name);
@@ -619,24 +841,90 @@ PROMPT;
             }
 
             $cleanName = preg_replace('/[^a-z0-9\s]/', ' ', $fullName);
-            $tokens = array_filter(explode(' ', $cleanName), fn($w) => strlen($w) >= 4 && !in_array($w, $stopWords, true));
+            $audTokens = array_values(array_filter(
+                explode(' ', $cleanName),
+                fn($w) => strlen($w) >= 4 && !in_array($w, $stopWords, true)
+            ));
 
-            foreach ($tokens as $token) {
-                if (preg_match('/\b' . preg_quote($token, '/') . '\b/i', $message)) {
-                    return $aud;
+            $score = 0;
+            foreach ($msgTokens as $mt) {
+                if ($this->isFuzzyMatch($mt, $audTokens)) {
+                    $score++;
+                }
+            }
+
+            if ($score > $bestScore) {
+                $bestScore = $score;
+                $bestAud = $aud;
+            }
+        }
+
+        return $bestScore > 0 ? $bestAud : null;
+    }
+
+    /**
+     * Mengecek apakah pesan mengandung salah satu kata kunci target (exact maupun typo).
+     */
+    private function messageHasFuzzyKeyword(string $message, array $targets): bool
+    {
+        $tokens = array_filter(preg_split('/[^a-z0-9]+/i', $message), fn($w) => strlen($w) >= 3);
+        foreach ($tokens as $token) {
+            if ($this->isFuzzyMatch($token, $targets)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Membandingkan satu kata user dengan daftar kata target menggunakan Levenshtein & kemiripan karakter.
+     */
+    private function isFuzzyMatch(string $word, array $targets): bool
+    {
+        $word = mb_strtolower(trim($word));
+        if ($word === '') return false;
+
+        $collapsed = preg_replace('/(.)\1{2,}/', '$1$1', $word);
+        $singleCollapsed = preg_replace('/(.)\1+/', '$1', $word);
+
+        foreach ($targets as $target) {
+            $target = mb_strtolower(trim($target));
+            if ($target === '') continue;
+
+            if ($word === $target || $collapsed === $target || $singleCollapsed === $target) {
+                return true;
+            }
+
+            $len = max(strlen($word), strlen($target));
+            $maxDist = match (true) {
+                $len <= 3 => 0,
+                $len <= 5 => 1,
+                $len <= 8 => 2,
+                default => 3,
+            };
+
+            if ($maxDist > 0 && levenshtein($collapsed, $target) <= $maxDist) {
+                return true;
+            }
+
+            if ($len >= 6) {
+                similar_text($collapsed, $target, $percent);
+                if ($percent >= 80.0) {
+                    return true;
                 }
             }
         }
 
-        return null;
+        return false;
     }
 
     private function defaultQuickReplies(): array
     {
         return [
-            ['label' => 'Cari Ruangan & Cek Jadwal', 'action' => 'recommend_room'],
+            ['label' => 'Semua Auditorium', 'message' => 'Apa saja auditorium di Limo dan Pondok Labu?'],
             ['label' => 'Auditorium di Limo', 'message' => 'Auditorium apa saja yang ada di Limo?'],
             ['label' => 'Auditorium di Pondok Labu', 'message' => 'Auditorium apa saja yang ada di Pondok Labu?'],
+            ['label' => 'Cari Ruangan & Cek Jadwal', 'action' => 'recommend_room'],
             ['label' => 'Alur Pengajuan', 'message' => 'Bagaimana alur pengajuan peminjaman auditorium?'],
             ['label' => 'SOP & Syarat', 'message' => 'Apa saja SOP dan syarat peminjaman?'],
         ];

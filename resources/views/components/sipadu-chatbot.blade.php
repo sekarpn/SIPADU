@@ -492,11 +492,25 @@
     .sipadu-msg ul,
     .sipadu-msg ol {
         margin: 5px 0 8px;
-        padding-left: 19px;
+        padding-left: 20px;
+    }
+
+    .sipadu-msg ol {
+        list-style-type: decimal;
+    }
+
+    .sipadu-msg ul {
+        list-style-type: disc;
     }
 
     .sipadu-msg li {
-        margin: 3px 0;
+        margin: 4px 0;
+    }
+
+    .sipadu-msg li .sipadu-li-sub {
+        display: block;
+        margin-top: 2px;
+        color: #2f5441;
     }
 
     .sipadu-msg strong {
@@ -781,11 +795,23 @@
         const endpoint = "{{ route('chatbot.reply') }}";
         const csrfToken = "{{ csrf_token() }}";
 
-        const STORAGE_KEY_HISTORY = 'sipadu_bot_history_v2';
+        const STORAGE_KEY_HISTORY = 'sipadu_bot_history_v3';
         const STORAGE_KEY_OPEN = 'sipadu_bot_open_v2';
         const STORAGE_KEY_DOCK = 'sipadu_bot_dock_state_v1';
+        const MIN_ADVANCE_DAYS = 7;
 
         const EDGE_MARGIN = window.innerWidth <= 480 ? 16 : 24;
+
+        function getMinAllowedDateStr() {
+            const minDate = new Date();
+            minDate.setHours(0, 0, 0, 0);
+            minDate.setDate(minDate.getDate() + MIN_ADVANCE_DAYS);
+            return [
+                minDate.getFullYear(),
+                String(minDate.getMonth() + 1).padStart(2, '0'),
+                String(minDate.getDate()).padStart(2, '0')
+            ].join('-');
+        }
 
         /* ==========================================================
            SATU KONTAINER DOCK: MENYATUKAN KOTAK CHAT & TOMBOL ROBOT
@@ -952,17 +978,27 @@
             } [char]));
         }
 
-        // Render Markdown ringan secara aman. Nomor daftar diubah menjadi <ol>
-        // sehingga browser selalu menampilkan urutan 1, 2, 3 meskipun AI mengirim
-        // nomor yang lompat atau berulang.
         function formatChatText(value) {
             const lines = escapeHtml(value).replace(/\r/g, '').split('\n');
             const output = [];
             let listType = null;
+            let liOpen = false;
+            let olCounter = 0;
+
+            const closeLi = () => {
+                if (liOpen) {
+                    output.push('</li>');
+                    liOpen = false;
+                }
+            };
 
             const closeList = () => {
-                if (listType) output.push(`</${listType}>`);
-                listType = null;
+                closeLi();
+                if (listType) {
+                    output.push(`</${listType}>`);
+                    listType = null;
+                    olCounter = 0;
+                }
             };
 
             const inline = line => line
@@ -971,10 +1007,11 @@
                 .replace(/`([^`]+)`/g, '<code>$1</code>');
 
             const getListItem = line => {
-                const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+                const numbered = line.match(/^\s*(\d+)[.)]\s+(.+)$/);
                 if (numbered) return {
                     type: 'ol',
-                    content: numbered[1]
+                    num: parseInt(numbered[1], 10),
+                    content: numbered[2]
                 };
                 const bullet = line.match(/^\s*[-•*]\s+(.+)$/);
                 if (bullet) return {
@@ -986,11 +1023,19 @@
 
             for (let i = 0; i < lines.length; i++) {
                 const rawLine = lines[i].trim();
+
                 if (!rawLine) {
-                    // Baris kosong di tengah daftar tidak memutus urutan daftar.
                     let next = i + 1;
                     while (next < lines.length && !lines[next].trim()) next++;
-                    if (listType && next < lines.length && getListItem(lines[next].trim())) continue;
+                    const nextLine = next < lines.length ? lines[next].trim() : '';
+                    const nextItem = nextLine ? getListItem(nextLine) : null;
+
+                    if (listType === 'ol' && nextLine && !nextLine.match(/^#{1,3}\s+/)) {
+                        if (nextItem && nextItem.type === 'ol') continue;
+                        if (!nextItem && liOpen) continue;
+                    }
+                    if (listType && nextItem && nextItem.type === listType) continue;
+
                     closeList();
                     continue;
                 }
@@ -999,21 +1044,35 @@
                 if (item) {
                     if (listType !== item.type) {
                         closeList();
-                        output.push(`<${item.type}>`);
+                        if (item.type === 'ol') {
+                            olCounter = item.num > 1 ? item.num : 1;
+                            output.push(olCounter > 1 ? `<ol start="${olCounter}">` : '<ol>');
+                        } else {
+                            output.push('<ul>');
+                        }
                         listType = item.type;
+                    } else {
+                        closeLi();
+                        if (item.type === 'ol') olCounter++;
                     }
-                    output.push(`<li>${inline(item.content)}</li>`);
+                    output.push(`<li>${inline(item.content)}`);
+                    liOpen = true;
                     continue;
                 }
 
-                closeList();
-
                 const heading = rawLine.match(/^#{1,3}\s+(.+)$/);
                 if (heading) {
+                    closeList();
                     output.push(`<h4>${inline(heading[1])}</h4>`);
                     continue;
                 }
 
+                if (listType === 'ol' && liOpen) {
+                    output.push(`<span class="sipadu-li-sub">${inline(rawLine)}</span>`);
+                    continue;
+                }
+
+                closeList();
                 output.push(`<p>${inline(rawLine)}</p>`);
             }
 
@@ -1082,7 +1141,7 @@
             saveHistory();
         }
 
-        function appendDatePicker(audId, audName) {
+        function appendDatePicker(audId, audName, minDateFromServer = null) {
             const card = document.createElement('div');
             card.className = 'sipadu-date-card';
             card.dataset.audId = audId || '';
@@ -1090,8 +1149,9 @@
 
             const dateInput = document.createElement('input');
             dateInput.type = 'date';
-            const localToday = new Date();
-            dateInput.min = [localToday.getFullYear(), String(localToday.getMonth() + 1).padStart(2, '0'), String(localToday.getDate()).padStart(2, '0')].join('-');
+            const effectiveMin = minDateFromServer || getMinAllowedDateStr();
+            dateInput.min = effectiveMin;
+            dateInput.value = effectiveMin;
 
             const checkBtn = document.createElement('button');
             checkBtn.type = 'button';
@@ -1126,6 +1186,12 @@
                 const dateInput = card?.querySelector('input[type="date"]');
                 if (!dateInput || !dateInput.value) {
                     dateInput?.focus();
+                    return;
+                }
+                const minAllowed = dateInput.min || getMinAllowedDateStr();
+                if (dateInput.value < minAllowed) {
+                    dateInput.value = minAllowed;
+                    dateInput.focus();
                     return;
                 }
                 appendMessage('Cek tanggal ' + dateInput.value, 'user');
@@ -1172,7 +1238,7 @@
                 setThinkingState(false);
 
                 if (data.reply) appendMessage(data.reply, 'bot');
-                if (data.show_date_picker) appendDatePicker(data.auditorium_id, data.auditorium_name);
+                if (data.show_date_picker) appendDatePicker(data.auditorium_id, data.auditorium_name, data.min_date || null);
                 if (data.quick_replies) appendQuickReplies(data.quick_replies);
             } catch (err) {
                 setThinkingState(false);
@@ -1197,7 +1263,6 @@
         function toggleChat(openState) {
             const shouldOpen = typeof openState === 'boolean' ? openState : !win.classList.contains('is-open');
 
-            // Jaga posisi tombol robot tetap di tempatnya saat kotak chat dibuka/ditutup
             const prevLauncherRect = launcher.getBoundingClientRect();
 
             win.classList.toggle('is-open', shouldOpen);
