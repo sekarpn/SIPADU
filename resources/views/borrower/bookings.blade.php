@@ -1741,7 +1741,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 background: linear-gradient(165deg, rgba(255, 255, 255, .94) 0%, rgba(247, 252, 249, .88) 100%);
                 backdrop-filter: blur(22px) saturate(155%);
                 -webkit-backdrop-filter: blur(22px) saturate(155%);
-                border: 1px solid rgba(255, 255, 255, .75);
+                border: 1px solid #2b8a57;
                 border-radius: 20px;
                 box-shadow: -14px 0 44px rgba(12, 32, 21, .2);
                 display: flex;

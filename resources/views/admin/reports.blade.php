@@ -1229,8 +1229,8 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             }
 
             /* ==========================================================================
-   DETAIL SLIDE-OVER PANEL & TIMELINE (DISAMAKAN DENGAN PEMINJAMAN SAYA)
-   ========================================================================== */
+DETAIL SLIDE-OVER PANEL & TIMELINE
+========================================================================== */
             .sipadu-booking-overlay {
                 position: fixed;
                 inset: 0;
@@ -1403,10 +1403,10 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
 
             .bp-drawer-summary {
                 padding: 20px;
-                border: 1px solid rgba(22, 54, 38, .12);
+                border: 1.5px solid #2b8a57;
                 border-radius: 18px;
                 background: rgba(255, 255, 255, .78);
-                box-shadow: 0 3px 14px rgba(31, 122, 73, .035);
+                box-shadow: 0 6px 20px rgba(31, 122, 73, .08);
             }
 
             .bp-drawer-summary.is-pending {
@@ -2678,7 +2678,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             </div>
         </div>
 
-        {{-- TEMPLATE PANEL DETAIL PENGAJUAN (IDENTIK DENGAN PEMINJAMAN SAYA) --}}
+        {{-- TEMPLATE PANEL DETAIL PENGAJUAN --}}
         <div id="bpDrawerTemplates">
             @foreach($drawerItems as $item)
             @php
@@ -2782,7 +2782,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
 
             <template id="booking-drawer-{{ $item->id }}">
                 <div class="bp-drawer-scroll">
-                    <div class="bp-drawer-summary {{ $item->status === 'Pending' ? 'is-pending' : '' }}">
+                    <div class="bp-drawer-summary is-pending">
                         <div class="bp-drawer-summary-top">
                             <span class="bp-code">{{ $itemCode }}</span>
                             <span class="bp-status {{ $itemStatusClass }}">
@@ -2795,7 +2795,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                         <p class="bp-drawer-date">{{ $dateShortText }} / {{ $itemSession }}</p>
 
                         <div class="bp-request-detail-list">
-                            {{-- 1 Kartu Utuh Data Peminjam (Nama & NIM/NIP di atas, Email, No. Telp, Fakultas, Prodi 2x2) --}}
                             <div class="bp-request-detail-row is-full">
                                 <small>Data Peminjam</small>
                                 <strong>{{ $borrowerName }}</strong>
@@ -2821,7 +2820,6 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                                 </div>
                             </div>
 
-                            {{-- Field Terpisah Ormawa / Unit Penyelenggara --}}
                             <div class="bp-request-detail-row is-full">
                                 <small>{{ $isApplicantEmployee ? 'Unit Penyelenggara' : 'Ormawa Penyelenggara' }}</small>
                                 <strong>{{ $borrowerOrg }}</strong>
