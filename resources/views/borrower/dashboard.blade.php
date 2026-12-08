@@ -242,7 +242,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
     }
 
     /* ============================================================
-       STAT CARDS (4 KOLOM)
+       STAT CARDS (4 KOLOM - FONT SELARAS DASHBOARD ADMIN)
        ============================================================ */
     .stats {
         display: grid;
@@ -269,15 +269,16 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 6px;
+        gap: 10px;
+        margin-bottom: 8px;
+        min-width: 0;
     }
 
     .stat-top small {
         color: #324a3c;
         font-size: 12.5px;
         font-weight: 600;
-        line-height: 1.3;
+        min-width: 0;
     }
 
     .stat-icon {
@@ -317,18 +318,16 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
 
     .stat-card strong {
         display: block;
-        font-size: clamp(22px, 2vw, 26px);
+        font-size: 26px;
         font-weight: 800;
         color: #163626;
-        line-height: 1.15;
-        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
     }
 
     .stat-card p {
-        margin: 4px 0 0;
+        margin: 6px 0 0;
         color: #4c6456;
         font-size: 11px;
-        line-height: 1.35;
     }
 
     /* ============================================================
@@ -2222,6 +2221,12 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
         .profile-guard-btn-secondary,
         .profile-guard-btn-primary {
             width: 100%;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .stat-card strong {
+            font-size: 22px;
         }
     }
 

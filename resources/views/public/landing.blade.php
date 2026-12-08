@@ -273,6 +273,25 @@ $contactIcons = [
         scroll-behavior: smooth;
         scroll-padding-top: var(--nav-offset);
         overflow-x: clip;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(22, 54, 38, 0.18) transparent;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+        width: 5px;
+        height: 5px;
+    }
+
+    html::-webkit-scrollbar-thumb,
+    body::-webkit-scrollbar-thumb {
+        background: rgba(22, 54, 38, 0.18);
+        border-radius: 999px;
+    }
+
+    html::-webkit-scrollbar-track,
+    body::-webkit-scrollbar-track {
+        background: transparent;
     }
 
     body {
@@ -284,6 +303,8 @@ $contactIcons = [
         background-color: #e8f1eb !important;
         background-image: linear-gradient(135deg, #f1f6f2 0%, #e8f1eb 52%, #dcebe1 100%) !important;
         background-attachment: fixed !important;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(22, 54, 38, 0.18) transparent;
     }
 
     .landing-shell {
@@ -744,14 +765,24 @@ $contactIcons = [
         scroll-behavior: smooth;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior-x: contain;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(22, 54, 38, 0.18) transparent;
         padding: 4px 2px 12px;
         cursor: grab;
     }
 
     .alur-steps-track::-webkit-scrollbar {
-        display: none;
+        width: 5px;
+        height: 5px;
+    }
+
+    .alur-steps-track::-webkit-scrollbar-thumb {
+        background: rgba(22, 54, 38, 0.18);
+        border-radius: 999px;
+    }
+
+    .alur-steps-track::-webkit-scrollbar-track {
+        background: transparent;
     }
 
     .alur-steps-track:active {
