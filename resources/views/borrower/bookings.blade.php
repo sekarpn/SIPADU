@@ -2,25 +2,15 @@
 
 @section('panel')
 @php
+/* ==========================================================================
+1. KONTEKS PENGGUNA, RUTE & DATA AWAL
+========================================================================== */
 $user = auth()->user();
-$isEmployee = true;
-$bookingRoutePrefix = 'pegawai';
+$userRole = mb_strtolower(trim((string) data_get($user, 'role', 'mahasiswa')));
+$isEmployee = in_array($userRole, ['pegawai', 'dosen', 'tendik', 'dosen_tendik', 'dosen & tendik', 'staff'], true);
+$bookingRoutePrefix = $isEmployee ? 'pegawai' : 'mahasiswa';
 
-$applicantFaculty = trim((string) (data_get($user, 'employee_unit') ?? ''));
-$applicantStudyProgram = trim((string) (data_get($user, 'position') ?? ''));
-
-$applicantFacultyProdiLabel = 'Unit / Biro dan Jabatan';
-$applicantFacultyProdi = match (true) {
-$applicantFaculty !== '' && $applicantStudyProgram !== '' => "{$applicantFaculty} - {$applicantStudyProgram}",
-$applicantFaculty !== '' => $applicantFaculty,
-$applicantStudyProgram !== '' => $applicantStudyProgram,
-default => '—',
-};
-
-$applicantNip = trim((string) (data_get($user, 'nim_nip') ?? ''));
-$applicantNipDisplay = $applicantNip !== '' ? $applicantNip : '—';
-
-$applicantPhone = data_get($user, 'phone')
+$applicantPhoneDefault = data_get($user, 'phone')
 ?: (data_get($user, 'phone_number')
 ?: (data_get($user, 'no_telepon')
 ?: (data_get($user, 'no_hp') ?: '—')));
@@ -35,13 +25,17 @@ $allUserBookings = ($allUserBookings ?? null) instanceof \Illuminate\Support\Col
 $auditoriumMap = \App\Models\Auditorium::pluck('name', 'id');
 $serverDraftsList = array_values(is_array($serverDrafts ?? null) ? $serverDrafts : []);
 
-$bookingCreateUrl = route("{$bookingRoutePrefix}.booking.create");
+$bookingCreateUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.create")
+? route("{$bookingRoutePrefix}.booking.create")
+: url("/{$bookingRoutePrefix}/pengajuan/baru");
+
 $draftSyncUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.draft")
 ? route("{$bookingRoutePrefix}.booking.draft")
-: '';
+: url("/{$bookingRoutePrefix}/pengajuan/draft");
+
 $deleteDraftUrlTemplate = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.draft.delete")
 ? route("{$bookingRoutePrefix}.booking.draft.delete", ['draftKey' => '__DRAFT_KEY__'])
-: url('/pegawai/pengajuan/draft/__DRAFT_KEY__');
+: url("/{$bookingRoutePrefix}/pengajuan/draft/__DRAFT_KEY__");
 
 $initialSearchQuery = trim((string) (request('q') ?: request('search', '')));
 
@@ -68,6 +62,9 @@ $statusClasses = [
 'Draft' => 'st-draft',
 ];
 
+/* ==========================================================================
+2. HELPER FORMAT KODE, SESI & NORMALISASI CATATAN ADMIN
+========================================================================== */
 $formatBookingCode = static fn ($booking): string => !empty($booking->submission_code)
 ? (string) $booking->submission_code
 : 'SPD-' . str_pad((int) $booking->id, 4, '0', STR_PAD_LEFT);
@@ -131,6 +128,7 @@ $clean = trim($tag, "[] \t\n\r\0\x0B.");
 if ($clean === '') {
 return '';
 }
+
 $normalized = mb_strtolower($clean);
 $resolved = $canonicalAutoTags[$normalized] ?? $clean;
 
@@ -223,6 +221,9 @@ default => ['is-general', 'Catatan Admin', $toStatus ?: 'Catatan'],
 };
 };
 
+/* ==========================================================================
+3. HELPER RIWAYAT CATATAN ADMIN & TIMELINE KEPUTUSAN
+========================================================================== */
 $collectFeedbacks = static function ($booking) use ($simplifyAutoNote, $defaultStatusNote, $statusMeta): array {
 $items = [];
 $seen = [];
@@ -370,6 +371,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
         @endphp
 
         <style>
+            /* ==========================================================================
+1. DESIGN TOKENS & BASE RESET
+       ========================================================================== */
             .booking-page {
                 --bp-ink: #163626;
                 --bp-muted: #4c6456;
@@ -420,6 +424,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 max-height: 100%;
             }
 
+            /* ==========================================================================
+2. PAGE HEADER, PRIMARY CTA & ALERTS
+       ========================================================================== */
             .booking-page .bp-heading {
                 position: relative;
                 z-index: 20;
@@ -467,15 +474,19 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-weight: 700;
                 text-decoration: none;
                 border: 1px solid #1f7a49;
-                box-shadow: 0 4px 14px rgba(31, 122, 73, .22);
+                box-shadow: none !important;
                 white-space: nowrap;
                 flex-shrink: 0;
                 transition: background .18s ease, transform .18s ease;
             }
 
-            .booking-page .bp-primary-cta:hover {
+            .booking-page .bp-primary-cta:hover,
+            .booking-page .bp-primary-cta:focus,
+            .booking-page .bp-primary-cta:active {
                 background: #176139;
                 border-color: #176139;
+                color: #ffffff;
+                box-shadow: none !important;
                 transform: translateY(-1px);
             }
 
@@ -505,6 +516,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 border: 1px solid rgba(217, 119, 6, .35);
             }
 
+            /* ==========================================================================
+3. KOTAK DRAFT PENGAJUAN
+       ========================================================================== */
             .booking-page .bp-draft-box {
                 display: none;
                 background: #fffbeb;
@@ -524,7 +538,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 padding: 14px 18px;
                 border: 0;
                 background: transparent;
-                box-shadow: none;
+                box-shadow: none !important;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
@@ -706,10 +720,12 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: #ffffff;
                 padding: 7px 12px;
                 font-size: 11.5px;
+                box-shadow: none !important;
             }
 
             .bp-btn-continue:hover {
                 background: #176139;
+                color: #ffffff;
             }
 
             .bp-btn-draft-del {
@@ -718,6 +734,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: #991b1b;
                 padding: 7px 10px;
                 font-size: 11.5px;
+                box-shadow: none !important;
             }
 
             .bp-btn-draft-del:hover {
@@ -725,6 +742,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: #7f1d1d;
             }
 
+            /* ==========================================================================
+4. MAIN CARD, TOOLBAR FILTER & CUSTOM GLASS SELECT
+       ========================================================================== */
             .booking-page .bp-card {
                 background: var(--bp-glass-bg);
                 backdrop-filter: blur(18px) saturate(150%);
@@ -782,6 +802,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 background: rgba(22, 54, 38, .08);
                 color: var(--bp-muted);
                 line-height: 0;
+                box-shadow: none !important;
                 display: none;
                 align-items: center;
                 justify-content: center;
@@ -871,6 +892,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 12.5px;
                 font-weight: 600;
                 text-align: left;
+                box-shadow: none !important;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
@@ -1042,6 +1064,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 12.5px;
                 font-weight: 500;
                 text-align: left;
+                box-shadow: none !important;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
@@ -1085,6 +1108,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 12.5px;
                 font-weight: 700;
                 text-decoration: none;
+                box-shadow: none !important;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
@@ -1101,10 +1125,13 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: var(--bp-green);
             }
 
-            .booking-page .bp-reset:hover {
+            .booking-page .bp-reset:hover,
+            .booking-page .bp-reset:focus,
+            .booking-page .bp-reset:active {
                 background: #eaf4ef;
                 border-color: rgba(31, 122, 73, .42);
                 color: #176139;
+                box-shadow: none !important;
                 transform: translateY(-1px);
             }
 
@@ -1112,6 +1139,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: #176139;
             }
 
+            /* ==========================================================================
+5. STATUS TABS, TABLE, NOTES, BADGES, BUTTONS & PAGINATION
+       ========================================================================== */
             .booking-page .bp-tabs {
                 display: flex;
                 align-items: center;
@@ -1134,6 +1164,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 border: 0;
                 border-bottom: 2.5px solid transparent;
                 background: transparent;
+                box-shadow: none !important;
                 font-size: 13px;
                 font-weight: 500;
                 color: var(--bp-muted);
@@ -1475,7 +1506,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 padding: 8px 13px;
                 font-size: 12px;
                 font-weight: 700;
-                box-shadow: none;
+                box-shadow: none !important;
                 cursor: pointer;
                 text-decoration: none;
                 white-space: nowrap;
@@ -1491,7 +1522,12 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             }
 
             .bp-btn:hover,
-            .sipadu-booking-delete-modal .bp-btn:hover {
+            .bp-btn:focus,
+            .bp-btn:active,
+            .sipadu-booking-delete-modal .bp-btn:hover,
+            .sipadu-booking-delete-modal .bp-btn:focus,
+            .sipadu-booking-delete-modal .bp-btn:active {
+                box-shadow: none !important;
                 transform: translateY(-1px);
             }
 
@@ -1630,6 +1666,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: var(--bp-ink);
                 font-size: 12px;
                 font-weight: 600;
+                box-shadow: none !important;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
@@ -1670,6 +1707,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: var(--bp-muted);
             }
 
+            /* ==========================================================================
+6. DETAIL SLIDE-OVER PANEL & TIMELINE (DISAMAKAN DENGAN LAPORAN ADMIN)
+       ========================================================================== */
             .sipadu-booking-overlay {
                 position: fixed;
                 inset: 0;
@@ -1713,7 +1753,10 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 visibility: hidden;
                 opacity: 0;
                 pointer-events: none;
-                transition: transform .32s cubic-bezier(.22, 1, .36, 1), opacity .22s ease, visibility 0s linear .32s;
+                transition:
+                    transform .32s cubic-bezier(.22, 1, .36, 1),
+                    opacity .22s ease,
+                    visibility 0s linear .32s;
                 color: #163626;
             }
 
@@ -1722,12 +1765,13 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 visibility: visible;
                 opacity: 1;
                 pointer-events: auto;
-                transition: transform .32s cubic-bezier(.22, 1, .36, 1), opacity .22s ease, visibility 0s linear 0s;
+                transition:
+                    transform .32s cubic-bezier(.22, 1, .36, 1),
+                    opacity .22s ease,
+                    visibility 0s linear 0s;
             }
 
             .sipadu-booking-panel-header {
-                position: relative;
-                z-index: 20;
                 display: flex;
                 align-items: flex-start;
                 justify-content: space-between;
@@ -1746,7 +1790,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: #163626;
                 font-size: 17px;
                 font-weight: 800;
-                letter-spacing: -0.02em;
+                letter-spacing: -.02em;
                 line-height: 1.25;
             }
 
@@ -1771,6 +1815,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 background: rgba(255, 255, 255, .86);
                 color: #52665a;
                 line-height: 0;
+                box-shadow: none !important;
                 cursor: pointer;
                 transition: background .2s ease, color .2s ease;
             }
@@ -1786,6 +1831,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             .sipadu-pdf-header button:hover {
                 background: #ffffff;
                 color: #163626;
+                box-shadow: none !important;
             }
 
             .sipadu-booking-panel-body {
@@ -1831,13 +1877,19 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 border-radius: 12px;
                 font-size: 12.5px;
                 font-weight: 700;
+                box-shadow: none !important;
             }
 
             .bp-drawer-summary {
                 padding: 20px;
-                border: 1.5px solid #2b8a57;
+                border: 1px solid rgba(22, 54, 38, .12);
                 border-radius: 18px;
                 background: rgba(255, 255, 255, .78);
+                box-shadow: 0 3px 14px rgba(31, 122, 73, .035);
+            }
+
+            .bp-drawer-summary.is-pending {
+                border: 1.5px solid #2b8a57;
                 box-shadow: 0 6px 20px rgba(31, 122, 73, .08);
             }
 
@@ -1855,7 +1907,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 font-size: 17px;
                 line-height: 1.35;
                 font-weight: 800;
-                letter-spacing: -0.015em;
+                letter-spacing: -.015em;
                 overflow-wrap: anywhere;
             }
 
@@ -1876,21 +1928,24 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
 
             .bp-request-detail-row {
                 min-width: 0;
-                padding: 11px 13px;
+                padding: 12px 14px;
                 border: 1px solid rgba(22, 54, 38, .08);
                 border-radius: 12px;
                 background: rgba(255, 255, 255, .86);
+                overflow: visible;
             }
 
             .bp-request-detail-row.is-full {
                 grid-column: 1 / -1;
+                min-height: 0;
+                height: auto;
             }
 
             .bp-request-detail-row small {
                 display: block;
-                margin-bottom: 3px;
+                margin-bottom: 4px;
                 color: #64786c;
-                font-size: 10.5px;
+                font-size: 11px;
                 font-weight: 700;
             }
 
@@ -1899,17 +1954,77 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 display: block;
                 margin: 0;
                 color: #163626;
-                font-size: 12px;
+                font-size: 13px;
                 font-weight: 700;
-                line-height: 1.5;
-                overflow-wrap: anywhere;
+                line-height: 1.55;
                 white-space: pre-wrap;
+                overflow: visible;
+                text-overflow: clip;
+                overflow-wrap: break-word;
+                word-break: break-word;
             }
 
-            .bp-request-detail-row strong.bp-detail-email-single {
-                font-size: 11px;
+            .bp-request-detail-row .bp-detail-secondary {
+                display: block;
+                width: 100%;
+                margin-top: 3px;
+                color: #5c7265;
+                font-size: 12px;
+                font-weight: 500;
                 line-height: 1.45;
-                overflow-wrap: anywhere;
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+                overflow-wrap: break-word;
+                word-break: break-word;
+            }
+
+            .bp-applicant-meta-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px 14px;
+                margin-top: 10px;
+                padding-top: 10px;
+                border-top: 1px dashed rgba(22, 54, 38, .12);
+            }
+
+            .bp-applicant-meta-item {
+                min-width: 0;
+                overflow-x: auto;
+            }
+
+            .bp-applicant-meta-item.is-wide {
+                grid-column: 1 / -1;
+            }
+
+            .bp-applicant-meta-item span {
+                display: block;
+                font-size: 10.5px;
+                font-weight: 600;
+                color: #64786c;
+                margin-bottom: 1px;
+            }
+
+            .bp-applicant-meta-item b {
+                display: block;
+                width: 100%;
+                font-size: 12px;
+                font-weight: 700;
+                color: #163626;
+                line-height: 1.45;
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+                overflow-wrap: break-word;
+                word-break: break-word;
+            }
+
+            .bp-applicant-meta-item b.bp-email-nowrap {
+                white-space: nowrap;
+                word-break: normal;
+                overflow-wrap: normal;
+                font-size: 11px;
+                letter-spacing: -0.01em;
             }
 
             .bp-request-documents {
@@ -1943,6 +2058,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 width: max-content;
                 border: 0;
                 background: transparent;
+                box-shadow: none !important;
                 color: #237c4d;
                 padding: 0;
                 font-size: 12px;
@@ -1958,6 +2074,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             .bp-request-document button svg {
                 width: 14px;
                 height: 14px;
+                flex-shrink: 0;
             }
 
             .bp-document-empty {
@@ -2167,6 +2284,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 color: #1f7a49;
                 font-size: 11px;
                 font-weight: 800;
+                box-shadow: none !important;
             }
 
             .bp-history-step.is-ongoing .bp-history-step-circle {
@@ -2234,6 +2352,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 overflow-wrap: anywhere;
             }
 
+            /* ==========================================================================
+7. MODAL PDF PREVIEW & MODAL KONFIRMASI BATAL / HAPUS DRAFT
+       ========================================================================== */
             .sipadu-pdf-backdrop,
             .sipadu-booking-delete-backdrop {
                 position: fixed;
@@ -2393,8 +2514,12 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 width: 100%;
                 min-height: 40px;
                 border-radius: 11px;
+                box-shadow: none !important;
             }
 
+            /* ==========================================================================
+8. RESPONSIVE BREAKPOINTS
+       ========================================================================== */
             @media (max-width: 900px) {
                 .booking-page .bp-draft-list {
                     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2467,6 +2592,10 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                     padding: 16px 16px 18px;
                 }
 
+                .bp-drawer-summary {
+                    padding: 15px;
+                }
+
                 .bp-drawer-footer {
                     padding: 13px 16px 16px;
                 }
@@ -2481,12 +2610,16 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 }
 
                 .bp-request-documents,
-                .bp-request-detail-list {
+                .bp-request-detail-list,
+                .bp-applicant-meta-grid {
                     grid-template-columns: 1fr;
                 }
 
-                .bp-request-detail-row.is-full {
+                .bp-request-detail-row.is-full,
+                .bp-applicant-meta-item.is-wide {
                     grid-column: auto;
+                    min-height: 0;
+                    height: auto;
                 }
             }
 
@@ -2593,6 +2726,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             }
         </style>
 
+        {{-- ==========================================================================
+     HALAMAN UTAMA PEMINJAMAN SAYA
+     ========================================================================== --}}
         <div class="booking-page"
             id="borrowerBookingsRoot"
             data-user-id="{{ $user->id }}"
@@ -2603,10 +2739,13 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             data-server-drafts='@json($serverDraftsList)'
             data-auditoriums='@json($auditoriumMap)'>
 
+            {{-- Header Halaman & Tombol Ajukan Peminjaman --}}
             <div class="bp-heading">
                 <div>
                     <h1>Peminjaman Saya</h1>
-                    <p>Riwayat pengajuan pegawai, pantau jadwal peminjaman, dan cek catatan verifikasi admin untuk setiap pengajuan.</p>
+                    <p>{{ $isEmployee
+                ? 'Riwayat pengajuan pegawai, pantau jadwal peminjaman, dan cek catatan verifikasi admin untuk setiap pengajuan.'
+                : 'Riwayat pengajuan mahasiswa, pantau jadwal peminjaman, dan cek catatan verifikasi admin untuk setiap pengajuan.' }}</p>
                 </div>
 
                 <a href="{{ $bookingCreateUrl }}"
@@ -2617,6 +2756,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 </a>
             </div>
 
+            {{-- Kotak Draft Pengajuan Otomatis --}}
             <section class="bp-draft-box {{ count($serverDraftsList) > 0 ? 'has-drafts' : '' }}" id="borrowerDraftBox" aria-label="Kotak Draft Pengajuan">
                 <button type="button" class="bp-draft-toggle" id="borrowerDraftToggle" aria-expanded="false" aria-controls="borrowerDraftCollapse">
                     <div class="bp-draft-title-group">
@@ -2640,6 +2780,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 </div>
             </section>
 
+            {{-- Flash Alert --}}
             @if(session('success'))
             <div class="bp-alert is-success">{{ session('success') }}</div>
             @endif
@@ -2648,7 +2789,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             <div class="bp-alert is-warning">{{ session('warning') }}</div>
             @endif
 
+            {{-- Card Utama Tabel Peminjaman --}}
             <div class="bp-card">
+                {{-- Toolbar Pencarian & Filter --}}
                 <div class="bp-toolbar">
                     <div class="bp-search">
                         <span class="bp-search-icon"><i data-lucide="search"></i></span>
@@ -2728,6 +2871,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                     </button>
                 </div>
 
+                {{-- Tab Filter Status --}}
                 <div class="bp-tabs" role="tablist">
                     <button type="button" class="bp-tab active" data-tab="all" role="tab">
                         Semua <span id="count-all">{{ $stats['total'] }}</span>
@@ -2752,6 +2896,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                     </button>
                 </div>
 
+                {{-- Kontrol Jumlah Baris Per Halaman --}}
                 <div class="bp-table-top-controls {{ $allUserBookings->isEmpty() && count($serverDraftsList) === 0 ? 'is-hidden' : '' }}" id="borrowerTopControls">
                     <div class="bp-per-page">
                         <span>Tampilkan</span>
@@ -2789,12 +2934,13 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                     </div>
                 </div>
 
+                {{-- Tabel Riwayat Pengajuan --}}
                 <div class="bp-table-wrap">
                     <table id="borrowerBookingsTable">
                         <thead>
                             <tr>
                                 <th>PENGAJUAN</th>
-                                <th>KEGIATAN &amp; UNIT</th>
+                                <th>{{ $isEmployee ? 'KEGIATAN & UNIT' : 'KEGIATAN & ORMAWA' }}</th>
                                 <th>AUDITORIUM &amp; JADWAL</th>
                                 <th>STATUS</th>
                                 <th>CATATAN ADMIN</th>
@@ -2809,53 +2955,15 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                             $dateText = $b->booking_date ? \Carbon\Carbon::parse($b->booking_date)->translatedFormat('d M Y') : '-';
                             $timeDisplay = substr((string) $b->start_time, 0, 5) . '–' . substr((string) $b->end_time, 0, 5);
                             $badgeClass = $statusClasses[$b->status] ?? 'st-pending';
-
-                            $feedbacks = $collectFeedbacks($b);
                             $tableFeedback = $resolveTableCurrentFeedback($b);
-
-                            $letterUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.letter")
-                            ? route("{$bookingRoutePrefix}.booking.letter", $b)
-                            : url("/pegawai/pengajuan/{$b->id}/surat");
-
-                            $proposalUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.proposal")
-                            ? route("{$bookingRoutePrefix}.booking.proposal", $b)
-                            : url("/pegawai/pengajuan/{$b->id}/proposal");
 
                             $editUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.edit")
                             ? route("{$bookingRoutePrefix}.booking.edit", $b)
-                            : url("/pegawai/pengajuan/{$b->id}/edit");
+                            : url("/{$bookingRoutePrefix}/pengajuan/{$b->id}/edit");
 
                             $cancelUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.cancel")
                             ? route("{$bookingRoutePrefix}.booking.cancel", $b)
-                            : url("/pegawai/pengajuan/{$b->id}/batal");
-
-                            $detail = [
-                            'id' => $b->id,
-                            'code' => $code,
-                            'event' => $b->event_name,
-                            'organization' => $b->organization ?: '—',
-                            'auditorium' => $b->auditorium->name ?? '—',
-                            'date' => $dateText,
-                            'session' => $sessionText,
-                            'status' => $b->status,
-                            'statusClass' => $badgeClass,
-                            'applicantName' => $user->name ?? '—',
-                            'applicantNip' => $applicantNipDisplay,
-                            'applicantEmail' => $user->email ?? '—',
-                            'applicantPhone' => $applicantPhone,
-                            'applicantFacultyProdiLabel' => $applicantFacultyProdiLabel,
-                            'applicantFacultyProdi' => $applicantFacultyProdi,
-                            'letterNumber' => $b->surat_number ?: '—',
-                            'letterDate' => $b->surat_date ? \Carbon\Carbon::parse($b->surat_date)->translatedFormat('d M Y') : '—',
-                            'description' => $b->event_description ?: '—',
-                            'hasLetter' => !empty($b->surat_path),
-                            'hasProposal' => !empty($b->proposal_path),
-                            'letterUrl' => $letterUrl,
-                            'proposalUrl' => $proposalUrl,
-                            'editUrl' => $editUrl,
-                            'cancelUrl' => $cancelUrl,
-                            'feedbacks' => $feedbacks,
-                            ];
+                            : url("/{$bookingRoutePrefix}/pengajuan/{$b->id}/batal");
 
                             $searchBlob = strtolower(
                             $code . ' ' .
@@ -2908,7 +3016,8 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                                     <div class="bp-action-row">
                                         <button type="button"
                                             class="bp-btn bp-view"
-                                            data-booking='@json($detail)'>
+                                            data-open-drawer="{{ $b->id }}"
+                                            data-booking-subtitle="{{ $code }}">
                                             <i data-lucide="eye"></i>
                                             <span>Detail</span>
                                         </button>
@@ -2938,38 +3047,342 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                     </table>
                 </div>
 
+                {{-- Paginasi --}}
                 <div class="bp-pagination" id="borrowerPagination">
                     <span class="bp-pagination-info" id="borrowerPaginationInfo"></span>
                     <div class="bp-pagination-nav" id="borrowerPaginationNav"></div>
                 </div>
             </div>
+
+            {{-- TEMPLATE PANEL DETAIL PENGAJUAN (DISAMAKAN DENGAN LAPORAN ADMIN) --}}
+            <div id="bpDrawerTemplates">
+                @foreach($allUserBookings as $item)
+                @php
+                $itemStatusClass = $statusClasses[$item->status] ?? 'st-pending';
+                $itemCode = $formatBookingCode($item);
+                $itemSession = $formatSessionRange($item);
+                $dateShortText = $item->booking_date ? \Carbon\Carbon::parse($item->booking_date)->translatedFormat('d M Y') : '-';
+                $dateFullText = $item->booking_date ? \Carbon\Carbon::parse($item->booking_date)->translatedFormat('d F Y') : '—';
+                $submittedAtFull = $item->created_at
+                ? \Carbon\Carbon::parse($item->created_at)->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i')
+                : '—';
+                $submittedAtShort = $item->created_at
+                ? \Carbon\Carbon::parse($item->created_at)->timezone('Asia/Jakarta')->format('d/m/Y · H:i')
+                : '—';
+
+                /* Snapshot lengkap data peminjam saat submit pengajuan (fallback ke profil user) */
+                $borrowerName = trim((string) (
+                data_get($item, 'applicant_name')
+                ?: data_get($item, 'borrower_name')
+                ?: data_get($item, 'nama_peminjam')
+                ?: data_get($user, 'name', '—')
+                )) ?: '—';
+
+                $borrowerEmail = trim((string) (
+                data_get($item, 'applicant_email')
+                ?: data_get($item, 'borrower_email')
+                ?: data_get($item, 'email')
+                ?: data_get($user, 'email', '—')
+                )) ?: '—';
+
+                $borrowerIdentity = trim((string) (
+                data_get($item, 'nim')
+                ?: data_get($item, 'nip')
+                ?: data_get($item, 'nim_nip')
+                ?: data_get($item, 'identity_number')
+                ?: data_get($user, 'nim')
+                ?: data_get($user, 'nip')
+                ?: data_get($user, 'nim_nip')
+                ?: data_get($user, 'identity_number', '—')
+                )) ?: '—';
+
+                $borrowerPhone = trim((string) (
+                data_get($item, 'phone')
+                ?: data_get($item, 'phone_number')
+                ?: data_get($item, 'no_telepon')
+                ?: data_get($item, 'no_hp')
+                ?: $applicantPhoneDefault
+                )) ?: '—';
+
+                $borrowerFaculty = trim((string) (
+                data_get($item, 'faculty')
+                ?: data_get($item, 'fakultas')
+                ?: data_get($item, 'unit')
+                ?: data_get($item, 'unit_kerja')
+                ?: data_get($user, 'faculty')
+                ?: data_get($user, 'fakultas')
+                ?: data_get($user, 'unit')
+                ?: data_get($user, 'unit_kerja', '—')
+                )) ?: '—';
+
+                $borrowerProdi = trim((string) (
+                data_get($item, 'study_program')
+                ?: data_get($item, 'program_studi')
+                ?: data_get($item, 'prodi')
+                ?: data_get($user, 'study_program')
+                ?: data_get($user, 'program_studi')
+                ?: data_get($user, 'prodi', '—')
+                )) ?: '—';
+
+                $borrowerOrg = trim((string) ($item->organization ?? '')) ?: '—';
+
+                $letterUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.letter")
+                ? route("{$bookingRoutePrefix}.booking.letter", $item)
+                : url("/{$bookingRoutePrefix}/pengajuan/{$item->id}/surat");
+
+                $proposalUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.proposal")
+                ? route("{$bookingRoutePrefix}.booking.proposal", $item)
+                : url("/{$bookingRoutePrefix}/pengajuan/{$item->id}/proposal");
+
+                $editUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.edit")
+                ? route("{$bookingRoutePrefix}.booking.edit", $item)
+                : url("/{$bookingRoutePrefix}/pengajuan/{$item->id}/edit");
+
+                $cancelUrl = \Illuminate\Support\Facades\Route::has("{$bookingRoutePrefix}.booking.cancel")
+                ? route("{$bookingRoutePrefix}.booking.cancel", $item)
+                : url("/{$bookingRoutePrefix}/pengajuan/{$item->id}/batal");
+
+                $adminNoteHistories = $collectFeedbacks($item);
+                $orderedHistories = $item->relationLoaded('histories')
+                ? $item->histories->sortBy([['created_at', 'asc'], ['id', 'asc']])->values()
+                : collect();
+
+                $firstHistory = $orderedHistories->first();
+                $hasInitialPending = $firstHistory && strtolower(trim((string) ($firstHistory->to_status ?? ''))) === 'pending';
+
+                $pendingTimeFormatted = ($hasInitialPending && $firstHistory->created_at)
+                ? \Carbon\Carbon::parse($firstHistory->created_at)->timezone('Asia/Jakarta')->format('d/m/Y · H:i')
+                : $submittedAtShort;
+
+                $pendingNoteFormatted = ($hasInitialPending && !empty($firstHistory->note))
+                ? $simplifyAutoNote((string) $firstHistory->note)
+                : '';
+
+                $adminDecisionHistories = $hasInitialPending ? $orderedHistories->slice(1)->values() : $orderedHistories;
+                $isCurrentOngoing = in_array($item->status, ['Pending', 'Perlu Revisi'], true);
+                $isPendingOngoing = $item->status === 'Pending' && $adminDecisionHistories->isEmpty();
+                @endphp
+
+                <template id="booking-drawer-{{ $item->id }}">
+                    <div class="bp-drawer-scroll">
+                        <div class="bp-drawer-summary {{ $item->status === 'Pending' ? 'is-pending' : '' }}">
+                            <div class="bp-drawer-summary-top">
+                                <span class="bp-code">{{ $itemCode }}</span>
+                                <span class="bp-status {{ $itemStatusClass }}">
+                                    <span class="bp-status-dot"></span>
+                                    <span>{{ $item->status }}</span>
+                                </span>
+                            </div>
+
+                            <h3>{{ $item->event_name }}</h3>
+                            <p class="bp-drawer-date">{{ $dateShortText }} / {{ $itemSession }}</p>
+
+                            <div class="bp-request-detail-list">
+                                {{-- 1 Kartu Utuh Data Peminjam (Nama & NIM/NIP di atas, Email, No. Telp, Fakultas, Prodi 2x2) --}}
+                                <div class="bp-request-detail-row is-full">
+                                    <small>Data Peminjam</small>
+                                    <strong>{{ $borrowerName }}</strong>
+                                    <span class="bp-detail-secondary">{{ $borrowerIdentity }}</span>
+
+                                    <div class="bp-applicant-meta-grid">
+                                        <div class="bp-applicant-meta-item">
+                                            <span>Email</span>
+                                            <b class="bp-email-nowrap">{{ $borrowerEmail }}</b>
+                                        </div>
+                                        <div class="bp-applicant-meta-item">
+                                            <span>Nomor Telepon</span>
+                                            <b>{{ $borrowerPhone }}</b>
+                                        </div>
+                                        <div class="bp-applicant-meta-item">
+                                            <span>{{ $isEmployee ? 'Fakultas / Unit Kerja' : 'Fakultas' }}</span>
+                                            <b>{{ $borrowerFaculty }}</b>
+                                        </div>
+                                        <div class="bp-applicant-meta-item">
+                                            <span>{{ $isEmployee ? 'Jabatan / Peran' : 'Program Studi' }}</span>
+                                            <b>{{ $isEmployee ? 'Dosen / Tendik' : $borrowerProdi }}</b>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {{-- Field Terpisah Ormawa / Unit Penyelenggara --}}
+                                <div class="bp-request-detail-row is-full">
+                                    <small>{{ $isEmployee ? 'Unit Penyelenggara' : 'Ormawa Penyelenggara' }}</small>
+                                    <strong>{{ $borrowerOrg }}</strong>
+                                </div>
+
+                                <div class="bp-request-detail-row"><small>Auditorium</small><strong>{{ $item->auditorium->name ?? '—' }}</strong></div>
+                                <div class="bp-request-detail-row"><small>Nama Kegiatan</small><strong>{{ $item->event_name ?: '—' }}</strong></div>
+                                <div class="bp-request-detail-row"><small>Tanggal Kegiatan</small><strong>{{ $dateFullText }}</strong></div>
+                                <div class="bp-request-detail-row"><small>Sesi Peminjaman</small><strong>{{ $itemSession }}</strong></div>
+                                <div class="bp-request-detail-row is-full"><small>Deskripsi Kegiatan</small>
+                                    <p>{{ $item->event_description ?: 'Tidak ada deskripsi kegiatan.' }}</p>
+                                </div>
+                                <div class="bp-request-detail-row"><small>Nomor Surat</small><strong>{{ $item->surat_number ?: '—' }}</strong></div>
+                                <div class="bp-request-detail-row"><small>Tanggal Surat</small><strong>{{ $item->surat_date ? \Carbon\Carbon::parse($item->surat_date)->translatedFormat('d F Y') : '—' }}</strong></div>
+                                <div class="bp-request-detail-row is-full"><small>Tanggal Pengajuan</small><strong>{{ $submittedAtFull }}</strong></div>
+                            </div>
+
+                            <div class="bp-request-documents">
+                                <div class="bp-request-document">
+                                    <small>Surat Permohonan</small>
+                                    @if(!empty($item->surat_path))
+                                    <button type="button" data-preview-pdf="{{ $letterUrl }}" data-pdf-title="Pratinjau Surat Permohonan · {{ $itemCode }}">
+                                        <i data-lucide="file-text"></i> Pratinjau surat
+                                    </button>
+                                    @else
+                                    <span class="bp-document-empty">Belum dilampirkan</span>
+                                    @endif
+                                </div>
+                                <div class="bp-request-document">
+                                    <small>Proposal Kegiatan</small>
+                                    @if(!empty($item->proposal_path))
+                                    <button type="button" data-preview-pdf="{{ $proposalUrl }}" data-pdf-title="Pratinjau Proposal Kegiatan · {{ $itemCode }}">
+                                        <i data-lucide="file-text"></i> Pratinjau proposal
+                                    </button>
+                                    @else
+                                    <span class="bp-document-empty">Belum dilampirkan</span>
+                                    @endif
+                                </div>
+                            </div>
+
+                            @if(count($adminNoteHistories) > 0)
+                            <div class="bp-drawer-admin-notes">
+                                <div class="bp-drawer-admin-notes-head">
+                                    <strong>Riwayat Catatan Admin</strong>
+                                    <span>{{ count($adminNoteHistories) }} catatan</span>
+                                </div>
+                                <div class="bp-admin-note-history-list">
+                                    @foreach($adminNoteHistories as $noteEntry)
+                                    <div class="bp-admin-note-history-item {{ $noteEntry['type'] }}">
+                                        <div class="bp-admin-note-history-meta">
+                                            <strong>{{ $noteEntry['title'] }}</strong>
+                                            @if(!empty($noteEntry['time']))
+                                            <time>{{ $noteEntry['time'] }}</time>
+                                            @endif
+                                        </div>
+                                        <p>{{ $noteEntry['text'] }}</p>
+                                    </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                            @endif
+                        </div>
+
+                        <div class="bp-drawer-history">
+                            <strong>Riwayat Keputusan</strong>
+                            <div class="bp-history-steps">
+                                <div class="bp-history-step is-completed">
+                                    <div class="bp-history-step-circle">1</div>
+                                    <div class="bp-history-step-content">
+                                        <span>Pengajuan Terkirim</span>
+                                        <small>{{ $submittedAtShort }}</small>
+                                        <p>[Pengajuan peminjaman dikirim]</p>
+                                    </div>
+                                </div>
+
+                                <div class="bp-history-step {{ $isPendingOngoing ? 'is-ongoing' : 'is-completed' }}">
+                                    <div class="bp-history-step-circle">2</div>
+                                    <div class="bp-history-step-content">
+                                        <span>Pending</span>
+                                        <small>{{ $pendingTimeFormatted }}</small>
+                                        <p>{{ $pendingNoteFormatted !== '' ? $pendingNoteFormatted : $defaultStatusNote('Pending') }}</p>
+                                    </div>
+                                </div>
+
+                                @foreach($adminDecisionHistories as $history)
+                                @php
+                                $stepNumber = $loop->iteration + 2;
+                                $isLastHistory = $loop->last;
+                                $rawNote = trim((string) ($history->note ?? ''));
+                                $isResubmit = $rawNote !== '' && str_contains(mb_strtolower($rawNote), 'revisi pengajuan dikirim peminjam');
+                                $stepStatus = strtolower(trim((string) ($history->to_status ?? '')));
+                                $cleanHistoryNote = $isResubmit
+                                ? '[Revisi pengajuan dikirim peminjam]'
+                                : ($rawNote !== '' ? $simplifyAutoNote($rawNote) : '');
+
+                                if ($cleanHistoryNote === '') {
+                                $cleanHistoryNote = $defaultStatusNote($history->to_status ?? null);
+                                }
+
+                                $stepClass = match (true) {
+                                $isResubmit => 'is-resubmit',
+                                $isLastHistory && $isCurrentOngoing => 'is-ongoing',
+                                in_array($stepStatus, ['ditolak', 'rejected'], true) => 'is-rejected',
+                                in_array($stepStatus, ['disetujui', 'approved', 'dibatalkan', 'cancelled', 'canceled'], true) => 'is-final',
+                                default => 'is-completed',
+                                };
+                                @endphp
+                                <div class="bp-history-step {{ $stepClass }}">
+                                    <div class="bp-history-step-circle">{{ $stepNumber }}</div>
+                                    <div class="bp-history-step-content">
+                                        <span>{{ $isResubmit ? 'Revisi Dikirim' : ($history->to_status ?: 'Proses') }}</span>
+                                        <small>{{ $history->created_at ? \Carbon\Carbon::parse($history->created_at)->timezone('Asia/Jakarta')->format('d/m/Y · H:i') : '—' }}</small>
+                                        <p>{{ $cleanHistoryNote }}</p>
+                                    </div>
+                                </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+
+                    @if($item->status === 'Perlu Revisi' || $item->status === 'Pending')
+                    <div class="bp-drawer-footer">
+                        @if($item->status === 'Perlu Revisi')
+                        <a href="{{ $editUrl }}" class="bp-btn bp-edit">
+                            <i data-lucide="pencil"></i>
+                            <span>Edit &amp; Kirim Revisi Pengajuan</span>
+                        </a>
+                        @endif
+                        @if($item->status === 'Pending')
+                        <button type="button"
+                            class="bp-btn bp-reject"
+                            data-cancel-url="{{ $cancelUrl }}"
+                            data-booking-code="{{ $itemCode }}"
+                            data-event-name="{{ $item->event_name }}">
+                            <i data-lucide="x"></i>
+                            <span>Batalkan Pengajuan</span>
+                        </button>
+                        @endif
+                    </div>
+                    @endif
+                </template>
+                @endforeach
+            </div>
         </div>
 
-        <div class="sipadu-booking-overlay" id="sipaduBookingOverlay"></div>
+        {{-- ==========================================================================
+     FLOATING LAYERS: DRAWER DETAIL, PREVIEW PDF & MODAL KONFIRMASI
+     ========================================================================== --}}
+        <div class="sipadu-booking-overlay" id="bookingOverlay"></div>
 
-        <aside class="sipadu-booking-panel" id="sipaduBookingPanel" tabindex="-1" aria-hidden="true">
-            <div class="sipadu-booking-panel-header">
+        <aside class="sipadu-booking-panel" id="bookingPanel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="bookingDrawerTitle">
+            <header class="sipadu-booking-panel-header">
                 <div>
-                    <h2>Detail Pengajuan</h2>
-                    <p>Informasi lengkap pengajuan, data pegawai, dan riwayat catatan</p>
+                    <h2 id="bookingDrawerTitle">Detail Pengajuan</h2>
+                    <p id="bookingDrawerSubtitle">Informasi lengkap pengajuan, {{ $isEmployee ? 'data pegawai' : 'data mahasiswa' }}, dan riwayat catatan</p>
                 </div>
-                <button type="button" class="sipadu-booking-panel-close" id="closeSipaduBookingPanel" aria-label="Tutup panel detail">
-                    <i data-lucide="x"></i>
+                <button type="button" class="sipadu-booking-panel-close" id="closeBookingDrawer" aria-label="Tutup">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                    </svg>
                 </button>
-            </div>
-
-            <div class="sipadu-booking-panel-body" id="sipaduBookingPanelBody"></div>
+            </header>
+            <div class="sipadu-booking-panel-body" id="bookingDrawerBody"></div>
         </aside>
 
-        <div class="sipadu-pdf-backdrop" id="sipaduPdfBackdrop" aria-hidden="true">
-            <div class="sipadu-pdf-window">
-                <div class="sipadu-pdf-header">
+        <div class="sipadu-pdf-backdrop" id="pdfPreviewModal">
+            <div class="sipadu-pdf-window" role="dialog" aria-modal="true">
+                <header class="sipadu-pdf-header">
                     <strong id="sipaduPdfTitle">Pratinjau Dokumen</strong>
-                    <button type="button" id="closeSipaduPdfBtn" aria-label="Tutup pratinjau">
-                        <i data-lucide="x"></i>
+                    <button type="button" id="closePdfPreview" aria-label="Tutup">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 6 6 18" />
+                            <path d="m6 6 12 12" />
+                        </svg>
                     </button>
-                </div>
-                <iframe id="sipaduPdfFrame" src="about:blank"></iframe>
+                </header>
+                <iframe id="pdfPreviewFrame" title="Pratinjau dokumen PDF"></iframe>
             </div>
         </div>
 
@@ -2990,41 +3403,352 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
         </div>
 
         <script>
+            /* ==========================================================================
+1. PENGUNCI SCROLL HALAMAN & KONTROL PANEL DETAIL (IDENTIK LAPORAN ADMIN)
+       ========================================================================== */
+            let isBookingScrollLocked = false;
+            let lockedWindowX = 0;
+            let lockedWindowY = 0;
+            let prevHtmlOverflow = '';
+            let prevBodyOverflow = '';
+            let prevBodyPaddingRight = '';
+            let compensatedFixedBars = [];
+            let lockedScrollParents = [];
+
+            function getScrollableAncestors(el) {
+                const parents = [];
+                let current = el ? el.parentElement : null;
+                while (current && current !== document.body && current !== document.documentElement) {
+                    const style = window.getComputedStyle(current);
+                    if (/(auto|scroll)/.test(style.overflowY)) {
+                        const sbWidth = Math.max(0, current.offsetWidth - current.clientWidth);
+                        parents.push({
+                            el: current,
+                            top: current.scrollTop,
+                            left: current.scrollLeft,
+                            prevOverflowY: current.style.overflowY,
+                            prevPaddingRight: current.style.paddingRight,
+                            sbWidth: sbWidth
+                        });
+                    }
+                    current = current.parentElement;
+                }
+                return parents;
+            }
+
+            function getBookingFixedOrStickyBars() {
+                const bars = [];
+                document.querySelectorAll('header, nav, .topbar, .navbar, .panel-topbar, .app-topbar, [data-topbar]').forEach(function(el) {
+                    if (el.closest('#bookingPanel, #bookingOverlay, #pdfPreviewModal, #sipaduCancelBackdrop')) return;
+                    const style = window.getComputedStyle(el);
+                    if (style.position === 'fixed' || style.position === 'sticky') {
+                        bars.push({
+                            el: el,
+                            prevPaddingRight: el.style.paddingRight,
+                            computedPaddingRight: parseFloat(style.paddingRight) || 0
+                        });
+                    }
+                });
+                return bars;
+            }
+
+            function getAllowedScrollContainer(target) {
+                if (!(target instanceof Element)) return null;
+                return target.closest('.bp-drawer-scroll, .sipadu-booking-delete-modal, .bp-history-steps');
+            }
+
+            function handleLockedBookingWheel(e) {
+                if (!isBookingScrollLocked) return;
+                const allowed = getAllowedScrollContainer(e.target);
+                if (!allowed) {
+                    e.preventDefault();
+                    return;
+                }
+                const atTop = allowed.scrollTop <= 0 && e.deltaY < 0;
+                const atBottom = Math.ceil(allowed.scrollTop + allowed.clientHeight) >= allowed.scrollHeight && e.deltaY > 0;
+                if (atTop || atBottom) {
+                    e.preventDefault();
+                }
+            }
+
+            function handleLockedBookingTouchMove(e) {
+                if (!isBookingScrollLocked) return;
+                if (!getAllowedScrollContainer(e.target)) {
+                    e.preventDefault();
+                }
+            }
+
+            function handleLockedBookingScroll() {
+                if (!isBookingScrollLocked) return;
+                if (window.scrollX !== lockedWindowX || window.scrollY !== lockedWindowY) {
+                    window.scrollTo({
+                        left: lockedWindowX,
+                        top: lockedWindowY,
+                        behavior: 'instant'
+                    });
+                }
+                lockedScrollParents.forEach(function(item) {
+                    if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
+                    if (item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
+                });
+            }
+
+            function handleLockedBookingKeydown(e) {
+                if (!isBookingScrollLocked) return;
+                const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+                if (!scrollKeys.includes(e.key)) return;
+                if (getAllowedScrollContainer(e.target)) return;
+                e.preventDefault();
+            }
+
+            function lockPageScroll() {
+                if (isBookingScrollLocked) return;
+                isBookingScrollLocked = true;
+                lockedWindowX = window.scrollX;
+                lockedWindowY = window.scrollY;
+
+                const winScrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+                const bodyComputedPR = parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
+
+                prevHtmlOverflow = document.documentElement.style.overflow;
+                prevBodyOverflow = document.body.style.overflow;
+                prevBodyPaddingRight = document.body.style.paddingRight;
+
+                lockedScrollParents = getScrollableAncestors(document.querySelector('.booking-page'));
+                compensatedFixedBars = getBookingFixedOrStickyBars();
+
+                if (winScrollbarWidth > 0) {
+                    document.body.style.paddingRight = (bodyComputedPR + winScrollbarWidth) + 'px';
+                    compensatedFixedBars.forEach(function(bar) {
+                        bar.el.style.paddingRight = (bar.computedPaddingRight + winScrollbarWidth) + 'px';
+                    });
+                }
+
+                document.documentElement.style.overflow = 'hidden';
+                document.body.style.overflow = 'hidden';
+
+                lockedScrollParents.forEach(function(item) {
+                    const computedPR = parseFloat(window.getComputedStyle(item.el).paddingRight) || 0;
+                    if (item.sbWidth > 0) {
+                        item.el.style.paddingRight = (computedPR + item.sbWidth) + 'px';
+                    }
+                    item.el.style.overflowY = 'hidden';
+                    item.el.scrollTop = item.top;
+                    item.el.addEventListener('scroll', handleLockedBookingScroll, {
+                        passive: true
+                    });
+                });
+
+                document.addEventListener('wheel', handleLockedBookingWheel, {
+                    passive: false,
+                    capture: true
+                });
+                document.addEventListener('touchmove', handleLockedBookingTouchMove, {
+                    passive: false,
+                    capture: true
+                });
+                window.addEventListener('scroll', handleLockedBookingScroll, {
+                    passive: true
+                });
+                document.addEventListener('keydown', handleLockedBookingKeydown, {
+                    passive: false
+                });
+            }
+
+            function unlockPageScroll() {
+                const isPanelOpen = document.getElementById('bookingPanel')?.classList.contains('is-open');
+                const isPdfOpen = document.getElementById('pdfPreviewModal')?.classList.contains('is-open');
+                const isCancelOpen = document.getElementById('sipaduCancelBackdrop')?.classList.contains('is-open');
+                if (isPanelOpen || isPdfOpen || isCancelOpen) return;
+
+                if (!isBookingScrollLocked) return;
+                isBookingScrollLocked = false;
+
+                document.documentElement.style.overflow = prevHtmlOverflow;
+                document.body.style.overflow = prevBodyOverflow;
+                document.body.style.paddingRight = prevBodyPaddingRight;
+
+                compensatedFixedBars.forEach(function(bar) {
+                    bar.el.style.paddingRight = bar.prevPaddingRight;
+                });
+                compensatedFixedBars = [];
+
+                document.removeEventListener('wheel', handleLockedBookingWheel, {
+                    capture: true
+                });
+                document.removeEventListener('touchmove', handleLockedBookingTouchMove, {
+                    capture: true
+                });
+                window.removeEventListener('scroll', handleLockedBookingScroll);
+                lockedScrollParents.forEach(function(item) {
+                    item.el.removeEventListener('scroll', handleLockedBookingScroll);
+                    item.el.style.overflowY = item.prevOverflowY;
+                    item.el.style.paddingRight = item.prevPaddingRight;
+                    item.el.scrollTop = item.top;
+                });
+                lockedScrollParents = [];
+                document.removeEventListener('keydown', handleLockedBookingKeydown);
+            }
+
+            function openBookingDrawer(id, button) {
+                const template = document.getElementById('booking-drawer-' + id);
+                const overlay = document.getElementById('bookingOverlay');
+                const panel = document.getElementById('bookingPanel');
+                const body = document.getElementById('bookingDrawerBody');
+                const subtitle = document.getElementById('bookingDrawerSubtitle');
+
+                if (!template || !overlay || !panel || !body) return;
+
+                if (button && typeof button.blur === 'function') {
+                    button.blur();
+                }
+
+                body.innerHTML = template.innerHTML;
+                const scrollArea = body.querySelector('.bp-drawer-scroll');
+                if (scrollArea) {
+                    scrollArea.scrollTop = 0;
+                } else {
+                    body.scrollTop = 0;
+                }
+
+                if (subtitle) {
+                    subtitle.textContent = (button && button.dataset.bookingSubtitle) ?
+                        button.dataset.bookingSubtitle :
+                        'Informasi lengkap pengajuan dan riwayat keputusan';
+                }
+
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+
+                lockPageScroll();
+                overlay.classList.add('is-open');
+                panel.classList.add('is-open');
+                panel.focus({
+                    preventScroll: true
+                });
+            }
+
+            function closeBookingDrawer() {
+                const overlay = document.getElementById('bookingOverlay');
+                const panel = document.getElementById('bookingPanel');
+
+                overlay?.classList.remove('is-open');
+                panel?.classList.remove('is-open');
+                unlockPageScroll();
+            }
+
+            function openPdfPreview(url, title) {
+                const modal = document.getElementById('pdfPreviewModal');
+                const frame = document.getElementById('pdfPreviewFrame');
+                const titleEl = document.getElementById('sipaduPdfTitle');
+
+                if (!url || !modal || !frame) return;
+
+                if (document.activeElement instanceof HTMLElement) {
+                    document.activeElement.blur();
+                }
+
+                if (titleEl) {
+                    titleEl.textContent = title || 'Pratinjau Dokumen';
+                }
+
+                lockPageScroll();
+                frame.src = url;
+                modal.classList.add('is-open');
+            }
+
+            function closePdfPreview() {
+                const modal = document.getElementById('pdfPreviewModal');
+                const frame = document.getElementById('pdfPreviewFrame');
+
+                modal?.classList.remove('is-open');
+                if (frame) frame.src = 'about:blank';
+                unlockPageScroll();
+            }
+
+            /* ==========================================================================
+2. LOGIKA DRAFT, FILTER, PAGINASI & MODAL KONFIRMASI PEMINJAM
+       ========================================================================== */
             (() => {
                 const root = document.getElementById('borrowerBookingsRoot');
                 if (!root) return;
 
                 const CURRENT_USER_ID = root.dataset.userId || 'guest';
-                const CREATE_URL = root.dataset.createUrl || '/pegawai/pengajuan/baru';
-                const DRAFT_SYNC_URL = root.dataset.draftSyncUrl || '';
+                const CREATE_URL = root.dataset.createUrl || '/mahasiswa/pengajuan/baru';
                 const CSRF_TOKEN = root.dataset.csrfToken || '';
-                const DELETE_DRAFT_TEMPLATE = root.dataset.deleteDraftTemplate || '/pegawai/pengajuan/draft/__DRAFT_KEY__';
+                const DELETE_DRAFT_TEMPLATE = root.dataset.deleteDraftTemplate || '/mahasiswa/pengajuan/draft/__DRAFT_KEY__';
                 const DRAFT_STORAGE_KEY = `sipadu_booking_drafts_user_${CURRENT_USER_ID}`;
+                const DELETED_DRAFT_IDS_KEY = `sipadu_deleted_draft_ids_user_${CURRENT_USER_ID}`;
                 const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
                 const parseJsonSafe = (raw, fallback) => {
                     try {
-                        const parsed = JSON.parse(raw || '');
-                        return parsed ?? fallback;
+                        return JSON.parse(raw || '') ?? fallback;
                     } catch {
                         return fallback;
                     }
                 };
 
-                let SERVER_DRAFTS = Array.isArray(parseJsonSafe(root.dataset.serverDrafts, [])) ?
-                    parseJsonSafe(root.dataset.serverDrafts, []) : [];
+                const escapeHtml = val => String(val ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+
+                const getDeletedDraftIdSet = () => {
+                    try {
+                        const raw = JSON.parse(localStorage.getItem(DELETED_DRAFT_IDS_KEY) || '[]');
+                        return new Set(Array.isArray(raw) ? raw.map(String) : []);
+                    } catch {
+                        return new Set();
+                    }
+                };
+
+                const markDraftIdDeleted = draftId => {
+                    if (!draftId) return;
+                    const set = getDeletedDraftIdSet();
+                    set.add(String(draftId));
+                    try {
+                        localStorage.setItem(DELETED_DRAFT_IDS_KEY, JSON.stringify(Array.from(set)));
+                    } catch {}
+                };
+
+                const unmarkDraftIdDeleted = draftId => {
+                    if (!draftId) return;
+                    const set = getDeletedDraftIdSet();
+                    if (!set.has(String(draftId))) return;
+                    set.delete(String(draftId));
+                    try {
+                        localStorage.setItem(DELETED_DRAFT_IDS_KEY, JSON.stringify(Array.from(set)));
+                    } catch {}
+                };
+
+                const hasAnyDraftData = draft => {
+                    if (!draft || typeof draft !== 'object') return false;
+                    const fields = [
+                        draft.auditorium_id,
+                        draft.auditorium_name,
+                        draft.booking_date,
+                        draft.start_time,
+                        draft.end_time,
+                        draft.event_name,
+                        draft.organization,
+                        draft.event_description,
+                        draft.surat_number,
+                        draft.surat_date,
+                    ];
+                    return fields.some(val => String(val ?? '').trim() !== '');
+                };
+
+                const deletedIdsInit = getDeletedDraftIdSet();
+                const parsedServerDrafts = parseJsonSafe(root.dataset.serverDrafts, []);
+                let SERVER_DRAFTS = Array.isArray(parsedServerDrafts) ?
+                    parsedServerDrafts.filter(d => d?.id && hasAnyDraftData(d) && !deletedIdsInit.has(String(d.id))) : [];
+
                 const parsedAud = parseJsonSafe(root.dataset.auditoriums, {});
                 const AUDITORIUM_MAP = parsedAud && typeof parsedAud === 'object' ? parsedAud : {};
-
-                const overlay = document.getElementById('sipaduBookingOverlay');
-                const panel = document.getElementById('sipaduBookingPanel');
-                const panelBody = document.getElementById('sipaduBookingPanelBody');
-                const closePanelBtn = document.getElementById('closeSipaduBookingPanel');
-
-                const pdfBackdrop = document.getElementById('sipaduPdfBackdrop');
-                const pdfTitle = document.getElementById('sipaduPdfTitle');
-                const pdfFrame = document.getElementById('sipaduPdfFrame');
-                const closePdfBtn = document.getElementById('closeSipaduPdfBtn');
 
                 const cancelBackdrop = document.getElementById('sipaduCancelBackdrop');
                 const cancelTitleEl = document.getElementById('sipaduCancelTitle');
@@ -3053,96 +3777,13 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 const paginationInfo = document.getElementById('borrowerPaginationInfo');
                 const paginationNav = document.getElementById('borrowerPaginationNav');
 
-                [overlay, panel, pdfBackdrop, cancelBackdrop].forEach(el => {
-                    if (el && el.parentElement !== document.body) {
-                        document.body.appendChild(el);
-                    }
-                });
-
                 let activeTab = 'all';
                 let currentPage = 1;
                 let pendingCancelUrl = '';
                 let pendingDeleteDraftId = '';
                 let isDraftExpanded = false;
-                let wheelBlocker = null;
-                let touchBlocker = null;
-                let panelCloseTimer = null;
-                let scrollLockResetTimer = null;
 
-                const escapeHtml = val => String(val ?? '')
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;')
-                    .replace(/'/g, '&#039;');
-
-                const setPageScrollLock = shouldLock => {
-                    clearTimeout(scrollLockResetTimer);
-                    const htmlEl = document.documentElement;
-                    const bodyEl = document.body;
-
-                    if (shouldLock) {
-                        if (!bodyEl.dataset.bpPrevOverflow) {
-                            bodyEl.dataset.bpPrevOverflow = bodyEl.style.overflow || '';
-                        }
-                        if (!bodyEl.dataset.bpPrevPaddingRight) {
-                            bodyEl.dataset.bpPrevPaddingRight = bodyEl.style.paddingRight || '';
-                        }
-                        const scrollbarWidth = Math.max(0, window.innerWidth - htmlEl.clientWidth);
-                        if (scrollbarWidth > 0) {
-                            bodyEl.style.paddingRight = `${scrollbarWidth}px`;
-                        }
-                        bodyEl.style.overflow = 'hidden';
-
-                        if (!wheelBlocker) {
-                            wheelBlocker = e => {
-                                if (!e.target.closest('.sipadu-booking-panel, .sipadu-pdf-window, .sipadu-booking-delete-modal')) {
-                                    e.preventDefault();
-                                }
-                            };
-                            window.addEventListener('wheel', wheelBlocker, {
-                                passive: false
-                            });
-                        }
-
-                        if (!touchBlocker) {
-                            touchBlocker = e => {
-                                if (!e.target.closest('.sipadu-booking-panel, .sipadu-pdf-window, .sipadu-booking-delete-modal')) {
-                                    e.preventDefault();
-                                }
-                            };
-                            window.addEventListener('touchmove', touchBlocker, {
-                                passive: false
-                            });
-                        }
-                    } else {
-                        scrollLockResetTimer = setTimeout(() => {
-                            bodyEl.style.overflow = bodyEl.dataset.bpPrevOverflow || '';
-                            bodyEl.style.paddingRight = bodyEl.dataset.bpPrevPaddingRight || '';
-                            delete bodyEl.dataset.bpPrevOverflow;
-                            delete bodyEl.dataset.bpPrevPaddingRight;
-                        }, 40);
-
-                        if (wheelBlocker) {
-                            window.removeEventListener('wheel', wheelBlocker);
-                            wheelBlocker = null;
-                        }
-                        if (touchBlocker) {
-                            window.removeEventListener('touchmove', touchBlocker);
-                            touchBlocker = null;
-                        }
-                    }
-                };
-
-                const syncPageScrollLock = () => {
-                    const anyOpen = Boolean(
-                        panel?.classList.contains('is-open') ||
-                        pdfBackdrop?.classList.contains('is-open') ||
-                        cancelBackdrop?.classList.contains('is-open')
-                    );
-                    setPageScrollLock(anyOpen);
-                };
-
+                /* Custom Glass Select */
                 const allGlassSelects = Array.from(root.querySelectorAll('[data-glass-select]'));
                 const glassSelectApis = {};
 
@@ -3188,6 +3829,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                             opt.classList.toggle('is-selected', isMatch);
                             opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
                             opt.querySelector('.glass-check-svg')?.remove();
+
                             if (isMatch) {
                                 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
                                 svg.setAttribute('viewBox', '0 0 24 24');
@@ -3199,6 +3841,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                                 svg.setAttribute('stroke-linecap', 'round');
                                 svg.setAttribute('stroke-linejoin', 'round');
                                 svg.classList.add('glass-check-svg');
+
                                 const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
                                 path.setAttribute('d', 'M20 6 9 17l-5-5');
                                 svg.appendChild(path);
@@ -3229,7 +3872,9 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                         if (willOpen && selectSearch) {
                             selectSearch.value = '';
                             filterOptions();
-                            setTimeout(() => selectSearch.focus(), 40);
+                            setTimeout(() => selectSearch.focus({
+                                preventScroll: true
+                            }), 40);
                         }
                     });
 
@@ -3246,15 +3891,14 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                         });
                     });
 
-                    if (key) {
-                        glassSelectApis[key] = {
-                            setValue
-                        };
-                    }
+                    if (key) glassSelectApis[key] = {
+                        setValue
+                    };
                 });
 
                 document.addEventListener('click', () => closeAllGlassSelects(null));
 
+                /* Manajemen & Render Draft */
                 const isDraftExpired = (draft, nowMs = Date.now()) => {
                     if (!draft || typeof draft !== 'object') return true;
                     let ts = draft.updated_at ? Date.parse(String(draft.updated_at).replace(' ', 'T')) : NaN;
@@ -3270,10 +3914,11 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
 
                 const getLocalDrafts = () => {
                     const nowMs = Date.now();
+                    const deletedSet = getDeletedDraftIdSet();
                     try {
                         const parsed = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) || '[]');
                         if (!Array.isArray(parsed)) return [];
-                        const valid = parsed.filter(d => d?.id && !isDraftExpired(d, nowMs));
+                        const valid = parsed.filter(d => d?.id && !isDraftExpired(d, nowMs) && hasAnyDraftData(d) && !deletedSet.has(String(d.id)));
                         if (valid.length !== parsed.length) {
                             localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(valid));
                         }
@@ -3284,25 +3929,27 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 };
 
                 const setLocalDrafts = list => {
+                    const deletedSet = getDeletedDraftIdSet();
                     try {
-                        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(list));
-                    } catch {
-                        // Abaikan jika storage penuh atau diblokir
-                    }
+                        const nonEmptyList = (Array.isArray(list) ? list : [])
+                            .filter(d => d?.id && hasAnyDraftData(d) && !deletedSet.has(String(d.id)));
+                        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(nonEmptyList));
+                    } catch {}
                 };
 
                 const getMergedDrafts = () => {
                     const nowMs = Date.now();
+                    const deletedSet = getDeletedDraftIdSet();
                     const map = new Map();
 
                     (Array.isArray(SERVER_DRAFTS) ? SERVER_DRAFTS : []).forEach(sd => {
-                        if (sd?.id && !isDraftExpired(sd, nowMs)) {
+                        if (sd?.id && !isDraftExpired(sd, nowMs) && hasAnyDraftData(sd) && !deletedSet.has(String(sd.id))) {
                             map.set(String(sd.id), sd);
                         }
                     });
 
                     getLocalDrafts().forEach(ld => {
-                        if (!ld?.id || isDraftExpired(ld, nowMs)) return;
+                        if (!ld?.id || isDraftExpired(ld, nowMs) || !hasAnyDraftData(ld) || deletedSet.has(String(ld.id))) return;
                         const key = String(ld.id);
                         const existing = map.get(key);
                         if (!existing) {
@@ -3367,11 +4014,17 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
 
                 const deleteBookingDraft = draftId => {
                     if (!draftId) return;
-                    SERVER_DRAFTS = SERVER_DRAFTS.filter(d => String(d.id) !== String(draftId));
-                    setLocalDrafts(getLocalDrafts().filter(d => String(d.id) !== String(draftId)));
+                    const targetId = String(draftId);
+
+                    markDraftIdDeleted(targetId);
+                    SERVER_DRAFTS = SERVER_DRAFTS.filter(d => String(d.id) !== targetId);
+                    setLocalDrafts(getLocalDrafts().filter(d => String(d.id) !== targetId));
+
+                    renderDraftSectionAndRows();
+                    applyFilters();
 
                     if (CSRF_TOKEN && navigator.onLine) {
-                        const delUrl = DELETE_DRAFT_TEMPLATE.replace('__DRAFT_KEY__', encodeURIComponent(draftId));
+                        const delUrl = DELETE_DRAFT_TEMPLATE.replace('__DRAFT_KEY__', encodeURIComponent(targetId));
                         fetch(delUrl, {
                             method: 'DELETE',
                             headers: {
@@ -3379,11 +4032,10 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                                 'X-CSRF-TOKEN': CSRF_TOKEN,
                             },
                             keepalive: true,
+                        }).then(res => {
+                            if (res.ok) unmarkDraftIdDeleted(targetId);
                         }).catch(() => {});
                     }
-
-                    renderDraftSectionAndRows();
-                    applyFilters();
                 };
 
                 const renderDraftSectionAndRows = () => {
@@ -3418,6 +4070,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                         const sessionPart = (d.start_time && d.end_time) ? ` · ${d.start_time}–${d.end_time}` : '';
                         const continueUrl = `${CREATE_URL}${CREATE_URL.includes('?') ? '&' : '?'}draft_id=${encodeURIComponent(id)}`;
                         const draftMeta = `${draftCode} · ${audName} (${dateLabel}${sessionPart})`;
+
                         return {
                             id,
                             draftCode,
@@ -3443,37 +4096,37 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                                 draftMeta
                             } = mapDraftViewData(d, idx);
                             return `
-<div class="bp-draft-item" data-draft-id="${escapeHtml(id)}">
-<div>
-<div class="bp-draft-item-top">
-<span class="bp-status st-draft">
-<span class="bp-status-dot"></span>
-<span>Draft Otomatis</span>
-</span>
-<span class="bp-code">${escapeHtml(draftCode)}</span>
-</div>
-<h3 class="bp-draft-item-title">${escapeHtml(title)}</h3>
-<div class="bp-draft-item-meta">
-<div>${escapeHtml(audName)}</div>
-<div>${escapeHtml(dateLabel + sessionPart)}</div>
-</div>
-</div>
-<div class="bp-draft-item-footer">
-<span class="bp-draft-time">Disimpan ${escapeHtml(formatDraftTime(d.updated_at))}</span>
-<div class="bp-draft-actions">
-<a href="${escapeHtml(continueUrl)}" class="bp-btn bp-btn-continue">Lanjutkan</a>
-<button type="button"
-class="bp-btn bp-btn-draft-del js-open-delete-draft"
-data-draft-id="${escapeHtml(id)}"
-data-draft-title="${escapeHtml(title)}"
-data-draft-meta="${escapeHtml(draftMeta)}"
-title="Hapus draft">
-Hapus
-</button>
-</div>
-</div>
-</div>
-`;
+                <div class="bp-draft-item" data-draft-id="${escapeHtml(id)}">
+                    <div>
+                        <div class="bp-draft-item-top">
+                            <span class="bp-status st-draft">
+                                <span class="bp-status-dot"></span>
+                                <span>Draft Otomatis</span>
+                            </span>
+                            <span class="bp-code">${escapeHtml(draftCode)}</span>
+                        </div>
+                        <h3 class="bp-draft-item-title">${escapeHtml(title)}</h3>
+                        <div class="bp-draft-item-meta">
+                            <div>${escapeHtml(audName)}</div>
+                            <div>${escapeHtml(dateLabel + sessionPart)}</div>
+                        </div>
+                    </div>
+                    <div class="bp-draft-item-footer">
+                        <span class="bp-draft-time">Disimpan ${escapeHtml(formatDraftTime(d.updated_at))}</span>
+                        <div class="bp-draft-actions">
+                            <a href="${escapeHtml(continueUrl)}" class="bp-btn bp-btn-continue">Lanjutkan</a>
+                            <button type="button"
+                                class="bp-btn bp-btn-draft-del js-open-delete-draft"
+                                data-draft-id="${escapeHtml(id)}"
+                                data-draft-title="${escapeHtml(title)}"
+                                data-draft-meta="${escapeHtml(draftMeta)}"
+                                title="Hapus draft">
+                                Hapus
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
                         }).join('');
                     }
 
@@ -3501,42 +4154,42 @@ Hapus
                             tr.dataset.search = searchBlob;
 
                             tr.innerHTML = `
-<td>
-<span class="bp-code">${escapeHtml(draftCode)}</span>
-<span class="bp-sub">${escapeHtml(formatDraftTime(d.updated_at))}</span>
-</td>
-<td>
-<span class="bp-primary">${escapeHtml(title)}</span>
-${d.organization ? `<span class="bp-sub">${escapeHtml(d.organization)}</span>` : ''}
-</td>
-<td>
-<span class="bp-primary">${escapeHtml(audName)}</span>
-<span class="bp-sub">${escapeHtml(rawDateText + sessionPart)}</span>
-</td>
-<td>
-<span class="bp-status st-draft">
-<span class="bp-status-dot"></span>
-<span>Draft</span>
-</span>
-</td>
-<td><span class="bp-sub">[Draft tersimpan]</span></td>
-<td>
-<div class="bp-action-row">
-<a href="${escapeHtml(continueUrl)}" class="bp-btn bp-view">
-<i data-lucide="edit-3"></i>
-<span>Lanjutkan</span>
-</a>
-<button type="button"
-class="bp-btn bp-reject js-open-delete-draft"
-data-draft-id="${escapeHtml(id)}"
-data-draft-title="${escapeHtml(title)}"
-data-draft-meta="${escapeHtml(draftMeta)}">
-<i data-lucide="trash-2"></i>
-<span>Hapus</span>
-</button>
-</div>
-</td>
-`;
+                <td>
+                    <span class="bp-code">${escapeHtml(draftCode)}</span>
+                    <span class="bp-sub">${escapeHtml(formatDraftTime(d.updated_at))}</span>
+                </td>
+                <td>
+                    <span class="bp-primary">${escapeHtml(title)}</span>
+                    ${d.organization ? `<span class="bp-sub">${escapeHtml(d.organization)}</span>` : ''}
+                </td>
+                <td>
+                    <span class="bp-primary">${escapeHtml(audName)}</span>
+                    <span class="bp-sub">${escapeHtml(rawDateText + sessionPart)}</span>
+                </td>
+                <td>
+                    <span class="bp-status st-draft">
+                        <span class="bp-status-dot"></span>
+                        <span>Draft</span>
+                    </span>
+                </td>
+                <td><span class="bp-sub">[Draft tersimpan]</span></td>
+                <td>
+                    <div class="bp-action-row">
+                        <a href="${escapeHtml(continueUrl)}" class="bp-btn bp-view">
+                            <i data-lucide="edit-3"></i>
+                            <span>Lanjutkan</span>
+                        </a>
+                        <button type="button"
+                            class="bp-btn bp-reject js-open-delete-draft"
+                            data-draft-id="${escapeHtml(id)}"
+                            data-draft-title="${escapeHtml(title)}"
+                            data-draft-meta="${escapeHtml(draftMeta)}">
+                            <i data-lucide="trash-2"></i>
+                            <span>Hapus</span>
+                        </button>
+                    </div>
+                </td>
+            `;
                             fragment.appendChild(tr);
                         });
                         tbody.prepend(fragment);
@@ -3547,64 +4200,15 @@ data-draft-meta="${escapeHtml(draftMeta)}">
 
                 window.handleBorrowerBookingCreate = (event, href) => {
                     if (event) event.preventDefault();
-                    const nowMs = Date.now();
-                    const newDraftId = 'draft_' + nowMs;
-                    const drafts = getMergedDrafts();
-                    let maxNum = 0;
-                    drafts.forEach((d, idx) => {
-                        const m = String(d?.draft_code || '').trim().match(/(\d+)$/);
-                        const n = m ? parseInt(m[1], 10) : (idx + 1);
-                        if (Number.isFinite(n) && n > maxNum) maxNum = n;
-                    });
-
-                    const payload = {
-                        id: newDraftId,
-                        draft_id: newDraftId,
-                        draft_code: 'DRAFT-' + String(maxNum + 1).padStart(4, '0'),
-                        auditorium_id: '',
-                        auditorium_name: '',
-                        booking_date: '',
-                        start_time: '',
-                        end_time: '',
-                        event_name: '',
-                        organization: '',
-                        event_description: '',
-                        surat_number: '',
-                        surat_date: '',
-                        updated_at: new Date().toISOString(),
-                    };
-
-                    const nextList = [payload, ...drafts];
-                    setLocalDrafts(nextList);
-
-                    const targetUrl = `${href || CREATE_URL}${(href || CREATE_URL).includes('?') ? '&' : '?'}draft_id=${encodeURIComponent(newDraftId)}`;
-
-                    if (DRAFT_SYNC_URL && CSRF_TOKEN && navigator.onLine) {
-                        fetch(DRAFT_SYNC_URL, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': CSRF_TOKEN,
-                            },
-                            body: JSON.stringify(payload),
-                            keepalive: true,
-                        }).catch(() => {}).finally(() => {
-                            window.location.href = targetUrl;
-                        });
-                    } else {
-                        window.location.href = targetUrl;
-                    }
-
+                    const baseCreateUrl = href || CREATE_URL;
+                    window.location.href = `${baseCreateUrl}${baseCreateUrl.includes('?') ? '&' : '?'}new_draft=1`;
                     return false;
                 };
 
-                draftToggle?.addEventListener('click', () => {
-                    setDraftExpanded(!isDraftExpanded);
-                });
-
+                draftToggle?.addEventListener('click', () => setDraftExpanded(!isDraftExpanded));
                 renderDraftSectionAndRows();
 
+                /* Filter & Paginasi */
                 const getAllTableRows = () => Array.from(tbody?.querySelectorAll('tr.borrower-booking-row') || []);
 
                 const updateTabCounts = () => {
@@ -3629,12 +4233,8 @@ data-draft-meta="${escapeHtml(draftMeta)}">
 
                         if (matchSearch && matchAud && matchDate) {
                             const st = tr.dataset.status;
-                            if (st !== 'Draft') {
-                                counts.all++;
-                            }
-                            if (Object.prototype.hasOwnProperty.call(counts, st)) {
-                                counts[st]++;
-                            }
+                            if (st !== 'Draft') counts.all++;
+                            if (Object.prototype.hasOwnProperty.call(counts, st)) counts[st]++;
                         }
                     });
 
@@ -3756,14 +4356,14 @@ data-draft-meta="${escapeHtml(draftMeta)}">
                         const emptyTr = document.createElement('tr');
                         emptyTr.className = 'bp-dynamic-empty-row';
                         emptyTr.innerHTML = `
-<td colspan="6" class="bp-empty-cell">
-<div class="bp-empty">
-<div class="bp-empty-icon"><i data-lucide="inbox"></i></div>
-<strong>Belum ada data peminjaman</strong>
-<div class="bp-empty-sub">${emptySubHtml}</div>
-</div>
-</td>
-`;
+                    <td colspan="6" class="bp-empty-cell">
+                        <div class="bp-empty">
+                            <div class="bp-empty-icon"><i data-lucide="inbox"></i></div>
+                            <strong>Belum ada data peminjaman</strong>
+                            <div class="bp-empty-sub">${emptySubHtml}</div>
+                        </div>
+                    </td>
+                `;
                         tbody?.appendChild(emptyTr);
                         window.lucide?.createIcons();
                     }
@@ -3780,6 +4380,47 @@ data-draft-meta="${escapeHtml(draftMeta)}">
                     clearSearchBtn?.classList.toggle('show', Boolean((searchInput?.value || '').trim().length > 0));
                 };
 
+                /* Modal Konfirmasi Batal / Hapus Draft */
+                const openDeleteDraftModal = (draftId, title, meta) => {
+                    if (!draftId || !cancelBackdrop) return;
+                    closeBookingDrawer();
+                    pendingCancelUrl = '';
+                    pendingDeleteDraftId = draftId;
+                    if (cancelTitleEl) cancelTitleEl.textContent = 'Hapus Draft Pengajuan?';
+                    if (cancelDescEl) cancelDescEl.textContent = 'Tindakan ini bersifat permanen dan data draft tidak dapat dipulihkan setelah dihapus.';
+                    if (cancelEventNameEl) cancelEventNameEl.textContent = title || 'Draft Pengajuan';
+                    if (cancelCodeEl) cancelCodeEl.textContent = meta || '-';
+                    if (cancelConfirmBtn) cancelConfirmBtn.textContent = 'Ya, Hapus';
+                    lockPageScroll();
+                    cancelBackdrop.classList.add('is-open');
+                    cancelBackdrop.setAttribute('aria-hidden', 'false');
+                };
+
+                const openCancelModal = (url, code, eventName) => {
+                    if (!url || !cancelBackdrop) return;
+                    closeBookingDrawer();
+                    pendingDeleteDraftId = '';
+                    pendingCancelUrl = url;
+                    if (cancelTitleEl) cancelTitleEl.textContent = 'Batalkan Pengajuan?';
+                    if (cancelDescEl) cancelDescEl.textContent = 'Pengajuan peminjaman yang dibatalkan tidak akan diproses oleh admin. Tindakan ini tidak dapat dikembalikan.';
+                    if (cancelEventNameEl) cancelEventNameEl.textContent = eventName || '-';
+                    if (cancelCodeEl) cancelCodeEl.textContent = code || '-';
+                    if (cancelConfirmBtn) cancelConfirmBtn.textContent = 'Ya, Batalkan';
+                    lockPageScroll();
+                    cancelBackdrop.classList.add('is-open');
+                    cancelBackdrop.setAttribute('aria-hidden', 'false');
+                };
+
+                const closeCancelModal = () => {
+                    if (!cancelBackdrop) return;
+                    cancelBackdrop.classList.remove('is-open');
+                    cancelBackdrop.setAttribute('aria-hidden', 'true');
+                    pendingCancelUrl = '';
+                    pendingDeleteDraftId = '';
+                    unlockPageScroll();
+                };
+
+                /* Event Listeners Filter & Modal */
                 searchInput?.addEventListener('input', () => {
                     syncClearSearchBtn();
                     currentPage = 1;
@@ -3792,7 +4433,9 @@ data-draft-meta="${escapeHtml(draftMeta)}">
                     syncClearSearchBtn();
                     currentPage = 1;
                     applyFilters();
-                    searchInput.focus();
+                    searchInput.focus({
+                        preventScroll: true
+                    });
                 });
 
                 dateInput?.addEventListener('click', function() {
@@ -3841,228 +4484,6 @@ data-draft-meta="${escapeHtml(draftMeta)}">
                     }
                 });
 
-                const openDetailPanel = data => {
-                    if (!panel || !overlay || !panelBody) return;
-
-                    clearTimeout(panelCloseTimer);
-
-                    const feedbacks = Array.isArray(data.feedbacks) ? data.feedbacks : [];
-                    const noteItems = feedbacks.filter(fb => fb && String(fb.text || '').trim() !== '');
-
-                    const notesHtml = noteItems.length > 0 ? `
-<div class="bp-drawer-admin-notes">
-<div class="bp-drawer-admin-notes-head">
-<strong>Riwayat Catatan</strong>
-<span>${noteItems.length} catatan</span>
-</div>
-<div class="bp-admin-note-history-list">
-${noteItems.map(fb => {
-const typeCls = escapeHtml(fb.type || 'is-general');
-const titleTxt = escapeHtml(fb.title || 'Catatan');
-const timeTxt = fb.time ? `<time>${escapeHtml(fb.time)}</time>` : '';
-const bodyTxt = escapeHtml(fb.text || '');
-return `
-<div class="bp-admin-note-history-item ${typeCls}">
-<div class="bp-admin-note-history-meta">
-<strong>${titleTxt}</strong>
-${timeTxt}
-</div>
-<p>${bodyTxt}</p>
-</div>
-`;
-}).join('')}
-</div>
-</div>
-` : '';
-
-                    const historyHtml = noteItems.length > 0 ? `
-<div class="bp-drawer-history">
-<strong>Riwayat Proses Pengajuan</strong>
-<div class="bp-history-steps">
-${noteItems.map((fb, idx) => {
-const statusLabel = String(fb.status || fb.title || 'Proses').trim();
-const lowerSt = statusLabel.toLowerCase();
-const isOngoing = lowerSt === 'pending' || lowerSt === 'menunggu' || lowerSt === 'perlu revisi';
-const isResubmit = lowerSt.includes('revisi dikirim');
-const isRejected = lowerSt.includes('ditolak') || lowerSt.includes('dibatalkan');
-const isFinal = !isOngoing && !isResubmit && !isRejected && (idx === noteItems.length - 1);
-
-const stepCls = [
-'bp-history-step',
-isOngoing ? 'is-ongoing' : '',
-isResubmit ? 'is-resubmit' : '',
-isRejected ? 'is-rejected' : '',
-isFinal ? 'is-final' : '',
-].filter(Boolean).join(' ');
-
-return `
-<div class="${stepCls}">
-<div class="bp-history-step-circle">${idx + 1}</div>
-<div class="bp-history-step-content">
-<span>${escapeHtml(statusLabel)}</span>
-${fb.time ? `<small>${escapeHtml(fb.time)}</small>` : ''}
-<p>${escapeHtml(fb.text || '')}</p>
-</div>
-</div>
-`;
-}).join('')}
-</div>
-</div>
-` : '';
-
-                    const letterBtnHtml = data.hasLetter ?
-                        `<button type="button" data-open-pdf="${escapeHtml(data.letterUrl)}" data-pdf-title="Surat Peminjaman · ${escapeHtml(data.code)}"><i data-lucide="file-text"></i><span>Lihat Surat PDF</span></button>` :
-                        `<span class="bp-document-empty">Belum ada surat</span>`;
-
-                    const proposalBtnHtml = data.hasProposal ?
-                        `<button type="button" data-open-pdf="${escapeHtml(data.proposalUrl)}" data-pdf-title="Proposal Kegiatan · ${escapeHtml(data.code)}"><i data-lucide="file-text"></i><span>Lihat Proposal PDF</span></button>` :
-                        `<span class="bp-document-empty">Belum ada proposal</span>`;
-
-                    const editFooterBtn = data.status === 'Perlu Revisi' && data.editUrl ?
-                        `<a href="${escapeHtml(data.editUrl)}" class="bp-btn bp-edit"><i data-lucide="pencil"></i><span>Edit &amp; Kirim Revisi Pengajuan</span></a>` :
-                        '';
-
-                    const cancelFooterBtn = data.status === 'Pending' && data.cancelUrl ?
-                        `<button type="button" class="bp-btn bp-reject" id="drawerCancelBookingBtn" data-cancel-url="${escapeHtml(data.cancelUrl)}" data-booking-code="${escapeHtml(data.code)}" data-event-name="${escapeHtml(data.event)}"><i data-lucide="x"></i><span>Batalkan Pengajuan</span></button>` :
-                        '';
-
-                    const footerHtml = (editFooterBtn || cancelFooterBtn) ?
-                        `<div class="bp-drawer-footer">${editFooterBtn}${cancelFooterBtn}</div>` :
-                        '';
-
-                    const unitJabatanLabel = escapeHtml(data.applicantFacultyProdiLabel || 'Unit / Biro dan Jabatan');
-                    const unitJabatanValue = escapeHtml(data.applicantFacultyProdi || '—');
-
-                    panelBody.innerHTML = `
-<div class="bp-drawer-scroll">
-<div class="bp-drawer-summary">
-<div class="bp-drawer-summary-top">
-<span class="bp-code">${escapeHtml(data.code)}</span>
-<span class="bp-status ${escapeHtml(data.statusClass || 'st-pending')}"><span class="bp-status-dot"></span><span>${escapeHtml(data.status)}</span></span>
-</div>
-<h3>${escapeHtml(data.event)}</h3>
-<p class="bp-drawer-date">${escapeHtml(data.auditorium)} · ${escapeHtml(data.date)} · ${escapeHtml(data.session)}</p>
-</div>
-
-<div class="bp-request-detail-list">
-<div class="bp-request-detail-row"><small>Nama Pegawai</small><strong>${escapeHtml(data.applicantName || '—')}</strong></div>
-<div class="bp-request-detail-row"><small>NIP</small><strong>${escapeHtml(data.applicantNip || '—')}</strong></div>
-<div class="bp-request-detail-row"><small>Email</small><strong class="bp-detail-email-single" title="${escapeHtml(data.applicantEmail || '—')}">${escapeHtml(data.applicantEmail || '—')}</strong></div>
-<div class="bp-request-detail-row"><small>No. Telepon</small><strong>${escapeHtml(data.applicantPhone || '—')}</strong></div>
-<div class="bp-request-detail-row is-full"><small>${unitJabatanLabel}</small><strong>${unitJabatanValue}</strong></div>
-<div class="bp-request-detail-row"><small>Unit Kerja / Jabatan Kegiatan</small><strong>${escapeHtml(data.organization || '—')}</strong></div>
-<div class="bp-request-detail-row"><small>No. Surat &amp; Tanggal</small><strong>${escapeHtml(data.letterNumber || '—')} · ${escapeHtml(data.letterDate || '—')}</strong></div>
-<div class="bp-request-detail-row is-full"><small>Deskripsi Kegiatan</small><p>${escapeHtml(data.description || '—')}</p></div>
-</div>
-
-<div class="bp-request-documents">
-<div class="bp-request-document"><small>Surat Peminjaman</small>${letterBtnHtml}</div>
-<div class="bp-request-document"><small>Proposal Kegiatan</small>${proposalBtnHtml}</div>
-</div>
-
-${notesHtml}
-${historyHtml}
-</div>
-${footerHtml}
-`;
-
-                    panelBody.querySelectorAll('[data-open-pdf]').forEach(btn => {
-                        btn.addEventListener('click', () => {
-                            openPdfModal(btn.dataset.openPdf, btn.dataset.pdfTitle || 'Pratinjau Dokumen');
-                        });
-                    });
-
-                    panelBody.querySelector('#drawerCancelBookingBtn')?.addEventListener('click', function() {
-                        openCancelModal(this.dataset.cancelUrl, this.dataset.bookingCode, this.dataset.eventName);
-                    });
-
-                    window.lucide?.createIcons();
-
-                    overlay.classList.add('is-open');
-                    panel.classList.add('is-open');
-                    panel.setAttribute('aria-hidden', 'false');
-                    syncPageScrollLock();
-                    setTimeout(() => closePanelBtn?.focus(), 40);
-                };
-
-                const closeDetailPanel = () => {
-                    if (!panel || !overlay) return;
-                    panel.classList.remove('is-open');
-                    panel.setAttribute('aria-hidden', 'true');
-                    overlay.classList.remove('is-open');
-                    syncPageScrollLock();
-                    clearTimeout(panelCloseTimer);
-                    panelCloseTimer = setTimeout(() => {
-                        if (panelBody && !panel.classList.contains('is-open')) {
-                            panelBody.innerHTML = '';
-                        }
-                    }, 340);
-                };
-
-                closePanelBtn?.addEventListener('click', closeDetailPanel);
-                overlay?.addEventListener('click', closeDetailPanel);
-
-                const openPdfModal = (url, title) => {
-                    if (!url || !pdfBackdrop || !pdfFrame) return;
-                    if (pdfTitle) pdfTitle.textContent = title || 'Pratinjau Dokumen';
-                    pdfFrame.src = url;
-                    pdfBackdrop.classList.add('is-open');
-                    pdfBackdrop.setAttribute('aria-hidden', 'false');
-                    syncPageScrollLock();
-                };
-
-                const closePdfModal = () => {
-                    if (!pdfBackdrop) return;
-                    pdfBackdrop.classList.remove('is-open');
-                    pdfBackdrop.setAttribute('aria-hidden', 'true');
-                    if (pdfFrame) pdfFrame.src = 'about:blank';
-                    syncPageScrollLock();
-                };
-
-                closePdfBtn?.addEventListener('click', closePdfModal);
-                pdfBackdrop?.addEventListener('click', e => {
-                    if (e.target === pdfBackdrop) closePdfModal();
-                });
-
-                const openDeleteDraftModal = (draftId, title, meta) => {
-                    if (!draftId || !cancelBackdrop) return;
-                    closeDetailPanel();
-                    pendingCancelUrl = '';
-                    pendingDeleteDraftId = draftId;
-                    if (cancelTitleEl) cancelTitleEl.textContent = 'Hapus Draft Pengajuan?';
-                    if (cancelDescEl) cancelDescEl.textContent = 'Tindakan ini bersifat permanen dan data draft tidak dapat dipulihkan setelah dihapus.';
-                    if (cancelEventNameEl) cancelEventNameEl.textContent = title || 'Draft Pengajuan';
-                    if (cancelCodeEl) cancelCodeEl.textContent = meta || '-';
-                    if (cancelConfirmBtn) cancelConfirmBtn.textContent = 'Ya, Hapus';
-                    cancelBackdrop.classList.add('is-open');
-                    cancelBackdrop.setAttribute('aria-hidden', 'false');
-                    syncPageScrollLock();
-                };
-
-                const openCancelModal = (url, code, eventName) => {
-                    if (!url || !cancelBackdrop) return;
-                    closeDetailPanel();
-                    pendingDeleteDraftId = '';
-                    pendingCancelUrl = url;
-                    if (cancelTitleEl) cancelTitleEl.textContent = 'Batalkan Pengajuan?';
-                    if (cancelDescEl) cancelDescEl.textContent = 'Pengajuan peminjaman yang dibatalkan tidak akan diproses oleh admin. Tindakan ini tidak dapat dikembalikan.';
-                    if (cancelEventNameEl) cancelEventNameEl.textContent = eventName || '-';
-                    if (cancelCodeEl) cancelCodeEl.textContent = code || '-';
-                    if (cancelConfirmBtn) cancelConfirmBtn.textContent = 'Ya, Batalkan';
-                    cancelBackdrop.classList.add('is-open');
-                    cancelBackdrop.setAttribute('aria-hidden', 'false');
-                    syncPageScrollLock();
-                };
-
-                const closeCancelModal = () => {
-                    if (!cancelBackdrop) return;
-                    cancelBackdrop.classList.remove('is-open');
-                    cancelBackdrop.setAttribute('aria-hidden', 'true');
-                    pendingCancelUrl = '';
-                    pendingDeleteDraftId = '';
-                    syncPageScrollLock();
-                };
-
                 cancelDismissBtn?.addEventListener('click', closeCancelModal);
                 cancelBackdrop?.addEventListener('click', e => {
                     if (e.target === cancelBackdrop) closeCancelModal();
@@ -4100,69 +4521,110 @@ ${footerHtml}
                     form.submit();
                 });
 
-                document.addEventListener('keydown', e => {
-                    if (e.key !== 'Escape') return;
-                    if (cancelBackdrop?.classList.contains('is-open')) {
-                        closeCancelModal();
-                        return;
-                    }
-                    if (pdfBackdrop?.classList.contains('is-open')) {
-                        closePdfModal();
-                        return;
-                    }
-                    if (panel?.classList.contains('is-open')) {
-                        closeDetailPanel();
-                        return;
-                    }
-                    closeAllGlassSelects(null);
-                });
-
-                document.addEventListener('click', e => {
-                    const deleteDraftBtn = e.target.closest('.js-open-delete-draft');
-                    if (deleteDraftBtn) {
-                        openDeleteDraftModal(
-                            deleteDraftBtn.dataset.draftId,
-                            deleteDraftBtn.dataset.draftTitle,
-                            deleteDraftBtn.dataset.draftMeta
-                        );
+                window.addEventListener('storage', e => {
+                    if (e.key === DRAFT_STORAGE_KEY || e.key === DELETED_DRAFT_IDS_KEY) {
+                        const deletedSet = getDeletedDraftIdSet();
+                        SERVER_DRAFTS = SERVER_DRAFTS.filter(d => d?.id && !deletedSet.has(String(d.id)));
+                        renderDraftSectionAndRows();
+                        applyFilters();
                     }
                 });
 
-                tbody?.addEventListener('click', e => {
-                    const detailBtn = e.target.closest('.bp-view[data-booking]');
-                    if (detailBtn?.dataset.booking) {
-                        try {
-                            openDetailPanel(JSON.parse(detailBtn.dataset.booking));
-                        } catch {
-                            // Abaikan data detail yang tidak valid
+                /* Global Click & Escape Handler (Identik Laporan Admin) */
+                document.addEventListener('DOMContentLoaded', function() {
+                    ['bookingOverlay', 'bookingPanel', 'pdfPreviewModal', 'sipaduCancelBackdrop'].forEach(function(id) {
+                        const el = document.getElementById(id);
+                        if (el && el.parentElement !== document.body) {
+                            document.body.appendChild(el);
                         }
+                    });
+
+                    if (window.lucide) {
+                        window.lucide.createIcons();
+                    }
+                });
+
+                document.addEventListener('click', function(event) {
+                    const detailButton = event.target.closest('[data-open-drawer]');
+                    if (detailButton) {
+                        openBookingDrawer(detailButton.dataset.openDrawer, detailButton);
                         return;
                     }
 
-                    const cancelBtn = e.target.closest('.bp-reject[data-cancel-url]');
+                    const pdfButton = event.target.closest('[data-preview-pdf]');
+                    if (pdfButton) {
+                        openPdfPreview(pdfButton.dataset.previewPdf, pdfButton.dataset.pdfTitle);
+                        return;
+                    }
+
+                    if (event.target.closest('#closeBookingDrawer')) {
+                        closeBookingDrawer();
+                        return;
+                    }
+
+                    if (event.target.closest('#closePdfPreview')) {
+                        closePdfPreview();
+                        return;
+                    }
+
+                    const cancelBtn = event.target.closest('[data-cancel-url]');
                     if (cancelBtn) {
                         openCancelModal(
                             cancelBtn.dataset.cancelUrl,
                             cancelBtn.dataset.bookingCode,
                             cancelBtn.dataset.eventName
                         );
+                        return;
+                    }
+
+                    const deleteDraftBtn = event.target.closest('.js-open-delete-draft');
+                    if (deleteDraftBtn) {
+                        event.preventDefault();
+                        openDeleteDraftModal(
+                            deleteDraftBtn.dataset.draftId,
+                            deleteDraftBtn.dataset.draftTitle,
+                            deleteDraftBtn.dataset.draftMeta
+                        );
+                        return;
+                    }
+
+                    if (event.target.id === 'bookingOverlay') {
+                        closeBookingDrawer();
+                    }
+
+                    if (event.target.id === 'pdfPreviewModal') {
+                        closePdfPreview();
                     }
                 });
 
-                window.addEventListener('storage', e => {
-                    if (e.key === DRAFT_STORAGE_KEY) {
-                        renderDraftSectionAndRows();
-                        applyFilters();
+                document.addEventListener('keydown', function(event) {
+                    if (event.key === 'Escape') {
+                        if (cancelBackdrop?.classList.contains('is-open')) {
+                            closeCancelModal();
+                            return;
+                        }
+                        if (document.getElementById('pdfPreviewModal')?.classList.contains('is-open')) {
+                            closePdfPreview();
+                            return;
+                        }
+                        if (document.getElementById('bookingPanel')?.classList.contains('is-open')) {
+                            closeBookingDrawer();
+                            return;
+                        }
+                        closeAllGlassSelects(null);
                     }
                 });
 
+                /* Inisialisasi Awal & Deep-Link Pencarian */
                 syncClearSearchBtn();
                 applyFilters();
 
                 const targetSearch = (searchInput?.value || '').trim().toLowerCase();
                 if (targetSearch) {
                     const matchedRows = getMatchingRows();
-                    const matchedRow = matchedRows.find(tr => (tr.dataset.code || '').includes(targetSearch) || (tr.dataset.search || '').includes(targetSearch));
+                    const matchedRow = matchedRows.find(
+                        tr => (tr.dataset.code || '').includes(targetSearch) || (tr.dataset.search || '').includes(targetSearch)
+                    );
                     if (matchedRow) {
                         const perPage = Math.max(1, parseInt(perPageInput?.value || '10', 10) || 10);
                         const rowIndex = matchedRows.indexOf(matchedRow);

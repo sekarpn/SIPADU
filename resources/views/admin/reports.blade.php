@@ -11,20 +11,18 @@ $statusOptions = [
 ];
 
 $statusClasses = [
+'Pending' => 'st-pending',
 'Disetujui' => 'st-approved',
 'Ditolak' => 'st-rejected',
 'Perlu Revisi' => 'st-revision',
 'Dibatalkan' => 'st-cancelled',
 ];
 
-$formatBookingCode = function ($booking): string {
-if (!empty($booking->submission_code)) {
-return (string) $booking->submission_code;
-}
-return 'SPD-' . str_pad((int) $booking->id, 4, '0', STR_PAD_LEFT);
-};
+$formatBookingCode = static fn ($booking): string => !empty($booking->submission_code)
+? (string) $booking->submission_code
+: 'SPD-' . str_pad((int) $booking->id, 4, '0', STR_PAD_LEFT);
 
-$formatSessionRange = function ($booking): string {
+$formatSessionRange = static function ($booking): string {
 if (!empty($booking->session_display)) {
 return (string) $booking->session_display;
 }
@@ -45,128 +43,30 @@ break;
 return "{$sessionLabel} ({$startDot}–{$endDot})";
 };
 
-$wrapBracketTag = function (string $tag): string {
-$clean = trim($tag, "[] \t\n\r\0\x0B.");
-if ($clean === '') {
-return '';
-}
-
-$normalized = mb_strtolower($clean);
-$canonical = [
+$canonicalAutoTags = [
 'menunggu verifikasi admin' => 'Pengajuan menunggu verifikasi admin',
 'pengajuan menunggu verifikasi admin' => 'Pengajuan menunggu verifikasi admin',
+'pengajuan peminjaman dikirim oleh peminjam' => 'Pengajuan menunggu verifikasi admin',
 'disetujui admin' => 'Pengajuan disetujui admin',
 'pengajuan disetujui admin' => 'Pengajuan disetujui admin',
+'pengajuan disetujui oleh admin' => 'Pengajuan disetujui admin',
 'ditolak oleh admin' => 'Pengajuan ditolak admin',
 'ditolak admin' => 'Pengajuan ditolak admin',
 'pengajuan ditolak admin' => 'Pengajuan ditolak admin',
+'pengajuan ditolak oleh admin' => 'Pengajuan ditolak admin',
 'ditolak otomatis karena bentrok' => 'Pengajuan ditolak otomatis karena bentrok',
 'pengajuan ditolak otomatis karena bentrok' => 'Pengajuan ditolak otomatis karena bentrok',
 'perlu revisi' => 'Pengajuan perlu revisi',
 'pengajuan perlu revisi' => 'Pengajuan perlu revisi',
+'pengajuan dikembalikan untuk direvisi' => 'Pengajuan perlu revisi',
+'revisi pengajuan dikirim peminjam' => 'Revisi pengajuan dikirim peminjam',
 'dibatalkan oleh peminjam' => 'Pengajuan dibatalkan peminjam',
 'pengajuan dibatalkan peminjam' => 'Pengajuan dibatalkan peminjam',
+'pengajuan dibatalkan oleh peminjam' => 'Pengajuan dibatalkan peminjam',
 ];
 
-$clean = $canonical[$normalized] ?? $clean;
-return "[{$clean}]";
-};
-
-$simplifyAutoNote = function (string $text) use ($wrapBracketTag): string {
-$raw = trim($text);
-if ($raw === '') {
-return '';
-}
-
-$systemPhrases = [
-'/^(?:Pengajuan peminjaman dikirim oleh peminjam|Menunggu verifikasi admin|Pengajuan menunggu verifikasi admin)\.?$/iu',
-'/^(?:Pengajuan disetujui oleh admin|Disetujui admin|Pengajuan disetujui admin)\.?$/iu',
-'/^Disetujui admin\.?$/iu',
-'/^(?:Pengajuan ditolak otomatis karena jadwal bentrok dengan pengajuan lain yang diprioritaskan|Ditolak otomatis karena bentrok|Pengajuan ditolak otomatis karena bentrok)\.?$/iu',
-'/^Ditolak otomatis karena bentrok\.?$/iu',
-'/^(?:Pengajuan ditolak oleh admin|Ditolak oleh admin|Ditolak admin|Pengajuan ditolak admin)\.?$/iu',
-'/^Ditolak oleh admin\.?$/iu',
-'/^Ditolak admin\.?$/iu',
-'/^(?:Pengajuan dikembalikan untuk direvisi|Perlu revisi|Pengajuan perlu revisi)\.?$/iu',
-'/^Perlu revisi\.?$/iu',
-'/^(?:Pengajuan dibatalkan oleh peminjam|Dibatalkan oleh peminjam|Pengajuan dibatalkan peminjam)\.?$/iu',
-'/^Dibatalkan oleh peminjam\.?$/iu',
-];
-
-$isOnlySystemText = function (string $val) use ($systemPhrases): bool {
-$clean = trim($val, " \t\n\r\0\x0B[]");
-$clean = preg_replace('/^(?:dan|serta)\s+/iu', '', $clean);
-$clean = preg_replace(
-'/\s+(?:dan|serta)\s+(?=(?:menunggu verifikasi admin|disetujui admin|ditolak oleh admin|ditolak admin|perlu revisi|dibatalkan oleh peminjam)\b)/iu',
-' ',
-$clean
-);
-$clean = trim($clean, " \t\n\r\0\x0B.[]");
-
-if ($clean === '') {
-return true;
-}
-foreach ($systemPhrases as $rx) {
-if (preg_match($rx, $clean)) {
-return true;
-}
-}
-return false;
-};
-
-if (preg_match('/^\[Ditolak otomatis karena bentrok\s*:\s*(.+?)\]$/su', $raw, $mBentrok)) {
-$alasan = trim($mBentrok[1]);
-return $alasan !== ''
-? "[Pengajuan ditolak otomatis karena bentrok] {$alasan}"
-: "[Pengajuan ditolak otomatis karena bentrok]";
-}
-
-if (preg_match('/^\[([^\]]+)\]\s*(.*)$/su', $raw, $m)) {
-$bracketTag = $wrapBracketTag($m[1]);
-$rest = preg_replace('/^(Alasan|Catatan)\s*:\s*/iu', '', trim($m[2]));
-
-if (
-$rest === ''
-|| $isOnlySystemText($rest)
-|| mb_strtolower(trim($rest, " \t\n\r\0\x0B.[]")) === mb_strtolower(trim($m[1], " \t\n\r\0\x0B.[]"))
-) {
-return $bracketTag;
-}
-return "{$bracketTag} " . trim($rest);
-}
-
-$patterns = [
-'/^(?:Pengajuan peminjaman dikirim oleh peminjam|Menunggu verifikasi admin|Pengajuan menunggu verifikasi admin)\.?\s*(.*)$/iu' => 'Pengajuan menunggu verifikasi admin',
-'/^(?:Pengajuan disetujui oleh admin|Disetujui admin|Pengajuan disetujui admin)\.?\s*(.*)$/iu' => 'Pengajuan disetujui admin',
-'/^Disetujui admin\.?\s*(.*)$/iu' => 'Pengajuan disetujui admin',
-'/^(?:Pengajuan ditolak otomatis karena jadwal bentrok dengan pengajuan lain yang diprioritaskan|Ditolak otomatis karena bentrok|Pengajuan ditolak otomatis karena bentrok)\.?\s*(.*)$/iu' => 'Pengajuan ditolak otomatis karena bentrok',
-'/^Ditolak otomatis karena bentrok\s*:?\s*(.*)$/iu' => 'Pengajuan ditolak otomatis karena bentrok',
-'/^(?:Pengajuan ditolak oleh admin|Ditolak oleh admin|Ditolak admin|Pengajuan ditolak admin)\.?\s*(.*)$/iu' => 'Pengajuan ditolak admin',
-'/^Ditolak admin\s*:?\s*(.*)$/iu' => 'Pengajuan ditolak admin',
-'/^(?:Pengajuan dikembalikan untuk direvisi|Perlu revisi|Pengajuan perlu revisi)\.?\s*(.*)$/iu' => 'Pengajuan perlu revisi',
-'/^Perlu revisi\s*:?\s*(.*)$/iu' => 'Pengajuan perlu revisi',
-'/^(?:Pengajuan dibatalkan oleh peminjam|Dibatalkan oleh peminjam|Pengajuan dibatalkan peminjam)\.?\s*(.*)$/iu' => 'Pengajuan dibatalkan peminjam',
-'/^Dibatalkan oleh peminjam\.?\s*(.*)$/iu' => 'Dibatalkan oleh peminjam',
-];
-
-foreach ($patterns as $regex => $sysLabel) {
-if (preg_match($regex, $raw, $matches)) {
-$bracketTag = $wrapBracketTag($sysLabel);
-$adminNote = preg_replace('/^(Alasan|Catatan)\s*:\s*/iu', '', trim($matches[1] ?? ''));
-
-if ($adminNote === '' || $isOnlySystemText($adminNote)) {
-return $bracketTag;
-}
-return "{$bracketTag} " . trim($adminNote);
-}
-}
-
-$trimmedPlain = trim($raw, " \t\n\r\0\x0B:");
-return $isOnlySystemText($trimmedPlain) ? $wrapBracketTag($trimmedPlain) : $trimmedPlain;
-};
-
-$defaultStatusNote = function (?string $status): string {
-return match (strtolower(trim((string) $status))) {
+$defaultStatusNote = static function (?string $status): string {
+return match (mb_strtolower(trim((string) $status))) {
 'pending' => '[Pengajuan menunggu verifikasi admin]',
 'disetujui', 'approved' => '[Pengajuan disetujui admin]',
 'ditolak', 'rejected' => '[Pengajuan ditolak admin]',
@@ -176,8 +76,95 @@ default => '[Pengajuan menunggu verifikasi admin]',
 };
 };
 
-$statusMeta = function (?string $toStatus, bool $isConflict = false): array {
+$wrapBracketTag = static function (string $tag) use ($canonicalAutoTags): string {
+$clean = trim($tag, "[] \t\n\r\0\x0B.");
+if ($clean === '') {
+return '';
+}
+
+$normalized = mb_strtolower($clean);
+$resolved = $canonicalAutoTags[$normalized] ?? $clean;
+
+return "[{$resolved}]";
+};
+
+$simplifyAutoNote = static function (string $text, ?string $fallbackStatus = null) use ($wrapBracketTag, $canonicalAutoTags, $defaultStatusNote): string {
+$raw = trim($text);
+if ($raw === '') {
+return $fallbackStatus !== null ? $defaultStatusNote($fallbackStatus) : '';
+}
+
+$isOnlySystemText = static function (string $val) use ($canonicalAutoTags): bool {
+$clean = trim($val, " \t\n\r\0\x0B[]");
+$clean = preg_replace('/^(?:dan|serta)\s+/iu', '', $clean);
+$clean = preg_replace('/\s+(?:dan|serta)\s+/iu', ' ', $clean);
+$clean = trim((string) $clean, " \t\n\r\0\x0B.[]");
+
+return $clean === '' || isset($canonicalAutoTags[mb_strtolower($clean)]);
+};
+
+if (preg_match('/^\[(?:Pengajuan\s+)?ditolak otomatis karena bentrok\s*:\s*(.+?)\]$/iu', $raw, $mBentrok)) {
+$reason = trim($mBentrok[1]);
+
+return $reason !== ''
+? "[Pengajuan ditolak otomatis karena bentrok] {$reason}"
+: '[Pengajuan ditolak otomatis karena bentrok]';
+}
+
+if (preg_match('/^\[([^\]]+)\]\s*(.*)$/su', $raw, $m)) {
+$bracketTag = $wrapBracketTag($m[1]);
+$rest = preg_replace('/^(Alasan|Catatan)\s*:\s*/iu', '', trim($m[2]));
+$restClean = trim((string) $rest);
+
+if (
+$restClean === ''
+|| $isOnlySystemText($restClean)
+|| mb_strtolower(trim($restClean, " \t\n\r\0\x0B.[]")) === mb_strtolower(trim($m[1], " \t\n\r\0\x0B.[]"))
+) {
+return $bracketTag;
+}
+
+return "{$bracketTag} {$restClean}";
+}
+
+$plainPatterns = [
+'/^(?:Pengajuan peminjaman dikirim oleh peminjam|Menunggu verifikasi admin|Pengajuan menunggu verifikasi admin)\.?\s*(.*)$/iu' => 'Pengajuan menunggu verifikasi admin',
+'/^(?:Pengajuan disetujui oleh admin|Disetujui admin|Pengajuan disetujui admin)\.?\s*(.*)$/iu' => 'Pengajuan disetujui admin',
+'/^(?:Pengajuan ditolak otomatis karena jadwal bentrok dengan pengajuan lain yang diprioritaskan|Ditolak otomatis karena bentrok|Pengajuan ditolak otomatis karena bentrok)\.?\s*:?\s*(.*)$/iu' => 'Pengajuan ditolak otomatis karena bentrok',
+'/^(?:Pengajuan ditolak oleh admin|Ditolak oleh admin|Ditolak admin|Pengajuan ditolak admin)\.?\s*:?\s*(.*)$/iu' => 'Pengajuan ditolak admin',
+'/^(?:Pengajuan dikembalikan untuk direvisi|Perlu revisi|Pengajuan perlu revisi)\.?\s*:?\s*(.*)$/iu' => 'Pengajuan perlu revisi',
+'/^Revisi pengajuan dikirim peminjam\.?\s*:?\s*(.*)$/iu' => 'Revisi pengajuan dikirim peminjam',
+'/^(?:Pengajuan dibatalkan oleh peminjam|Dibatalkan oleh peminjam|Pengajuan dibatalkan peminjam)\.?\s*:?\s*(.*)$/iu' => 'Pengajuan dibatalkan peminjam',
+];
+
+foreach ($plainPatterns as $regex => $sysLabel) {
+if (preg_match($regex, $raw, $matches)) {
+$bracketTag = $wrapBracketTag($sysLabel);
+$adminNote = trim((string) preg_replace('/^(Alasan|Catatan)\s*:\s*/iu', '', trim($matches[1] ?? '')));
+
+return ($adminNote === '' || $isOnlySystemText($adminNote))
+? $bracketTag
+: "{$bracketTag} {$adminNote}";
+}
+}
+
+$trimmedPlain = trim($raw, " \t\n\r\0\x0B:");
+if ($isOnlySystemText($trimmedPlain)) {
+return $wrapBracketTag($trimmedPlain);
+}
+
+if ($fallbackStatus !== null && trim($fallbackStatus) !== '') {
+$prefixTag = $defaultStatusNote($fallbackStatus);
+
+return "{$prefixTag} {$trimmedPlain}";
+}
+
+return $trimmedPlain;
+};
+
+$statusMeta = static function (?string $toStatus, bool $isConflict = false, bool $isResubmit = false): array {
 return match (true) {
+$isResubmit => ['is-resubmit', 'Revisi Dikirim', 'Revisi Dikirim'],
 $toStatus === 'Disetujui' => ['is-approved', 'Disetujui', 'Disetujui'],
 $toStatus === 'Perlu Revisi' => ['is-revision', 'Perlu Revisi', 'Perlu Revisi'],
 $toStatus === 'Ditolak' || $isConflict => ['is-rejected', $isConflict ? 'Ditolak (Bentrok)' : 'Ditolak', 'Ditolak'],
@@ -187,24 +174,32 @@ default => ['is-general', 'Catatan Admin', $toStatus ?: 'Catatan'],
 };
 };
 
-$collectFeedbacks = function ($booking) use ($simplifyAutoNote, $defaultStatusNote, $statusMeta): array {
+$collectFeedbacks = static function ($booking) use ($simplifyAutoNote, $defaultStatusNote, $statusMeta): array {
 $items = [];
 $seen = [];
 
-$pushFeedback = function (string $noteText, ?string $toStatus, $createdAt = null, int $sortOrder = 0, bool $allowFallback = false) use (&$items, &$seen, $simplifyAutoNote, $defaultStatusNote, $statusMeta): void {
+$pushFeedback = static function (
+string $noteText,
+?string $toStatus,
+$createdAt = null,
+int $sortOrder = 0,
+bool $allowFallback = false
+) use (&$items, &$seen, $simplifyAutoNote, $defaultStatusNote, $statusMeta): void {
 $trimmed = trim($noteText);
 if ($trimmed === '' && !$allowFallback) {
 return;
 }
 
-$isConflict = $trimmed !== '' && (
-str_contains(mb_strtolower($trimmed), 'ditolak otomatis karena bentrok')
-|| str_contains(mb_strtolower($trimmed), 'bentrok')
-);
+$lowerTrimmed = mb_strtolower($trimmed);
+$isConflict = $trimmed !== '' && str_contains($lowerTrimmed, 'bentrok');
+$isResubmit = $trimmed !== '' && str_contains($lowerTrimmed, 'revisi pengajuan dikirim peminjam');
 
-$cleanText = strtolower(trim((string) $toStatus)) === 'pending'
-? $defaultStatusNote($toStatus)
-: ($trimmed !== '' ? $simplifyAutoNote($trimmed) : '');
+$cleanText = match (true) {
+$isResubmit => '[Revisi pengajuan dikirim peminjam]',
+mb_strtolower(trim((string) $toStatus)) === 'pending' => $defaultStatusNote($toStatus),
+$trimmed !== '' => $simplifyAutoNote($trimmed, $toStatus),
+default => '',
+};
 
 if ($cleanText === '') {
 if (!$allowFallback) {
@@ -213,7 +208,7 @@ return;
 $cleanText = $defaultStatusNote($toStatus);
 }
 
-$dedupKey = mb_strtolower(($toStatus ?? '') . '|' . $cleanText);
+$dedupKey = mb_strtolower(($isResubmit ? 'resubmit' : ($toStatus ?? '')) . '|' . $cleanText);
 if (isset($seen[$dedupKey])) {
 return;
 }
@@ -224,12 +219,12 @@ $timeLabel = $createdAt
 ? \Carbon\Carbon::parse($createdAt)->timezone('Asia/Jakarta')->format('d/m/Y · H:i')
 : null;
 
-$meta = $statusMeta($toStatus, $isConflict);
+[$type, $title, $status] = $statusMeta($toStatus, $isConflict, $isResubmit);
 
 $items[] = [
-'type' => $meta[0],
-'title' => $meta[1],
-'status' => $meta[2],
+'type' => $type,
+'title' => $title,
+'status' => $status,
 'time' => $timeLabel,
 'text' => $cleanText,
 'ts' => $ts,
@@ -238,24 +233,30 @@ $items[] = [
 };
 
 $orderCounter = 0;
-if ($booking->relationLoaded('histories') && $booking->histories->isNotEmpty()) {
-foreach ($booking->histories->sortBy([['created_at', 'asc'], ['id', 'asc']]) as $h) {
+$hasHistories = $booking->relationLoaded('histories') && $booking->histories->isNotEmpty();
+
+if ($hasHistories) {
+foreach ($booking->histories->sortBy([['created_at', 'asc'], ['id', 'asc']]) as $history) {
 $orderCounter++;
 $pushFeedback(
-(string) ($h->note ?? ''),
-$h->to_status ?? null,
-$h->created_at ?? null,
+(string) ($history->note ?? ''),
+$history->to_status ?? null,
+$history->created_at ?? null,
 $orderCounter,
 true
 );
 }
-}
-
-if (!empty($booking->admin_note)) {
+} elseif (!empty($booking->admin_note)) {
 $parts = preg_split("/\r\n\r\n|\n\n/", trim((string) $booking->admin_note)) ?: [];
 foreach ($parts as $part) {
 $orderCounter++;
-$pushFeedback((string) $part, $booking->status ?? null, $booking->updated_at ?? null, $orderCounter, false);
+$pushFeedback(
+(string) $part,
+$booking->status ?? null,
+$booking->updated_at ?? null,
+$orderCounter,
+false
+);
 }
 }
 
@@ -263,28 +264,26 @@ if (empty($items) && !empty($booking->status)) {
 $pushFeedback('', $booking->status, $booking->updated_at ?? $booking->created_at ?? null, ++$orderCounter, true);
 }
 
-usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b['sort_order']));
+usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b['sort_order']));
 
         return $items;
         };
 
-        $resolveTableCurrentFeedback = function ($booking) use ($simplifyAutoNote, $defaultStatusNote, $statusMeta): array {
+        $resolveTableCurrentFeedback = static function ($booking) use ($simplifyAutoNote, $defaultStatusNote, $statusMeta): array {
         $orderedHistories = $booking->relationLoaded('histories')
         ? $booking->histories->sortBy([['created_at', 'asc'], ['id', 'asc']])->values()
         : collect();
 
         $latestHistory = $orderedHistories->last();
         $currentStatus = $booking->status ?: ($latestHistory->to_status ?? 'Pending');
-
         $rawNote = '';
-        $isConflict = false;
 
         if ($latestHistory) {
         $histStatus = $latestHistory->to_status ?? $currentStatus;
         $rawNote = trim((string) ($latestHistory->note ?? ''));
         if (
         $rawNote === ''
-        && strtolower(trim((string) $histStatus)) === strtolower(trim((string) $currentStatus))
+        && mb_strtolower(trim((string) $histStatus)) === mb_strtolower(trim((string) $currentStatus))
         && !empty($booking->admin_note)
         ) {
         $parts = preg_split("/\r\n\r\n|\n\n/", trim((string) $booking->admin_note)) ?: [];
@@ -296,25 +295,26 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
         $rawNote = trim((string) (end($parts) ?: ''));
         }
 
-        if (strtolower(trim((string) $currentStatus)) === 'pending') {
-        $cleanText = $defaultStatusNote($currentStatus);
-        } elseif ($rawNote !== '') {
-        $isConflict = str_contains(mb_strtolower($rawNote), 'ditolak otomatis karena bentrok')
-        || str_contains(mb_strtolower($rawNote), 'bentrok');
-        $cleanText = $simplifyAutoNote($rawNote);
-        } else {
-        $cleanText = $defaultStatusNote($currentStatus);
-        }
+        $lowerRaw = mb_strtolower($rawNote);
+        $isResubmit = str_contains($lowerRaw, 'revisi pengajuan dikirim peminjam');
+        $isConflict = !$isResubmit && str_contains($lowerRaw, 'bentrok');
+
+        $cleanText = match (true) {
+        $isResubmit => '[Revisi pengajuan dikirim peminjam]',
+        mb_strtolower(trim((string) $currentStatus)) === 'pending' => $defaultStatusNote($currentStatus),
+        $rawNote !== '' => $simplifyAutoNote($rawNote, $currentStatus),
+        default => $defaultStatusNote($currentStatus),
+        };
 
         if ($cleanText === '') {
         $cleanText = $defaultStatusNote($currentStatus);
         }
 
-        $meta = $statusMeta($currentStatus, $isConflict);
+        [$type, $title] = $statusMeta($currentStatus, $isConflict, $isResubmit);
 
         return [
-        'type' => $meta[0],
-        'title' => $meta[1],
+        'type' => $type,
+        'title' => $title,
         'text' => $cleanText,
         ];
         };
@@ -329,8 +329,17 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
 
         <style>
             .booking-page,
-            .booking-page * {
+            .booking-page *,
+            .booking-page *::before,
+            .booking-page *::after,
+            .sipadu-booking-panel,
+            .sipadu-booking-panel *,
+            .sipadu-booking-modal,
+            .sipadu-booking-modal *,
+            .sipadu-pdf-window,
+            .sipadu-pdf-window * {
                 box-sizing: border-box;
+                font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             }
 
             .booking-page {
@@ -340,6 +349,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 --bp-line: rgba(22, 54, 38, .09);
                 --bp-green: #1f7a49;
                 --bp-green-mid: #237c4d;
+                --bp-ease: cubic-bezier(.22, 1, .36, 1);
                 --bp-glass-bg: linear-gradient(145deg,
                         rgba(255, 255, 255, .68) 0%,
                         rgba(255, 255, 255, .42) 100%);
@@ -351,24 +361,20 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 max-width: 100%;
             }
 
-            .booking-page,
             .booking-page button,
             .booking-page input,
             .booking-page select,
             .booking-page textarea,
-            .sipadu-booking-panel,
             .sipadu-booking-panel button,
             .sipadu-booking-panel input,
             .sipadu-booking-panel select,
             .sipadu-booking-panel textarea,
-            .sipadu-booking-modal,
             .sipadu-booking-modal button,
             .sipadu-booking-modal input,
             .sipadu-booking-modal select,
             .sipadu-booking-modal textarea,
-            .sipadu-pdf-window,
             .sipadu-pdf-window button {
-                font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+                font-family: inherit;
             }
 
             .booking-page svg {
@@ -825,7 +831,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 color: var(--bp-muted);
             }
 
-            /* WRAPPER TABEL: SELALU BISA DIGESER KANAN-KIRI SAAT DATA ADA MAUPUN KOSONG */
+            /* WRAPPER TABEL */
             .booking-page .bp-table-wrap {
                 width: 100%;
                 min-width: 0;
@@ -868,7 +874,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 transition: background .18s ease;
             }
 
-            /* Proporsi kolom pas 100% */
             .booking-page th:nth-child(1),
             .booking-page td:nth-child(1) {
                 width: 24%;
@@ -891,7 +896,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 white-space: nowrap;
             }
 
-            /* Kolom Aksi rata kiri sejajar header judul */
             .booking-page th:last-child,
             .booking-page td:last-child {
                 width: 16%;
@@ -967,6 +971,12 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 border-radius: 50%;
                 background: currentColor;
                 flex-shrink: 0;
+            }
+
+            .st-pending {
+                background: #fef3c7;
+                color: #92400e;
+                border: 1px solid rgba(217, 119, 6, .24);
             }
 
             .st-approved {
@@ -1218,7 +1228,9 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 height: 11px;
             }
 
-            /* DRAWER & MODALS */
+            /* ==========================================================================
+   DETAIL SLIDE-OVER PANEL & TIMELINE (DISAMAKAN DENGAN PEMINJAMAN SAYA)
+   ========================================================================== */
             .sipadu-booking-overlay {
                 position: fixed;
                 inset: 0;
@@ -1324,6 +1336,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 background: rgba(255, 255, 255, .86);
                 color: #52665a;
                 line-height: 0;
+                box-shadow: none !important;
                 cursor: pointer;
                 transition: background .2s ease, color .2s ease;
             }
@@ -1339,6 +1352,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
             .sipadu-pdf-header button:hover {
                 background: #ffffff;
                 color: #163626;
+                box-shadow: none !important;
             }
 
             .sipadu-booking-panel-body {
@@ -1362,6 +1376,29 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 -webkit-overflow-scrolling: touch;
                 padding: 18px 22px 22px;
                 background: transparent;
+            }
+
+            .bp-drawer-footer {
+                position: relative;
+                z-index: 25;
+                flex-shrink: 0;
+                padding: 15px 22px 18px;
+                background: linear-gradient(145deg, rgba(255, 255, 255, .88) 0%, rgba(247, 252, 249, .80) 100%);
+                backdrop-filter: blur(20px) saturate(155%);
+                -webkit-backdrop-filter: blur(20px) saturate(155%);
+                border-top: 1px solid rgba(22, 54, 38, .08);
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .bp-drawer-footer .bp-btn {
+                width: 100%;
+                min-height: 42px;
+                border-radius: 12px;
+                font-size: 12.5px;
+                font-weight: 700;
+                box-shadow: none !important;
             }
 
             .bp-drawer-summary {
@@ -1392,11 +1429,177 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 line-height: 1.35;
                 font-weight: 800;
                 letter-spacing: -.015em;
+                overflow-wrap: anywhere;
             }
 
             .bp-drawer-date {
                 margin: 0;
                 color: #52665a;
+                font-size: 12px;
+                font-weight: 500;
+                overflow-wrap: anywhere;
+            }
+
+            .bp-request-detail-list {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px 12px;
+                margin-top: 14px;
+            }
+
+            .bp-request-detail-row {
+                min-width: 0;
+                padding: 12px 14px;
+                border: 1px solid rgba(22, 54, 38, .08);
+                border-radius: 12px;
+                background: rgba(255, 255, 255, .86);
+                overflow: visible;
+            }
+
+            .bp-request-detail-row.is-full {
+                grid-column: 1 / -1;
+                min-height: 0;
+                height: auto;
+            }
+
+            .bp-request-detail-row small {
+                display: block;
+                margin-bottom: 4px;
+                color: #64786c;
+                font-size: 11px;
+                font-weight: 700;
+            }
+
+            .bp-request-detail-row strong,
+            .bp-request-detail-row p {
+                display: block;
+                margin: 0;
+                color: #163626;
+                font-size: 13px;
+                font-weight: 700;
+                line-height: 1.55;
+                white-space: pre-wrap;
+                overflow: visible;
+                text-overflow: clip;
+                overflow-wrap: break-word;
+                word-break: break-word;
+            }
+
+            .bp-request-detail-row .bp-detail-secondary {
+                display: block;
+                width: 100%;
+                margin-top: 3px;
+                color: #5c7265;
+                font-size: 12px;
+                font-weight: 500;
+                line-height: 1.45;
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+                overflow-wrap: break-word;
+                word-break: break-word;
+            }
+
+            .bp-applicant-meta-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px 14px;
+                margin-top: 10px;
+                padding-top: 10px;
+                border-top: 1px dashed rgba(22, 54, 38, .12);
+            }
+
+            .bp-applicant-meta-item {
+                min-width: 0;
+                overflow-x: auto;
+            }
+
+            .bp-applicant-meta-item.is-wide {
+                grid-column: 1 / -1;
+            }
+
+            .bp-applicant-meta-item span {
+                display: block;
+                font-size: 10.5px;
+                font-weight: 600;
+                color: #64786c;
+                margin-bottom: 1px;
+            }
+
+            .bp-applicant-meta-item b {
+                display: block;
+                width: 100%;
+                font-size: 12px;
+                font-weight: 700;
+                color: #163626;
+                line-height: 1.45;
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+                overflow-wrap: break-word;
+                word-break: break-word;
+            }
+
+            .bp-applicant-meta-item b.bp-email-nowrap {
+                white-space: nowrap;
+                word-break: normal;
+                overflow-wrap: normal;
+                font-size: 11px;
+                letter-spacing: -0.01em;
+            }
+
+            .bp-request-documents {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+                margin-top: 12px;
+            }
+
+            .bp-request-document {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                min-width: 0;
+                padding: 12px 14px;
+                border: 1px solid rgba(22, 54, 38, .08);
+                border-radius: 12px;
+                background: rgba(255, 255, 255, .86);
+            }
+
+            .bp-request-document small {
+                color: #64786c;
+                font-size: 11px;
+                font-weight: 700;
+            }
+
+            .bp-request-document button {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                width: max-content;
+                border: 0;
+                background: transparent;
+                box-shadow: none !important;
+                color: #237c4d;
+                padding: 0;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+
+            .bp-request-document button:hover {
+                color: #165934;
+                text-decoration: underline;
+            }
+
+            .bp-request-document button svg {
+                width: 14px;
+                height: 14px;
+                flex-shrink: 0;
+            }
+
+            .bp-document-empty {
+                color: #64786c;
                 font-size: 12px;
                 font-weight: 500;
             }
@@ -1459,6 +1662,12 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 background: #fffbeb;
             }
 
+            .bp-admin-note-history-item.is-resubmit {
+                border-color: #c7d2fe;
+                border-left-color: #4f46e5;
+                background: #eef2ff;
+            }
+
             .bp-admin-note-history-item.is-rejected,
             .bp-admin-note-history-item.is-conflict {
                 border-color: #fecaca;
@@ -1499,6 +1708,10 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
 
             .bp-admin-note-history-item.is-revision .bp-admin-note-history-meta strong {
                 color: #92400e;
+            }
+
+            .bp-admin-note-history-item.is-resubmit .bp-admin-note-history-meta strong {
+                color: #3730a3;
             }
 
             .bp-admin-note-history-item.is-rejected .bp-admin-note-history-meta strong,
@@ -1695,6 +1908,16 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 color: #92400e;
             }
 
+            .bp-history-step.is-resubmit .bp-history-step-circle {
+                background: #e0e7ff;
+                border-color: #818cf8;
+                color: #3730a3;
+            }
+
+            .bp-history-step.is-resubmit .bp-history-step-content span {
+                color: #3730a3;
+            }
+
             .bp-history-step.is-final .bp-history-step-circle {
                 background: #237c4d;
                 border-color: #237c4d;
@@ -1788,6 +2011,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
+                gap: 10px;
                 padding: 13px 18px;
                 border-bottom: 1px solid rgba(22, 54, 38, .09);
                 color: #163626;
@@ -1906,7 +2130,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 color: #3c5446;
             }
 
-            /* Detail button rata kiri sejajar header judul Aksi */
             .booking-page .bp-detail-open {
                 display: inline-flex;
                 align-items: center;
@@ -1939,101 +2162,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
             .booking-page .bp-detail-open svg {
                 width: 15px;
                 height: 15px;
-                flex-shrink: 0;
-            }
-
-            .bp-request-detail-list {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 10px 12px;
-                margin-top: 14px;
-            }
-
-            .bp-request-detail-row {
-                min-width: 0;
-                padding: 12px 14px;
-                border: 1px solid rgba(22, 54, 38, .08);
-                border-radius: 12px;
-                background: rgba(255, 255, 255, .86);
-            }
-
-            .bp-request-detail-row.is-full,
-            .bp-request-detail-row:nth-child(7) {
-                grid-column: 1 / -1;
-                min-height: 0;
-                height: auto;
-            }
-
-            .bp-request-detail-row small {
-                display: block;
-                margin-bottom: 4px;
-                color: #64786c;
-                font-size: 11px;
-                font-weight: 700;
-            }
-
-            .bp-request-detail-row strong,
-            .bp-request-detail-row p {
-                display: block;
-                margin: 0;
-                color: #163626;
-                font-size: 13px;
-                font-weight: 700;
-                line-height: 1.55;
-                overflow-wrap: anywhere;
-                white-space: pre-wrap;
-            }
-
-            .bp-request-detail-row .bp-detail-secondary {
-                margin-top: 4px;
-                color: #5c7265;
-                font-size: 12px;
-                font-weight: 500;
-                overflow-wrap: anywhere;
-            }
-
-            .bp-request-documents {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 10px;
-                margin-top: 12px;
-            }
-
-            .bp-request-document {
-                display: flex;
-                flex-direction: column;
-                gap: 6px;
-                padding: 12px 14px;
-                border: 1px solid rgba(22, 54, 38, .08);
-                border-radius: 12px;
-                background: rgba(255, 255, 255, .86);
-                min-width: 0;
-            }
-
-            .bp-request-document small {
-                color: #64786c;
-                font-size: 11px;
-                font-weight: 700;
-            }
-
-            .bp-request-document button {
-                display: inline-flex;
-                align-items: center;
-                gap: 6px;
-                width: max-content;
-                border: 0;
-                background: transparent;
-                color: #237c4d;
-                padding: 0;
-                font-size: 12px;
-                font-weight: 700;
-                cursor: pointer;
-                box-shadow: none !important;
-            }
-
-            .bp-request-document button svg {
-                width: 14px;
-                height: 14px;
                 flex-shrink: 0;
             }
 
@@ -2142,6 +2270,10 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                     padding: 15px;
                 }
 
+                .bp-drawer-footer {
+                    padding: 13px 16px 16px;
+                }
+
                 .sipadu-pdf-backdrop {
                     padding: 8px;
                 }
@@ -2161,12 +2293,13 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 }
 
                 .bp-request-documents,
-                .bp-request-detail-list {
+                .bp-request-detail-list,
+                .bp-applicant-meta-grid {
                     grid-template-columns: 1fr;
                 }
 
                 .bp-request-detail-row.is-full,
-                .bp-request-detail-row:nth-child(7) {
+                .bp-applicant-meta-item.is-wide {
                     grid-column: auto;
                     min-height: 0;
                     height: auto;
@@ -2417,7 +2550,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                                 <td>
                                     <span class="bp-status {{ $statusClass }}">
                                         <span class="bp-status-dot"></span>
-                                        {{ $b->status }}
+                                        <span>{{ $b->status }}</span>
                                     </span>
                                 </td>
 
@@ -2545,7 +2678,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
             </div>
         </div>
 
-        {{-- TEMPLATE PANEL TINJAUAN & PRIORITAS --}}
+        {{-- TEMPLATE PANEL DETAIL PENGAJUAN (IDENTIK DENGAN PEMINJAMAN SAYA) --}}
         <div id="bpDrawerTemplates">
             @foreach($drawerItems as $item)
             @php
@@ -2555,18 +2688,88 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
             $itemConflicts = $item->relationLoaded('conflicts') ? $item->conflicts : collect();
             $totalConflicts = $itemConflicts->count();
 
-            $submittedAtFormatted = $item->created_at
+            $dateShortText = $item->booking_date ? \Carbon\Carbon::parse($item->booking_date)->translatedFormat('d M Y') : '-';
+            $dateFullText = $item->booking_date ? \Carbon\Carbon::parse($item->booking_date)->translatedFormat('d F Y') : '—';
+            $submittedAtFull = $item->created_at
+            ? \Carbon\Carbon::parse($item->created_at)->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i')
+            : '—';
+            $submittedAtShort = $item->created_at
             ? \Carbon\Carbon::parse($item->created_at)->timezone('Asia/Jakarta')->format('d/m/Y · H:i')
             : '—';
 
+            $applicantUser = $item->user;
+            $applicantRole = mb_strtolower(trim((string) data_get($applicantUser, 'role', 'mahasiswa')));
+            $isApplicantEmployee = in_array($applicantRole, ['pegawai', 'dosen', 'tendik', 'dosen_tendik', 'dosen & tendik', 'staff'], true);
+
+            $borrowerName = trim((string) (
+            data_get($item, 'applicant_name')
+            ?: data_get($item, 'borrower_name')
+            ?: data_get($item, 'nama_peminjam')
+            ?: data_get($applicantUser, 'name', '—')
+            )) ?: '—';
+
+            $borrowerEmail = trim((string) (
+            data_get($item, 'applicant_email')
+            ?: data_get($item, 'borrower_email')
+            ?: data_get($item, 'email')
+            ?: data_get($applicantUser, 'email', '—')
+            )) ?: '—';
+
+            $borrowerIdentity = trim((string) (
+            data_get($item, 'nim')
+            ?: data_get($item, 'nip')
+            ?: data_get($item, 'nim_nip')
+            ?: data_get($item, 'identity_number')
+            ?: data_get($applicantUser, 'nim')
+            ?: data_get($applicantUser, 'nip')
+            ?: data_get($applicantUser, 'nim_nip')
+            ?: data_get($applicantUser, 'identity_number', '—')
+            )) ?: '—';
+
+            $borrowerPhone = trim((string) (
+            data_get($item, 'phone')
+            ?: data_get($item, 'phone_number')
+            ?: data_get($item, 'no_telepon')
+            ?: data_get($item, 'no_hp')
+            ?: data_get($applicantUser, 'phone')
+            ?: data_get($applicantUser, 'phone_number')
+            ?: data_get($applicantUser, 'no_telepon')
+            ?: data_get($applicantUser, 'no_hp', '—')
+            )) ?: '—';
+
+            $borrowerFaculty = trim((string) (
+            data_get($item, 'faculty')
+            ?: data_get($item, 'fakultas')
+            ?: data_get($item, 'unit')
+            ?: data_get($item, 'unit_kerja')
+            ?: data_get($applicantUser, 'faculty')
+            ?: data_get($applicantUser, 'fakultas')
+            ?: data_get($applicantUser, 'unit')
+            ?: data_get($applicantUser, 'unit_kerja', '—')
+            )) ?: '—';
+
+            $borrowerProdi = trim((string) (
+            data_get($item, 'study_program')
+            ?: data_get($item, 'program_studi')
+            ?: data_get($item, 'prodi')
+            ?: data_get($applicantUser, 'study_program')
+            ?: data_get($applicantUser, 'program_studi')
+            ?: data_get($applicantUser, 'prodi', '—')
+            )) ?: '—';
+
+            $borrowerOrg = trim((string) ($item->organization ?? '')) ?: '—';
+
             $adminNoteHistories = $collectFeedbacks($item);
-            $orderedHistories = $item->histories->sortBy([['created_at', 'asc'], ['id', 'asc']])->values();
+            $orderedHistories = $item->relationLoaded('histories')
+            ? $item->histories->sortBy([['created_at', 'asc'], ['id', 'asc']])->values()
+            : collect();
+
             $firstHistory = $orderedHistories->first();
             $hasInitialPending = $firstHistory && strtolower(trim((string) ($firstHistory->to_status ?? ''))) === 'pending';
 
             $pendingTimeFormatted = ($hasInitialPending && $firstHistory->created_at)
             ? \Carbon\Carbon::parse($firstHistory->created_at)->timezone('Asia/Jakarta')->format('d/m/Y · H:i')
-            : $submittedAtFormatted;
+            : $submittedAtShort;
 
             $pendingNoteFormatted = ($hasInitialPending && !empty($firstHistory->note))
             ? $simplifyAutoNote((string) $firstHistory->note)
@@ -2584,44 +2787,75 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                             <span class="bp-code">{{ $itemCode }}</span>
                             <span class="bp-status {{ $itemStatusClass }}">
                                 <span class="bp-status-dot"></span>
-                                {{ $item->status === 'Pending' ? 'Pending' : $item->status }}
+                                <span>{{ $item->status }}</span>
                             </span>
                         </div>
 
                         <h3>{{ $item->event_name }}</h3>
-                        <p class="bp-drawer-date">
-                            {{ $item->booking_date->translatedFormat('d M Y') }} / {{ $itemSession }}
-                        </p>
+                        <p class="bp-drawer-date">{{ $dateShortText }} / {{ $itemSession }}</p>
 
                         <div class="bp-request-detail-list">
-                            <div class="bp-request-detail-row"><small>Nama Peminjam</small><strong>{{ $item->user->name ?? '—' }}</strong><span class="bp-detail-secondary">{{ $item->user->email ?? '—' }}</span></div>
-                            <div class="bp-request-detail-row"><small>Nomor Telepon</small><strong>{{ $item->user->phone ?? '—' }}</strong></div>
-                            <div class="bp-request-detail-row"><small>Organisasi</small><strong>{{ $item->organization ?: '—' }}</strong></div>
+                            {{-- 1 Kartu Utuh Data Peminjam (Nama & NIM/NIP di atas, Email, No. Telp, Fakultas, Prodi 2x2) --}}
+                            <div class="bp-request-detail-row is-full">
+                                <small>Data Peminjam</small>
+                                <strong>{{ $borrowerName }}</strong>
+                                <span class="bp-detail-secondary">{{ $borrowerIdentity }}</span>
+
+                                <div class="bp-applicant-meta-grid">
+                                    <div class="bp-applicant-meta-item">
+                                        <span>Email</span>
+                                        <b class="bp-email-nowrap">{{ $borrowerEmail }}</b>
+                                    </div>
+                                    <div class="bp-applicant-meta-item">
+                                        <span>Nomor Telepon</span>
+                                        <b>{{ $borrowerPhone }}</b>
+                                    </div>
+                                    <div class="bp-applicant-meta-item">
+                                        <span>{{ $isApplicantEmployee ? 'Fakultas / Unit Kerja' : 'Fakultas' }}</span>
+                                        <b>{{ $borrowerFaculty }}</b>
+                                    </div>
+                                    <div class="bp-applicant-meta-item">
+                                        <span>{{ $isApplicantEmployee ? 'Jabatan / Peran' : 'Program Studi' }}</span>
+                                        <b>{{ $isApplicantEmployee ? 'Dosen / Tendik' : $borrowerProdi }}</b>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {{-- Field Terpisah Ormawa / Unit Penyelenggara --}}
+                            <div class="bp-request-detail-row is-full">
+                                <small>{{ $isApplicantEmployee ? 'Unit Penyelenggara' : 'Ormawa Penyelenggara' }}</small>
+                                <strong>{{ $borrowerOrg }}</strong>
+                            </div>
+
                             <div class="bp-request-detail-row"><small>Auditorium</small><strong>{{ $item->auditorium->name ?? '—' }}</strong></div>
                             <div class="bp-request-detail-row"><small>Nama Kegiatan</small><strong>{{ $item->event_name ?: '—' }}</strong></div>
-                            <div class="bp-request-detail-row"><small>Tanggal Kegiatan</small><strong>{{ $item->booking_date ? $item->booking_date->translatedFormat('d F Y') : '—' }}</strong></div>
-                            <div class="bp-request-detail-row"><small>Deskripsi Kegiatan</small>
+                            <div class="bp-request-detail-row"><small>Tanggal Kegiatan</small><strong>{{ $dateFullText }}</strong></div>
+                            <div class="bp-request-detail-row"><small>Sesi Peminjaman</small><strong>{{ $itemSession }}</strong></div>
+                            <div class="bp-request-detail-row is-full"><small>Deskripsi Kegiatan</small>
                                 <p>{{ $item->event_description ?: 'Tidak ada deskripsi kegiatan.' }}</p>
                             </div>
-                            <div class="bp-request-detail-row"><small>Sesi Peminjaman</small><strong>{{ $itemSession }}</strong></div>
                             <div class="bp-request-detail-row"><small>Nomor Surat</small><strong>{{ $item->surat_number ?: '—' }}</strong></div>
-                            <div class="bp-request-detail-row"><small>Tanggal Pengajuan</small><strong>{{ $item->created_at ? $item->created_at->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') : '—' }}</strong></div>
                             <div class="bp-request-detail-row"><small>Tanggal Surat</small><strong>{{ $item->surat_date ? \Carbon\Carbon::parse($item->surat_date)->translatedFormat('d F Y') : '—' }}</strong></div>
+                            <div class="bp-request-detail-row is-full"><small>Tanggal Pengajuan</small><strong>{{ $submittedAtFull }}</strong></div>
                         </div>
 
                         <div class="bp-request-documents">
                             <div class="bp-request-document">
                                 <small>Surat Permohonan</small>
-                                @if($item->surat_path)
-                                <button type="button" data-preview-pdf="{{ route('admin.booking.letter', $item) }}"><i data-lucide="file-text"></i> Pratinjau surat</button>
+                                @if(!empty($item->surat_path))
+                                <button type="button" data-preview-pdf="{{ route('admin.booking.letter', $item) }}" data-pdf-title="Pratinjau Surat Permohonan · {{ $itemCode }}">
+                                    <i data-lucide="file-text"></i> Pratinjau surat
+                                </button>
                                 @else
                                 <span class="bp-document-empty">Belum dilampirkan</span>
                                 @endif
                             </div>
                             <div class="bp-request-document">
                                 <small>Proposal Kegiatan</small>
-                                @if($item->proposal_path)
-                                <button type="button" data-preview-pdf="{{ route('admin.booking.proposal', $item) }}"><i data-lucide="file-text"></i> Pratinjau proposal</button>
+                                @if(!empty($item->proposal_path))
+                                <button type="button" data-preview-pdf="{{ route('admin.booking.proposal', $item) }}" data-pdf-title="Pratinjau Proposal Kegiatan · {{ $itemCode }}">
+                                    <i data-lucide="file-text"></i> Pratinjau proposal
+                                </button>
                                 @else
                                 <span class="bp-document-empty">Belum dilampirkan</span>
                                 @endif
@@ -2673,7 +2907,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                                     @if($conflict->status === 'Disetujui')
                                     <span class="bp-status st-approved">
                                         <span class="bp-status-dot"></span>
-                                        Sudah Disetujui
+                                        <span>Sudah Disetujui</span>
                                     </span>
                                     @endif
                                 </div>
@@ -2700,7 +2934,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                                 <div class="bp-history-step-circle">1</div>
                                 <div class="bp-history-step-content">
                                     <span>Pengajuan Terkirim</span>
-                                    <small>{{ $submittedAtFormatted }}</small>
+                                    <small>{{ $submittedAtShort }}</small>
                                     <p>[Pengajuan peminjaman dikirim]</p>
                                 </div>
                             </div>
@@ -2718,14 +2952,19 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                             @php
                             $stepNumber = $loop->iteration + 2;
                             $isLastHistory = $loop->last;
+                            $rawNote = trim((string) ($history->note ?? ''));
+                            $isResubmit = $rawNote !== '' && str_contains(mb_strtolower($rawNote), 'revisi pengajuan dikirim peminjam');
                             $stepStatus = strtolower(trim((string) ($history->to_status ?? '')));
-                            $cleanHistoryNote = $history->note ? $simplifyAutoNote((string) $history->note) : '';
+                            $cleanHistoryNote = $isResubmit
+                            ? '[Revisi pengajuan dikirim peminjam]'
+                            : ($rawNote !== '' ? $simplifyAutoNote($rawNote) : '');
 
                             if ($cleanHistoryNote === '') {
                             $cleanHistoryNote = $defaultStatusNote($history->to_status ?? null);
                             }
 
                             $stepClass = match (true) {
+                            $isResubmit => 'is-resubmit',
                             $isLastHistory && $isCurrentOngoing => 'is-ongoing',
                             in_array($stepStatus, ['ditolak', 'rejected'], true) => 'is-rejected',
                             in_array($stepStatus, ['disetujui', 'approved', 'dibatalkan', 'cancelled', 'canceled'], true) => 'is-final',
@@ -2735,7 +2974,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                             <div class="bp-history-step {{ $stepClass }}">
                                 <div class="bp-history-step-circle">{{ $stepNumber }}</div>
                                 <div class="bp-history-step-content">
-                                    <span>{{ $history->to_status }}</span>
+                                    <span>{{ $isResubmit ? 'Revisi Dikirim' : ($history->to_status ?: 'Proses') }}</span>
                                     <small>{{ $history->created_at ? \Carbon\Carbon::parse($history->created_at)->timezone('Asia/Jakarta')->format('d/m/Y · H:i') : '—' }}</small>
                                     <p>{{ $cleanHistoryNote }}</p>
                                 </div>
@@ -2754,8 +2993,8 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
         <aside class="sipadu-booking-panel" id="bookingPanel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="bookingDrawerTitle">
             <header class="sipadu-booking-panel-header">
                 <div>
-                    <h2 id="bookingDrawerTitle">Tinjau Pengajuan & Prioritas</h2>
-                    <p id="bookingDrawerSubtitle">Periksa detail pengajuan sebelum mengambil keputusan.</p>
+                    <h2 id="bookingDrawerTitle">Detail Pengajuan</h2>
+                    <p id="bookingDrawerSubtitle">Informasi lengkap pengajuan, data peminjam, dan riwayat catatan</p>
                 </div>
                 <button type="button" class="sipadu-booking-panel-close" id="closeBookingDrawer" aria-label="Tutup">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2771,7 +3010,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
         <div class="sipadu-pdf-backdrop" id="pdfPreviewModal">
             <div class="sipadu-pdf-window" role="dialog" aria-modal="true">
                 <header class="sipadu-pdf-header">
-                    <strong>Pratinjau Surat Permohonan</strong>
+                    <strong id="sipaduPdfTitle">Pratinjau Dokumen</strong>
                     <button type="button" id="closePdfPreview" aria-label="Tutup">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M18 6 6 18" />
@@ -2948,7 +3187,6 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 if (!isBookingScrollLocked) return;
                 const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
                 if (!scrollKeys.includes(e.key)) return;
-
                 if (getAllowedScrollContainer(e.target)) return;
                 e.preventDefault();
             }
@@ -3066,7 +3304,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 if (subtitle) {
                     subtitle.textContent = (button && button.dataset.bookingSubtitle) ?
                         button.dataset.bookingSubtitle :
-                        'Periksa detail pengajuan sebelum mengambil keputusan.';
+                        'Informasi lengkap pengajuan, data peminjam, dan riwayat catatan';
                 }
 
                 if (window.lucide) {
@@ -3090,12 +3328,19 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 unlockPageScroll();
             }
 
-            function openPdfPreview(url) {
+            function openPdfPreview(url, title) {
                 const modal = document.getElementById('pdfPreviewModal');
                 const frame = document.getElementById('pdfPreviewFrame');
+                const titleEl = document.getElementById('sipaduPdfTitle');
+
+                if (!url || !modal || !frame) return;
 
                 if (document.activeElement instanceof HTMLElement) {
                     document.activeElement.blur();
+                }
+
+                if (titleEl) {
+                    titleEl.textContent = title || 'Pratinjau Dokumen';
                 }
 
                 lockPageScroll();
@@ -3107,8 +3352,8 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
                 const modal = document.getElementById('pdfPreviewModal');
                 const frame = document.getElementById('pdfPreviewFrame');
 
-                modal.classList.remove('is-open');
-                frame.src = 'about:blank';
+                modal?.classList.remove('is-open');
+                if (frame) frame.src = 'about:blank';
                 unlockPageScroll();
             }
 
@@ -3722,7 +3967,7 @@ usort($items, fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order'] <=> $b
 
                 const pdfButton = event.target.closest('[data-preview-pdf]');
                 if (pdfButton) {
-                    openPdfPreview(pdfButton.dataset.previewPdf);
+                    openPdfPreview(pdfButton.dataset.previewPdf, pdfButton.dataset.pdfTitle);
                     return;
                 }
 

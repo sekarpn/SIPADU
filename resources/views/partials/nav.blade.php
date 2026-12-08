@@ -2,9 +2,20 @@
 $isAdmin = auth()->user()->role === 'admin';
 $isEmployee = auth()->user()->role === 'pegawai';
 $userRoutePrefix = $isEmployee ? 'pegawai.' : 'borrower.';
+$userUrlPrefix = $isEmployee ? 'pegawai' : 'mahasiswa';
 $settingsRouteName = $isAdmin ? 'admin.profile' : ($userRoutePrefix . 'profile');
 $settingsUrl = route($settingsRouteName);
 $isSettingsRoute = request()->routeIs($settingsRouteName . '*');
+
+$isCreateBookingRoute = !$isAdmin && (
+request()->routeIs($userRoutePrefix . 'booking.create') ||
+request()->is($userUrlPrefix . '/ajukan*', $userUrlPrefix . '/pengajuan/baru')
+);
+
+$isMyBookingsRoute = !$isAdmin && !$isCreateBookingRoute && (
+request()->routeIs($userRoutePrefix . 'bookings*', $userRoutePrefix . 'booking.*') ||
+request()->is($userUrlPrefix . '/pengajuan*')
+);
 
 $activeSettingsTab = request('tab', 'profil');
 if ($errors->hasAny(['current_password', 'password', 'password_confirmation']) || session('password_success')) {
@@ -485,7 +496,6 @@ $pendingBookingsCount = $isAdmin
 
         <span class="brand-text">
             <b>SIPADU</b>
-            <small>Sistem Peminjaman Auditorium</small>
         </span>
     </a>
 
@@ -573,16 +583,18 @@ $pendingBookingsCount = $isAdmin
 
     {{-- PENGAJUAN PEMINJAMAN (MAHASISWA & PEGAWAI) --}}
     <a
-        class="nav-link {{ request()->routeIs($userRoutePrefix . 'booking.create') ? 'active' : '' }}"
+        class="nav-link {{ $isCreateBookingRoute ? 'active' : '' }}"
         href="{{ route($userRoutePrefix . 'booking.create') }}"
+        @if($isCreateBookingRoute) aria-current="page" @endif
         title="Ajukan Peminjaman">
         <i data-lucide="calendar-plus"></i>
         <span>Ajukan Peminjaman</span>
     </a>
 
     <a
-        class="nav-link {{ request()->routeIs($userRoutePrefix . 'bookings*') ? 'active' : '' }}"
+        class="nav-link {{ $isMyBookingsRoute ? 'active' : '' }}"
         href="{{ route($userRoutePrefix . 'bookings') }}"
+        @if($isMyBookingsRoute) aria-current="page" @endif
         title="Peminjaman Saya">
         <i data-lucide="clipboard-check"></i>
         <span>Peminjaman Saya</span>

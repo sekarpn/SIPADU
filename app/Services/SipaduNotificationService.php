@@ -12,9 +12,11 @@ class SipaduNotificationService
 {
     private static function formatSubmissionCode(Booking $booking): string
     {
-        return !empty($booking->submission_code)
-            ? (string) $booking->submission_code
-            : 'SPD-' . str_pad((int) $booking->id, 4, '0', STR_PAD_LEFT);
+        if (!empty($booking->submission_code)) {
+            return strtoupper(trim((string) $booking->submission_code));
+        }
+
+        return 'SPD-' . str_pad((int) $booking->id, 4, '0', STR_PAD_LEFT);
     }
 
     private static function formatBookingDate(Booking $booking): string
@@ -31,16 +33,63 @@ class SipaduNotificationService
         }
     }
 
-    private static function buildBookingMetadata(Booking $booking): array
+    /**
+     * Memetakan status atau kategori notifikasi ke badge label pill.
+     *
+     * @return array{label: string, variant: string}
+     */
+    public static function resolveBadge(string $key, ?string $customLabel = null): array
+    {
+        $normalized = strtolower(trim($key));
+
+        $map = [
+            'pending'          => ['label' => 'Pending', 'variant' => 'pending'],
+            'menunggu'         => ['label' => 'Pending', 'variant' => 'pending'],
+            'disetujui'        => ['label' => 'Disetujui', 'variant' => 'approved'],
+            'approved'         => ['label' => 'Disetujui', 'variant' => 'approved'],
+            'booking_approved' => ['label' => 'Disetujui', 'variant' => 'approved'],
+            'ditolak'          => ['label' => 'Ditolak', 'variant' => 'rejected'],
+            'rejected'         => ['label' => 'Ditolak', 'variant' => 'rejected'],
+            'booking_rejected' => ['label' => 'Ditolak', 'variant' => 'rejected'],
+            'perlu_revisi'     => ['label' => 'Perlu Revisi', 'variant' => 'revision'],
+            'revisi'           => ['label' => 'Perlu Revisi', 'variant' => 'revision'],
+            'booking_revision' => ['label' => 'Perlu Revisi', 'variant' => 'revision'],
+            'dibatalkan'       => ['label' => 'Dibatalkan', 'variant' => 'cancelled'],
+            'cancelled'        => ['label' => 'Dibatalkan', 'variant' => 'cancelled'],
+            'booking_cancelled' => ['label' => 'Dibatalkan', 'variant' => 'cancelled'],
+            'booking_new'      => ['label' => 'Pengajuan Baru', 'variant' => 'new'],
+            'content_updated'  => ['label' => 'Pembaruan Konten', 'variant' => 'info'],
+            'auditorium_updated' => ['label' => 'Auditorium', 'variant' => 'auditorium'],
+            'user_updated'     => ['label' => 'Pembaruan Akun', 'variant' => 'account'],
+            'info'             => ['label' => 'Informasi', 'variant' => 'info'],
+        ];
+
+        $resolved = $map[$normalized] ?? [
+            'label'   => ucfirst(str_replace(['_', '-'], ' ', $normalized !== '' ? $normalized : 'Notifikasi')),
+            'variant' => 'info',
+        ];
+
+        if ($customLabel !== null && trim($customLabel) !== '') {
+            $resolved['label'] = trim($customLabel);
+        }
+
+        return $resolved;
+    }
+
+    private static function buildBookingMetadata(Booking $booking, string $statusKey, ?string $badgeLabel = null): array
     {
         $booking->loadMissing(['auditorium', 'user']);
+        $badge = self::resolveBadge($statusKey, $badgeLabel);
 
         return [
-            'booking_id' => (int) $booking->id,
+            'booking_id'      => (int) $booking->id,
             'submission_code' => self::formatSubmissionCode($booking),
-            'event_name' => (string) ($booking->event_name ?? 'Kegiatan'),
+            'status_label'    => $badge['label'],
+            'badge_label'     => $badge['label'],
+            'badge_variant'   => $badge['variant'],
+            'event_name'      => (string) ($booking->event_name ?? 'Kegiatan'),
             'auditorium_name' => (string) ($booking->auditorium->name ?? 'Auditorium'),
-            'booking_date' => self::formatBookingDate($booking),
+            'booking_date'    => self::formatBookingDate($booking),
         ];
     }
 
@@ -56,11 +105,17 @@ class SipaduNotificationService
             return;
         }
 
+        $badge = self::resolveBadge('content_updated');
+
         Notification::send($recipients, new SipaduActivityNotification(
             type: 'content_updated',
-            title: 'Pembaruan Informasi: ' . $sectionTitle,
+            title: $badge['label'] . ' · ' . $sectionTitle,
             message: 'Admin telah memperbarui informasi ' . $sectionTitle . '. Silakan periksa ketentuan terbaru sebelum mengajukan peminjaman.',
-            url: url('/')
+            url: url('/'),
+            meta: [
+                'badge_label'   => $badge['label'],
+                'badge_variant' => $badge['variant'],
+            ]
         ));
     }
 
@@ -76,11 +131,17 @@ class SipaduNotificationService
             return;
         }
 
+        $badge = self::resolveBadge('auditorium_updated', 'Auditorium ' . ucfirst($action));
+
         Notification::send($recipients, new SipaduActivityNotification(
             type: 'auditorium_updated',
-            title: 'Data Auditorium ' . ucfirst($action),
+            title: $badge['label'],
             message: 'Informasi fasilitas atau jadwal operasional ' . $auditoriumName . ' telah ' . $action . ' oleh Admin.',
-            url: url('/dashboard')
+            url: url('/dashboard'),
+            meta: [
+                'badge_label'   => $badge['label'],
+                'badge_variant' => $badge['variant'],
+            ]
         ));
     }
 
@@ -96,25 +157,27 @@ class SipaduNotificationService
             return;
         }
 
-        $type = match ($status) {
-            'Disetujui' => 'booking_approved',
-            'Ditolak' => 'booking_rejected',
-            'Perlu Revisi' => 'booking_revision',
-            'Dibatalkan' => 'booking_cancelled',
-            default => 'booking_new',
+        $type = match (strtolower(trim($status))) {
+            'disetujui', 'approved'       => 'booking_approved',
+            'ditolak', 'rejected'         => 'booking_rejected',
+            'perlu revisi', 'perlu_revisi', 'revisi', 'revision' => 'booking_revision',
+            'dibatalkan', 'cancelled'     => 'booking_cancelled',
+            'pending', 'menunggu'         => 'booking_pending',
+            default                       => 'booking_new',
         };
 
+        $badge = self::resolveBadge($type, $status);
         $role = strtolower((string) $applicant->role);
         $targetRouteName = $role === 'pegawai' ? 'pegawai.bookings' : 'borrower.bookings';
 
         if ($bookingOrEventName instanceof Booking) {
-            $meta = self::buildBookingMetadata($bookingOrEventName);
+            $meta = self::buildBookingMetadata($bookingOrEventName, $type, $badge['label']);
             $code = $meta['submission_code'];
             $eventName = $meta['event_name'];
             $auditoriumName = $meta['auditorium_name'];
             $bookingDate = $meta['booking_date'];
 
-            $title = "{$code} · {$status}";
+            $title = $badge['label'];
             $message = "{$eventName} · {$auditoriumName} · {$bookingDate}";
             if (!empty(trim((string) $note))) {
                 $message .= ' — ' . trim((string) $note);
@@ -124,12 +187,15 @@ class SipaduNotificationService
                 ? url($url)
                 : route($targetRouteName, [
                     'booking_id' => $bookingOrEventName->id,
-                    'q' => $code,
+                    'q'          => $code,
                 ]);
         } else {
-            $meta = [];
-            $title = "Status Pengajuan: {$status}";
-            $message = "Pengajuan kegiatan \"{$bookingOrEventName}\" berstatus {$status}.";
+            $meta = [
+                'badge_label'   => $badge['label'],
+                'badge_variant' => $badge['variant'],
+            ];
+            $title = $badge['label'];
+            $message = "Pengajuan kegiatan \"{$bookingOrEventName}\" berstatus {$badge['label']}.";
             if (!empty(trim((string) $note))) {
                 $message .= ' Catatan: ' . trim((string) $note);
             }
@@ -159,25 +225,30 @@ class SipaduNotificationService
             return;
         }
 
+        $badge = self::resolveBadge('booking_new', 'Pending');
+
         if ($bookingOrApplicantName instanceof Booking) {
-            $meta = self::buildBookingMetadata($bookingOrApplicantName);
+            $meta = self::buildBookingMetadata($bookingOrApplicantName, 'booking_new', $badge['label']);
             $code = $meta['submission_code'];
             $applicantName = $bookingOrApplicantName->user->name ?? 'Peminjam';
             $resolvedEventName = $meta['event_name'];
             $auditoriumName = $meta['auditorium_name'];
             $bookingDate = $meta['booking_date'];
 
-            $title = "Pengajuan Baru · {$code}";
+            $title = $badge['label'];
             $message = "{$resolvedEventName} · {$auditoriumName} · {$bookingDate} (Oleh {$applicantName})";
             $resolvedUrl = $url
                 ? url($url)
                 : route('admin.bookings', [
                     'booking_id' => $bookingOrApplicantName->id,
-                    'q' => $code,
+                    'q'          => $code,
                 ]);
         } else {
-            $meta = [];
-            $title = 'Pengajuan Peminjaman Baru';
+            $meta = [
+                'badge_label'   => $badge['label'],
+                'badge_variant' => $badge['variant'],
+            ];
+            $title = $badge['label'];
             $message = "{$bookingOrApplicantName} mengajukan peminjaman untuk kegiatan \"" . ($eventName ?? 'Kegiatan') . '".';
             $resolvedUrl = $url ? url($url) : route('admin.bookings');
         }
@@ -200,11 +271,17 @@ class SipaduNotificationService
             return;
         }
 
+        $badge = self::resolveBadge('user_updated');
+
         $targetUser->notify(new SipaduActivityNotification(
             type: 'user_updated',
-            title: 'Pembaruan Data Akun',
+            title: $badge['label'],
             message: $detailMessage,
-            url: url('/dashboard')
+            url: url('/dashboard'),
+            meta: [
+                'badge_label'   => $badge['label'],
+                'badge_variant' => $badge['variant'],
+            ]
         ));
     }
 }

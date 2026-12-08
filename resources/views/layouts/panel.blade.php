@@ -292,7 +292,7 @@
         opacity: .82;
     }
 
-    .sipadu-notif-badge {
+    .sipadu-notif-bell-badge {
         position: absolute;
         top: -5px;
         right: -5px;
@@ -465,8 +465,8 @@
         border-radius: 10px;
         display: grid;
         place-items: center;
-        background: #cffafe;
-        color: #0e7490;
+        background: rgba(31, 122, 73, .12);
+        color: #1f7a49;
         flex-shrink: 0;
         margin-top: 2px;
     }
@@ -488,8 +488,8 @@
 
     .sipadu-notif-item-icon.is-disetujui,
     .sipadu-notif-item-icon.is-approved {
-        background: #dcfce7;
-        color: #15803d;
+        background: rgba(31, 122, 73, .14);
+        color: #1f7a49;
     }
 
     .sipadu-notif-item-icon.is-ditolak,
@@ -543,8 +543,8 @@
     .sipadu-notif-item-icon.is-info,
     .sipadu-notif-item-icon.is-pengumuman,
     .sipadu-notif-item-icon.is-sistem {
-        background: #cffafe;
-        color: #0e7490;
+        background: rgba(31, 122, 73, .12);
+        color: #1f7a49;
     }
 
     .sipadu-notif-item-body {
@@ -553,12 +553,13 @@
         overflow-wrap: anywhere;
     }
 
+    /* Baris 1: Badge label keterangan pengajuan / notifikasi lainnya */
     .sipadu-notif-item-top {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 6px;
-        flex-wrap: wrap;
+        margin-bottom: 4px;
     }
 
     .sipadu-notif-heading-group {
@@ -570,28 +571,55 @@
         flex: 1;
     }
 
-    .sipadu-notif-code-badge {
+    .sipadu-notif-status-badge {
         display: inline-flex;
         align-items: center;
-        padding: 1.5px 7px;
+        padding: 2px 9px;
         border-radius: 999px;
-        background: rgba(31, 122, 73, .12);
-        border: 1px solid rgba(31, 122, 73, .22);
-        color: #1f7a49;
         font-size: 10px;
-        font-weight: 800;
-        letter-spacing: .02em;
+        font-weight: 700;
         line-height: 1.3;
+        letter-spacing: .01em;
+        background: rgba(31, 122, 73, .12);
+        color: #1f7a49;
         flex-shrink: 0;
     }
 
-    .sipadu-notif-item-top strong {
-        font-size: 12px;
-        font-weight: 700;
-        color: #163626;
-        line-height: 1.35;
-        min-width: 0;
-        overflow-wrap: anywhere;
+    .sipadu-notif-status-badge.is-approved {
+        background: rgba(31, 122, 73, .15);
+        color: #1f7a49;
+    }
+
+    .sipadu-notif-status-badge.is-pending,
+    .sipadu-notif-status-badge.is-new {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .sipadu-notif-status-badge.is-revision {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .sipadu-notif-status-badge.is-rejected,
+    .sipadu-notif-status-badge.is-cancelled {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .sipadu-notif-status-badge.is-auditorium {
+        background: #ccfbf1;
+        color: #0f766e;
+    }
+
+    .sipadu-notif-status-badge.is-account {
+        background: #f3e8ff;
+        color: #7e22ce;
+    }
+
+    .sipadu-notif-status-badge.is-info {
+        background: rgba(31, 122, 73, .11);
+        color: #1f7a49;
     }
 
     .sipadu-notif-dot {
@@ -603,18 +631,31 @@
         margin-left: auto;
     }
 
-    .sipadu-notif-event-title {
-        margin: 4px 0 3px;
+    /* Baris 2: Kode SPD-XXXX polos (tanpa badge) + judul/kegiatan */
+    .sipadu-notif-summary-line {
+        margin: 2px 0 3px;
         font-size: 12.5px;
         font-weight: 700;
         color: #163626;
-        line-height: 1.35;
+        line-height: 1.38;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
         overflow-wrap: anywhere;
+    }
+
+    .sipadu-notif-code-plain {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+        font-size: 11.5px;
+        font-weight: 800;
+        color: #1f7a49;
+        background: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin-right: 4px;
     }
 
     .sipadu-notif-meta-row {
@@ -1199,23 +1240,25 @@
         -webkit-overflow-scrolling: touch;
     }
 
-    /* SEMBUNYIKAN SCROLLBAR SAAT TABEL KOSONG */
-    .sipadu-table-scroll.is-empty,
-    .app-layout>main>.main-content .table-wrap.is-empty,
-    .app-layout>main>.main-content .dashboard-table-wrap.is-empty,
-    .sipadu-table-scroll:has(table.sipadu-table-empty),
-    .sipadu-table-scroll:has(table:not([class*="fc-"]) tbody:empty),
-    .sipadu-table-scroll:has(table:not([class*="fc-"]) tbody > tr:only-child > td[colspan]),
-    .app-layout>main>.main-content .table-wrap:has(table.sipadu-table-empty),
-    .app-layout>main>.main-content .table-wrap:has(table:not([class*="fc-"]) tbody:empty),
-    .app-layout>main>.main-content .table-wrap:has(table:not([class*="fc-"]) tbody > tr:only-child > td[colspan]),
-    .app-layout>main>.main-content .dashboard-table-wrap:has(table.sipadu-table-empty),
-    .app-layout>main>.main-content .dashboard-table-wrap:has(table:not([class*="fc-"]) tbody:empty),
-    .app-layout>main>.main-content .dashboard-table-wrap:has(table:not([class*="fc-"]) tbody > tr:only-child > td[colspan]) {
-        overflow: hidden !important;
-        overflow-x: hidden !important;
-        overflow-y: hidden !important;
-        max-height: none !important;
+    @media (min-width: 641px) {
+
+        .sipadu-table-scroll.is-empty,
+        .app-layout>main>.main-content .table-wrap.is-empty,
+        .app-layout>main>.main-content .dashboard-table-wrap.is-empty,
+        .sipadu-table-scroll:has(table.sipadu-table-empty),
+        .sipadu-table-scroll:has(table:not([class*="fc-"]) tbody:empty),
+        .sipadu-table-scroll:has(table:not([class*="fc-"]) tbody > tr:only-child > td[colspan]),
+        .app-layout>main>.main-content .table-wrap:has(table.sipadu-table-empty),
+        .app-layout>main>.main-content .table-wrap:has(table:not([class*="fc-"]) tbody:empty),
+        .app-layout>main>.main-content .table-wrap:has(table:not([class*="fc-"]) tbody > tr:only-child > td[colspan]),
+        .app-layout>main>.main-content .dashboard-table-wrap:has(table.sipadu-table-empty),
+        .app-layout>main>.main-content .dashboard-table-wrap:has(table:not([class*="fc-"]) tbody:empty),
+        .app-layout>main>.main-content .dashboard-table-wrap:has(table:not([class*="fc-"]) tbody > tr:only-child > td[colspan]) {
+            overflow: hidden !important;
+            overflow-x: hidden !important;
+            overflow-y: hidden !important;
+            max-height: none !important;
+        }
     }
 
     .app-layout>main>.main-content table:not([class*="fc-"]) {
@@ -1232,15 +1275,18 @@
         min-width: 560px;
     }
 
-    .app-layout>main>.main-content table:not([class*="fc-"]).sipadu-table-empty,
-    .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody:empty),
-    .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody > tr:only-child > td[colspan]),
-    .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]).sipadu-table-empty,
-    .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]):has(tbody:empty),
-    .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]):has(tbody > tr:only-child > td[colspan]) {
-        min-width: 0 !important;
-        width: 100% !important;
-        overflow: visible !important;
+    @media (min-width: 641px) {
+
+        .app-layout>main>.main-content table:not([class*="fc-"]).sipadu-table-empty,
+        .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody:empty),
+        .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody > tr:only-child > td[colspan]),
+        .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]).sipadu-table-empty,
+        .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]):has(tbody:empty),
+        .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]):has(tbody > tr:only-child > td[colspan]) {
+            min-width: 0 !important;
+            width: 100% !important;
+            overflow: visible !important;
+        }
     }
 
     .app-layout>main>.main-content table:not([class*="fc-"]) thead,
@@ -1290,12 +1336,15 @@
         max-width: 240px !important;
     }
 
-    .app-layout>main>.main-content table:not([class*="fc-"]).sipadu-table-empty th:first-child,
-    .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody:empty) th:first-child,
-    .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody > tr:only-child > td[colspan]) th:first-child,
-    .app-layout>main>.main-content table:not([class*="fc-"]) td[colspan] {
-        width: auto !important;
-        max-width: none !important;
+    @media (min-width: 641px) {
+
+        .app-layout>main>.main-content table:not([class*="fc-"]).sipadu-table-empty th:first-child,
+        .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody:empty) th:first-child,
+        .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody > tr:only-child > td[colspan]) th:first-child,
+        .app-layout>main>.main-content table:not([class*="fc-"]) td[colspan] {
+            width: auto !important;
+            max-width: none !important;
+        }
     }
 
     .app-layout>main>.main-content table:not([class*="fc-"]) tbody tr:hover td {
@@ -1464,6 +1513,18 @@
             min-width: 680px;
         }
 
+        @media (min-width: 641px) {
+
+            .app-layout>main>.main-content table:not([class*="fc-"]).sipadu-table-empty,
+            .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody:empty),
+            .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody > tr:only-child > td[colspan]),
+            .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]).sipadu-table-empty,
+            .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]):has(tbody:empty),
+            .app-layout>main>.main-content .dash-tables-grid table:not([class*="fc-"]):has(tbody > tr:only-child > td[colspan]) {
+                min-width: 0 !important;
+            }
+        }
+
         .app-layout>main>.main-content table:not([class*="fc-"]) th,
         .app-layout>main>.main-content table:not([class*="fc-"]) td {
             padding: 12px 14px !important;
@@ -1616,8 +1677,19 @@
             font-size: 12.5px !important;
         }
 
-        .app-layout>main>.main-content table:not([class*="fc-"]) {
-            min-width: 580px;
+        .sipadu-table-scroll.is-empty,
+        .app-layout>main>.main-content .table-wrap.is-empty,
+        .app-layout>main>.main-content .dashboard-table-wrap.is-empty {
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .app-layout>main>.main-content table:not([class*="fc-"]),
+        .app-layout>main>.main-content table:not([class*="fc-"]).sipadu-table-empty,
+        .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody:empty),
+        .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody > tr:only-child > td[colspan]) {
+            min-width: 580px !important;
         }
 
         .app-layout>main>.main-content table:not([class*="fc-"]) th,
@@ -1627,7 +1699,10 @@
         }
 
         .app-layout>main>.main-content table:not([class*="fc-"]) th:first-child,
-        .app-layout>main>.main-content table:not([class*="fc-"]) td:first-child:not([colspan]) {
+        .app-layout>main>.main-content table:not([class*="fc-"]) td:first-child:not([colspan]),
+        .app-layout>main>.main-content table:not([class*="fc-"]).sipadu-table-empty th:first-child,
+        .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody:empty) th:first-child,
+        .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody > tr:only-child > td[colspan]) th:first-child {
             width: 155px !important;
             max-width: 155px !important;
         }
@@ -1957,45 +2032,46 @@
 
                 $resolveNotifVisual = function (array $notif) {
                 $slug = \Illuminate\Support\Str::slug($notif['type'] ?? 'info');
-                $haystack = strtolower(($notif['type'] ?? '') . ' ' . ($notif['title'] ?? ''));
+                $haystack = strtolower(($notif['type'] ?? '') . ' ' . ($notif['title'] ?? '') . ' ' . ($notif['badge_label'] ?? ''));
 
                 if (str_contains($haystack, 'disetujui') || str_contains($haystack, 'approved')) {
-                return ['icon' => 'check-circle-2', 'tone' => 'is-disetujui'];
+                return ['icon' => 'check-circle-2', 'tone' => 'is-disetujui', 'badge_variant' => 'is-approved'];
                 }
                 if (str_contains($haystack, 'ditolak') || str_contains($haystack, 'rejected')) {
-                return ['icon' => 'x-circle', 'tone' => 'is-ditolak'];
+                return ['icon' => 'x-circle', 'tone' => 'is-ditolak', 'badge_variant' => 'is-rejected'];
                 }
                 if (str_contains($haystack, 'revisi') || str_contains($haystack, 'revision')) {
-                return ['icon' => 'file-edit', 'tone' => 'is-perlu-revisi'];
+                return ['icon' => 'file-edit', 'tone' => 'is-perlu-revisi', 'badge_variant' => 'is-revision'];
                 }
                 if (str_contains($haystack, 'batal') || str_contains($haystack, 'cancel')) {
-                return ['icon' => 'ban', 'tone' => 'is-dibatalkan'];
+                return ['icon' => 'ban', 'tone' => 'is-dibatalkan', 'badge_variant' => 'is-cancelled'];
                 }
                 if (str_contains($haystack, 'pending') || str_contains($haystack, 'menunggu')) {
-                return ['icon' => 'clock-3', 'tone' => 'is-pending'];
+                return ['icon' => 'clock-3', 'tone' => 'is-pending', 'badge_variant' => 'is-pending'];
                 }
                 if (str_contains($haystack, 'pengajuan') || str_contains($haystack, 'booking') || str_contains($haystack, 'peminjaman')) {
-                return ['icon' => 'calendar-plus', 'tone' => 'is-pengajuan'];
+                return ['icon' => 'calendar-plus', 'tone' => 'is-pengajuan', 'badge_variant' => 'is-new'];
                 }
                 if (str_contains($haystack, 'faq') || str_contains($haystack, 'kontak') || str_contains($haystack, 'bantuan') || str_contains($haystack, 'tanya')) {
-                return ['icon' => 'help-circle', 'tone' => 'is-faq'];
+                return ['icon' => 'help-circle', 'tone' => 'is-faq', 'badge_variant' => 'is-info'];
                 }
                 if (str_contains($haystack, 'konten') || str_contains($haystack, 'sop') || str_contains($haystack, 'alur') || str_contains($haystack, 'panduan') || str_contains($haystack, 'syarat')) {
-                return ['icon' => 'book-open', 'tone' => 'is-konten'];
+                return ['icon' => 'book-open', 'tone' => 'is-konten', 'badge_variant' => 'is-info'];
                 }
                 if (str_contains($haystack, 'auditorium') || str_contains($haystack, 'ruang') || str_contains($haystack, 'fasilitas') || str_contains($haystack, 'kapasitas')) {
-                return ['icon' => 'building-2', 'tone' => 'is-auditorium'];
+                return ['icon' => 'building-2', 'tone' => 'is-auditorium', 'badge_variant' => 'is-auditorium'];
                 }
                 if (str_contains($haystack, 'pengguna') || str_contains($haystack, 'akun') || str_contains($haystack, 'user') || str_contains($haystack, 'profil') || str_contains($haystack, 'role')) {
-                return ['icon' => 'user-cog', 'tone' => 'is-pengguna'];
+                return ['icon' => 'user-cog', 'tone' => 'is-pengguna', 'badge_variant' => 'is-account'];
                 }
                 if (str_contains($haystack, 'jadwal') || str_contains($haystack, 'sesi') || str_contains($haystack, 'operasional') || str_contains($haystack, 'reminder') || str_contains($haystack, 'pengingat')) {
-                return ['icon' => 'calendar-clock', 'tone' => 'is-jadwal'];
+                return ['icon' => 'calendar-clock', 'tone' => 'is-jadwal', 'badge_variant' => 'is-info'];
                 }
 
                 return [
                 'icon' => $notif['icon'] ?? 'megaphone',
                 'tone' => 'is-' . ($slug ?: 'info'),
+                'badge_variant' => 'is-info',
                 ];
                 };
                 @endphp
@@ -2013,7 +2089,7 @@
                         {{ !$systemNotificationsEnabled ? 'disabled' : '' }}>
                         <i data-lucide="{{ $systemNotificationsEnabled ? 'bell' : 'bell-off' }}"></i>
                         @if($unreadNotifCount > 0)
-                        <span class="sipadu-notif-badge" id="sipaduNotifBadge">
+                        <span class="sipadu-notif-bell-badge" id="sipaduNotifBadge">
                             {{ $unreadNotifCount > 9 ? '9+' : $unreadNotifCount }}
                         </span>
                         @endif
@@ -2045,7 +2121,7 @@
                             @php
                             $visual = $resolveNotifVisual((array) $notif);
                             $notifId = (string) ($notif['id'] ?? '');
-                            $notifCode = trim((string) ($notif['code'] ?? ''));
+                            $notifCode = trim((string) ($notif['code'] ?? $notif['submission_code'] ?? ''));
                             $notifEventName = trim((string) ($notif['event_name'] ?? ''));
                             $notifAuditorium = trim((string) ($notif['auditorium_name'] ?? ''));
                             $notifBookingDate = trim((string) ($notif['booking_date'] ?? ''));
@@ -2059,16 +2135,39 @@
                             }
                             }
 
+                            $rawTitle = trim((string) ($notif['title'] ?? ''));
+                            $badgeLabel = trim((string) ($notif['badge_label'] ?? $notif['status_label'] ?? ''));
+
+                            if ($badgeLabel === '') {
+                            $haystackTitle = strtolower($rawTitle . ' ' . ($notif['type'] ?? ''));
+                            if (str_contains($haystackTitle, 'disetujui') || str_contains($haystackTitle, 'approved')) {
+                            $badgeLabel = 'Disetujui';
+                            } elseif (str_contains($haystackTitle, 'ditolak') || str_contains($haystackTitle, 'rejected')) {
+                            $badgeLabel = 'Ditolak';
+                            } elseif (str_contains($haystackTitle, 'revisi') || str_contains($haystackTitle, 'revision')) {
+                            $badgeLabel = 'Perlu Revisi';
+                            } elseif (str_contains($haystackTitle, 'batal') || str_contains($haystackTitle, 'cancel')) {
+                            $badgeLabel = 'Dibatalkan';
+                            } elseif (str_contains($haystackTitle, 'pending') || str_contains($haystackTitle, 'menunggu')) {
+                            $badgeLabel = 'Pending';
+                            } elseif (str_contains($haystackTitle, 'pengajuan baru')) {
+                            $badgeLabel = 'Pengajuan Baru';
+                            } elseif ($rawTitle !== '') {
+                            $cleanedTitle = $notifCode !== ''
+                            ? trim((string) preg_replace('/^' . preg_quote($notifCode, '/') . '\s*[·\-:]\s*|\s*[·\-:]\s*' . preg_quote($notifCode, '/') . '$|\(\s*' . preg_quote($notifCode, '/') . '\s*\)/iu', '', $rawTitle))
+                            : $rawTitle;
+                            $badgeLabel = $cleanedTitle !== '' ? $cleanedTitle : 'Notifikasi';
+                            } else {
+                            $badgeLabel = 'Notifikasi';
+                            }
+                            }
+
                             $hasStructuredBooking = $notifCode !== '' && $notifEventName !== '';
-                            $displayHeading = (string) ($notif['title'] ?? 'Notifikasi');
+                            $plainSummaryText = $rawTitle;
                             if ($notifCode !== '') {
-                            $displayHeading = trim((string) preg_replace(
-                            '/^' . preg_quote($notifCode, '/') . '\s*[·\-:]\s*|\(\s*' . preg_quote($notifCode, '/') . '\s*\)/u',
-                            '',
-                            $displayHeading
-                            ));
-                            if ($displayHeading === '') {
-                            $displayHeading = $notif['status_label'] ?? 'Pembaruan Pengajuan';
+                            $plainSummaryText = trim((string) preg_replace('/^' . preg_quote($notifCode, '/') . '\s*[·\-:]\s*|\s*[·\-:]\s*' . preg_quote($notifCode, '/') . '$|\(\s*' . preg_quote($notifCode, '/') . '\s*\)/iu', '', $plainSummaryText));
+                            if ($plainSummaryText === '' || strtolower($plainSummaryText) === strtolower($badgeLabel)) {
+                            $plainSummaryText = (string) ($notif['message'] ?? 'Pembaruan Pengajuan');
                             }
                             }
                             @endphp
@@ -2082,12 +2181,12 @@
                                     </span>
 
                                     <div class="sipadu-notif-item-body">
+                                        {{-- Baris 1: Badge label keterangan status / notifikasi lainnya --}}
                                         <div class="sipadu-notif-item-top">
                                             <div class="sipadu-notif-heading-group">
-                                                @if($notifCode !== '')
-                                                <span class="sipadu-notif-code-badge">{{ $notifCode }}</span>
-                                                @endif
-                                                <strong>{{ $displayHeading }}</strong>
+                                                <span class="sipadu-notif-status-badge {{ $visual['badge_variant'] }}">
+                                                    {{ $badgeLabel }}
+                                                </span>
                                             </div>
 
                                             @if(empty($notif['is_read']))
@@ -2095,8 +2194,12 @@
                                             @endif
                                         </div>
 
+                                        {{-- Baris 2: Kode SPD-XXXX polos (tanpa badge) + ringkasan kegiatan / judul --}}
                                         @if($hasStructuredBooking)
-                                        <div class="sipadu-notif-event-title">{{ $notifEventName }}</div>
+                                        <div class="sipadu-notif-summary-line">
+                                            <span class="sipadu-notif-code-plain">{{ $notifCode }}</span>
+                                            <span>/ {{ $notifEventName }}</span>
+                                        </div>
                                         <div class="sipadu-notif-meta-row">
                                             @if($notifAuditorium !== '')
                                             <span class="sipadu-notif-meta-chip">
@@ -2112,7 +2215,17 @@
                                             @endif
                                         </div>
                                         @else
+                                        <div class="sipadu-notif-summary-line">
+                                            @if($notifCode !== '')
+                                            <span class="sipadu-notif-code-plain">{{ $notifCode }}</span>
+                                            <span>/ {{ $plainSummaryText }}</span>
+                                            @else
+                                            <span>{{ $plainSummaryText }}</span>
+                                            @endif
+                                        </div>
+                                        @if(!empty($notif['message']))
                                         <p>{{ $notif['message'] }}</p>
+                                        @endif
                                         @endif
 
                                         <small>{{ optional($notif['time'])->diffForHumans() ?? 'Baru saja' }}</small>
@@ -2298,6 +2411,35 @@
 
         const sidebar = layout.querySelector('.sidebar');
         if (sidebar) {
+            /* SINKRONISASI ACTIVE STATE SIDEBAR (AJUKAN PEMINJAMAN vs PEMINJAMAN SAYA) */
+            (function syncSidebarCreateBookingActiveState() {
+                const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+                const isCreateBookingPath = /^\/(mahasiswa|pegawai)\/(ajukan|pengajuan\/baru)(\/|$)/.test(currentPath);
+                if (!isCreateBookingPath) return;
+
+                let createAnchor = null;
+                sidebar.querySelectorAll('a[href]').forEach(function(anchor) {
+                    let linkPath = '';
+                    try {
+                        linkPath = new URL(anchor.href, window.location.href).pathname.replace(/\/+$/, '') || '/';
+                    } catch (e) {
+                        return;
+                    }
+
+                    if (/^\/(mahasiswa|pegawai)\/(ajukan|pengajuan\/baru)$/.test(linkPath)) {
+                        createAnchor = anchor;
+                    } else if (/^\/(mahasiswa|pegawai)\/pengajuan$/.test(linkPath)) {
+                        anchor.classList.remove('active', 'is-active');
+                        anchor.removeAttribute('aria-current');
+                    }
+                });
+
+                if (createAnchor) {
+                    createAnchor.classList.add('active', 'is-active');
+                    createAnchor.setAttribute('aria-current', 'page');
+                }
+            })();
+
             sidebar.querySelectorAll('a[href]').forEach(function(anchor) {
                 anchor.addEventListener('pointerenter', function() {
                     prepareSidebarPage(anchor);
@@ -2506,7 +2648,7 @@
                 if (!badgeEl && notifBtn) {
                     badgeEl = document.createElement('span');
                     badgeEl.id = 'sipaduNotifBadge';
-                    badgeEl.className = 'sipadu-notif-badge';
+                    badgeEl.className = 'sipadu-notif-bell-badge';
                     notifBtn.appendChild(badgeEl);
                 }
                 if (badgeEl) {

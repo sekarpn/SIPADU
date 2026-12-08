@@ -164,31 +164,36 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         height: 16px;
     }
 
-    /* TOMBOL RESET DISAMAKAN DENGAN HALAMAN DATA AUDITORIUM ADMIN (.aud-btn-secondary) */
+    /* TOMBOL RESET PUTIH DENGAN TULISAN & IKON HIJAU */
     .aud-page .ap-reset-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 6px;
-        padding: 10px 16px;
-        border: 1px solid #d6e2db;
-        border-radius: 11px;
-        background: #f4f7f5;
-        color: var(--ap-ink);
+        height: 40px;
+        padding: 0 16px;
+        border: 1px solid rgba(22, 54, 38, .12);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, .86);
+        color: var(--ap-green);
         font-size: 12.5px;
         font-weight: 700;
         line-height: 1;
         text-decoration: none;
-        box-shadow: none;
+        box-shadow: none !important;
         white-space: nowrap;
         flex-shrink: 0;
         cursor: pointer;
-        transition: background .2s ease, transform .15s ease, border-color .2s ease;
+        transition: background .2s ease, transform .15s ease, border-color .2s ease, color .2s ease;
     }
 
-    .aud-page .ap-reset-btn:hover {
-        background: #e8efe9;
-        border-color: #c7d6cd;
+    .aud-page .ap-reset-btn:hover,
+    .aud-page .ap-reset-btn:focus-visible {
+        background: #ffffff;
+        border-color: var(--ap-green);
+        color: var(--ap-green-hover);
+        box-shadow: none !important;
+        outline: none;
         transform: translateY(-1px);
     }
 
@@ -200,6 +205,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         width: 14px;
         height: 14px;
         flex-shrink: 0;
+        color: currentColor;
     }
 
     /* CUSTOM GLASS SELECT DROPDOWN */

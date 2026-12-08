@@ -1,17 +1,18 @@
 <?php
 
+use App\Http\Controllers\{
+    AdminController,
+    AuthController,
+    BookingController,
+    ChatbotController,
+    DashboardController,
+    PublicController
+};
+use App\Models\Auditorium;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\{
-    AuthController,
-    PublicController,
-    DashboardController,
-    BookingController,
-    AdminController,
-    ChatbotController
-};
 
 Route::get('/', [PublicController::class, 'landing'])->name('landing');
 Route::post('/chatbot/reply', [ChatbotController::class, 'reply'])->name('chatbot.reply');
@@ -34,30 +35,35 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifications/mark-read', function (Request $request) {
         $userId = Auth::id();
         $ids = array_values(array_unique(array_filter(array_map('strval', (array) $request->input('ids', [])))));
+
         foreach ($ids as $id) {
             DB::table('user_notification_states')->updateOrInsert(
                 ['user_id' => $userId, 'notification_id' => $id],
                 ['read_at' => now(), 'updated_at' => now(), 'created_at' => now()]
             );
         }
+
         return response()->json(['ok' => true]);
     })->name('notifications.mark-read');
 
     Route::post('/notifications/delete', function (Request $request) {
         $userId = Auth::id();
         $ids = array_values(array_unique(array_filter(array_map('strval', (array) $request->input('ids', [])))));
+
         foreach ($ids as $id) {
             DB::table('user_notification_states')->updateOrInsert(
                 ['user_id' => $userId, 'notification_id' => $id],
                 ['deleted_at' => now(), 'updated_at' => now(), 'created_at' => now()]
             );
         }
+
         if ($request->boolean('all')) {
             DB::table('user_notification_states')->updateOrInsert(
                 ['user_id' => $userId, 'notification_id' => '__all__'],
                 ['deleted_at' => now(), 'updated_at' => now(), 'created_at' => now()]
             );
         }
+
         return response()->json(['ok' => true]);
     })->name('notifications.delete');
 });
@@ -71,20 +77,25 @@ Route::middleware(['auth', 'role:mahasiswa'])
 
         // DATA AUDITORIUM
         Route::get('/auditorium', function () {
-            $auditoriums = \App\Models\Auditorium::orderBy('name')->get();
+            $auditoriums = Auditorium::orderBy('name')->get();
             return view('borrower.auditoriums', compact('auditoriums'));
         })->name('auditoriums');
 
+        // PENGAJUAN & DRAFT (Route statis di atas {booking})
         Route::get('/pengajuan', [BookingController::class, 'index'])->name('bookings');
-        Route::get('/pengajuan/{booking}/edit', [BookingController::class, 'edit'])->name('booking.edit');
-        Route::match(['put', 'patch'], '/pengajuan/{booking}', [BookingController::class, 'update'])->name('booking.update');
         Route::get('/ajukan', [BookingController::class, 'create'])->name('booking.create');
+        Route::get('/pengajuan/baru', [BookingController::class, 'create']);
         Route::post('/ajukan', [BookingController::class, 'store'])->name('booking.store');
         Route::post('/ajukan/draft', [BookingController::class, 'saveDraft'])->name('booking.draft');
         Route::delete('/ajukan/draft/{draftKey}', [BookingController::class, 'deleteDraft'])->name('booking.draft.delete');
+
+        Route::get('/pengajuan/{booking}/edit', [BookingController::class, 'edit'])->name('booking.edit');
+        Route::match(['put', 'patch'], '/pengajuan/{booking}', [BookingController::class, 'update'])->name('booking.update');
         Route::patch('/pengajuan/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
         Route::get('/pengajuan/{booking}/surat', [BookingController::class, 'previewBorrowerLetter'])->name('booking.letter');
+        Route::get('/pengajuan/{booking}/proposal', [BookingController::class, 'downloadProposal'])->name('booking.proposal');
         Route::get('/template-surat', [BookingController::class, 'downloadTemplateSurat'])->name('booking.template');
+
         Route::get('/panduan', [DashboardController::class, 'guides'])->name('guides');
         Route::get('/profil', [DashboardController::class, 'profile'])->name('profile');
         Route::put('/profil', [DashboardController::class, 'updateProfile'])->name('profile.update');
@@ -101,20 +112,25 @@ Route::middleware(['auth', 'role:pegawai'])
 
         // DATA AUDITORIUM
         Route::get('/auditorium', function () {
-            $auditoriums = \App\Models\Auditorium::orderBy('name')->get();
+            $auditoriums = Auditorium::orderBy('name')->get();
             return view('pegawai.auditoriums', compact('auditoriums'));
         })->name('auditoriums');
 
+        // PENGAJUAN & DRAFT (Route statis di atas {booking})
         Route::get('/pengajuan', [BookingController::class, 'index'])->name('bookings');
-        Route::get('/pengajuan/{booking}/edit', [BookingController::class, 'edit'])->name('booking.edit');
-        Route::match(['put', 'patch'], '/pengajuan/{booking}', [BookingController::class, 'update'])->name('booking.update');
         Route::get('/ajukan', [BookingController::class, 'create'])->name('booking.create');
+        Route::get('/pengajuan/baru', [BookingController::class, 'create']);
         Route::post('/ajukan', [BookingController::class, 'store'])->name('booking.store');
         Route::post('/ajukan/draft', [BookingController::class, 'saveDraft'])->name('booking.draft');
         Route::delete('/ajukan/draft/{draftKey}', [BookingController::class, 'deleteDraft'])->name('booking.draft.delete');
+
+        Route::get('/pengajuan/{booking}/edit', [BookingController::class, 'edit'])->name('booking.edit');
+        Route::match(['put', 'patch'], '/pengajuan/{booking}', [BookingController::class, 'update'])->name('booking.update');
         Route::patch('/pengajuan/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
         Route::get('/pengajuan/{booking}/surat', [BookingController::class, 'previewBorrowerLetter'])->name('booking.letter');
+        Route::get('/pengajuan/{booking}/proposal', [BookingController::class, 'downloadProposal'])->name('booking.proposal');
         Route::get('/template-surat', [BookingController::class, 'downloadTemplateSurat'])->name('booking.template');
+
         Route::get('/panduan', [DashboardController::class, 'guides'])->name('guides');
         Route::get('/profil', [DashboardController::class, 'profile'])->name('profile');
         Route::put('/profil', [DashboardController::class, 'updateProfile'])->name('profile.update');
