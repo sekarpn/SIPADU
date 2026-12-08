@@ -66,10 +66,10 @@ $alurSteps = [
 $sopItems = [];
 if (is_array($sopData['decoded']) && !empty($sopData['decoded']['items']) && is_array($sopData['decoded']['items'])) {
 foreach ($sopData['decoded']['items'] as $item) {
-$title = trim((string) ($item['title'] ?? ''));
+$sopItemTitle = trim((string) ($item['title'] ?? ''));
 $desc = trim((string) ($item['description'] ?? ''));
-if ($title !== '' || $desc !== '') {
-$sopItems[] = ['title' => $title, 'desc' => $desc];
+if ($sopItemTitle !== '' || $desc !== '') {
+$sopItems[] = ['title' => $sopItemTitle, 'desc' => $desc];
 }
 }
 } elseif (!empty($sopData['raw']) && !$sopData['decoded']) {
