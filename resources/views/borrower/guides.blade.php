@@ -1,5 +1,7 @@
 @extends('layouts.panel')
 
+@section('title', 'SIPADU')
+
 @section('panel')
 
 @php
@@ -39,14 +41,14 @@ foreach ($items as $item) {
 if (!is_array($item)) {
 continue;
 }
-$title = trim((string) ($item['title'] ?? $item['label'] ?? $item['heading'] ?? ''));
+$itemTitle = trim((string) ($item['title'] ?? $item['label'] ?? $item['heading'] ?? ''));
 $desc = trim((string) ($item['description'] ?? $item['desc'] ?? $item['content'] ?? $item['body'] ?? ''));
 $actor = trim((string) ($item['actor'] ?? $item['badge'] ?? $item['subtitle'] ?? ''));
 
-if ($title !== '' || $desc !== '') {
+if ($itemTitle !== '' || $desc !== '') {
 $flowSteps[] = [
 'code' => 'TAHAP ' . str_pad(count($flowSteps) + 1, 2, '0', STR_PAD_LEFT),
-'title' => $title !== '' ? $title : 'Tahap ' . (count($flowSteps) + 1),
+'title' => $itemTitle !== '' ? $itemTitle : 'Tahap ' . (count($flowSteps) + 1),
 'desc' => $desc,
 'actor' => $actor,
 ];
@@ -97,13 +99,13 @@ if (mb_strlen(trim($t)) <= 55 && trim($d) !=='' ) {
     if (!is_array($item)) {
     continue;
     }
-    $title = trim((string) ($item['title'] ?? $item['label'] ?? $item['heading'] ?? ''));
+    $itemTitle = trim((string) ($item['title'] ?? $item['label'] ?? $item['heading'] ?? ''));
     $desc = trim((string) ($item['description'] ?? $item['desc'] ?? $item['content'] ?? $item['body'] ?? ''));
     $badge = trim((string) ($item['badge'] ?? $item['tag'] ?? ''));
 
-    if ($title !== '' || $desc !== '') {
+    if ($itemTitle !== '' || $desc !== '') {
     $sopRules[] = [
-    'title' => $title !== '' ? $title : 'Ketentuan ' . str_pad(count($sopRules) + 1, 2, '0', STR_PAD_LEFT),
+    'title' => $itemTitle !== '' ? $itemTitle : 'Ketentuan ' . str_pad(count($sopRules) + 1, 2, '0', STR_PAD_LEFT),
     'desc' => $desc,
     'badge' => $badge,
     ];
@@ -337,6 +339,9 @@ if (mb_strlen(trim($t)) <= 55 && trim($d) !=='' ) {
         return !in_array((string) $row->key, ['alur', 'sop', 'faq', 'contact'], true)
         && trim((string) $row->body) !== '';
         });
+
+        // Kunci judul tab browser tetap SIPADU
+        $title = 'SIPADU';
         @endphp
 
         <style>

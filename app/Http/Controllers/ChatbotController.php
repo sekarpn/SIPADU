@@ -23,6 +23,7 @@ class ChatbotController extends Controller
         $validated = $request->validate([
             'message' => ['nullable', 'string', 'max:2000'],
             'action' => ['nullable', 'string', 'max:40'],
+            'content_key' => ['nullable', 'in:alur,sop,faq'],
             'participants' => ['nullable', 'integer', 'min:1', 'max:100000'],
             'auditorium_id' => ['nullable', 'integer', 'min:1'],
             'date' => ['nullable', 'date_format:Y-m-d'],
@@ -107,6 +108,31 @@ class ChatbotController extends Controller
                     ['label' => '> 250 Peserta', 'action' => 'recommend_room', 'participants' => 400],
                 ],
             ]);
+        }
+
+        // Menu panduan memakai action khusus agar selalu mengambil konten yang tepat dari database,
+        // tanpa diterjemahkan ulang oleh AI sebagai pertanyaan tentang auditorium.
+        if ($action === 'show_content') {
+            $contentKey = (string) $request->input('content_key', '');
+            $contentTitles = [
+                'alur' => 'Alur Pengajuan',
+                'sop' => 'SOP & Syarat',
+                'faq' => 'FAQ',
+            ];
+
+            if (isset($contentTitles[$contentKey])) {
+                $content = SiteContent::where('key', $contentKey)->first();
+                $fallback = [
+                    'alur' => 'Informasi alur pengajuan belum tersedia di konten SIPADU.',
+                    'sop' => 'Informasi SOP dan syarat belum tersedia di konten SIPADU.',
+                    'faq' => 'Konten FAQ belum tersedia di SIPADU.',
+                ];
+
+                return response()->json([
+                    'reply' => $content ? $this->formatSiteContent($content) : $fallback[$contentKey],
+                    'quick_replies' => $this->defaultQuickReplies(),
+                ]);
+            }
         }
 
         // 2. PERTANYAAN NATURAL KE GEMINI AI DENGAN DETEKSI TYPO & FAKTA DATABASE TERKELOMPOK PER LOKASI KAMPUS
@@ -925,8 +951,9 @@ PROMPT;
             ['label' => 'Auditorium di Limo', 'message' => 'Auditorium apa saja yang ada di Limo?'],
             ['label' => 'Auditorium di Pondok Labu', 'message' => 'Auditorium apa saja yang ada di Pondok Labu?'],
             ['label' => 'Cari Ruangan & Cek Jadwal', 'action' => 'recommend_room'],
-            ['label' => 'Alur Pengajuan', 'message' => 'Bagaimana alur pengajuan peminjaman auditorium?'],
-            ['label' => 'SOP & Syarat', 'message' => 'Apa saja SOP dan syarat peminjaman?'],
+            ['label' => 'Alur Pengajuan', 'action' => 'show_content', 'content_key' => 'alur'],
+            ['label' => 'SOP & Syarat', 'action' => 'show_content', 'content_key' => 'sop'],
+            ['label' => 'FAQ', 'action' => 'show_content', 'content_key' => 'faq'],
         ];
     }
 

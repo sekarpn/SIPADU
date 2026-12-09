@@ -1176,6 +1176,7 @@
                     participants: item.participants || null,
                     auditorium_id: item.auditorium_id || null,
                     auditorium_name: item.auditorium_name || null,
+                    content_key: item.content_key || null,
                 });
                 return;
             }
