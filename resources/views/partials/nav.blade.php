@@ -612,17 +612,16 @@ $pendingBookingsCount = $isAdmin
 
     {{-- DROPDOWN PENGATURAN (SEMUA ROLE) --}}
     <div class="nav-dropdown">
-        <a
+        <button
+            type="button"
             class="nav-link nav-dropdown-toggle {{ $isSettingsRoute ? 'active is-open' : '' }}"
             id="sidebarSettingsToggle"
-            href="{{ $settingsUrl }}?tab=profil"
-            aria-current="{{ $isSettingsRoute ? 'page' : 'false' }}"
             aria-expanded="{{ $isSettingsRoute ? 'true' : 'false' }}"
             title="Pengaturan">
             <i data-lucide="settings"></i>
             <span>Pengaturan</span>
             <i data-lucide="chevron-down" class="nav-dropdown-caret"></i>
-        </a>
+        </button>
 
         <div class="nav-submenu {{ $isSettingsRoute ? 'is-open' : '' }}" id="sidebarSettingsSubmenu">
             <a
@@ -667,16 +666,27 @@ $pendingBookingsCount = $isAdmin
             }
         }
 
-        function bindSidebarSublinks() {
-            const sublinks = document.querySelectorAll('[data-settings-sublink]:not([data-sipadu-sublink-bound])');
+        function initSidebarDropdown() {
+            const toggleBtn = document.getElementById('sidebarSettingsToggle');
+            const submenu = document.getElementById('sidebarSettingsSubmenu');
+            const sublinks = document.querySelectorAll('[data-settings-sublink]');
+
+            if (toggleBtn && submenu) {
+                toggleBtn.addEventListener('click', function() {
+                    const nextOpen = !submenu.classList.contains('is-open');
+                    submenu.classList.toggle('is-open', nextOpen);
+                    toggleBtn.classList.toggle('is-open', nextOpen);
+                    toggleBtn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+                });
+            }
+
             sublinks.forEach(function(link) {
-                link.dataset.sipaduSublinkBound = '1';
                 link.addEventListener('click', function(e) {
                     const targetTab = link.dataset.settingsSublink;
                     if (typeof window.sipaduActivateSettingsTab === 'function' && targetTab) {
                         e.preventDefault();
                         window.sipaduActivateSettingsTab(targetTab);
-                        document.querySelectorAll('[data-settings-sublink]').forEach(function(item) {
+                        sublinks.forEach(function(item) {
                             item.classList.toggle('active', item.dataset.settingsSublink === targetTab);
                         });
                         if (window.history && window.history.replaceState) {
@@ -689,110 +699,16 @@ $pendingBookingsCount = $isAdmin
             });
         }
 
-        function normalizePath(pathname) {
-            const clean = (pathname || '/').replace(/\/+$/, '');
-            return clean === '' ? '/' : clean;
-        }
-
-        function isCreateBookingPath(pathname) {
-            return /^\/(mahasiswa|pegawai)\/(ajukan|pengajuan\/baru)(\/|$)/.test(normalizePath(pathname));
-        }
-
-        function syncSidebarActiveState() {
-            const current = new URL(window.location.href);
-            const sidebar = document.getElementById('mainSidebar');
-            if (!sidebar) return;
-
-            const currentPath = normalizePath(current.pathname);
-            const settingsToggle = sidebar.querySelector('#sidebarSettingsToggle');
-            const settingsSubmenu = sidebar.querySelector('#sidebarSettingsSubmenu');
-            const settingsPath = settingsToggle ?
-                normalizePath(new URL(settingsToggle.href, window.location.origin).pathname) :
-                null;
-            const onSettings = !!settingsPath && currentPath === settingsPath;
-
-            const mainLinks = Array.from(sidebar.querySelectorAll('.nav-link:not(.nav-dropdown-toggle)'));
-            let bestLink = null;
-            let bestScore = -1;
-
-            mainLinks.forEach(function(link) {
-                let targetPath = '/';
-                try {
-                    targetPath = normalizePath(new URL(link.href, window.location.origin).pathname);
-                } catch (e) {
-                    return;
-                }
-
-                const linkIsCreate = isCreateBookingPath(targetPath);
-                const currentIsCreate = isCreateBookingPath(currentPath);
-                let score = -1;
-
-                if (onSettings) {
-                    score = -1;
-                } else if (currentIsCreate) {
-                    if (linkIsCreate && (currentPath === targetPath || currentPath.startsWith(targetPath + '/'))) {
-                        score = 1000 + targetPath.length;
-                    }
-                } else if (!linkIsCreate) {
-                    if (currentPath === targetPath) {
-                        score = 500 + targetPath.length;
-                    } else if (targetPath !== '/' && currentPath.startsWith(targetPath + '/')) {
-                        score = 100 + targetPath.length;
-                    }
-                }
-
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestLink = link;
-                }
-            });
-
-            mainLinks.forEach(function(link) {
-                const isActive = link === bestLink;
-                link.classList.toggle('active', isActive);
-                link.classList.toggle('is-active', isActive);
-                if (isActive) {
-                    link.setAttribute('aria-current', 'page');
-                } else {
-                    link.removeAttribute('aria-current');
-                }
-            });
-
-            if (settingsToggle) {
-                settingsToggle.classList.toggle('active', onSettings);
-                settingsToggle.classList.toggle('is-active', onSettings);
-                settingsToggle.classList.toggle('is-open', onSettings);
-                settingsToggle.setAttribute('aria-expanded', onSettings ? 'true' : 'false');
-                settingsToggle.setAttribute('aria-current', onSettings ? 'page' : 'false');
-            }
-            if (settingsSubmenu) settingsSubmenu.classList.toggle('is-open', onSettings);
-
-            sidebar.querySelectorAll('[data-settings-sublink]').forEach(function(link) {
-                const url = new URL(link.href, window.location.origin);
-                const tab = url.searchParams.get('tab') || 'profil';
-                const currentTab = current.searchParams.get('tab') || 'profil';
-                const isSubActive = onSettings && tab === currentTab;
-                link.classList.toggle('active', isSubActive);
-                link.classList.toggle('is-active', isSubActive);
-            });
-
-            bindSidebarSublinks();
-            renderSidebarIcons();
-        }
-
-        if (!window.__sipaduSidebarNavListeners) {
-            window.__sipaduSidebarNavListeners = true;
-            document.addEventListener('livewire:navigated', syncSidebarActiveState);
-            window.addEventListener('popstate', syncSidebarActiveState);
-            window.addEventListener('load', renderSidebarIcons);
-        }
-
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', syncSidebarActiveState, {
-                once: true
+            document.addEventListener('DOMContentLoaded', function() {
+                renderSidebarIcons();
+                initSidebarDropdown();
             });
         } else {
-            syncSidebarActiveState();
+            renderSidebarIcons();
+            initSidebarDropdown();
         }
+
+        window.addEventListener('load', renderSidebarIcons);
     })();
 </script>
