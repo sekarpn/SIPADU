@@ -612,16 +612,17 @@ $pendingBookingsCount = $isAdmin
 
     {{-- DROPDOWN PENGATURAN (SEMUA ROLE) --}}
     <div class="nav-dropdown">
-        <button
-            type="button"
+        <a
             class="nav-link nav-dropdown-toggle {{ $isSettingsRoute ? 'active is-open' : '' }}"
             id="sidebarSettingsToggle"
+            href="{{ $settingsUrl }}?tab=profil"
+            aria-current="{{ $isSettingsRoute ? 'page' : 'false' }}"
             aria-expanded="{{ $isSettingsRoute ? 'true' : 'false' }}"
             title="Pengaturan">
             <i data-lucide="settings"></i>
             <span>Pengaturan</span>
             <i data-lucide="chevron-down" class="nav-dropdown-caret"></i>
-        </button>
+        </a>
 
         <div class="nav-submenu {{ $isSettingsRoute ? 'is-open' : '' }}" id="sidebarSettingsSubmenu">
             <a
@@ -671,14 +672,8 @@ $pendingBookingsCount = $isAdmin
             const submenu = document.getElementById('sidebarSettingsSubmenu');
             const sublinks = document.querySelectorAll('[data-settings-sublink]');
 
-            if (toggleBtn && submenu) {
-                toggleBtn.addEventListener('click', function() {
-                    const nextOpen = !submenu.classList.contains('is-open');
-                    submenu.classList.toggle('is-open', nextOpen);
-                    toggleBtn.classList.toggle('is-open', nextOpen);
-                    toggleBtn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
-                });
-            }
+            // Menu Pengaturan sekarang langsung menuju halaman Profil.
+            // Submenu otomatis terbuka ketika pengguna berada di halaman Pengaturan.
 
             sublinks.forEach(function(link) {
                 link.addEventListener('click', function(e) {
