@@ -5,7 +5,7 @@
 $user = auth()->user();
 $role = strtolower((string) data_get($user, 'role', 'mahasiswa'));
 $isEmployee = $role === 'pegawai';
-$profileRoutePrefix = $isEmployee ? 'pegawai' : 'borrower';
+$routePrefix = $isEmployee ? 'pegawai' : 'borrower';
 
 $profileName = trim((string) data_get($user, 'name', ''));
 $profileIdNumber = trim((string) data_get($user, 'nim_nip', ''));
@@ -34,7 +34,11 @@ if ($profileAffiliation === '') $missingProfileFields[] = $isEmployee ? 'Unit / 
 if ($profileRoleDetail === '') $missingProfileFields[] = $isEmployee ? 'Jabatan' : 'Program Studi';
 
 $isProfileComplete = count($missingProfileFields) === 0;
-$profileEditUrl = route($profileRoutePrefix . '.profile');
+$profileEditUrl = route($routePrefix . '.profile');
+$bookingCreateBaseUrl = route($routePrefix . '.booking.create');
+$draftSyncUrl = \Illuminate\Support\Facades\Route::has($routePrefix . '.booking.draft')
+? route($routePrefix . '.booking.draft')
+: '';
 @endphp
 
 <style>
@@ -463,6 +467,8 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         box-shadow: 0 6px 24px rgba(22, 54, 38, .05);
         display: flex;
         flex-direction: column;
+        content-visibility: auto;
+        contain-intrinsic-size: 1px 430px;
         transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
     }
 
@@ -710,23 +716,24 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         flex-shrink: 0;
     }
 
-    /* POP-UP PERINGATAN PROFIL BELUM LENGKAP */
+    /* ============================================================
+       MODAL PROFIL BELUM LENGKAP (SELARAS DASHBOARD + TOMBOL TUTUP)
+       ============================================================ */
     .profile-guard-backdrop {
         position: fixed;
         inset: 0;
-        z-index: 999999;
+        z-index: 99996;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 18px;
+        padding: 14px;
         background-color: rgba(12, 28, 19, 0.36);
         backdrop-filter: blur(2px);
         -webkit-backdrop-filter: blur(2px);
-        touch-action: none;
-        overscroll-behavior: none;
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
+        overscroll-behavior: contain;
         transition: opacity .26s ease, visibility .26s ease;
     }
 
@@ -737,28 +744,18 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
     }
 
     .profile-guard-modal {
-        position: relative;
-        z-index: 1000000;
         width: min(460px, 100%);
-        max-height: calc(100dvh - 36px);
+        max-height: calc(100dvh - 28px);
         overflow-y: auto;
         overscroll-behavior: contain;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
         background-color: #ffffff;
         border: 1px solid #e2ebe5;
         border-radius: 20px;
-        padding: 24px;
+        padding: clamp(18px, 2.5vw, 24px);
         box-shadow: 0 20px 48px rgba(12, 32, 21, 0.22);
         transform: translateY(10px) scale(0.98);
         transition: transform .26s cubic-bezier(.22, 1, .36, 1);
-        color: #163626;
-    }
-
-    .profile-guard-modal::-webkit-scrollbar {
-        width: 0;
-        height: 0;
-        display: none;
+        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
     }
 
     .profile-guard-backdrop.is-open .profile-guard-modal {
@@ -769,13 +766,13 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         display: flex;
         align-items: center;
         justify-content: flex-start;
-        gap: 12px;
-        margin-bottom: 12px;
+        gap: 10px;
+        margin-bottom: 10px;
     }
 
     .profile-guard-icon-wrap {
-        width: 42px;
-        height: 42px;
+        width: 40px;
+        height: 40px;
         border-radius: 12px;
         background-color: #fef3c7;
         border: 1px solid rgba(217, 119, 6, .28);
@@ -795,18 +792,18 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
     }
 
     .profile-guard-desc {
-        margin: 0 0 14px;
+        margin: 0 0 12px;
         font-size: 13px;
-        line-height: 1.55;
+        line-height: 1.5;
         color: #4c6456;
     }
 
     .profile-guard-list-box {
-        padding: 12px 14px;
+        padding: 10px 12px;
         border-radius: 12px;
         background-color: #fef9ec;
         border: 1px solid rgba(217, 119, 6, .26);
-        margin-bottom: 20px;
+        margin-bottom: 16px;
     }
 
     .profile-guard-list-title {
@@ -814,7 +811,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         font-size: 11.5px;
         font-weight: 800;
         color: #92400e;
-        margin-bottom: 8px;
+        margin-bottom: 6px;
     }
 
     .profile-guard-chips {
@@ -837,7 +834,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         display: flex;
         align-items: center;
         justify-content: flex-end;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
     }
 
@@ -845,12 +842,13 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 40px;
-        padding: 0 16px;
+        min-height: 38px;
+        padding: 0 15px;
         border-radius: 10px;
         border: 1px solid rgba(22, 54, 38, .18);
         background-color: #ffffff;
         color: #163626;
+        font-family: inherit;
         font-size: 12.5px;
         font-weight: 700;
         cursor: pointer;
@@ -867,19 +865,20 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         align-items: center;
         justify-content: center;
         gap: 7px;
-        min-height: 40px;
-        padding: 0 18px;
+        min-height: 38px;
+        padding: 0 16px;
         border-radius: 10px;
-        border: 1px solid var(--ap-green-hover);
-        background-color: var(--ap-green);
+        border: 1px solid #176139;
+        background-color: #1f7a49;
         color: #ffffff !important;
         text-decoration: none !important;
+        font-family: inherit;
         font-size: 12.5px;
         font-weight: 700;
     }
 
     .profile-guard-btn-primary:hover {
-        background-color: var(--ap-green-hover);
+        background-color: #176139;
     }
 
     /* EMPTY STATE */
@@ -916,6 +915,18 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
 
         .aud-page .ap-reset-btn {
             flex: 0 0 auto;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .profile-guard-actions {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+
+        .profile-guard-btn-secondary,
+        .profile-guard-btn-primary {
+            width: 100%;
         }
     }
 
@@ -962,6 +973,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         .aud-page .ap-card {
             padding: 14px 16px;
             border-radius: 16px;
+            contain-intrinsic-size: 1px 64px;
         }
 
         .aud-page .ap-card:hover {
@@ -1014,29 +1026,18 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         .aud-page .ap-card-footer {
             padding-top: 12px;
         }
-
-        .profile-guard-modal {
-            padding: 20px 18px;
-            border-radius: 16px;
-        }
-
-        .profile-guard-actions {
-            flex-direction: column-reverse;
-            align-items: stretch;
-        }
-
-        .profile-guard-btn-secondary,
-        .profile-guard-btn-primary {
-            width: 100%;
-        }
     }
 </style>
 
 <div class="aud-page"
     id="auditoriumPageWrapper"
+    data-user-id="{{ auth()->id() }}"
     data-profile-complete="{{ $isProfileComplete ? '1' : '0' }}"
-    data-missing-fields="{{ json_encode($missingProfileFields, JSON_HEX_APOS | JSON_HEX_QUOT) }}"
-    data-profile-url="{{ $profileEditUrl }}">
+    data-missing-fields='@json($missingProfileFields)'
+    data-profile-url="{{ $profileEditUrl }}"
+    data-booking-create-url="{{ $bookingCreateBaseUrl }}"
+    data-draft-url="{{ $draftSyncUrl }}"
+    data-csrf-token="{{ csrf_token() }}">
     {{-- HEADER --}}
     <div class="ap-heading">
         <div>
@@ -1201,6 +1202,7 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         $capacityVal = is_scalar($aud->capacity ?? $aud->kapasitas ?? null) ? ($aud->capacity ?? $aud->kapasitas) : null;
         $facilitiesText = $toText($aud->facilities ?? $aud->fasilitas ?? null, 'Informasi menyusul');
         $descText = $toText($aud->description ?? $aud->deskripsi ?? null, 'Informasi kapasitas dan fasilitas menunggu konfirmasi pengelola.');
+        $bookingCreateHref = route($routePrefix . '.booking.create', ['auditorium' => $aud->id]);
 
         $searchBlob = strtolower(implode(' ', [
         $toText($aud->name ?? ''),
@@ -1243,6 +1245,8 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
                         <img
                             src="{{ $photoUrl }}"
                             alt="Foto {{ $aud->name }}"
+                            loading="lazy"
+                            decoding="async"
                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                         <div class="ap-thumb-placeholder" style="display: none;">
                             <i data-lucide="building-2"></i>
@@ -1287,17 +1291,21 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
                     <div class="ap-card-footer">
                         @if($isActive)
                         @if($isProfileComplete)
-                        <a href="{{ route('borrower.booking.create', ['auditorium_id' => $aud->id]) }}"
+                        <a href="{{ $bookingCreateHref }}"
                             class="ap-cta"
-                            onclick="event.stopPropagation()">
+                            data-auditorium-id="{{ $aud->id }}"
+                            data-auditorium-name="{{ $aud->name }}"
+                            onclick="event.stopPropagation(); handleAuditoriumBookingStart(event, this.href, this.dataset.auditoriumId, this.dataset.auditoriumName)">
                             <i data-lucide="calendar-plus"></i>
                             <span>Ajukan Peminjaman</span>
                         </a>
                         @else
                         <button type="button"
                             class="ap-cta"
-                            data-booking-url="{{ route('borrower.booking.create', ['auditorium_id' => $aud->id]) }}"
-                            onclick="event.stopPropagation(); handleProfileGuardedBooking(event, this.dataset.bookingUrl)">
+                            data-booking-url="{{ $bookingCreateHref }}"
+                            data-auditorium-id="{{ $aud->id }}"
+                            data-auditorium-name="{{ $aud->name }}"
+                            onclick="event.stopPropagation(); handleProfileGuardedBooking(event, this.dataset.bookingUrl, this.dataset.auditoriumId, this.dataset.auditoriumName)">
                             <i data-lucide="calendar-plus"></i>
                             <span>Ajukan Peminjaman</span>
                         </button>
@@ -1325,13 +1333,8 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
     </div>
 </div>
 
-{{-- POP-UP PERINGATAN PROFIL BELUM LENGKAP --}}
-<div class="profile-guard-backdrop"
-    id="profileGuardModal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="profileGuardTitle"
-    onclick="if(event.target===this)closeProfileGuardModal()">
+{{-- POP-UP TENGAH LAYAR PROFIL BELUM LENGKAP (SELARAS DASHBOARD + TOMBOL TUTUP) --}}
+<div class="profile-guard-backdrop" id="profileGuardModal" role="dialog" aria-modal="true" aria-labelledby="profileGuardTitle" onclick="if(event.target===this)closeProfileGuardModal()">
     <div class="profile-guard-modal" tabindex="-1">
         <div class="profile-guard-head">
             <div class="profile-guard-icon-wrap" aria-hidden="true">
@@ -1357,6 +1360,18 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
 </div>
 
 <script>
+    function renderAuditoriumIcons(scope = document) {
+        if (!window.lucide) return;
+        const nodes = scope instanceof Element ? scope.querySelectorAll('[data-lucide]') : null;
+        if (nodes && nodes.length > 0) {
+            window.lucide.createIcons({
+                nodes: Array.from(nodes)
+            });
+        } else if (scope === document) {
+            window.lucide.createIcons();
+        }
+    }
+
     function toggleMobileUserAudCard(btn) {
         if (window.innerWidth > 540) return;
         const card = btn.closest('.auditorium-card-item');
@@ -1373,186 +1388,100 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
 
         card.classList.toggle('is-mobile-open', willOpen);
         btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (willOpen) renderAuditoriumIcons(card);
     }
 
-    let audGuardScrollLocked = false;
-    let audGuardScrollX = 0;
-    let audGuardScrollY = 0;
-    let audGuardScrollTargets = [];
-    let audGuardPrevHtmlOverflow = '';
-    let audGuardPrevBodyOverflow = '';
-    let audGuardPrevBodyPaddingRight = '';
-    let audGuardCompensatedBars = [];
-
-    function getAudGuardScrollTargets() {
-        const targets = [];
+    function createInitialAuditoriumDraft(auditoriumId = '', auditoriumName = '') {
         const wrapper = document.getElementById('auditoriumPageWrapper');
-        let el = wrapper ? wrapper.parentElement : null;
-        while (el && el !== document.documentElement) {
-            const style = window.getComputedStyle(el);
-            if (/(auto|scroll)/.test(style.overflowY) || /(auto|scroll)/.test(style.overflow)) {
-                const sbWidth = Math.max(0, el.offsetWidth - el.clientWidth);
-                targets.push({
-                    el,
-                    top: el.scrollTop,
-                    left: el.scrollLeft,
-                    prevOverflowY: el.style.overflowY,
-                    prevOverflow: el.style.overflow,
-                    prevPaddingRight: el.style.paddingRight,
-                    sbWidth
+        const userId = wrapper?.dataset.userId || 'guest';
+        const draftSyncUrl = wrapper?.dataset.draftUrl || '';
+        const csrfToken = wrapper?.dataset.csrfToken || '';
+        const storageKey = `sipadu_booking_drafts_user_${userId}`;
+        const ttlMs = 7 * 24 * 60 * 60 * 1000;
+        const nowMs = Date.now();
+
+        let existingList = [];
+        try {
+            const parsed = JSON.parse(localStorage.getItem(storageKey) || '[]');
+            if (Array.isArray(parsed)) {
+                existingList = parsed.filter(d => {
+                    if (!d || typeof d !== 'object') return false;
+                    const ts = d.updated_at ? Date.parse(String(d.updated_at).replace(' ', 'T')) : NaN;
+                    return !Number.isNaN(ts) && (nowMs - ts) <= ttlMs;
                 });
             }
-            el = el.parentElement;
+        } catch (e) {}
+
+        let maxNum = 0;
+        existingList.forEach((d, idx) => {
+            const m = String(d?.draft_code || '').trim().match(/(\d+)$/);
+            const n = m ? parseInt(m[1], 10) : (idx + 1);
+            if (Number.isFinite(n) && n > maxNum) maxNum = n;
+        });
+
+        const draftId = 'draft_' + nowMs;
+        const draftCode = 'DRAFT-' + String(maxNum + 1).padStart(4, '0');
+        const payload = {
+            id: draftId,
+            draft_id: draftId,
+            draft_code: draftCode,
+            auditorium_id: String(auditoriumId || ''),
+            auditorium_name: String(auditoriumName || ''),
+            booking_date: '',
+            start_time: '',
+            end_time: '',
+            event_name: '',
+            organization: '',
+            event_description: '',
+            surat_number: '',
+            surat_date: '',
+            updated_at: new Date().toISOString(),
+        };
+
+        existingList.unshift(payload);
+        try {
+            localStorage.setItem(storageKey, JSON.stringify(existingList));
+        } catch (e) {}
+
+        if (draftSyncUrl && csrfToken && navigator.onLine) {
+            fetch(draftSyncUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify(payload),
+                keepalive: true,
+            }).catch(() => {});
         }
-        return targets;
+
+        return draftId;
     }
 
-    function getAudGuardFixedBars() {
-        const bars = [];
-        document.querySelectorAll('header, nav, .topbar, .navbar, .panel-topbar, .app-topbar, [data-topbar]').forEach(el => {
-            if (el.closest('#profileGuardModal')) return;
-            const style = window.getComputedStyle(el);
-            if (style.position === 'fixed' || style.position === 'sticky') {
-                bars.push({
-                    el,
-                    prevPaddingRight: el.style.paddingRight,
-                    computedPaddingRight: parseFloat(style.paddingRight) || 0
-                });
+    function handleAuditoriumBookingStart(event, targetUrl, auditoriumId = '', auditoriumName = '') {
+        const wrapper = document.getElementById('auditoriumPageWrapper');
+        const complete = wrapper?.dataset.profileComplete === '1';
+        if (!complete) {
+            if (event) event.preventDefault();
+            openProfileGuardModal();
+            return false;
+        }
+
+        if (event) event.preventDefault();
+        const draftId = createInitialAuditoriumDraft(auditoriumId, auditoriumName);
+
+        try {
+            const nextUrl = new URL(targetUrl || wrapper?.dataset.bookingCreateUrl, window.location.origin);
+            nextUrl.searchParams.set('draft_id', draftId);
+            if (auditoriumId) {
+                nextUrl.searchParams.set('auditorium', String(auditoriumId));
             }
-        });
-        return bars;
-    }
-
-    function preventAudGuardWheel(e) {
-        if (!audGuardScrollLocked) return;
-        const modalBox = e.target instanceof Element ? e.target.closest('.profile-guard-modal') : null;
-        if (!modalBox) {
-            e.preventDefault();
-            return;
+            window.location.href = nextUrl.toString();
+        } catch (e) {
+            window.location.href = targetUrl;
         }
-        const atTop = modalBox.scrollTop <= 0 && e.deltaY < 0;
-        const atBottom = (modalBox.scrollTop + modalBox.clientHeight >= modalBox.scrollHeight - 1) && e.deltaY > 0;
-        if (atTop || atBottom || modalBox.scrollHeight <= modalBox.clientHeight) {
-            e.preventDefault();
-        }
-    }
-
-    function preventAudGuardTouchMove(e) {
-        if (!audGuardScrollLocked) return;
-        const modalBox = e.target instanceof Element ? e.target.closest('.profile-guard-modal') : null;
-        if (!modalBox || modalBox.scrollHeight <= modalBox.clientHeight) {
-            e.preventDefault();
-        }
-    }
-
-    function preventAudGuardScroll() {
-        if (!audGuardScrollLocked) return;
-        if (window.scrollX !== audGuardScrollX || window.scrollY !== audGuardScrollY) {
-            window.scrollTo({
-                left: audGuardScrollX,
-                top: audGuardScrollY,
-                behavior: 'instant'
-            });
-        }
-        audGuardScrollTargets.forEach(item => {
-            if (item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
-            if (item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
-        });
-    }
-
-    function preventAudGuardKeydown(e) {
-        if (!audGuardScrollLocked) return;
-        const keys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
-        if (!keys.includes(e.key)) return;
-        if (e.target instanceof Element && e.target.closest('.profile-guard-modal')) return;
-        e.preventDefault();
-    }
-
-    function lockAudGuardScroll() {
-        if (audGuardScrollLocked) return;
-        audGuardScrollLocked = true;
-        audGuardScrollX = window.scrollX;
-        audGuardScrollY = window.scrollY;
-
-        const winSbWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
-        const bodyComputedPR = parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
-
-        audGuardPrevHtmlOverflow = document.documentElement.style.overflow;
-        audGuardPrevBodyOverflow = document.body.style.overflow;
-        audGuardPrevBodyPaddingRight = document.body.style.paddingRight;
-
-        audGuardScrollTargets = getAudGuardScrollTargets();
-        audGuardCompensatedBars = getAudGuardFixedBars();
-
-        if (winSbWidth > 0) {
-            document.body.style.paddingRight = (bodyComputedPR + winSbWidth) + 'px';
-            audGuardCompensatedBars.forEach(bar => {
-                bar.el.style.paddingRight = (bar.computedPaddingRight + winSbWidth) + 'px';
-            });
-        }
-
-        document.documentElement.style.overflow = 'hidden';
-        document.body.style.overflow = 'hidden';
-
-        audGuardScrollTargets.forEach(item => {
-            const computedPR = parseFloat(window.getComputedStyle(item.el).paddingRight) || 0;
-            if (item.sbWidth > 0) {
-                item.el.style.paddingRight = (computedPR + item.sbWidth) + 'px';
-            }
-            item.el.scrollTop = item.top;
-            item.el.scrollLeft = item.left;
-            item.el.style.overflowY = 'hidden';
-            item.el.addEventListener('scroll', preventAudGuardScroll, {
-                passive: true
-            });
-        });
-
-        document.addEventListener('wheel', preventAudGuardWheel, {
-            passive: false,
-            capture: true
-        });
-        document.addEventListener('touchmove', preventAudGuardTouchMove, {
-            passive: false,
-            capture: true
-        });
-        window.addEventListener('scroll', preventAudGuardScroll, {
-            passive: true
-        });
-        document.addEventListener('keydown', preventAudGuardKeydown, {
-            passive: false
-        });
-    }
-
-    function unlockAudGuardScroll() {
-        if (!audGuardScrollLocked) return;
-        audGuardScrollLocked = false;
-
-        document.documentElement.style.overflow = audGuardPrevHtmlOverflow;
-        document.body.style.overflow = audGuardPrevBodyOverflow;
-        document.body.style.paddingRight = audGuardPrevBodyPaddingRight;
-
-        audGuardCompensatedBars.forEach(bar => {
-            bar.el.style.paddingRight = bar.prevPaddingRight;
-        });
-        audGuardCompensatedBars = [];
-
-        document.removeEventListener('wheel', preventAudGuardWheel, {
-            capture: true
-        });
-        document.removeEventListener('touchmove', preventAudGuardTouchMove, {
-            capture: true
-        });
-        window.removeEventListener('scroll', preventAudGuardScroll);
-        document.removeEventListener('keydown', preventAudGuardKeydown);
-
-        audGuardScrollTargets.forEach(item => {
-            item.el.removeEventListener('scroll', preventAudGuardScroll);
-            item.el.style.overflowY = item.prevOverflowY;
-            item.el.style.paddingRight = item.prevPaddingRight;
-            item.el.scrollTop = item.top;
-            item.el.scrollLeft = item.left;
-        });
-        audGuardScrollTargets = [];
+        return false;
     }
 
     function openProfileGuardModal() {
@@ -1567,47 +1496,42 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         let fields = ['Data Profil'];
         try {
             const parsed = JSON.parse(wrapper?.dataset.missingFields || '[]');
-            if (Array.isArray(parsed) && parsed.length) fields = parsed;
+            if (Array.isArray(parsed) && parsed.length > 0) fields = parsed;
         } catch (e) {}
 
         if (chipsEl) {
             chipsEl.innerHTML = '';
             fields.forEach(item => {
-                const chip = document.createElement('span');
-                chip.className = 'profile-guard-chip';
-                chip.textContent = item;
-                chipsEl.appendChild(chip);
+                const span = document.createElement('span');
+                span.className = 'profile-guard-chip';
+                span.textContent = item;
+                chipsEl.appendChild(span);
             });
         }
-        if (goBtn && wrapper?.dataset.profileUrl) goBtn.href = wrapper.dataset.profileUrl;
-        if (window.lucide) window.lucide.createIcons();
-        const modalBox = modal.querySelector('.profile-guard-modal');
-        if (modalBox) modalBox.scrollTop = 0;
-        lockAudGuardScroll();
+        if (goBtn && wrapper?.dataset.profileUrl) {
+            goBtn.href = wrapper.dataset.profileUrl;
+        }
+        renderAuditoriumIcons(modal);
         modal.classList.add('is-open');
     }
 
     function closeProfileGuardModal() {
         document.getElementById('profileGuardModal')?.classList.remove('is-open');
-        unlockAudGuardScroll();
     }
 
-    function handleProfileGuardedBooking(event, targetUrl) {
+    function handleProfileGuardedBooking(event, targetUrl, auditoriumId = '', auditoriumName = '') {
         const wrapper = document.getElementById('auditoriumPageWrapper');
-        if (wrapper?.dataset.profileComplete !== '1') {
-            event?.preventDefault();
+        const complete = wrapper?.dataset.profileComplete === '1';
+        if (!complete) {
+            if (event) event.preventDefault();
             openProfileGuardModal();
             return false;
         }
-        if (targetUrl) window.location.href = targetUrl;
-        return true;
+        return handleAuditoriumBookingStart(event, targetUrl, auditoriumId, auditoriumName);
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-        if (window.lucide) {
-            window.lucide.createIcons();
-        }
-
+        const pageWrapper = document.getElementById('auditoriumPageWrapper');
         const guardModal = document.getElementById('profileGuardModal');
         if (guardModal && guardModal.parentElement !== document.body) {
             document.body.appendChild(guardModal);
@@ -1617,6 +1541,32 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
         const resetFilterBtn = document.getElementById('resetAuditoriumFilter');
         const cards = Array.from(document.querySelectorAll('.auditorium-card-item'));
         const emptyNotice = document.getElementById('auditoriumEmptySearch');
+
+        /* Lazy render ikon untuk kartu di bawah layar menggunakan IntersectionObserver */
+        const toolbarEl = pageWrapper?.querySelector('.ap-toolbar');
+        if (toolbarEl) renderAuditoriumIcons(toolbarEl);
+
+        if ('IntersectionObserver' in window) {
+            const cardObserver = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (!entry.isIntersecting) return;
+                    renderAuditoriumIcons(entry.target);
+                    observer.unobserve(entry.target);
+                });
+            }, {
+                rootMargin: '220px 0px'
+            });
+
+            cards.forEach((card, index) => {
+                if (index < 4) {
+                    renderAuditoriumIcons(card);
+                } else {
+                    cardObserver.observe(card);
+                }
+            });
+        } else {
+            renderAuditoriumIcons(pageWrapper || document);
+        }
 
         function filterAuditoriums() {
             const q = (searchInput?.value || '').trim().toLowerCase();
@@ -1630,7 +1580,10 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
                 const matchStatus = !selectedStatus || card.dataset.status === selectedStatus;
                 const show = matchSearch && matchAuditorium && matchStatus;
                 card.style.display = show ? 'flex' : 'none';
-                if (show) visibleCount++;
+                if (show) {
+                    visibleCount++;
+                    renderAuditoriumIcons(card);
+                }
             });
 
             if (emptyNotice) {
@@ -1724,10 +1677,13 @@ $profileEditUrl = route($profileRoutePrefix . '.profile');
                 closeAllGlassSelects(willOpen ? selectEl : null);
                 selectEl.classList.toggle('is-open', willOpen);
                 trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-                if (willOpen && searchInputEl) {
-                    searchInputEl.value = '';
-                    applySearchFilter();
-                    setTimeout(() => searchInputEl.focus(), 40);
+                if (willOpen) {
+                    renderAuditoriumIcons(selectEl);
+                    if (searchInputEl) {
+                        searchInputEl.value = '';
+                        applySearchFilter();
+                        setTimeout(() => searchInputEl.focus(), 40);
+                    }
                 }
             });
 
