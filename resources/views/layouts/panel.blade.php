@@ -2336,39 +2336,43 @@
             return false;
         }
 
-        window.addEventListener('pageswap', function(event) {
-            if (event.viewTransition && isReloadNavigation(event)) {
-                event.viewTransition.skipTransition();
-            }
-        });
+        if (!window.__sipaduTransitionListeners) {
+            window.__sipaduTransitionListeners = true;
 
-        window.addEventListener('pagereveal', function(event) {
-            root.classList.remove('sipadu-nav-loading', 'sipadu-nav-leaving');
-
-            if (!event.viewTransition) {
-                root.classList.remove('sipadu-vt-supported', 'sipadu-vt-active');
-                return;
-            }
-
-            if (isReloadNavigation(event)) {
-                event.viewTransition.skipTransition();
-                root.classList.remove('sipadu-vt-active');
-                return;
-            }
-
-            root.classList.add('sipadu-vt-active');
-            event.viewTransition.finished.finally(function() {
-                root.classList.remove('sipadu-vt-active');
+            window.addEventListener('pageswap', function(event) {
+                if (event.viewTransition && isReloadNavigation(event)) {
+                    event.viewTransition.skipTransition();
+                }
             });
-        });
 
-        window.addEventListener('pageshow', function() {
-            root.classList.remove('sipadu-nav-loading', 'sipadu-nav-leaving');
-            window.scrollTo(0, 0);
-        });
+            window.addEventListener('pagereveal', function(event) {
+                root.classList.remove('sipadu-nav-loading', 'sipadu-nav-leaving');
+
+                if (!event.viewTransition) {
+                    root.classList.remove('sipadu-vt-supported', 'sipadu-vt-active');
+                    return;
+                }
+
+                if (isReloadNavigation(event)) {
+                    event.viewTransition.skipTransition();
+                    root.classList.remove('sipadu-vt-active');
+                    return;
+                }
+
+                root.classList.add('sipadu-vt-active');
+                event.viewTransition.finished.finally(function() {
+                    root.classList.remove('sipadu-vt-active');
+                });
+            });
+
+            window.addEventListener('pageshow', function() {
+                root.classList.remove('sipadu-nav-loading', 'sipadu-nav-leaving');
+                window.scrollTo(0, 0);
+            });
+        }
     })();
 
-    document.addEventListener('DOMContentLoaded', function() {
+    function sipaduInitPanelShell() {
         const layout = document.querySelector('.app-layout');
         const toggle = document.getElementById('sidebarToggle');
         const backdrop = document.getElementById('sidebarBackdrop');
@@ -2376,12 +2380,48 @@
 
         if (!layout || !toggle) return;
 
+        const sidebar = layout.querySelector('.sidebar');
+        if (sidebar) {
+            (function ensureSingleActiveSidebarItem() {
+                const activeMains = Array.from(sidebar.querySelectorAll('.nav-link:not(.nav-dropdown-toggle).active, .nav-link:not(.nav-dropdown-toggle).is-active'));
+                if (activeMains.length > 1) {
+                    const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+                    let chosen = null;
+                    let bestLen = -1;
+
+                    activeMains.forEach(function(anchor) {
+                        let p = '/';
+                        try {
+                            p = new URL(anchor.href, window.location.href).pathname.replace(/\/+$/, '') || '/';
+                        } catch (e) {}
+                        if ((currentPath === p || (p !== '/' && currentPath.startsWith(p + '/'))) && p.length > bestLen) {
+                            bestLen = p.length;
+                            chosen = anchor;
+                        }
+                    });
+
+                    const keeper = chosen || activeMains[activeMains.length - 1];
+                    activeMains.forEach(function(anchor) {
+                        if (anchor !== keeper) {
+                            anchor.classList.remove('active', 'is-active');
+                            anchor.removeAttribute('aria-current');
+                        }
+                    });
+                }
+            })();
+        }
+
+        if (layout.dataset.sipaduPanelInit === '1') {
+            if (window.lucide) window.lucide.createIcons();
+            return;
+        }
+        layout.dataset.sipaduPanelInit = '1';
+
         const isMobile = () => window.matchMedia('(max-width: 640px)').matches;
         const isCompactViewport = () => window.innerWidth <= 1024;
         let previousWidth = window.innerWidth;
         let userManualOverride = false;
 
-        /* PREFETCH HALAMAN SIDEBAR SAAT HOVER / FOCUS */
         const prefetchedSidebarUrls = new Set();
 
         function prepareSidebarPage(anchor) {
@@ -2409,37 +2449,7 @@
             document.head.appendChild(prefetchLink);
         }
 
-        const sidebar = layout.querySelector('.sidebar');
         if (sidebar) {
-            /* SINKRONISASI ACTIVE STATE SIDEBAR (AJUKAN PEMINJAMAN vs PEMINJAMAN SAYA) */
-            (function syncSidebarCreateBookingActiveState() {
-                const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
-                const isCreateBookingPath = /^\/(mahasiswa|pegawai)\/(ajukan|pengajuan\/baru)(\/|$)/.test(currentPath);
-                if (!isCreateBookingPath) return;
-
-                let createAnchor = null;
-                sidebar.querySelectorAll('a[href]').forEach(function(anchor) {
-                    let linkPath = '';
-                    try {
-                        linkPath = new URL(anchor.href, window.location.href).pathname.replace(/\/+$/, '') || '/';
-                    } catch (e) {
-                        return;
-                    }
-
-                    if (/^\/(mahasiswa|pegawai)\/(ajukan|pengajuan\/baru)$/.test(linkPath)) {
-                        createAnchor = anchor;
-                    } else if (/^\/(mahasiswa|pegawai)\/pengajuan$/.test(linkPath)) {
-                        anchor.classList.remove('active', 'is-active');
-                        anchor.removeAttribute('aria-current');
-                    }
-                });
-
-                if (createAnchor) {
-                    createAnchor.classList.add('active', 'is-active');
-                    createAnchor.setAttribute('aria-current', 'page');
-                }
-            })();
-
             sidebar.querySelectorAll('a[href]').forEach(function(anchor) {
                 anchor.addEventListener('pointerenter', function() {
                     prepareSidebarPage(anchor);
@@ -2494,7 +2504,6 @@
             } catch (e) {}
         }
 
-        /* IKON BUKA/TUTUP SIDEBAR SERAGAM DI SEMUA MODE */
         function renderSidebarToggleIcon(isOpen) {
             const iconName = isOpen ? 'panel-left-close' : 'panel-left-open';
             toggle.innerHTML = '<i data-lucide="' + iconName + '"></i>';
@@ -2581,7 +2590,6 @@
             syncSidebarResponsive(true);
         });
 
-        /* DROPDOWN NOTIFIKASI & PROFIL DI TOPBAR */
         const notifWrap = document.getElementById('sipaduNotifWrap');
         const notifBtn = document.getElementById('sipaduNotifBtn');
         const notifDropdown = document.getElementById('sipaduNotifDropdown');
@@ -2782,7 +2790,6 @@
             }
         });
 
-        /* SERAGAMKAN SEMUA TAB FILTER MENJADI UNDERLINE TAB */
         document.querySelectorAll('.main-content [class*="-tabs"], .main-content .tabs, .main-content [role="tablist"]').forEach(function(tabBar) {
             if (tabBar.closest('table') || tabBar.closest('.bp-drawer') || tabBar.closest('form')) return;
             const items = Array.from(tabBar.children).filter(function(el) {
@@ -2796,7 +2803,6 @@
             });
         });
 
-        /* SINKRONISASI STATUS KOSONG TABEL */
         function syncTableEmptyState(table) {
             if (!table || table.closest('[class*="fc-"]')) return;
             const tbody = table.querySelector('tbody');
@@ -2816,7 +2822,6 @@
             }
         }
 
-        /* PAGINASI, GLASS CARD & SCROLL HORIZONTAL OTOMATIS UNTUK SEMUA TABEL */
         function initTablePagination(table) {
             if (!table || table.dataset.sipaduPaginated === '1' || table.dataset.noPagination === '1' || table.closest('[class*="fc-"]')) return;
             const tbody = table.querySelector('tbody');
@@ -2938,7 +2943,6 @@
 
         document.querySelectorAll('.main-content table').forEach(initTablePagination);
 
-        /* SEARCH BAR UNIVERSAL */
         (function() {
             const main = document.querySelector('.main-content');
             if (!main) return;
@@ -3006,7 +3010,6 @@
             }
         })();
 
-        /* HOIST POP-UP LENGKAPI DATA PROFIL KE ROOT BODY */
         function stabilizeProfileModals() {
             const candidates = document.querySelectorAll(
                 '.main-content [id*="profil" i], .main-content [id*="profile" i], .main-content [class*="profil" i], .main-content [class*="profile" i], .main-content [role="dialog"]'
@@ -3056,7 +3059,6 @@
             });
         }
 
-        /* SORTABLE TABLE HEADERS */
         function cleanText(text) {
             return (text || '').replace(/\s+/g, ' ').trim();
         }
@@ -3131,7 +3133,20 @@
         if (window.lucide) {
             window.lucide.createIcons();
         }
-    });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', sipaduInitPanelShell, {
+            once: true
+        });
+    } else {
+        sipaduInitPanelShell();
+    }
+
+    if (!window.__sipaduPanelLivewireBound) {
+        window.__sipaduPanelLivewireBound = true;
+        document.addEventListener('livewire:navigated', sipaduInitPanelShell);
+    }
 </script>
 
 @include('components.sipadu-chatbot')
