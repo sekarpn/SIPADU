@@ -94,7 +94,7 @@ Route::middleware(['auth', 'role:mahasiswa'])
         Route::patch('/pengajuan/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
         Route::get('/pengajuan/{booking}/surat', [BookingController::class, 'previewBorrowerLetter'])->name('booking.letter');
         Route::get('/pengajuan/{booking}/proposal', [BookingController::class, 'downloadProposal'])->name('booking.proposal');
-        Route::get('/template-surat', [BookingController::class, 'downloadTemplateSurat'])->name('booking.template');
+        Route::redirect('/template-surat', 'https://docs.google.com/document/d/16iRJXhMFEUNlwXjZ417tB1h7EGl6KCp3GBWgR7t_7Ts/edit?usp=sharing')->name('booking.template');
 
         Route::get('/panduan', [DashboardController::class, 'guides'])->name('guides');
         Route::get('/profil', [DashboardController::class, 'profile'])->name('profile');
@@ -129,7 +129,7 @@ Route::middleware(['auth', 'role:pegawai'])
         Route::patch('/pengajuan/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
         Route::get('/pengajuan/{booking}/surat', [BookingController::class, 'previewBorrowerLetter'])->name('booking.letter');
         Route::get('/pengajuan/{booking}/proposal', [BookingController::class, 'downloadProposal'])->name('booking.proposal');
-        Route::get('/template-surat', [BookingController::class, 'downloadTemplateSurat'])->name('booking.template');
+        Route::redirect('/template-surat', 'https://docs.google.com/document/d/16iRJXhMFEUNlwXjZ417tB1h7EGl6KCp3GBWgR7t_7Ts/edit?usp=sharing')->name('booking.template');
 
         Route::get('/panduan', [DashboardController::class, 'guides'])->name('guides');
         Route::get('/profil', [DashboardController::class, 'profile'])->name('profile');

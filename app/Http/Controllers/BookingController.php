@@ -24,6 +24,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BookingController extends Controller
 {
+    private const TEMPLATE_SURAT_URL = 'https://docs.google.com/document/d/16iRJXhMFEUNlwXjZ417tB1h7EGl6KCp3GBWgR7t_7Ts/edit?usp=sharing';
+
     private const DRAFT_TTL_DAYS = 7;
 
     private const NOTE_PENDING   = '[Pengajuan menunggu verifikasi admin]';
@@ -1433,20 +1435,8 @@ class BookingController extends Controller
         return back()->with('success', 'Keputusan pengajuan berhasil disimpan.');
     }
 
-    public function downloadTemplateSurat(Request $request)
+    public function downloadTemplateSurat(Request $request): RedirectResponse
     {
-        $user = $request->user();
-
-        $data = [
-            'tanggal_surat' => Carbon::now('Asia/Jakarta')->translatedFormat('d F Y'),
-            'nama_peminjam' => $user->name ?? '........................................',
-            'nomor_induk' => $user->nim_nip ?? $user->nip ?? $user->nim ?? '........................................',
-            'no_telepon' => $user->phone ?? $user->no_telepon ?? '........................................',
-        ];
-
-        $pdf = Pdf::loadView('pdf.template-surat-peminjaman', $data)
-            ->setPaper('a4', 'portrait');
-
-        return $pdf->download('Template_Surat_Permohonan_Auditorium_UPNVJ.pdf');
+        return redirect()->away(self::TEMPLATE_SURAT_URL);
     }
 }

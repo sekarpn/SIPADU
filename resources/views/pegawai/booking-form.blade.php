@@ -303,7 +303,7 @@ $wizardSteps = [
 
 <style>
     /* ==========================================================================
-       1. VARIABLES, FONT SIPADU & RESET
+1. VARIABLES, FONT SIPADU & RESET
        ========================================================================== */
     .booking-page-wrapper {
         --bp-font: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -378,7 +378,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       2. HEADER, BANNER & MAIN CONTAINERS
+2. HEADER, BANNER & MAIN CONTAINERS
        ========================================================================== */
     .bp-page-head {
         margin: 0 0 clamp(16px, 2.2vw, 24px);
@@ -532,7 +532,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       3. WIZARD STEPPER & TRANSITIONS
+3. WIZARD STEPPER & TRANSITIONS
        ========================================================================== */
     .wizard-stepper {
         display: grid;
@@ -731,7 +731,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       4. FORM FIELDS & CUSTOM GLASS SELECT
+4. FORM FIELDS & CUSTOM GLASS SELECT
        ========================================================================== */
     .form-grid-2 {
         display: grid;
@@ -1039,7 +1039,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       5. APPLICANT CARD, SESSIONS & UPLOAD DROPZONES
+5. APPLICANT CARD, SESSIONS & UPLOAD DROPZONES
        ========================================================================== */
     .applicant-card {
         display: grid;
@@ -1447,7 +1447,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       6. REVIEW SUMMARY & WIZARD NAVIGATION
+6. REVIEW SUMMARY & WIZARD NAVIGATION
        ========================================================================== */
     .review-sections-stack {
         display: flex;
@@ -1623,7 +1623,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       7. SIDEBAR AUDITORIUM PREVIEW
+7. SIDEBAR AUDITORIUM PREVIEW
        ========================================================================== */
     .booking-summary-col {
         flex: 0 0 0;
@@ -1837,7 +1837,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       8. POPUP PROFILE GUARD & PDF MODAL
+8. POPUP PROFILE GUARD & PDF MODAL
        ========================================================================== */
     .profile-guard-backdrop,
     .doc-preview-backdrop {
@@ -2138,7 +2138,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       9. RESPONSIVE MEDIA QUERIES
+9. RESPONSIVE MEDIA QUERIES
        ========================================================================== */
     @media (max-width: 1180px) {
 
@@ -2503,7 +2503,7 @@ $wizardSteps = [
                         <div class="form-grid-2">
                             <div class="form-group">
                                 <label for="eventNameInput">Nama Kegiatan <span class="required-star">*</span></label>
-                                <input type="text" name="event_name" id="eventNameInput" value="{{ $initialEventName }}" placeholder="Contoh: Rapat Koordinasi & Sosialisasi Akademik" required>
+                                <input type="text" name="event_name" id="eventNameInput" value="{{ $initialEventName }}" placeholder="Contoh: Rapat Kerja Tahunan / Seminar Nasional" required>
                                 @error('event_name') <p class="notice">{{ $message }}</p> @enderror
                             </div>
 
@@ -2515,11 +2515,11 @@ $wizardSteps = [
                                         class="glass-select-trigger {{ $selectedOrganization === '' ? 'is-placeholder' : '' }}"
                                         id="organizationSelectTrigger"
                                         data-glass-trigger
-                                        data-placeholder="-- Pilih unit kerja penyelenggara --"
+                                        data-placeholder="-- Pilih unit kerja / organisasi --"
                                         aria-haspopup="listbox"
                                         aria-expanded="false"
                                         aria-labelledby="labelOrganizationSelect">
-                                        <span class="glass-select-value" data-glass-label>{{ $selectedOrganization !== '' ? $selectedOrganization : '-- Pilih unit kerja penyelenggara --' }}</span>
+                                        <span class="glass-select-value" data-glass-label>{{ $selectedOrganization !== '' ? $selectedOrganization : '-- Pilih unit kerja / organisasi --' }}</span>
                                         <i data-lucide="chevron-down" class="glass-select-chevron"></i>
                                     </button>
                                     <div class="glass-select-menu has-search" role="listbox" data-glass-menu>
@@ -2529,7 +2529,7 @@ $wizardSteps = [
                                                 <input type="text"
                                                     class="glass-select-search-input"
                                                     data-glass-search
-                                                    placeholder="Cari fakultas, biro, lembaga, atau UPA..."
+                                                    placeholder="Cari unit kerja, biro, fakultas, atau UPA..."
                                                     aria-label="Cari unit kerja penyelenggara"
                                                     autocomplete="off">
                                             </div>
@@ -2564,7 +2564,7 @@ $wizardSteps = [
 
                         <div class="form-group form-section-block">
                             <label for="eventDescriptionInput">Deskripsi Kegiatan <span class="required-star">*</span></label>
-                            <textarea name="event_description" id="eventDescriptionInput" placeholder="Jelaskan tujuan kegiatan, susunan acara, serta kebutuhan fasilitas auditorium..." required>{{ $initialEventDescription }}</textarea>
+                            <textarea name="event_description" id="eventDescriptionInput" placeholder="Jelaskan tujuan, susunan acara, serta kebutuhan peralatan..." required>{{ $initialEventDescription }}</textarea>
                             @error('event_description') <p class="notice">{{ $message }}</p> @enderror
                         </div>
                     </div>
@@ -2581,7 +2581,7 @@ $wizardSteps = [
                                 <strong>Template Surat Peminjaman</strong>
                                 <span>Unduh template resmi terlebih dahulu sebelum mengunggah surat bertanda tangan.</span>
                             </div>
-                            <a href="{{ $templateDownloadUrl }}" class="btn-template">
+                            <a href="{{ $templateDownloadUrl }}" target="_blank" rel="noopener noreferrer" class="btn-template">
                                 <i data-lucide="download" style="width:14px;height:14px;"></i>
                                 <span>Download Template Surat</span>
                             </a>
@@ -2590,7 +2590,7 @@ $wizardSteps = [
                         <div class="form-grid-2">
                             <div class="form-group">
                                 <label for="suratNumberInput">Nomor Surat Peminjaman <span class="required-star">*</span></label>
-                                <input type="text" name="surat_number" id="suratNumberInput" value="{{ $initialSuratNumber }}" placeholder="Contoh: B/012/UN61.1/TU/2026" required>
+                                <input type="text" name="surat_number" id="suratNumberInput" value="{{ $initialSuratNumber }}" placeholder="Contoh: 012/UN61.1/TU/2026" required>
                                 @error('surat_number') <p class="notice">{{ $message }}</p> @enderror
                             </div>
 
@@ -2654,7 +2654,7 @@ $wizardSteps = [
                             <div class="upload-field-block">
                                 <div class="doc-upload-label-row">
                                     <label for="proposalFileInput">
-                                        Upload Proposal / Kerangka Acuan Kegiatan (PDF)
+                                        Upload Proposal Kegiatan (PDF)
                                         @if(!$hasExistingProposal)
                                         <span class="required-star">*</span>
                                         @endif
@@ -2676,7 +2676,7 @@ $wizardSteps = [
                                         <i data-lucide="upload-cloud" style="width:20px;height:20px;"></i>
                                     </div>
                                     <div class="doc-aud-upload-title">
-                                        {{ $hasExistingProposal ? 'Seret PDF baru untuk mengganti proposal/KAK, atau' : 'Seret proposal / KAK PDF ke sini, atau' }}
+                                        {{ $hasExistingProposal ? 'Seret PDF baru untuk mengganti proposal, atau' : 'Seret proposal kegiatan PDF ke sini, atau' }}
                                         <span>pilih berkas</span>
                                     </div>
                                     <div class="doc-aud-upload-sub">
@@ -2694,7 +2694,7 @@ $wizardSteps = [
                                     </div>
                                 </div>
                                 <div class="doc-upload-warning" id="proposalUploadWarning" role="alert"></div>
-                                <p id="proposalClientError" class="notice" style="display:none;">Silakan unggah dokumen Proposal / KAK terlebih dahulu.</p>
+                                <p id="proposalClientError" class="notice" style="display:none;">Silakan unggah dokumen Proposal Kegiatan terlebih dahulu.</p>
                                 @error('proposal') <p class="notice">{{ $message }}</p> @enderror
                             </div>
                         </div>
@@ -2802,7 +2802,7 @@ $wizardSteps = [
                                         </button>
                                     </div>
                                     <div class="review-field-item">
-                                        <span class="review-field-label">Proposal / KAK (PDF)</span>
+                                        <span class="review-field-label">Proposal Kegiatan (PDF)</span>
                                         <button type="button" class="review-preview-btn" id="reviewProposalBtn">
                                             <i data-lucide="eye" style="width:14px;height:14px;"></i>
                                             <span id="reviewProposalFile">-</span>
@@ -2964,10 +2964,11 @@ $wizardSteps = [
         };
 
         /* ==========================================================================
-           0. POPUP SCROLL LOCK & LOCKED PROFILE GUARD
+0. POPUP SCROLL LOCK & LOCKED PROFILE GUARD
            ========================================================================== */
         let popupWheelBlocker = null;
         let popupTouchBlocker = null;
+        let lockedScrollY = 0;
 
         const setPopupPageLock = shouldLock => {
             const htmlEl = document.documentElement;
@@ -2975,6 +2976,7 @@ $wizardSteps = [
 
             if (shouldLock) {
                 if (!htmlEl.classList.contains('bp-popup-locked')) {
+                    lockedScrollY = window.scrollY || window.pageYOffset || htmlEl.scrollTop || 0;
                     const scrollbarWidth = Math.max(0, window.innerWidth - htmlEl.clientWidth);
                     htmlEl.style.setProperty('--bp-scrollbar-width', `${scrollbarWidth}px`);
                 }
@@ -3004,9 +3006,14 @@ $wizardSteps = [
                     });
                 }
             } else {
+                const wasLocked = htmlEl.classList.contains('bp-popup-locked');
                 htmlEl.classList.remove('bp-popup-locked');
                 bodyEl.classList.remove('bp-popup-locked');
                 htmlEl.style.removeProperty('--bp-scrollbar-width');
+
+                if (wasLocked) {
+                    window.scrollTo(0, lockedScrollY);
+                }
 
                 if (popupWheelBlocker) {
                     window.removeEventListener('wheel', popupWheelBlocker);
@@ -3034,8 +3041,7 @@ $wizardSteps = [
             if (!profileGuardModal) return;
             if (profileGuardMissingList) {
                 const fields = Array.isArray(missingFields) && missingFields.length > 0 ?
-                    missingFields :
-                    ['Data Profil'];
+                    missingFields : ['Data Profil'];
                 profileGuardMissingList.innerHTML = '';
                 fields.forEach(field => {
                     const chip = document.createElement('span');
@@ -3068,7 +3074,7 @@ $wizardSteps = [
         }
 
         /* ==========================================================================
-           1. CUSTOM GLASS SELECT
+1. CUSTOM GLASS SELECT
            ========================================================================== */
         const allGlassSelects = Array.from(document.querySelectorAll('.booking-page-wrapper [data-glass-select]'));
         const glassSelectControllers = {};
@@ -3207,7 +3213,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-           2. SIDEBAR AUDITORIUM PREVIEW & SLIDESHOW
+2. SIDEBAR AUDITORIUM PREVIEW & SLIDESHOW
            ========================================================================== */
         const auditoriumSelect = document.getElementById('auditoriumSelect');
         const auditoriumError = document.getElementById('auditoriumError');
@@ -3345,7 +3351,7 @@ $wizardSteps = [
         };
 
         /* ==========================================================================
-           3. H-7 DATE VALIDATION & SESSION CARDS
+3. H-7 DATE VALIDATION & SESSION CARDS
            ========================================================================== */
         const bookingDateInput = document.getElementById('bookingDateInput');
         const bookingDateWarning = document.getElementById('bookingDateWarning');
@@ -3400,7 +3406,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-           4. FILE UPLOAD & PDF PREVIEW (STEP 5)
+4. FILE UPLOAD & PDF PREVIEW (STEP 5)
            ========================================================================== */
         const MAX_PDF_BYTES = 10 * 1024 * 1024;
         const formatBytes = bytes => {
@@ -3630,7 +3636,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-           5. AUTO-SAVE DRAFT (7 DAYS TTL)
+5. AUTO-SAVE DRAFT (7 DAYS TTL)
            ========================================================================== */
         const CURRENT_USER_ID = bookingForm?.dataset.userId || 'guest';
         const DRAFT_SYNC_URL = bookingForm?.dataset.draftUrl || '';
@@ -3793,7 +3799,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-           6. MULTI-STEP WIZARD NAVIGATION & SUMMARY
+6. MULTI-STEP WIZARD NAVIGATION & SUMMARY
            ========================================================================== */
         const stepButtons = Array.from(document.querySelectorAll('.wizard-step-item'));
         const stepPanels = Array.from(document.querySelectorAll('.form-step-panel'));
@@ -4017,7 +4023,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-           7. INITIALIZATION
+7. INITIALIZATION
            ========================================================================== */
         const restoreDraftToForm = () => {
             if (isEditMode) return;

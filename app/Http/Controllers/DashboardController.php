@@ -24,19 +24,26 @@ class DashboardController extends Controller
             'rejected' => (clone $q)->where('status', 'Ditolak')->count(),
         ];
 
-        $bookings = (clone $q)->with('auditorium')->latest()->take(6)->get();
+        $now = Carbon::now('Asia/Jakarta');
+        $sevenDaysAgo = $now->copy()->subDays(7);
+
+        // Daftar pengajuan terbaru (maksimal 7 hari terakhir)
+        $bookings = (clone $q)
+            ->with('auditorium')
+            ->where('created_at', '>=', $sevenDaysAgo)
+            ->latest()
+            ->get();
 
         // 1. DATA GRAFIK PEMINJAMAN PER TAHUN & BULAN (DISETUJUI & DITOLAK)
-        $now = Carbon::now('Asia/Jakarta');
         $defaultChartYear = (int) $now->year;
         $bulanLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
         $rawStats = Booking::select(
-                DB::raw('YEAR(booking_date) as tahun'),
-                DB::raw('MONTH(booking_date) as bulan'),
-                'status',
-                DB::raw('COUNT(*) as total')
-            )
+            DB::raw('YEAR(booking_date) as tahun'),
+            DB::raw('MONTH(booking_date) as bulan'),
+            'status',
+            DB::raw('COUNT(*) as total')
+        )
             ->where('user_id', $userId)
             ->whereNotNull('booking_date')
             ->whereIn('status', ['Disetujui', 'Ditolak'])
@@ -45,7 +52,7 @@ class DashboardController extends Controller
 
         $yearsFromDb = $rawStats->pluck('tahun')
             ->filter()
-            ->map(fn ($y) => (int) $y)
+            ->map(fn($y) => (int) $y)
             ->unique()
             ->values()
             ->all();
@@ -148,9 +155,12 @@ class DashboardController extends Controller
             'cancelled' => Booking::where('status', 'Dibatalkan')->count(),
         ];
 
+        $sevenDaysAgo = Carbon::now('Asia/Jakarta')->subDays(7);
+
+        // Daftar pengajuan terbaru (maksimal 7 hari terakhir)
         $bookings = Booking::with(['user', 'auditorium'])
+            ->where('created_at', '>=', $sevenDaysAgo)
             ->latest()
-            ->take(8)
             ->get();
 
         return view('admin.dashboard', compact('stats', 'bookings'));

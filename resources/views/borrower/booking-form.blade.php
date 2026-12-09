@@ -302,7 +302,7 @@ $wizardSteps = [
 
 <style>
     /* ==========================================================================
-       1. VARIABLES, FONT CONSISTENCY & WATERMARK REMOVAL
+1. VARIABLES, FONT CONSISTENCY & WATERMARK REMOVAL
        ========================================================================== */
     .booking-page-wrapper {
         --bp-ink: #172b20;
@@ -372,7 +372,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       2. LAYOUT & CONTAINERS
+2. LAYOUT & CONTAINERS
        ========================================================================== */
     .bp-page-head {
         margin: 0 0 clamp(16px, 2.2vw, 24px);
@@ -523,7 +523,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       3. WIZARD STEPPER & TRANSITIONS
+3. WIZARD STEPPER & TRANSITIONS
        ========================================================================== */
     .wizard-stepper {
         display: grid;
@@ -722,7 +722,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       4. FORM FIELDS & CUSTOM GLASS SELECT
+4. FORM FIELDS & CUSTOM GLASS SELECT
        ========================================================================== */
     .form-grid-2 {
         display: grid;
@@ -1019,7 +1019,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       5. APPLICANT CARD, SESSIONS & UPLOAD DROPZONES
+5. APPLICANT CARD, SESSIONS & UPLOAD DROPZONES
        ========================================================================== */
     .applicant-card {
         display: grid;
@@ -1429,7 +1429,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       6. REVIEW SUMMARY & WIZARD NAVIGATION
+6. REVIEW SUMMARY & WIZARD NAVIGATION
        ========================================================================== */
     .review-sections-stack {
         display: flex;
@@ -1604,7 +1604,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       7. SIDEBAR AUDITORIUM PREVIEW
+7. SIDEBAR AUDITORIUM PREVIEW
        ========================================================================== */
     .booking-summary-col {
         flex: 0 0 0;
@@ -1818,7 +1818,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       8. POPUP PROFILE GUARD & PDF MODAL
+8. POPUP PROFILE GUARD & PDF MODAL
        ========================================================================== */
     .profile-guard-backdrop,
     .doc-preview-backdrop {
@@ -2121,7 +2121,7 @@ $wizardSteps = [
     }
 
     /* ==========================================================================
-       9. RESPONSIVE MEDIA QUERIES
+9. RESPONSIVE MEDIA QUERIES
        ========================================================================== */
     @media (max-width: 1180px) {
 
@@ -2514,7 +2514,7 @@ $wizardSteps = [
                             </div>
 
                             <div class="form-group">
-                                <label id="labelOrganizationSelect">{{ $isEmployee ? 'Unit Kerja / Organisasi' : 'Organisasi Mahasiswa (Ormawa)' }} <span class="required-star">*</span></label>
+                                <label id="labelOrganizationSelect">{{ $isEmployee ? 'Unit Kerja / Organisasi' : 'ORMAWA Penyelenggara' }} <span class="required-star">*</span></label>
                                 <div class="glass-select" data-glass-select="organization">
                                     <input type="hidden" name="organization" id="organizationInput" value="{{ $selectedOrganization }}" data-glass-input>
                                     <button type="button"
@@ -2587,7 +2587,7 @@ $wizardSteps = [
                                 <strong>Template Surat Peminjaman</strong>
                                 <span>Unduh template resmi terlebih dahulu sebelum mengunggah surat bertanda tangan.</span>
                             </div>
-                            <a href="{{ $templateDownloadUrl }}" class="btn-template">
+                            <a href="{{ $templateDownloadUrl }}" target="_blank" rel="noopener noreferrer" class="btn-template">
                                 <i data-lucide="download" style="width:14px;height:14px;"></i>
                                 <span>Download Template Surat</span>
                             </a>
@@ -2970,7 +2970,7 @@ $wizardSteps = [
         };
 
         /* ==========================================================================
-           0. POPUP SCROLL LOCK & LOCKED PROFILE GUARD
+0. POPUP SCROLL LOCK & LOCKED PROFILE GUARD
            ========================================================================== */
         let popupWheelBlocker = null;
         let popupTouchBlocker = null;
@@ -3046,8 +3046,7 @@ $wizardSteps = [
             if (!profileGuardModal) return;
             if (profileGuardMissingList) {
                 const fields = Array.isArray(missingFields) && missingFields.length > 0 ?
-                    missingFields :
-                    ['Data Profil'];
+                    missingFields : ['Data Profil'];
                 profileGuardMissingList.innerHTML = '';
                 fields.forEach(field => {
                     const chip = document.createElement('span');
@@ -3080,7 +3079,7 @@ $wizardSteps = [
         }
 
         /* ==========================================================================
-           1. CUSTOM GLASS SELECT
+1. CUSTOM GLASS SELECT
            ========================================================================== */
         const allGlassSelects = Array.from(document.querySelectorAll('.booking-page-wrapper [data-glass-select]'));
         const glassSelectControllers = {};
@@ -3219,7 +3218,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-           2. SIDEBAR AUDITORIUM PREVIEW & SLIDESHOW
+2. SIDEBAR AUDITORIUM PREVIEW & SLIDESHOW
            ========================================================================== */
         const auditoriumSelect = document.getElementById('auditoriumSelect');
         const auditoriumError = document.getElementById('auditoriumError');
@@ -3357,7 +3356,7 @@ $wizardSteps = [
         };
 
         /* ==========================================================================
-           3. H-7 DATE VALIDATION & SESSION CARDS
+3. H-7 DATE VALIDATION & SESSION CARDS
            ========================================================================== */
         const bookingDateInput = document.getElementById('bookingDateInput');
         const bookingDateWarning = document.getElementById('bookingDateWarning');
@@ -3412,7 +3411,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-           4. FILE UPLOAD & PDF PREVIEW (STEP 5)
+4. FILE UPLOAD & PDF PREVIEW (STEP 5)
            ========================================================================== */
         const MAX_PDF_BYTES = 10 * 1024 * 1024;
         const formatBytes = bytes => {
@@ -3642,7 +3641,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-           5. AUTO-SAVE DRAFT (7 DAYS TTL)
+5. AUTO-SAVE DRAFT (7 DAYS TTL)
            ========================================================================== */
         const CURRENT_USER_ID = bookingForm?.dataset.userId || 'guest';
         const DRAFT_SYNC_URL = bookingForm?.dataset.draftUrl || '';
@@ -3805,7 +3804,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-           6. MULTI-STEP WIZARD NAVIGATION & SUMMARY
+6. MULTI-STEP WIZARD NAVIGATION & SUMMARY
            ========================================================================== */
         const stepButtons = Array.from(document.querySelectorAll('.wizard-step-item'));
         const stepPanels = Array.from(document.querySelectorAll('.form-step-panel'));
@@ -4029,7 +4028,7 @@ $wizardSteps = [
         });
 
         /* ==========================================================================
-           7. INITIALIZATION
+7. INITIALIZATION
            ========================================================================== */
         const restoreDraftToForm = () => {
             if (isEditMode) return;
