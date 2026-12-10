@@ -1,207 +1,368 @@
 # SIPADU
 
-Implementasi awal sistem peminjaman auditorium UPN Veteran Jakarta berbasis web menggunakan Laravel 12, Blade, dan MySQL.
+**SIPADU (Sistem Informasi Peminjaman Auditorium)** merupakan aplikasi berbasis web untuk membantu proses pengajuan, pengelolaan, dan pemantauan peminjaman auditorium di lingkungan Universitas Pembangunan Nasional "Veteran" Jakarta (UPNVJ).
 
-## Persyaratan
+Aplikasi ini dikembangkan menggunakan **Laravel 12**, **PHP 8.2+**, **Blade**, dan **MySQL**. SIPADU memiliki tiga role pengguna, yaitu Admin, Mahasiswa, dan Pegawai.
 
-Sebelum menjalankan aplikasi, pastikan perangkat telah memiliki:
+## Daftar Isi
 
-- PHP 8.2 atau versi yang lebih baru
-- Composer 2
-- MySQL 8 atau MariaDB
+- [Fitur Aplikasi](#fitur-aplikasi)
+- [Teknologi](#teknologi)
+- [Persyaratan Sistem](#persyaratan-sistem)
+- [Instalasi dan Konfigurasi](#instalasi-dan-konfigurasi)
+- [Menjalankan Aplikasi](#menjalankan-aplikasi)
+- [Akun Awal](#akun-awal)
+- [Role dan Hak Akses](#role-dan-hak-akses)
+- [Struktur Project](#struktur-project)
+- [Catatan Penggunaan](#catatan-penggunaan)
 
-Ekstensi PHP yang diperlukan:
+## Fitur Aplikasi
 
-- `pdo_mysql`
-- `mbstring`
-- `openssl`
-- `tokenizer`
-- `xml`
+### 1. Halaman Publik
+
+- Landing page yang menampilkan informasi SIPADU.
+- Slideshow dan informasi auditorium.
+- Informasi alur pengajuan peminjaman.
+- SOP dan FAQ peminjaman auditorium.
+- Informasi kontak dan layanan.
+- Chatbot untuk membantu pengguna memperoleh informasi dan memeriksa ketersediaan auditorium.
+
+### 2. Autentikasi dan Pengelolaan Akun
+
+- Registrasi akun menggunakan email institusi UPNVJ.
+- Login dan logout.
+- Pengalihan halaman setelah login berdasarkan role pengguna.
+- Pengelolaan profil dan perubahan password.
+- Pengaturan notifikasi sistem.
+- Pengelolaan data pengguna oleh Admin.
+
+### 3. Fitur Mahasiswa dan Pegawai
+
+- Dashboard dengan ringkasan informasi peminjaman.
+- Melihat daftar dan detail auditorium, termasuk informasi kapasitas, lokasi, fasilitas, serta status auditorium.
+- Mengajukan peminjaman auditorium.
+- Menyimpan pengajuan sebagai draft dan melanjutkannya kembali.
+- Mengubah pengajuan apabila status dan ketentuannya masih memungkinkan.
+- Mengunggah dokumen surat peminjaman dan proposal kegiatan dalam format PDF.
+- Melihat status dan riwayat pengajuan.
+- Membatalkan pengajuan sesuai ketentuan status.
+- Melihat jadwal peminjaman yang telah disetujui.
+- Mengakses panduan, SOP, dan FAQ.
+- Mengelola profil, password, serta preferensi notifikasi.
+
+### 4. Fitur Admin
+
+- Dashboard Admin.
+- Melihat dan mengelola pengajuan peminjaman.
+- Memberikan keputusan pengajuan, termasuk Disetujui, Ditolak, atau Perlu Revisi.
+- Menambahkan catatan pada keputusan pengajuan.
+- Melihat dan mengunduh dokumen surat peminjaman serta proposal kegiatan.
+- Melihat laporan peminjaman dengan filter data.
+- Mengekspor data pengajuan dan laporan ke format CSV.
+- Mengunduh laporan dalam format PDF.
+- Mengelola data auditorium, termasuk informasi dan status aktif/nonaktif.
+- Mengelola data pengguna.
+- Mengelola konten informasi yang ditampilkan pada halaman publik dan halaman panduan, seperti alur pengajuan, SOP, FAQ, serta informasi kontak dan layanan.
+
+### 5. Notifikasi
+
+- Notifikasi aktivitas dan perubahan status pengajuan.
+- Notifikasi pengajuan baru untuk Admin.
+- Notifikasi terkait perubahan data akun dan informasi auditorium.
+- Pengaturan notifikasi sistem melalui halaman profil.
+- Status notifikasi yang telah dibaca atau dihapus disimpan berdasarkan pengguna.
+
+### 6. Chatbot
+
+Chatbot SIPADU menyediakan bantuan informasi seputar penggunaan aplikasi dan peminjaman auditorium, antara lain:
+
+- Menampilkan informasi alur pengajuan, SOP, dan FAQ.
+- Memberikan informasi auditorium.
+- Membantu merekomendasikan auditorium berdasarkan jumlah peserta.
+- Memeriksa ketersediaan auditorium berdasarkan tanggal.
+- Menyediakan pilihan tanggal pemeriksaan dengan ketentuan pengajuan minimal H-7.
+- Menggunakan Gemini API apabila API key dikonfigurasi. Jika tidak tersedia, chatbot tetap memiliki mekanisme respons berbasis aturan lokal.
+
+## Teknologi
+
+| Bagian                | Teknologi                                     |
+| --------------------- | --------------------------------------------- |
+| Backend               | PHP 8.2+ dan Laravel 12                       |
+| Frontend              | Blade, HTML, CSS, dan JavaScript              |
+| Database              | MySQL atau MariaDB                            |
+| PDF                   | Laravel DomPDF (`barryvdh/laravel-dompdf`)    |
+| Chatbot AI (opsional) | Google Gemini API                             |
+| Dependency PHP        | Composer                                      |
+| Asset frontend        | CSS dan JavaScript yang tersedia pada project |
+
+## Persyaratan Sistem
+
+Pastikan perangkat telah memiliki:
+
+- PHP **8.2 atau lebih baru**.
+- Composer 2.
+- MySQL 8 atau MariaDB.
+- Node.js dan npm.
+- Web browser modern.
+
+Ekstensi PHP yang diperlukan oleh aplikasi Laravel dan koneksi database meliputi:
+
 - `ctype`
 - `fileinfo`
+- `mbstring`
+- `openssl`
+- `pdo`
+- `pdo_mysql`
+- `tokenizer`
+- `xml`
 
-## Instalasi
+Pastikan ekstensi tersebut aktif pada konfigurasi PHP yang digunakan.
 
-### 1. Buka Project
+## Instalasi dan Konfigurasi
 
-Clone repository atau ekstrak project, kemudian buka folder project menggunakan VS Code.
+### 1. Siapkan Project
+
+Unduh atau ekstrak repository SIPADU, kemudian buka folder project melalui VS Code atau terminal.
 
 ```bash
-cd sipadu
+cd SIPADU-main
 ```
 
-### 2. Install Dependencies
+### 2. Install Dependency
 
-Jalankan perintah berikut:
+Jalankan perintah berikut untuk memasang dependency PHP:
 
 ```bash
 composer install
 ```
 
-### 3. Buat File Environment
+### 3. Siapkan File Environment
 
-Buat file `.env` berdasarkan file `.env.example`.
+Salin file `.env.example` menjadi `.env`.
 
-**Windows PowerShell:**
+Pada Windows Command Prompt:
 
-```powershell
-Copy-Item .env.example .env
+```bat
+copy .env.example .env
 ```
 
-Kemudian generate application key:
+Pada macOS/Linux atau Git Bash:
+
+```bash
+cp .env.example .env
+```
+
+Buka `.env`, lalu sesuaikan konfigurasi database dengan MySQL lokal. Contoh konfigurasi yang digunakan project:
+
+```env
+APP_NAME="SIPADU"
+APP_ENV=local
+APP_KEY=
+APP_DEBUG=true
+APP_TIMEZONE=Asia/Jakarta
+APP_URL=http://localhost:8000
+
+LOG_CHANNEL=stack
+LOG_LEVEL=debug
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=
+DB_USERNAME=
+DB_PASSWORD=
+
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+QUEUE_CONNECTION=database
+CACHE_STORE=database
+
+MAIL_MAILER=log
+MAIL_FROM_ADDRESS="sipadu@upnvj.ac.id"
+MAIL_FROM_NAME="${APP_NAME}"
+```
+
+Setelah membuat file `.env`, generate application key:
 
 ```bash
 php artisan key:generate
 ```
 
-### 4. Buat Database
+**Catatan konfigurasi:**
 
-Buat database MySQL dengan nama:
+- `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` harus disesuaikan dengan konfigurasi MySQL masing-masing.
+- Project menggunakan penyimpanan session dan cache melalui database, serta koneksi queue database. Migration bawaan project menyiapkan tabel yang diperlukan.
+- `MAIL_MAILER=log` mengarahkan keluaran mail ke log aplikasi, bukan mengirim email melalui SMTP. Notifikasi yang digunakan aplikasi ditampilkan di dalam sistem.
+- `APP_DEBUG=true` hanya untuk pengembangan lokal. Ubah menjadi `false` saat deployment.
 
-```text
-sipadu
+### 4. Buat Database MySQL
+
+Buat database kosong di MySQL. Nama database harus sama dengan nilai `DB_DATABASE` pada `.env`.
+
+Contoh:
+
+```sql
+CREATE DATABASE sipadu_upnvj;
 ```
-
-Kemudian sesuaikan konfigurasi database pada file `.env`:
-
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=sipadu
-DB_USERNAME=root
-DB_PASSWORD=
-```
-
-Sesuaikan `DB_USERNAME` dan `DB_PASSWORD` dengan konfigurasi MySQL pada perangkat yang digunakan.
 
 ### 5. Jalankan Migration dan Seeder
 
-Jalankan perintah berikut:
+Jalankan perintah:
 
 ```bash
 php artisan migrate --seed
 ```
 
-Perintah ini akan membuat seluruh tabel database sekaligus mengisi data awal aplikasi.
+Migration akan membuat tabel yang dibutuhkan aplikasi. Seeder akan mengisi data awal, termasuk akun Admin, data auditorium, dan konten informasi SIPADU.
 
-### 6. Jalankan Aplikasi
+> **Perhatian:**
+
+- Seeder project juga membuat akun admin awal. Untuk keamanan, periksa mekanisme akun awal tersebut dan segera ganti kredensialnya sebelum aplikasi digunakan bersama atau dipublikasikan ke lingkungan produksi. Jangan mencantumkan password akun awal di README atau repository publik.
+- Jika ingin menghapus seluruh tabel dan mengisi ulang database dari awal, gunakan `php artisan migrate:fresh --seed`. Perintah tersebut menghapus seluruh data yang sudah tersimpan di database, jadi gunakan hanya jika memang ingin melakukan reset.
+
+### 6. Install Dependency Frontend
+
+```bash
+npm install
+```
+
+Build aset frontend:
+
+```bash
+npm run build
+```
+
+Selama pengembangan, aset juga dapat dijalankan melalui Vite:
+
+```bash
+npm run dev
+```
+
+### 7. Buat Symbolic Link Storage
+
+Jalankan perintah berikut agar file yang disimpan pada storage publik dapat diakses oleh aplikasi:
+
+```bash
+php artisan storage:link
+```
+
+### 8. Bersihkan Cache Konfigurasi (Jika Diperlukan)
+
+Setelah mengubah file `.env`, jalankan:
+
+```bash
+php artisan config:clear
+php artisan cache:clear
+```
+
+## Menjalankan Aplikasi
+
+Jalankan server Laravel:
 
 ```bash
 php artisan serve
 ```
 
-Aplikasi dapat diakses melalui:
+Buka aplikasi melalui browser:
 
 ```text
 http://127.0.0.1:8000
 ```
 
-## Akun Admin Awal
+Untuk menjalankan aplikasi secara lokal, proses build frontend Vite tidak menjadi langkah wajib pada konfigurasi tampilan project ini karena stylesheet utama tersedia di direktori `public/css`.
 
-Gunakan akun berikut untuk login sebagai admin:
+## Akun Awal
 
-- **Email:** `admin@sipadu.test`
-- **Password:** `Password123!`
+Akun Admin dibuat melalui `DatabaseSeeder`.
 
-> **Catatan:** Password admin sebaiknya segera diganti sebelum aplikasi digunakan atau dipublikasikan.
+| Keterangan | Akun                |
+| ---------- | ------------------- |
+| Email      | `admin@upnvj.ac.id` |
+| Password   | `admin123`          |
+| Role       | Admin               |
 
-Peminjam dapat membuat akun baru melalui menu **Daftar**.
+Segera ganti password awal setelah berhasil login. Jangan menggunakan kredensial bawaan untuk lingkungan produksi.
 
-## Fitur yang Tersedia
+Mahasiswa dan Pegawai dapat membuat akun melalui halaman **Daftar** dengan menggunakan domain email institusi yang sesuai. Role akan ditentukan otomatis oleh sistem berdasarkan domain email.
 
-### Landing Page
+## Role dan Hak Akses
 
-- Hero slideshow
-- Informasi alur peminjaman
-- SOP
-- FAQ
-- Informasi Kontak dan Layanan
+| Role      | Hak akses utama                                                                                           |
+| --------- | --------------------------------------------------------------------------------------------------------- |
+| Admin     | Mengelola pengajuan, keputusan peminjaman, laporan, auditorium, pengguna, dan konten informasi.           |
+| Mahasiswa | Melihat informasi auditorium, mengajukan dan memantau peminjaman, mengelola draft, serta mengatur profil. |
+| Pegawai   | Mengakses fitur peminjaman dan pengelolaan akun sesuai hak akses Pegawai.                                 |
 
-### Autentikasi dan Otorisasi
+## Struktur Project
 
-- Registrasi
-- Login
-- Logout
-- Pembatasan akses berdasarkan role
+## Struktur Direktori
 
-### Dashboard
+```text
+SIPADU-main/
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/    # Pengendali alur aplikasi
+│   │   └── Middleware/     # Pemeriksaan autentikasi dan hak akses
+│   ├── Models/             # Model dan relasi database
+│   ├── Notifications/      # Komponen notifikasi aplikasi
+│   └── Services/           # Layanan pendukung
+├── bootstrap/              # Bootstrap aplikasi Laravel
+├── config/                 # Konfigurasi aplikasi
+├── database/
+│   ├── migrations/         # Struktur dan perubahan tabel database
+│   └── seeders/            # Data awal aplikasi
+├── public/                 # Aset publik dan hasil build frontend
+├── resources/
+│   └── views/              # Template halaman Blade
+├── routes/                 # Definisi route aplikasi
+├── storage/                # File, cache, dan log aplikasi
+├── tests/                  # Pengujian aplikasi
+├── .env.example            # Contoh konfigurasi environment
+├── composer.json           # Dependency PHP
+├── package.json            # Dependency dan script frontend
+└── vite.config.js          # Konfigurasi Vite
+```
 
-- Dashboard peminjam
-- Dashboard admin
-- Informasi dalam bentuk scorecard
+## Catatan Penggunaan
 
-### Peminjaman Auditorium
+- Pengajuan peminjaman memiliki ketentuan tanggal minimal **H-7** sebelum tanggal kegiatan.
+- Pilihan sesi peminjaman yang dikonfigurasi pada aplikasi adalah Sesi Pagi (07.00–11.00), Sesi Siang (13.00–17.00), dan Full Day (07.00–17.00).
+- Sistem memeriksa bentrok jadwal berdasarkan data peminjaman yang sudah tersimpan dan status pengajuannya.
+- Chatbot dapat digunakan tanpa Gemini API key dengan kemampuan respons berbasis aturan lokal. Untuk mengaktifkan respons Gemini, isi `GEMINI_API_KEY` pada `.env`.
+- Pengiriman email belum menjadi konfigurasi default project. Nilai bawaan `MAIL_MAILER=log` menyimpan keluaran email ke log aplikasi, bukan mengirimkannya ke alamat email pengguna.
+- Data awal auditorium dan konten informasi bersumber dari `DatabaseSeeder`. Periksa kembali informasi operasional dengan pihak pengelola sebelum aplikasi digunakan secara resmi.
+- Untuk penggunaan di lingkungan produksi, sesuaikan `APP_ENV`, `APP_DEBUG`, `APP_URL`, kredensial database, konfigurasi penyimpanan, serta keamanan server. Jangan menggunakan `APP_DEBUG=true` atau password bawaan pada server publik.
 
-- Pengajuan peminjaman auditorium
-- Pemeriksaan jadwal yang bentrok dengan peminjaman berstatus `Disetujui`
-- Pembatalan pengajuan selama status masih `Pending`
-- Riwayat pengajuan peminjaman
+## Catatan Keamanan dan Deployment
 
-### Pengelolaan Pengajuan
+Sebelum aplikasi dipasang pada server:
 
-Admin dapat:
+1. Atur `APP_ENV=production` dan `APP_DEBUG=false`.
+2. Gunakan `APP_KEY` yang dibuat khusus untuk environment deployment.
+3. Gunakan database dan akun database khusus aplikasi dengan hak akses secukupnya.
+4. Ganti kredensial akun admin awal dan jangan gunakan password bawaan.
+5. Simpan API key dan informasi rahasia hanya melalui environment server.
+6. Jangan mengunggah file `.env`, backup database, atau dokumen pengguna ke repository publik.
+7. Aktifkan HTTPS dan atur permission direktori `storage` serta `bootstrap/cache`.
+8. Siapkan backup database secara berkala.
+9. Jalankan build aset frontend untuk versi produksi.
 
-- Menyetujui pengajuan
-- Menolak pengajuan
-- Melihat riwayat keputusan
+Setelah mengubah konfigurasi pada server, cache Laravel dapat dibersihkan dengan:
 
-### Kalender
+```bash
+php artisan optimize:clear
+```
 
-Kalender menampilkan jadwal peminjaman auditorium dengan status **Disetujui**.
+## Pengujian
 
-### Pengelolaan Data
+Jalankan pengujian otomatis yang tersedia dengan:
 
-Admin dapat mengelola:
+```bash
+php artisan test
+```
 
-- Informasi alur
-- SOP
-- FAQ
-- Informasi Kontak dan Layanan
-- Data auditorium
-- Data pengguna
-
-### Profil
-
-- Profil admin
-- Profil peminjam
-
-## Catatan Implementasi
-
-- Tampilan menggunakan CSS lokal pada:
-
-    ```text
-    public/css/sipadu.css
-    ```
-
-- Aplikasi tidak menggunakan proses build Vite agar lebih mudah dijalankan sebagai implementasi awal atau MVP.
-
-- Foto pada bagian hero menggunakan gambar ilustrasi. Untuk penggunaan produksi, gambar perlu diganti dengan foto resmi yang telah mendapatkan izin penggunaan.
-
-- Informasi mengenai kapasitas auditorium, fasilitas, daftar sesi, informasi kontak dan layanan, dan aturan operasional perlu dikonfirmasi kepada pihak pengelola sebelum digunakan dalam lingkungan produksi.
-
-- Kalender saat ini menampilkan peminjaman yang telah disetujui berdasarkan bulan.
-
-- Kebijakan sesi, seperti sesi pagi, siang, dan malam, belum diimplementasikan karena daftar sesi resmi belum tersedia.
-
-- Menu pengelolaan pengguna saat ini masih berupa daftar pengguna.
-
-## Pengembangan Selanjutnya
-
-Beberapa fitur yang dapat dikembangkan pada iterasi berikutnya:
-
-- CRUD pengguna
-- Ekspor laporan
-- Verifikasi email
-- Reset password
-- Audit log
-- Rate limiting
-- HTTPS
-- Backup database
-- Kebijakan otorisasi yang lebih rinci
-- Pengelolaan sesi peminjaman
-- Notifikasi terkait status pengajuan
+---
 
 ## SIPADU Capstone
 
-SIPADU merupakan implementasi awal sistem informasi peminjaman auditorium berbasis web yang dikembangkan sebagai bagian dari proyek **Capstone**. Sistem ini dirancang untuk membantu proses pengajuan, pengelolaan, dan pemantauan peminjaman auditorium secara lebih terstruktur.
+SIPADU dikembangkan sebagai proyek aplikasi untuk mendukung proses peminjaman auditorium UPNVJ agar pengajuan dan pengelolaannya dapat dilakukan secara lebih terstruktur.
