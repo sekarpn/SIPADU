@@ -26,6 +26,21 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->name('register.post');
 });
 
+// Dipanggil otomatis oleh browser saat sesi mahasiswa/pegawai habis karena tidak aktif
+Route::get('/session/expired', function (Request $request) {
+    if (Auth::check()) {
+        return \App\Http\Middleware\SessionIdleTimeout::expire($request);
+    }
+
+    return redirect()->route('login')
+        ->with('warning', 'Sesi Anda telah berakhir karena tidak ada aktivitas. Silakan login kembali.');
+})->name('session.expired');
+
+// Menjaga sesi tetap aktif selama pengguna masih beraktivitas di halaman
+Route::post('/session/ping', fn() => response()->json(['ok' => true]))
+    ->middleware('auth')
+    ->name('session.ping');
+
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');

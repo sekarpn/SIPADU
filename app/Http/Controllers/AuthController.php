@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Rules\UpnvjEmail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -28,16 +29,7 @@ class AuthController extends Controller
                 'email',
                 'max:255',
                 'unique:users,email',
-                function ($attribute, $value, $fail) {
-                    $email = strtolower(trim($value));
-
-                    if (
-                        !str_ends_with($email, '@upnvj.ac.id') &&
-                        !str_ends_with($email, '@mahasiswa.upnvj.ac.id')
-                    ) {
-                        $fail('Gunakan email @upnvj.ac.id untuk pegawai atau @mahasiswa.upnvj.ac.id untuk mahasiswa.');
-                    }
-                },
+                new UpnvjEmail(),
             ],
             'password' => 'required|string|min:8|confirmed',
         ], [
@@ -50,9 +42,7 @@ class AuthController extends Controller
         ]);
 
         $email = strtolower(trim($validated['email']));
-        $role = str_ends_with($email, '@mahasiswa.upnvj.ac.id')
-            ? 'mahasiswa'
-            : 'pegawai';
+        $role = UpnvjEmail::roleFromEmail($email);
 
         User::create([
             'name' => trim($validated['name']),

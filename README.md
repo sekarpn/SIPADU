@@ -165,7 +165,7 @@ APP_URL=http://localhost:8000
 LOG_CHANNEL=stack
 LOG_LEVEL=debug
 
-DB_CONNECTION=mysql
+DB_CONNECTION=pgsql
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=
@@ -271,20 +271,6 @@ http://127.0.0.1:8000
 
 Untuk menjalankan aplikasi secara lokal, proses build frontend Vite tidak menjadi langkah wajib pada konfigurasi tampilan project ini karena stylesheet utama tersedia di direktori `public/css`.
 
-## Akun Awal
-
-Akun Admin dibuat melalui `DatabaseSeeder`.
-
-| Keterangan | Akun                |
-| ---------- | ------------------- |
-| Email      | `admin@upnvj.ac.id` |
-| Password   | `admin123`          |
-| Role       | Admin               |
-
-Segera ganti password awal setelah berhasil login. Jangan menggunakan kredensial bawaan untuk lingkungan produksi.
-
-Mahasiswa dan Pegawai dapat membuat akun melalui halaman **Daftar** dengan menggunakan domain email institusi yang sesuai. Role akan ditentukan otomatis oleh sistem berdasarkan domain email.
-
 ## Role dan Hak Akses
 
 | Role      | Hak akses utama                                                                                           |
@@ -292,8 +278,6 @@ Mahasiswa dan Pegawai dapat membuat akun melalui halaman **Daftar** dengan mengg
 | Admin     | Mengelola pengajuan, keputusan peminjaman, laporan, auditorium, pengguna, dan konten informasi.           |
 | Mahasiswa | Melihat informasi auditorium, mengajukan dan memantau peminjaman, mengelola draft, serta mengatur profil. |
 | Pegawai   | Mengakses fitur peminjaman dan pengelolaan akun sesuai hak akses Pegawai.                                 |
-
-## Struktur Project
 
 ## Struktur Direktori
 

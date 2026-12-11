@@ -372,6 +372,13 @@
         text-decoration: underline;
     }
 
+    .auth-hint {
+        margin: 0;
+        color: #6b7280;
+        font-size: 11px;
+        line-height: 1.35;
+    }
+
     .auth-error {
         margin: 0;
         color: #b32e2e;
@@ -632,7 +639,9 @@
                             value="{{ old('email') }}"
                             placeholder="Masukkan email UPNVJ"
                             autocomplete="email"
+                            aria-describedby="emailHint"
                             required>
+                        <p class="auth-error" id="emailClientError" hidden></p>
                         @error('email')
                         <p class="auth-error">{{ $message }}</p>
                         @enderror
@@ -733,6 +742,48 @@
                 }
             });
         });
+
+        // Validasi format email UPNVJ (sama dengan aturan di server)
+        const emailInput = document.getElementById('email');
+        const emailError = document.getElementById('emailClientError');
+
+        function checkUpnvjEmail(raw) {
+            const email = raw.trim().toLowerCase();
+            if (!email) return '';
+
+            const studentDomain = '@mahasiswa.upnvj.ac.id';
+            const employeeDomain = '@upnvj.ac.id';
+
+            if (email.endsWith(studentDomain)) {
+                const local = email.slice(0, -studentDomain.length);
+                return /^[0-9]{1,10}$/.test(local) ?
+                    '' :
+                    'Email mahasiswa tidak valid.';
+            }
+
+            if (email.endsWith(employeeDomain)) {
+                const local = email.slice(0, -employeeDomain.length);
+                return /^(?=.*[a-z])[a-z0-9]+(\.[a-z0-9]+)*$/.test(local) ?
+                    '' :
+                    'Email pegawai tidak valid.';
+            }
+
+            return email.includes('@') ?
+                'Gunakan email UPNVJ yang valid!' :
+                '';
+        }
+
+        if (emailInput && emailError) {
+            const updateEmailState = function() {
+                const message = checkUpnvjEmail(emailInput.value);
+                emailInput.setCustomValidity(message);
+                emailError.textContent = message;
+                emailError.hidden = message === '';
+            };
+
+            emailInput.addEventListener('input', updateEmailState);
+            emailInput.addEventListener('blur', updateEmailState);
+        }
     });
 </script>
 

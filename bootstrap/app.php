@@ -10,6 +10,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Vercel berada di belakang proxy HTTPS; tanpa ini Laravel mengira request http://
         $middleware->trustProxies(at: '*');
         $middleware->alias(['role' => App\Http\Middleware\RoleMiddleware::class]);
+        // Logout otomatis mahasiswa & pegawai yang tidak aktif (lupa logout)
+        $middleware->appendToGroup('web', App\Http\Middleware\SessionIdleTimeout::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {})
     ->create();

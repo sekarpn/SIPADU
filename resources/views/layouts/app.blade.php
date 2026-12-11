@@ -8,10 +8,10 @@
     <title>{{ $title ?? 'SIPADU' }}</title>
 
     {{-- FAVICON SIPADU --}}
-    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=2">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}?v=2">
-    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=2">
-    <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}?v=2">
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=3">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}?v=3">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=3">
+    <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}?v=3">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -792,6 +792,207 @@
             });
         })();
     </script>
+
+    {{-- AUTO LOGOUT MAHASISWA & PEGAWAI SAAT TIDAK AKTIF --}}
+    @auth
+    @if (in_array(strtolower((string) auth()->user()->role), \App\Http\Middleware\SessionIdleTimeout::ROLES, true))
+    <style>
+        .sipadu-idle-banner {
+            position: fixed;
+            left: 50%;
+            bottom: 24px;
+            transform: translateX(-50%);
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            max-width: calc(100% - 32px);
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: #1f2937;
+            color: #fff;
+            font-size: 13px;
+            line-height: 1.4;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+        }
+
+        .sipadu-idle-banner[hidden] {
+            display: none;
+        }
+
+        .sipadu-idle-banner button {
+            flex-shrink: 0;
+            border: 0;
+            border-radius: 8px;
+            padding: 8px 12px;
+            background: #3f7a5c;
+            color: #fff;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
+
+    <div
+        class="sipadu-idle-banner"
+        id="sipaduIdleBanner"
+        role="alertdialog"
+        aria-live="assertive"
+        data-timeout-minutes="{{ max(1, (int) config('session.idle_timeout', 30)) }}"
+        data-expired-url="{{ route('session.expired') }}"
+        data-ping-url="{{ route('session.ping') }}"
+        data-csrf-token="{{ csrf_token() }}"
+        hidden>
+        <span>Sesi Anda akan berakhir dalam <strong id="sipaduIdleCountdown">60</strong> detik karena tidak ada aktivitas.</span>
+        <button type="button" id="sipaduIdleStay">Tetap login</button>
+    </div>
+
+    <script>
+        (function() {
+            const banner = document.getElementById('sipaduIdleBanner');
+            const countdown = document.getElementById('sipaduIdleCountdown');
+            const stayButton = document.getElementById('sipaduIdleStay');
+
+            const TIMEOUT_MS = Math.max(
+                1,
+                Number(banner.dataset.timeoutMinutes) || 30
+            ) * 60 * 1000;
+
+            const WARNING_MS = Math.min(60 * 1000, TIMEOUT_MS / 2);
+            const PING_EVERY_MS = Math.min(5 * 60 * 1000, TIMEOUT_MS / 2);
+
+            const EXPIRED_URL = banner.dataset.expiredUrl;
+            const PING_URL = banner.dataset.pingUrl;
+            const CSRF_TOKEN = banner.dataset.csrfToken;
+            const STORAGE_KEY = 'sipadu:lastActivity';
+
+            let memoryLastActivity = Date.now();
+            let lastPingAt = Date.now();
+            let lastWriteAt = 0;
+            let expired = false;
+
+            function readLastActivity() {
+                try {
+                    const stored = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+                    return Math.max(stored || 0, memoryLastActivity);
+                } catch (e) {
+                    return memoryLastActivity;
+                }
+            }
+
+            function writeLastActivity(time) {
+                memoryLastActivity = time;
+                try {
+                    localStorage.setItem(STORAGE_KEY, String(time));
+                } catch (e) {}
+            }
+
+            function ping() {
+                lastPingAt = Date.now();
+
+                fetch(PING_URL, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': CSRF_TOKEN,
+                        'Accept': 'application/json'
+                    },
+                    credentials: 'same-origin'
+                }).then(function(response) {
+                    if (response.status === 401 || response.status === 419) {
+                        expire();
+                    }
+                }).catch(function() {});
+            }
+
+            function markActivity() {
+                if (expired) return;
+
+                const now = Date.now();
+
+                // Aktivitas baru tidak dapat menghidupkan sesi yang sudah melewati batas.
+                if (now - readLastActivity() >= TIMEOUT_MS) {
+                    expire();
+                    return;
+                }
+
+                if (now - lastWriteAt > 1000) {
+                    lastWriteAt = now;
+                    writeLastActivity(now);
+                }
+
+                if (now - lastPingAt >= PING_EVERY_MS) {
+                    ping();
+                }
+
+                banner.hidden = true;
+            }
+
+            function expire() {
+                if (expired) return;
+
+                expired = true;
+                window.location.href = EXPIRED_URL;
+            }
+
+            function check() {
+                if (expired) return;
+
+                const idle = Date.now() - readLastActivity();
+
+                if (idle >= TIMEOUT_MS) {
+                    expire();
+                    return;
+                }
+
+                if (idle >= TIMEOUT_MS - WARNING_MS) {
+                    countdown.textContent = String(
+                        Math.ceil((TIMEOUT_MS - idle) / 1000)
+                    );
+                    banner.hidden = false;
+                } else {
+                    banner.hidden = true;
+                }
+            }
+
+            ['mousedown', 'keydown', 'scroll', 'touchstart', 'pointermove'].forEach(function(eventName) {
+                window.addEventListener(eventName, markActivity, {
+                    passive: true,
+                    capture: true
+                });
+            });
+
+            stayButton.addEventListener('click', function() {
+                writeLastActivity(Date.now());
+                ping();
+                banner.hidden = true;
+            });
+
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden) check();
+            });
+
+            // AJAX yang ditolak karena sesi habis langsung diarahkan ke halaman sesi berakhir.
+            const originalFetch = window.fetch.bind(window);
+
+            window.fetch = function() {
+                return originalFetch.apply(null, arguments).then(function(response) {
+                    if (
+                        (response.status === 401 || response.status === 419) &&
+                        response.url.indexOf(location.origin) === 0
+                    ) {
+                        expire();
+                    }
+
+                    return response;
+                });
+            };
+
+            writeLastActivity(Date.now());
+            setInterval(check, 1000);
+        })();
+    </script>
+    @endif
+    @endauth
 
     @stack('scripts')
 

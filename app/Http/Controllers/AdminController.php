@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\UpnvjEmail;
 use App\Models\Auditorium;
 use App\Models\SiteContent;
 use App\Models\User;
@@ -183,7 +184,7 @@ class AdminController extends Controller
 
             $currentImages = array_values(array_filter(
                 is_array($rawImages) ? $rawImages : [],
-                fn ($p) => is_string($p) && trim($p) !== ''
+                fn($p) => is_string($p) && trim($p) !== ''
             ));
 
             if (empty($currentImages) && is_string($auditorium->image_path) && trim($auditorium->image_path) !== '') {
@@ -359,7 +360,7 @@ class AdminController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email',
+            'email' => ['required', 'email', 'max:255', 'unique:users,email', new UpnvjEmail($request->input('role'))],
             'phone' => 'nullable|string|max:30',
             'nim_nip' => 'nullable|string|max:50|unique:users,nim_nip',
             'role' => 'required|in:mahasiswa,pegawai,admin',
@@ -397,7 +398,7 @@ class AdminController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id), new UpnvjEmail($request->input('role'))],
             'phone' => 'nullable|string|max:30',
             'nim_nip' => ['nullable', 'string|max:50', Rule::unique('users', 'nim_nip')->ignore($user->id)],
             'role' => 'required|in:mahasiswa,pegawai,admin',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\UpnvjEmail;
 use App\Models\Booking;
 use App\Models\Auditorium;
 use App\Models\SiteContent;
@@ -230,7 +231,7 @@ class DashboardController extends Controller
         if ($section === 'personal') {
             $data = $r->validate([
                 'name' => 'required|string|max:255',
-                'email' => 'required|email|max:255|unique:users,email,' . $user->id,
+                'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id, new UpnvjEmail($user->role)],
                 'phone' => $user->role === 'admin' ? 'nullable|string|max:20' : 'required|string|max:20',
             ], $messages);
 
@@ -268,7 +269,7 @@ class DashboardController extends Controller
         // Fallback jika submit tanpa _profile_section
         $data = $r->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email,' . $user->id,
+            'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id, new UpnvjEmail($user->role)],
             'nim_nip' => $user->role === 'admin' ? 'nullable|string|max:40|unique:users,nim_nip,' . $user->id : 'required|string|max:40|unique:users,nim_nip,' . $user->id,
             'phone' => $user->role === 'admin' ? 'nullable|string|max:20' : 'required|string|max:20',
             'faculty' => $user->role === 'mahasiswa' ? 'required|string|max:150' : 'nullable|string|max:150',
