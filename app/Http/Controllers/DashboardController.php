@@ -38,16 +38,21 @@ class DashboardController extends Controller
         $defaultChartYear = (int) $now->year;
         $bulanLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
+        // EXTRACT() standar SQL: jalan di PostgreSQL maupun MySQL (YEAR()/MONTH() hanya MySQL).
         $rawStats = Booking::select(
-            DB::raw('YEAR(booking_date) as tahun'),
-            DB::raw('MONTH(booking_date) as bulan'),
+            DB::raw('EXTRACT(YEAR FROM booking_date) as tahun'),
+            DB::raw('EXTRACT(MONTH FROM booking_date) as bulan'),
             'status',
             DB::raw('COUNT(*) as total')
         )
             ->where('user_id', $userId)
             ->whereNotNull('booking_date')
             ->whereIn('status', ['Disetujui', 'Ditolak'])
-            ->groupBy('tahun', 'bulan', 'status')
+            ->groupBy(
+                DB::raw('EXTRACT(YEAR FROM booking_date)'),
+                DB::raw('EXTRACT(MONTH FROM booking_date)'),
+                'status'
+            )
             ->get();
 
         $yearsFromDb = $rawStats->pluck('tahun')

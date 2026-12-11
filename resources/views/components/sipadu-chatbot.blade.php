@@ -792,7 +792,7 @@
         const messagesBox = document.getElementById('sipaduBotMessages');
         const form = document.getElementById('sipaduBotForm');
         const input = document.getElementById('sipaduBotInput');
-        const endpoint = "{{ route('chatbot.reply') }}";
+        const endpoint = "{{ route('chatbot.reply', [], false) }}";
         const csrfToken = "{{ csrf_token() }}";
 
         const STORAGE_KEY_HISTORY = 'sipadu_bot_history_v3';
@@ -1243,7 +1243,7 @@
                 if (data.quick_replies) appendQuickReplies(data.quick_replies);
             } catch (err) {
                 setThinkingState(false);
-                appendMessage(err.message && err.message !== 'Failed to fetch' ? err.message : 'Koneksi sedang terganggu. Periksa jaringan lalu coba kirim kembali.', 'bot');
+                appendMessage(err.message && err.message !== 'Failed to fetch' && err.message !== 'Load failed' ? err.message : 'Koneksi sedang terganggu. Periksa jaringan lalu coba kirim kembali.', 'bot');
             } finally {
                 requestInProgress = false;
                 if (form) {
