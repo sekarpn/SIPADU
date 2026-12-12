@@ -29,6 +29,9 @@ class BookingController extends Controller
 
     private const DRAFT_TTL_DAYS = 7;
 
+    /** Batas ukuran PDF (KB). Vercel membatasi body request ±4,5 MB, jadi 2 MB per file aman untuk 2 file sekaligus. */
+    private const MAX_PDF_KB = 2048;
+
     private const NOTE_PENDING   = '[Pengajuan menunggu verifikasi admin]';
     private const NOTE_APPROVED  = '[Pengajuan disetujui admin]';
     private const NOTE_REJECTED  = '[Pengajuan ditolak admin]';
@@ -172,48 +175,48 @@ class BookingController extends Controller
         }
     }
 
-    public function uploadDraftFile(Request $r): JsonResponse
+    /** Pesan validasi untuk file PDF surat & proposal. */
+    private function pdfValidationMessages(): array
     {
-        if (!$this->draftsAvailable()) {
-            return response()->json(['ok' => false, 'message' => 'Fitur draft belum tersedia.'], 503);
+        $msgs = [];
+        foreach (['surat' => 'Surat Peminjaman', 'proposal' => 'Proposal Kegiatan', 'file' => 'Berkas'] as $field => $label) {
+            $msgs["{$field}.max"] = "Ukuran {$label} melebihi batas maksimal 2 MB. Silakan pilih file yang lebih kecil.";
+            $msgs["{$field}.uploaded"] = "{$label} gagal diunggah karena ukurannya melebihi batas maksimal 2 MB.";
+            $msgs["{$field}.mimes"] = "{$label} harus berformat PDF (.pdf).";
+            $msgs["{$field}.required"] = "{$label} wajib diunggah.";
         }
 
-        /** @var User $user */
-        $user = $r->user();
+        return $msgs;
+    }
 
-        $data = $r->validate([
-            'draft_key' => 'required|string|max:100',
-            'kind' => 'required|in:surat,proposal',
-            'file' => 'required|file|mimes:pdf|max:10240',
-        ]);
-
-        $kind = $data['kind'];
-        $draftKey = trim($data['draft_key']);
+    /**
+     * Simpan satu file PDF ke draft. Dipakai oleh upload draft (AJAX) dan oleh store()
+     * untuk menyelamatkan file yang valid ketika file lainnya gagal validasi.
+     */
+    private function storeFileInDraft(User $user, string $draftKey, string $kind, \Illuminate\Http\UploadedFile $file): bool
+    {
         $diskName = \App\Support\Media::documentsDisk();
 
         try {
-            $newPath = $r->file('file')->storeAs(
+            $newPath = $file->storeAs(
                 $this->draftFileDir($user->id, $draftKey),
                 $kind . '-' . Str::random(16) . '.pdf',
                 $diskName
             );
 
             if (!$newPath) {
-                throw new \RuntimeException('File draft gagal disimpan.');
+                return false;
             }
         } catch (\Throwable $e) {
             report($e);
-
-            return response()->json([
-                'ok' => false,
-                'message' => 'File gagal disimpan ke penyimpanan. Silakan coba lagi.',
-            ], 500);
+            return false;
         }
 
         $oldPath = null;
-        $originalName = $r->file('file')->getClientOriginalName();
+        $originalName = $file->getClientOriginalName();
+        $size = (int) $file->getSize();
 
-        DB::transaction(function () use ($user, $draftKey, $kind, $newPath, $originalName, $r, &$oldPath) {
+        DB::transaction(function () use ($user, $draftKey, $kind, $newPath, $originalName, $size, &$oldPath) {
             $draft = BookingDraft::where('user_id', $user->id)
                 ->where('draft_key', $draftKey)
                 ->lockForUpdate()
@@ -235,7 +238,7 @@ class BookingController extends Controller
             $payload['draft_code'] = !empty($payload['draft_code']) ? (string) $payload['draft_code'] : $this->buildDraftCode($seq);
             $payload[$kind . '_path'] = $newPath;
             $payload[$kind . '_name'] = $originalName;
-            $payload[$kind . '_size'] = (int) $r->file('file')->getSize();
+            $payload[$kind . '_size'] = $size;
 
             $draft->payload = $payload;
             $draft->save();
@@ -247,6 +250,84 @@ class BookingController extends Controller
             } catch (\Throwable $e) {
                 report($e);
             }
+        }
+
+        return true;
+    }
+
+    public function deleteDraftFileKind(Request $r, string $draftKey, string $kind): JsonResponse
+    {
+        abort_unless(in_array($kind, ['surat', 'proposal'], true), 404);
+
+        if (!$this->draftsAvailable()) {
+            return response()->json(['ok' => true]);
+        }
+
+        /** @var User $user */
+        $user = $r->user();
+
+        DB::transaction(function () use ($user, $draftKey, $kind) {
+            $draft = BookingDraft::where('user_id', $user->id)
+                ->where('draft_key', $draftKey)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$draft) {
+                return;
+            }
+
+            $payload = is_array($draft->payload) ? $draft->payload : [];
+            $path = (string) ($payload[$kind . '_path'] ?? '');
+
+            unset($payload[$kind . '_path'], $payload[$kind . '_name'], $payload[$kind . '_size']);
+            $draft->payload = $payload;
+            $draft->save();
+
+            if ($path !== '' && str_starts_with($path, 'draft-files/' . $user->id . '/')) {
+                try {
+                    Storage::disk(\App\Support\Media::documentsDisk())->delete($path);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+        });
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function uploadDraftFile(Request $r): JsonResponse
+    {
+        if (!$this->draftsAvailable()) {
+            return response()->json(['ok' => false, 'message' => 'Fitur draft belum tersedia.'], 503);
+        }
+
+        /** @var User $user */
+        $user = $r->user();
+
+        $validator = \Illuminate\Support\Facades\Validator::make($r->all(), [
+            'draft_key' => 'required|string|max:100',
+            'kind' => 'required|in:surat,proposal',
+            'file' => 'required|file|mimes:pdf|max:' . self::MAX_PDF_KB,
+        ], $this->pdfValidationMessages());
+
+        if ($validator->fails()) {
+            return response()->json([
+                'ok' => false,
+                'message' => $validator->errors()->first(),
+            ], 422);
+        }
+
+        $data = $validator->validated();
+        $kind = $data['kind'];
+        $draftKey = trim($data['draft_key']);
+        $file = $r->file('file');
+        $originalName = $file->getClientOriginalName();
+
+        if (!$this->storeFileInDraft($user, $draftKey, $kind, $file)) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'File gagal disimpan ke penyimpanan. Silakan coba lagi.',
+            ], 500);
         }
 
         return response()->json([
@@ -655,12 +736,12 @@ class BookingController extends Controller
         $minDateString = $minimumDate->toDateString();
 
         $suratRule = filled($booking->surat_path)
-            ? 'nullable|file|mimes:pdf|max:10240'
-            : 'required|file|mimes:pdf|max:10240';
+            ? 'nullable|file|mimes:pdf|max:' . self::MAX_PDF_KB
+            : 'required|file|mimes:pdf|max:' . self::MAX_PDF_KB;
 
         $proposalRule = filled($booking->proposal_path)
-            ? 'nullable|file|mimes:pdf|max:10240'
-            : 'required|file|mimes:pdf|max:10240';
+            ? 'nullable|file|mimes:pdf|max:' . self::MAX_PDF_KB
+            : 'required|file|mimes:pdf|max:' . self::MAX_PDF_KB;
 
         $data = $r->validate([
             'auditorium_id' => 'required|exists:auditoriums,id',
@@ -674,9 +755,9 @@ class BookingController extends Controller
             'end_time' => 'required|date_format:H:i|after:start_time',
             'surat' => $suratRule,
             'proposal' => $proposalRule,
-        ], [
+        ], array_merge($this->pdfValidationMessages(), [
             'booking_date.after_or_equal' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan wajib dilakukan minimal 7 hari sebelum tanggal kegiatan.',
-        ]);
+        ]));
 
         $requestedBookingDate = Carbon::parse($data['booking_date'], 'Asia/Jakarta')->startOfDay();
         if ($requestedBookingDate->lt($minimumDate)) {
@@ -952,6 +1033,36 @@ class BookingController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    private function rescueValidFilesIntoDraft(Request $r, User $user, string $draftKey, ValidationException $e): void
+    {
+        if ($draftKey === '' || !$this->draftsAvailable()) {
+            return;
+        }
+
+        $errors = $e->errors();
+        if (!isset($errors['surat']) && !isset($errors['proposal'])) {
+            return;
+        }
+
+        foreach (['surat', 'proposal'] as $kind) {
+            if (isset($errors[$kind]) || !$r->hasFile($kind)) {
+                continue;
+            }
+
+            $file = $r->file($kind);
+            if (!$file || !$file->isValid()) {
+                continue;
+            }
+
+            $isPdf = strtolower((string) $file->getClientOriginalExtension()) === 'pdf';
+            if (!$isPdf || $file->getSize() > self::MAX_PDF_KB * 1024) {
+                continue;
+            }
+
+            $this->storeFileInDraft($user, $draftKey, $kind, $file);
+        }
+    }
+
     public function store(Request $r)
     {
         /** @var User $user */
@@ -972,21 +1083,28 @@ class BookingController extends Controller
         $draftSuratPath = $r->hasFile('surat') ? null : $this->existingDraftFilePath($submittedDraft, 'surat');
         $draftProposalPath = $r->hasFile('proposal') ? null : $this->existingDraftFilePath($submittedDraft, 'proposal');
 
-        $data = $r->validate([
-            'auditorium_id' => 'required|exists:auditoriums,id',
-            'event_name' => 'required|string|max:255',
-            'event_description' => 'nullable|string',
-            'organization' => 'required|string|max:255',
-            'surat_number' => 'required|string|max:100',
-            'surat_date' => 'required|date',
-            'booking_date' => ['required', 'date', 'after_or_equal:' . $minDateString],
-            'start_time' => 'required|date_format:H:i',
-            'end_time' => 'required|date_format:H:i|after:start_time',
-            'surat' => ($draftSuratPath ? 'nullable' : 'required') . '|file|mimes:pdf|max:10240',
-            'proposal' => ($draftProposalPath ? 'nullable' : 'required') . '|file|mimes:pdf|max:10240',
-        ], [
-            'booking_date.after_or_equal' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan wajib dilakukan minimal 7 hari sebelum tanggal kegiatan.',
-        ]);
+        try {
+            $data = $r->validate([
+                'auditorium_id' => 'required|exists:auditoriums,id',
+                'event_name' => 'required|string|max:255',
+                'event_description' => 'nullable|string',
+                'organization' => 'required|string|max:255',
+                'surat_number' => 'required|string|max:100',
+                'surat_date' => 'required|date',
+                'booking_date' => ['required', 'date', 'after_or_equal:' . $minDateString],
+                'start_time' => 'required|date_format:H:i',
+                'end_time' => 'required|date_format:H:i|after:start_time',
+                'surat' => ($draftSuratPath ? 'nullable' : 'required') . '|file|mimes:pdf|max:2048',
+                'proposal' => ($draftProposalPath ? 'nullable' : 'required') . '|file|mimes:pdf|max:2048',
+            ], array_merge($this->pdfValidationMessages(), [
+                'booking_date.after_or_equal' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan wajib dilakukan minimal 7 hari sebelum tanggal kegiatan.',
+            ]));
+        } catch (ValidationException $e) {
+            // Jika salah satu file gagal (mis. ukuran > 2 MB), file lain yang valid
+            // diselamatkan ke draft supaya tidak ikut hilang dan tidak perlu diunggah ulang.
+            $this->rescueValidFilesIntoDraft($r, $user, $submittedDraftKey, $e);
+            throw $e;
+        }
 
         $requestedBookingDate = Carbon::parse($data['booking_date'], 'Asia/Jakarta')->startOfDay();
         if ($requestedBookingDate->lt($minimumDate)) {

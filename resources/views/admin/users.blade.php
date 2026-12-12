@@ -614,6 +614,21 @@ $hasUsers = $userCollection->count() > 0;
         word-break: normal;
     }
 
+    .user-page .up-joined-date {
+        display: block;
+        color: inherit;
+    }
+
+    .user-page .up-joined-time,
+    .user-detail-row strong .up-joined-time {
+        display: block;
+        margin-top: 2px;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--up-subtle, #7a8c82);
+        letter-spacing: .01em;
+    }
+
     .user-page .up-sub {
         display: block;
         color: var(--up-subtle);
@@ -1485,13 +1500,15 @@ $hasUsers = $userCollection->count() > 0;
                     };
                     $joinedDate = optional($u->created_at)->format('d M Y') ?: '-';
                     $joinedDateTranslated = optional($u->created_at)->translatedFormat('d M Y') ?: '-';
+                    $joinedTime = optional($u->created_at)->format('H:i') ?: '';
                     $searchIndex = strtolower(trim(
                     ($u->name ?? '') . ' ' .
                     ($u->email ?? '') . ' ' .
                     ($u->phone ?? '') . ' ' .
                     ($u->nim_nip ?? '') . ' ' .
                     $joinedDate . ' ' .
-                    $joinedDateTranslated
+                    $joinedDateTranslated . ' ' .
+                    $joinedTime
                     ));
                     $isSelf = (string) $u->getAuthIdentifier() === (string) auth()->id();
                     $initials = collect(explode(' ', trim($u->name)))
@@ -1510,7 +1527,12 @@ $hasUsers = $userCollection->count() > 0;
                         <td>
                             <span class="role-pill {{ $roleLower }}">{{ $roleLabel }}</span>
                         </td>
-                        <td>{{ $joinedDate }}</td>
+                        <td>
+                            <span class="up-joined-date">{{ $joinedDate }}</span>
+                            @if($joinedTime !== '')
+                            <span class="up-joined-time">{{ $joinedTime }} WIB</span>
+                            @endif
+                        </td>
                         <td>
                             <div class="user-actions">
                                 <button
@@ -1524,6 +1546,7 @@ $hasUsers = $userCollection->count() > 0;
                                     data-role="{{ $roleLower }}"
                                     data-role-label="{{ $roleLabel }}"
                                     data-joined="{{ $joinedDate }}"
+                                    data-joined-time="{{ $joinedTime }}"
                                     data-update-url="{{ route('admin.users.update', $u) }}">
                                     Detail
                                 </button>
@@ -1938,6 +1961,7 @@ $hasUsers = $userCollection->count() > 0;
                     role: btn.dataset.role || 'mahasiswa',
                     roleLabel: btn.dataset.roleLabel || 'Mahasiswa',
                     joined: btn.dataset.joined || '-',
+                    joinedTime: btn.dataset.joinedTime || '',
                     updateUrl: btn.dataset.updateUrl || ''
                 };
 
@@ -1948,7 +1972,14 @@ $hasUsers = $userCollection->count() > 0;
                 document.getElementById('detailUserEmailRow').textContent = currentDetailPayload.email;
                 document.getElementById('detailUserNim').textContent = currentDetailPayload.nim;
                 document.getElementById('detailUserPhone').textContent = currentDetailPayload.phone;
-                document.getElementById('detailUserJoined').textContent = currentDetailPayload.joined;
+                const joinedEl = document.getElementById('detailUserJoined');
+                joinedEl.textContent = currentDetailPayload.joined;
+                if (currentDetailPayload.joinedTime) {
+                    const timeEl = document.createElement('span');
+                    timeEl.className = 'up-joined-time';
+                    timeEl.textContent = currentDetailPayload.joinedTime + ' WIB';
+                    joinedEl.appendChild(timeEl);
+                }
 
                 const badgeEl = document.getElementById('detailUserRoleBadge');
                 badgeEl.textContent = currentDetailPayload.roleLabel;

@@ -26,6 +26,7 @@
 
     <link rel="stylesheet" href="{{ asset('css/sipadu.css') }}">
     <link rel="stylesheet" href="{{ asset('css/sipadu-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/sipadu-select.css') }}?v=1">
 
     <style>
         /* Satu keluarga font untuk seluruh SIPADU: landing, auth, sidebar, topbar, dan konten */
@@ -1001,6 +1002,7 @@
     @endif
     @endauth
 
+    <script src="{{ asset('js/sipadu-select.js') }}?v=1"></script>
     @stack('scripts')
 
 </body>

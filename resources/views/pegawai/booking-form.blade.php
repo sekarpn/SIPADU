@@ -162,6 +162,11 @@ $draftFileUploadUrl = (!$isEditMode && \Illuminate\Support\Facades\Route::has("{
 $draftFileShowTemplate = (!$isEditMode && \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.draft.file.show"))
 ? route("{$routePrefix}.booking.draft.file.show", ['draftKey' => '__KEY__', 'kind' => '__KIND__'])
 : '';
+$existingSuratSize = !$isEditMode ? (int) ($activeDraftData['surat_size'] ?? 0) : 0;
+$existingProposalSize = !$isEditMode ? (int) ($activeDraftData['proposal_size'] ?? 0) : 0;
+$draftFileDeleteTemplate = (!$isEditMode && \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.draft.file.delete"))
+? route("{$routePrefix}.booking.draft.file.delete", ['draftKey' => '__KEY__', 'kind' => '__KIND__'])
+: '';
 $hasDraftSurat = !$isEditMode && !empty($activeDraftData['surat_path']);
 $hasDraftProposal = !$isEditMode && !empty($activeDraftData['proposal_path']);
 if ($hasDraftSurat) {
@@ -2317,6 +2322,9 @@ $wizardSteps = [
             data-server-draft='@json($activeDraftData)'
             data-draft-file-upload-url="{{ $draftFileUploadUrl }}"
             data-draft-file-show-template="{{ $draftFileShowTemplate }}"
+            data-draft-file-delete-template="{{ $draftFileDeleteTemplate }}"
+            data-existing-surat-size="{{ $existingSuratSize }}"
+            data-existing-proposal-size="{{ $existingProposalSize }}"
             data-has-existing-surat="{{ $hasExistingSurat ? '1' : '0' }}"
             data-existing-surat-url="{{ $existingSuratUrl }}"
             data-existing-surat-name="{{ $existingSuratName }}"
@@ -2643,7 +2651,7 @@ $wizardSteps = [
                                     </label>
                                 </div>
 
-                                <div class="doc-existing-card" id="existingSuratCard" data-visible="{{ $hasExistingSurat ? '1' : '0' }}" @if(!$hasExistingSurat) style="display:none;" @endif>
+                                <div class="doc-existing-card" id="existingSuratCard" data-visible="{{ $hasExistingSurat ? '1' : '0' }}" @if(!($isEditMode && $hasExistingSurat)) style="display:none;" @endif>
                                     <div class="doc-existing-meta">
                                         <span class="doc-existing-badge" id="existingSuratBadge">{{ $hasDraftSurat ? 'Tersimpan di Draft' : 'File Terunggah' }}</span>
                                         <span class="doc-existing-name" id="existingSuratNameEl" title="{{ $existingSuratName }}">{{ $existingSuratName }}</span>
@@ -2689,7 +2697,7 @@ $wizardSteps = [
                                     </label>
                                 </div>
 
-                                <div class="doc-existing-card" id="existingProposalCard" data-visible="{{ $hasExistingProposal ? '1' : '0' }}" @if(!$hasExistingProposal) style="display:none;" @endif>
+                                <div class="doc-existing-card" id="existingProposalCard" data-visible="{{ $hasExistingProposal ? '1' : '0' }}" @if(!($isEditMode && $hasExistingProposal)) style="display:none;" @endif>
                                     <div class="doc-existing-meta">
                                         <span class="doc-existing-badge" id="existingProposalBadge">{{ $hasDraftProposal ? 'Tersimpan di Draft' : 'File Terunggah' }}</span>
                                         <span class="doc-existing-name" id="existingProposalNameEl" title="{{ $existingProposalName }}">{{ $existingProposalName }}</span>
@@ -3434,7 +3442,7 @@ $wizardSteps = [
         /* ==========================================================================
 4. FILE UPLOAD & PDF PREVIEW (STEP 5)
            ========================================================================== */
-        const MAX_PDF_BYTES = 10 * 1024 * 1024;
+        const MAX_PDF_BYTES = 2 * 1024 * 1024; // 2 MB
         const formatBytes = bytes => {
             if (!Number.isFinite(bytes) || bytes <= 0) return '';
             const units = ['B', 'KB', 'MB'];
@@ -3508,15 +3516,16 @@ $wizardSteps = [
             }
         });
 
-        /* Simpan PDF yang dipilih ke draft di server agar tetap ada saat pengajuan dilanjutkan */
+        /* Simpan PDF yang dipilih ke draft di server agar tetap ada saat pengajuan dilanjutkan.
+           Hasil: { status: 'saved' | 'rejected' | 'unsaved', message } */
         const syncDraftFile = async (kind, file) => {
-            if (isEditMode || !file) return;
+            if (isEditMode || !file) return { status: 'unsaved' };
             const uploadUrl = bookingForm?.dataset.draftFileUploadUrl || '';
             const showTemplate = bookingForm?.dataset.draftFileShowTemplate || '';
             const csrf = bookingForm?.dataset.csrfToken || '';
             const draftKey = document.getElementById('draftIdInput')?.value || '';
             const warningEl = document.getElementById(kind === 'surat' ? 'suratUploadWarning' : 'proposalUploadWarning');
-            if (!uploadUrl || !csrf || !draftKey || !navigator.onLine) return;
+            if (!uploadUrl || !csrf || !draftKey || !navigator.onLine) return { status: 'unsaved' };
 
             const body = new FormData();
             body.append('draft_key', draftKey);
@@ -3530,29 +3539,57 @@ $wizardSteps = [
                     body,
                     credentials: 'same-origin',
                 });
+
+                // File ditolak server (mis. > 2 MB): hanya file ini yang dibatalkan.
+                if (res.status === 413 || res.status === 422) {
+                    const j = await res.json().catch(() => ({}));
+                    return {
+                        status: 'rejected',
+                        message: (res.status === 413 ? '' : (j.message || '')) || 'Ukuran berkas melebihi batas maksimal 2 MB.',
+                    };
+                }
+
                 const json = await res.json().catch(() => ({}));
                 if (!res.ok || !json.ok) throw new Error(json.message || 'gagal');
 
                 const url = showTemplate.replace('__KEY__', encodeURIComponent(draftKey)).replace('__KIND__', kind);
-                const card = document.getElementById(kind === 'surat' ? 'existingSuratCard' : 'existingProposalCard');
-                const nameEl = document.getElementById(kind === 'surat' ? 'existingSuratNameEl' : 'existingProposalNameEl');
-                const badgeEl = document.getElementById(kind === 'surat' ? 'existingSuratBadge' : 'existingProposalBadge');
-                if (card) card.dataset.visible = '1';
-                if (nameEl) { nameEl.textContent = json.name || file.name; nameEl.title = json.name || file.name; }
-                if (badgeEl) badgeEl.textContent = 'Tersimpan di Draft';
-
                 if (kind === 'surat') {
                     hasExistingSurat = true; existingSuratUrl = url; existingSuratName = json.name || file.name;
                 } else {
                     hasExistingProposal = true; existingProposalUrl = url; existingProposalName = json.name || file.name;
                 }
                 if (warningEl) { warningEl.textContent = ''; warningEl.style.display = 'none'; }
+                return { status: 'saved' };
             } catch (err) {
                 if (warningEl) {
                     warningEl.textContent = 'File belum tersimpan di draft (koneksi bermasalah). File tetap bisa dikirim saat pengajuan.';
                     warningEl.style.display = 'block';
                 }
+                return { status: 'unsaved' };
             }
+        };
+
+        /* Hapus file draft di server saat pengguna menekan "Hapus" */
+        const removeDraftFile = async kind => {
+            if (isEditMode) return;
+            if (kind === 'surat') {
+                hasExistingSurat = false; existingSuratUrl = ''; existingSuratName = '';
+            } else {
+                hasExistingProposal = false; existingProposalUrl = ''; existingProposalName = '';
+            }
+
+            const tpl = bookingForm?.dataset.draftFileDeleteTemplate || '';
+            const csrf = bookingForm?.dataset.csrfToken || '';
+            const draftKey = document.getElementById('draftIdInput')?.value || '';
+            if (!tpl || !csrf || !draftKey) return;
+
+            try {
+                await fetch(tpl.replace('__KEY__', encodeURIComponent(draftKey)).replace('__KIND__', kind), {
+                    method: 'DELETE',
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                    credentials: 'same-origin',
+                });
+            } catch {}
         };
 
         const setupPdfDropzone = ({
@@ -3565,7 +3602,8 @@ $wizardSteps = [
             warningId,
             errorId,
             existingCardId,
-            onPicked = null
+            onPicked = null,
+            onRemoved = null
         }) => {
             const input = document.getElementById(inputId);
             const dropzone = document.getElementById(dropzoneId);
@@ -3577,42 +3615,98 @@ $wizardSteps = [
             const errorEl = document.getElementById(errorId);
             const existingCard = existingCardId ? document.getElementById(existingCardId) : null;
 
+            let pickedFile = null; // file yang dipilih (tetap diingat walau input dikosongkan)
+            let synced = false; // true jika file sudah tersimpan di draft server
+            let pickToken = 0;
+
             const showWarning = msg => {
                 if (!warningEl) return;
                 warningEl.textContent = msg;
                 warningEl.style.display = msg ? 'block' : 'none';
             };
 
+            const showBar = (name, size) => {
+                if (nameEl) nameEl.textContent = name;
+                if (sizeEl) sizeEl.textContent = formatBytes(size) ? `(${formatBytes(size)})` : '';
+                bar?.classList.add('is-visible');
+                if (dropzone) dropzone.style.display = 'none';
+                if (existingCard) existingCard.style.display = 'none';
+            };
+
+            // Hanya membuang file milik dropzone ini; dropzone lain tidak disentuh.
+            const resetThisFile = () => {
+                pickToken++;
+                pickedFile = null;
+                synced = false;
+                if (input) {
+                    input.value = '';
+                    input.required = !(isEditMode && existingCard && existingCard.dataset.visible === '1');
+                }
+                bar?.classList.remove('is-visible');
+                if (dropzone) dropzone.style.display = 'flex';
+                if (isEditMode && existingCard && existingCard.dataset.visible === '1') existingCard.style.display = 'flex';
+            };
+
+            const rejectFile = msg => {
+                // Kembalikan input ke file valid sebelumnya (jika ada), hanya file bermasalah yang dibuang.
+                if (input) {
+                    input.value = '';
+                    if (pickedFile && !synced) {
+                        try {
+                            const dt = new DataTransfer();
+                            dt.items.add(pickedFile);
+                            input.files = dt.files;
+                        } catch {}
+                    }
+                }
+                showWarning(msg);
+            };
+
             const applyFile = file => {
                 if (!file) {
-                    if (input) input.value = '';
-                    bar?.classList.remove('is-visible');
-                    if (dropzone) dropzone.style.display = 'flex';
-                    if (existingCard && existingCard.dataset.visible === '1') existingCard.style.display = 'flex';
+                    const wasSynced = synced;
+                    resetThisFile();
+                    showWarning('');
+                    if (wasSynced && typeof onRemoved === 'function') onRemoved();
                     return;
                 }
 
                 const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
                 if (!isPdf) {
-                    if (input) input.value = '';
-                    showWarning('Format berkas tidak valid. Harap pilih dokumen berformat PDF (.pdf).');
+                    rejectFile('Format berkas tidak valid. Harap pilih dokumen berformat PDF (.pdf).');
                     return;
                 }
 
                 if (file.size > MAX_PDF_BYTES) {
-                    if (input) input.value = '';
-                    showWarning('Ukuran berkas melebihi batas maksimal 2 MB.');
+                    rejectFile(`Ukuran berkas (${formatBytes(file.size)}) melebihi batas maksimal 2 MB. Silakan pilih file yang lebih kecil.`);
                     return;
                 }
 
                 showWarning('');
                 if (errorEl) errorEl.style.display = 'none';
-                if (existingCard) existingCard.style.display = 'none';
-                if (nameEl) nameEl.textContent = file.name;
-                if (sizeEl) sizeEl.textContent = formatBytes(file.size) ? `(${formatBytes(file.size)})` : '';
-                bar?.classList.add('is-visible');
-                if (dropzone) dropzone.style.display = 'none';
-                if (typeof onPicked === 'function') onPicked(file);
+                pickedFile = file;
+                synced = false;
+                const token = ++pickToken;
+                showBar(file.name, file.size);
+
+                if (typeof onPicked === 'function') {
+                    Promise.resolve(onPicked(file)).then(result => {
+                        if (token !== pickToken || !result) return; // file sudah diganti/dihapus
+                        if (result.status === 'saved') {
+                            // File sudah aman di draft: kosongkan input agar tidak ikut terkirim lagi
+                            // saat submit (penyebab error 413). Tampilan tetap seperti file terunggah.
+                            synced = true;
+                            if (input) {
+                                input.value = '';
+                                input.required = false;
+                            }
+                        } else if (result.status === 'rejected') {
+                            // Hanya file yang gagal yang dibuang.
+                            resetThisFile();
+                            showWarning(result.message || 'Ukuran berkas melebihi batas maksimal 2 MB.');
+                        }
+                    });
+                }
             };
 
             dropzone?.addEventListener('click', () => input?.click());
@@ -3649,11 +3743,30 @@ $wizardSteps = [
                 }
             });
 
-            input?.addEventListener('change', () => applyFile(input.files?.[0] || null));
+            input?.addEventListener('change', () => {
+                const f = input.files?.[0] || null;
+                if (f) applyFile(f);
+            });
             removeBtn?.addEventListener('click', () => applyFile(null));
 
             return {
-                getFile: () => input?.files?.[0] || null,
+                getFile: () => input?.files?.[0] || pickedFile || null,
+                // Tampilkan file draft yang sudah tersimpan di server dengan tampilan yang sama seperti file terunggah.
+                showSavedDraft: (name, size) => {
+                    pickedFile = null;
+                    synced = true;
+                    showBar(name, size);
+                    if (input) input.required = false;
+                },
+                checkSize: () => {
+                    const f = input?.files?.[0] || pickedFile;
+                    if (f && f.size > MAX_PDF_BYTES) {
+                        resetThisFile();
+                        showWarning(`Ukuran berkas (${formatBytes(f.size)}) melebihi batas maksimal 2 MB. Silakan pilih file yang lebih kecil.`);
+                        return false;
+                    }
+                    return true;
+                },
                 showError: () => {
                     if (errorEl) errorEl.style.display = 'block';
                 },
@@ -3674,6 +3787,7 @@ $wizardSteps = [
             errorId: 'suratClientError',
             existingCardId: 'existingSuratCard',
             onPicked: file => syncDraftFile('surat', file),
+            onRemoved: () => removeDraftFile('surat'),
         });
 
         const proposalUploader = setupPdfDropzone({
@@ -3687,15 +3801,22 @@ $wizardSteps = [
             errorId: 'proposalClientError',
             existingCardId: 'existingProposalCard',
             onPicked: file => syncDraftFile('proposal', file),
+            onRemoved: () => removeDraftFile('proposal'),
         });
 
         if (hasExistingSurat) {
             suratUploader.hideError();
             const sIn = document.getElementById('suratFileInput'); if (sIn) sIn.required = false;
+            if (!isEditMode) {
+                suratUploader.showSavedDraft(existingSuratName || 'Surat-Peminjaman.pdf', parseInt(bookingForm?.dataset.existingSuratSize || '0', 10) || 0);
+            }
         }
         if (hasExistingProposal) {
             proposalUploader.hideError();
             const pIn = document.getElementById('proposalFileInput'); if (pIn) pIn.required = false;
+            if (!isEditMode) {
+                proposalUploader.showSavedDraft(existingProposalName || 'Proposal-Kegiatan.pdf', parseInt(bookingForm?.dataset.existingProposalSize || '0', 10) || 0);
+            }
         }
 
         document.getElementById('reviewSuratBtn')?.addEventListener('click', e => {
@@ -4101,6 +4222,14 @@ $wizardSteps = [
                     goToWizardStep(step, true);
                     return;
                 }
+            }
+            // Pastikan tidak ada file > 2 MB yang terkirim. Hanya file bermasalah yang dibuang.
+            const suratSizeOk = suratUploader.checkSize();
+            const proposalSizeOk = proposalUploader.checkSize();
+            if (!suratSizeOk || !proposalSizeOk) {
+                e.preventDefault();
+                goToWizardStep(4, true);
+                return;
             }
             isSubmitted = true;
             if (!isEditMode && activeDraftId) {

@@ -310,7 +310,10 @@
                 <div class="user-item">
                     <label>Tanggal Bergabung</label>
                     <div>
-                        {{ optional($user->created_at)->format('d F Y, H:i') ?: '—' }}
+                        {{ optional($user->created_at)->translatedFormat('d F Y') ?: '—' }}
+                        @if($user->created_at)
+                        <span style="display:block;margin-top:2px;font-size:12px;font-weight:500;color:#7a8c82;">{{ $user->created_at->format('H:i') }} WIB</span>
+                        @endif
                     </div>
                 </div>
 
