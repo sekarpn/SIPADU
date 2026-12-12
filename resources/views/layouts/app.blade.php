@@ -113,20 +113,21 @@
         }
 
         /* ==========================================================================
-           SISTEM NOTIFIKASI TOAST SIPADU (DESKTOP KANAN BAWAH, MOBILE DI ATAS)
+           SISTEM NOTIFIKASI TOAST SIPADU (ATAS TENGAH LAYAR, RESPONSIF SEMUA UKURAN)
            ========================================================================== */
         .sipadu-toast-container {
             position: fixed !important;
-            right: 22px !important;
-            bottom: calc(22px + env(safe-area-inset-bottom, 0px)) !important;
-            left: auto !important;
-            top: auto !important;
+            top: calc(16px + env(safe-area-inset-top, 0px)) !important;
+            left: 50% !important;
+            right: auto !important;
+            bottom: auto !important;
+            transform: translateX(-50%) !important;
             z-index: 2147483647 !important;
             display: flex !important;
             flex-direction: column !important;
-            align-items: flex-end !important;
-            width: min(400px, calc(100vw - 44px)) !important;
-            max-width: 100% !important;
+            align-items: stretch !important;
+            width: min(460px, calc(100vw - 32px)) !important;
+            max-width: calc(100vw - 20px) !important;
             pointer-events: none !important;
             box-sizing: border-box !important;
         }
@@ -146,7 +147,7 @@
             pointer-events: auto !important;
             box-sizing: border-box !important;
             opacity: 0;
-            transform: translate3d(28px, 8px, 0) scale(0.98);
+            transform: translate3d(0, -18px, 0) scale(0.97);
             transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease !important;
         }
 
@@ -157,7 +158,7 @@
 
         .sipadu-toast.is-hiding {
             opacity: 0;
-            transform: translate3d(32px, 0, 0) scale(0.97);
+            transform: translate3d(0, -18px, 0) scale(0.97);
             transition: transform 0.28s ease, opacity 0.24s ease !important;
         }
 
@@ -346,15 +347,12 @@
             background: #0284c9 !important;
         }
 
-        /* TAMPILAN MOBILE: POSISI NOTIFIKASI DI ATAS */
+        /* TAMPILAN MOBILE: TETAP DI ATAS TENGAH, LEBAR MENGIKUTI LAYAR */
         @media (max-width: 640px) {
             .sipadu-toast-container {
-                top: calc(14px + env(safe-area-inset-top, 0px)) !important;
-                bottom: auto !important;
-                right: 12px !important;
-                left: 12px !important;
-                width: auto !important;
-                align-items: stretch !important;
+                top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+                width: calc(100vw - 20px) !important;
+                max-width: calc(100vw - 20px) !important;
             }
 
             .sipadu-toast {
@@ -403,8 +401,8 @@
 
         @media (max-width: 380px) {
             .sipadu-toast-container {
-                right: 10px !important;
-                left: 10px !important;
+                width: calc(100vw - 14px) !important;
+                max-width: calc(100vw - 14px) !important;
             }
 
             .sipadu-toast {
@@ -482,7 +480,7 @@
                     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
                 },
                 warning: {
-                    title: 'Peringatan',
+                    title: 'Perhatian',
                     priority: 3,
                     duration: 8000,
                     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
@@ -542,31 +540,71 @@
                 return container;
             }
 
-            function classifyTypeByContent(message, fallbackType) {
-                if (fallbackType && TOAST_META[fallbackType]) {
-                    return fallbackType;
-                }
-                const text = String(message || '').toLowerCase();
-                if (/(gagal|ditolak|kesalahan|tidak dapat|tidak valid|tidak cocok|error|wajib diisi)/.test(text)) {
-                    return 'error';
-                }
-                if (/(revisi|bentrok|peringatan|perhatian|batas|terkunci|belum lengkap)/.test(text)) {
-                    return 'warning';
-                }
-                if (/(informasi|info|menunggu verifikasi|pending|jadwal|catatan|pembaruan)/.test(text)) {
-                    return 'info';
-                }
-                return 'success';
+            const TYPE_PATTERNS = {
+                error: /(gagal|ditolak|kesalahan|tidak dapat|tidak bisa|tidak valid|tidak cocok|tidak ditemukan|tidak diizinkan|tidak memiliki akses|kedaluwarsa|melebihi|terlalu besar|sudah terdaftar|sudah digunakan|wajib diisi|wajib diunggah|\berror\b)/,
+                warning: /(revisi|bentrok|peringatan|perhatian|batas|terkunci|belum lengkap|dibatalkan|dinonaktifkan|nonaktif|segera berakhir)/,
+                success: /(berhasil|disetujui|disimpan|tersimpan|dikirim|terkirim|diajukan|diperbarui|ditambahkan|dihapus|diaktifkan|dibuat|sukses)/,
+                info: /(informasi|menunggu|pending|jadwal|catatan|pembaruan)/
+            };
+
+            // Menentukan jenis notifikasi dari isi pesan, lalu menyelaraskannya dengan jenis dari server
+            function inferTypeFromText(text) {
+                if (TYPE_PATTERNS.error.test(text)) return 'error';
+                if (/berhasil|sukses/.test(text)) return 'success';
+                if (TYPE_PATTERNS.warning.test(text)) return 'warning';
+                if (TYPE_PATTERNS.success.test(text)) return 'success';
+                if (TYPE_PATTERNS.info.test(text)) return 'info';
+                return null;
             }
+
+            function classifyTypeByContent(message, givenType) {
+                const text = String(message || '').toLowerCase();
+                const inferred = inferTypeFromText(text);
+                const given = givenType && TOAST_META[givenType] ? givenType : null;
+
+                if (!given) return inferred || 'success';
+                if (given === 'success' && (inferred === 'error' || inferred === 'warning')) return inferred;
+                if (given === 'error' && inferred === 'success') return 'success';
+                if (given === 'info' && inferred === 'error') return 'error';
+                if (given === 'info' && inferred === 'success') return 'success';
+                return given;
+            }
+
+            // Judul yang sesuai konteks pesan (urutan penting: aturan paling spesifik lebih dulu)
+            const TITLE_RULES = [
+                [/(pengajuan|peminjaman|booking).*(disetujui)|disetujui/, 'success', 'Pengajuan Disetujui'],
+                [/(pengajuan|peminjaman|booking).*(ditolak)/, 'error', 'Pengajuan Ditolak'],
+                [/revisi/, 'warning', 'Permintaan Revisi'],
+                [/bentrok/, 'warning', 'Jadwal Bentrok'],
+                [/dibatalkan/, null, 'Pengajuan Dibatalkan'],
+                [/(kata sandi|password)/, 'success', 'Kata Sandi Diperbarui'],
+                [/(draf|draft)/, 'success', 'Draf Tersimpan'],
+                [/dinonaktifkan/, null, 'Akun Dinonaktifkan'],
+                [/diaktifkan/, 'success', 'Akun Diaktifkan'],
+                [/dihapus/, 'success', 'Data Dihapus'],
+                [/(ditambahkan|dibuat)/, 'success', 'Data Ditambahkan'],
+                [/(dikirim|terkirim|diajukan)/, 'success', 'Pengajuan Terkirim'],
+                [/(disimpan|tersimpan|diperbarui)/, 'success', 'Perubahan Disimpan'],
+                [/(melebihi|terlalu besar)/, 'error', 'Ukuran Berkas Terlalu Besar'],
+                [/(tidak valid|wajib diisi|wajib diunggah|tidak cocok)/, 'error', 'Periksa Kembali Data']
+            ];
 
             function resolveTitle(type, message, customTitle) {
                 if (customTitle) return customTitle;
                 const text = String(message || '').toLowerCase();
-                if (type === 'error' && /ditolak/.test(text)) return 'Pengajuan Ditolak';
-                if (type === 'warning' && /revisi/.test(text)) return 'Permintaan Revisi';
-                if (type === 'warning' && /bentrok/.test(text)) return 'Jadwal Bentrok';
-                if (type === 'success' && /disetujui/.test(text)) return 'Pengajuan Disetujui';
+                for (const rule of TITLE_RULES) {
+                    if ((rule[1] === null || rule[1] === type) && rule[0].test(text)) return rule[2];
+                }
                 return TOAST_META[type].title;
+            }
+
+            // Seragamkan teks: spasi rapi, awal kalimat kapital, diakhiri tanda baca
+            function normalizeMessage(message) {
+                let text = String(message || '').replace(/\s+/g, ' ').trim();
+                if (!text) return '';
+                text = text.charAt(0).toUpperCase() + text.slice(1);
+                if (!/[.!?…)"”]$/.test(text)) text += '.';
+                return text;
             }
 
             function dismissToast(toast, immediate) {
@@ -592,7 +630,7 @@
             }
 
             window.sipaduNotify = function(message, type, customTitle, customDuration) {
-                const cleanMessage = String(message || '').trim();
+                const cleanMessage = normalizeMessage(message);
                 if (!cleanMessage) return;
 
                 const resolvedType = classifyTypeByContent(cleanMessage, type);

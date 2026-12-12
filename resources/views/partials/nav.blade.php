@@ -385,19 +385,19 @@ $pendingBookingsCount = $isAdmin
         }
     }
 
-    /* RESPONSIVE HP (<= 640px) */
-    @media (max-width: 640px) {
+    /* RESPONSIVE HP & TABLET KECIL (<= 768px) */
+    @media (max-width: 768px) {
 
         .sidebar,
         #mainSidebar {
-            width: min(84vw, 300px) !important;
-            min-width: min(84vw, 300px) !important;
+            width: clamp(168px, 50vw, 200px) !important;
+            min-width: clamp(168px, 50vw, 200px) !important;
             top: 0 !important;
             bottom: 0 !important;
             left: 0 !important;
             height: 100dvh !important;
             max-height: 100dvh !important;
-            padding: 14px 12px !important;
+            padding: 14px 10px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
             border-radius: 0 16px 16px 0 !important;
             background: rgba(255, 255, 255, .94) !important;
         }
@@ -459,14 +459,82 @@ $pendingBookingsCount = $isAdmin
         }
     }
 
+    /* SIDEBAR HP: lebar setengah layar, teks menu dibungkus (tidak terpotong) */
+    @media (max-width: 768px) {
+
+        .sidebar .sidebar-brand {
+            gap: 8px !important;
+            padding: 0 6px 10px !important;
+        }
+
+        .sidebar .brand-icon {
+            width: 34px !important;
+            height: 34px !important;
+            min-width: 34px !important;
+        }
+
+        .sidebar .brand-text b {
+            font-size: 15px !important;
+        }
+
+        .sidebar .brand-text,
+        .sidebar .brand-text small,
+        .sidebar .nav-caption {
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+        }
+
+        .sidebar .nav-link,
+        .sidebar .nav-dropdown-toggle {
+            gap: 8px !important;
+            padding: 8px 9px !important;
+            font-size: 12px !important;
+            white-space: normal !important;
+            line-height: 1.25 !important;
+        }
+
+        .sidebar .nav-link svg,
+        .sidebar .nav-dropdown-toggle svg {
+            width: 16px !important;
+            height: 16px !important;
+            min-width: 16px !important;
+        }
+
+        .sidebar .nav-link span,
+        .sidebar .nav-dropdown-toggle span {
+            min-width: 0;
+            flex: 1 1 auto;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            overflow-wrap: anywhere;
+        }
+
+        .sidebar .nav-sublink {
+            white-space: normal !important;
+        }
+
+        .sidebar .nav-sublink span {
+            overflow: visible !important;
+            text-overflow: clip !important;
+            overflow-wrap: anywhere;
+        }
+
+        .app-layout.sidebar-closed .sidebar .nav-submenu,
+        html.sipadu-sidebar-closed .app-layout .sidebar .nav-submenu {
+            margin-left: 10px !important;
+            width: calc(100% - 10px) !important;
+        }
+    }
+
     /* RESPONSIVE HP KECIL (<= 380px) */
     @media (max-width: 380px) {
 
         .sidebar,
         #mainSidebar {
-            width: 88vw !important;
-            min-width: 88vw !important;
-            padding: 12px 10px !important;
+            width: clamp(168px, 50vw, 200px) !important;
+            min-width: clamp(168px, 50vw, 200px) !important;
+            padding: 12px 8px !important;
         }
 
         .sidebar .brand-text b {

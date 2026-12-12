@@ -599,6 +599,29 @@ $hasUsers = $userCollection->count() > 0;
         transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
     }
 
+    /* Dropdown filter status: tinggi disamakan dengan kolom cari & tombol reset (40px) */
+    .user-page .up-filter .sipadu-select {
+        width: auto;
+        min-width: 150px;
+        display: block;
+    }
+
+    .user-page .up-filter .sipadu-select-trigger {
+        height: 40px;
+        min-height: 40px;
+        padding: 0 34px 0 14px;
+        border-radius: 12px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--up-ink);
+        background: rgba(255, 255, 255, .78);
+    }
+
+    .user-page .up-filter .sipadu-select.is-open .sipadu-select-trigger,
+    .user-page .up-filter .sipadu-select-trigger:hover {
+        background: #fff;
+    }
+
     .user-page .up-filter select:hover,
     .user-page .up-filter select:focus {
         background-color: #fff;
@@ -1160,6 +1183,44 @@ $hasUsers = $userCollection->count() > 0;
         gap: 12px;
     }
 
+    .user-detail-section-title {
+        margin: 6px 2px -4px;
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: #237c4d;
+    }
+
+    .user-detail-section-title:first-child {
+        margin-top: 0;
+    }
+
+    .user-detail-row[hidden],
+    .user-detail-section-title[hidden] {
+        display: none !important;
+    }
+
+    .user-detail-row .up-joined-time {
+        display: block;
+        margin-top: 2px;
+        font-size: 11px;
+        font-weight: 500;
+        color: #7a8c82;
+    }
+
+    .user-page .up-joined-date {
+        display: block;
+    }
+
+    .user-page .up-joined-time {
+        display: block;
+        margin-top: 2px;
+        font-size: 11px;
+        font-weight: 500;
+        color: #7a8c82;
+    }
+
     .user-detail-row {
         padding: 12px 15px;
         border-radius: 12px;
@@ -1375,7 +1436,8 @@ $hasUsers = $userCollection->count() > 0;
             flex: 1 1 0;
         }
 
-        .user-page .up-filter select {
+        .user-page .up-filter select,
+        .user-page .up-filter .sipadu-select {
             width: 100%;
         }
 
@@ -1484,6 +1546,7 @@ $hasUsers = $userCollection->count() > 0;
                         <th>NIM / NIP</th>
                         <th>Role</th>
                         <th>Status Akun</th>
+                        <th>Bergabung</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -1505,6 +1568,10 @@ $hasUsers = $userCollection->count() > 0;
                     ($u->email ?? '') . ' ' .
                     ($u->phone ?? '') . ' ' .
                     ($u->nim_nip ?? '') . ' ' .
+                    ($u->faculty ?? '') . ' ' .
+                    ($u->study_program ?? '') . ' ' .
+                    ($u->employee_unit ?? '') . ' ' .
+                    ($u->position ?? '') . ' ' .
                     $statusLabel
                     ));
                     $isSelf = (string) $u->getAuthIdentifier() === (string) auth()->id();
@@ -1528,6 +1595,14 @@ $hasUsers = $userCollection->count() > 0;
                             <span class="status-pill {{ $isActiveUser ? 'active' : 'inactive' }}">{{ $statusLabel }}</span>
                         </td>
                         <td>
+                            @if($u->created_at)
+                            <span class="up-joined-date">{{ $u->created_at->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}</span>
+                            <span class="up-joined-time">{{ $u->created_at->timezone('Asia/Jakarta')->format('H:i') }} WIB</span>
+                            @else
+                            —
+                            @endif
+                        </td>
+                        <td>
                             <div class="user-actions">
                                 <button
                                     type="button"
@@ -1537,12 +1612,20 @@ $hasUsers = $userCollection->count() > 0;
                                     data-email="{{ $u->email }}"
                                     data-phone="{{ $u->phone ?: '—' }}"
                                     data-nim="{{ $u->nim_nip ?: '—' }}"
+                                    data-faculty="{{ $u->faculty ?: '—' }}"
+                                    data-study-program="{{ $u->study_program ?: '—' }}"
+                                    data-position="{{ $u->position ?: '—' }}"
+                                    data-employee-unit="{{ $u->employee_unit ?: '—' }}"
+                                    data-notif="{{ ($u->system_notifications ?? true) ? '1' : '0' }}"
+                                    data-joined="{{ $u->created_at ? $u->created_at->timezone('Asia/Jakarta')->translatedFormat('d F Y') : '—' }}"
+                                    data-joined-time="{{ $u->created_at ? $u->created_at->timezone('Asia/Jakarta')->format('H:i') : '' }}"
                                     data-role="{{ $roleLower }}"
                                     data-role-label="{{ $roleLabel }}"
                                     data-active="{{ $isActiveUser ? '1' : '0' }}"
                                     data-self="{{ $isSelf ? '1' : '0' }}"
                                     data-update-url="{{ route('admin.users.update', $u) }}">
-                                    Detail
+                                    <i data-lucide="eye"></i>
+                                    <span>Detail</span>
                                 </button>
 
                                 <button
@@ -1556,7 +1639,8 @@ $hasUsers = $userCollection->count() > 0;
                                     data-active="{{ $isActiveUser ? '1' : '0' }}"
                                     data-self="{{ $isSelf ? '1' : '0' }}"
                                     data-update-url="{{ route('admin.users.update', $u) }}">
-                                    Edit
+                                    <i data-lucide="pencil"></i>
+                                    <span>Edit</span>
                                 </button>
                             </div>
                         </td>
@@ -1564,7 +1648,7 @@ $hasUsers = $userCollection->count() > 0;
                     @endforeach
 
                     <tr id="userFilterEmptyRow" class="{{ $hasUsers ? 'is-hidden' : '' }}">
-                        <td colspan="6" class="up-empty-cell">
+                        <td colspan="7" class="up-empty-cell">
                             <div class="up-empty">
                                 <div class="up-empty-icon">
                                     <i data-lucide="inbox"></i>
@@ -1680,6 +1764,7 @@ $hasUsers = $userCollection->count() > 0;
         </div>
 
         <div class="user-detail-list">
+            <div class="user-detail-section-title">Informasi Pribadi</div>
             <div class="user-detail-row">
                 <small>Nama Lengkap</small>
                 <strong id="detailUserFullName">-</strong>
@@ -1689,16 +1774,52 @@ $hasUsers = $userCollection->count() > 0;
                 <strong id="detailUserEmailRow">-</strong>
             </div>
             <div class="user-detail-row">
-                <small>NIM / NIP</small>
-                <strong id="detailUserNim">—</strong>
-            </div>
-            <div class="user-detail-row">
                 <small>Nomor Telepon</small>
                 <strong id="detailUserPhone">—</strong>
             </div>
+            <div class="user-detail-row" data-only="admin" hidden>
+                <small>Peran Akun</small>
+                <strong>Administrator</strong>
+            </div>
+
+            <div class="user-detail-section-title" id="detailOrgTitle">Informasi Akademik</div>
+            <div class="user-detail-row">
+                <small id="detailNimLabel">NIM</small>
+                <strong id="detailUserNim">—</strong>
+            </div>
+            <div class="user-detail-row" data-only="mahasiswa">
+                <small>Fakultas</small>
+                <strong id="detailUserFaculty">—</strong>
+            </div>
+            <div class="user-detail-row" data-only="mahasiswa">
+                <small>Program Studi</small>
+                <strong id="detailUserStudyProgram">—</strong>
+            </div>
+            <div class="user-detail-row" data-only="pegawai" hidden>
+                <small>Jabatan</small>
+                <strong id="detailUserPosition">—</strong>
+            </div>
+            <div class="user-detail-row" data-only="pegawai" hidden>
+                <small>Unit / Biro Kerja</small>
+                <strong id="detailUserEmployeeUnit">—</strong>
+            </div>
+            <div class="user-detail-row" data-only="admin" hidden>
+                <small>Instansi</small>
+                <strong>UPN Veteran Jakarta</strong>
+            </div>
+
+            <div class="user-detail-section-title">Informasi Akun</div>
             <div class="user-detail-row">
                 <small>Status Akun</small>
                 <strong id="detailUserStatus">-</strong>
+            </div>
+            <div class="user-detail-row">
+                <small>Notifikasi Sistem</small>
+                <strong id="detailUserNotif">-</strong>
+            </div>
+            <div class="user-detail-row">
+                <small>Bergabung Sejak</small>
+                <strong id="detailUserJoined">—</strong>
             </div>
         </div>
     </div>
@@ -1927,6 +2048,13 @@ $hasUsers = $userCollection->count() > 0;
                     email: btn.dataset.email || '-',
                     phone: btn.dataset.phone || '—',
                     nim: btn.dataset.nim || '—',
+                    faculty: btn.dataset.faculty || '—',
+                    studyProgram: btn.dataset.studyProgram || '—',
+                    position: btn.dataset.position || '—',
+                    employeeUnit: btn.dataset.employeeUnit || '—',
+                    notif: btn.dataset.notif === '0' ? '0' : '1',
+                    joined: btn.dataset.joined || '—',
+                    joinedTime: btn.dataset.joinedTime || '',
                     role: btn.dataset.role || 'mahasiswa',
                     roleLabel: btn.dataset.roleLabel || 'Mahasiswa',
                     active: btn.dataset.active === '0' ? '0' : '1',
@@ -1941,6 +2069,37 @@ $hasUsers = $userCollection->count() > 0;
                 document.getElementById('detailUserEmailRow').textContent = currentDetailPayload.email;
                 document.getElementById('detailUserNim').textContent = currentDetailPayload.nim;
                 document.getElementById('detailUserPhone').textContent = currentDetailPayload.phone;
+                document.getElementById('detailUserFaculty').textContent = currentDetailPayload.faculty;
+                document.getElementById('detailUserStudyProgram').textContent = currentDetailPayload.studyProgram;
+                document.getElementById('detailUserPosition').textContent = currentDetailPayload.position;
+                document.getElementById('detailUserEmployeeUnit').textContent = currentDetailPayload.employeeUnit;
+
+                // Tampilkan field sesuai role (sama seperti halaman profil masing-masing role)
+                const detailRole = currentDetailPayload.role;
+                detailPanel.querySelectorAll('.user-detail-row[data-only]').forEach(function(row) {
+                    row.hidden = row.dataset.only !== detailRole;
+                });
+                document.getElementById('detailNimLabel').textContent = detailRole === 'mahasiswa' ? 'NIM' : 'NIP';
+                document.getElementById('detailOrgTitle').textContent = detailRole === 'admin'
+                    ? 'Informasi Administrator'
+                    : (detailRole === 'pegawai' ? 'Informasi Kepegawaian' : 'Informasi Akademik');
+
+                const notifEl = document.getElementById('detailUserNotif');
+                notifEl.innerHTML = '';
+                const notifPill = document.createElement('span');
+                notifPill.className = 'status-pill ' + (currentDetailPayload.notif === '1' ? 'active' : 'inactive');
+                notifPill.textContent = currentDetailPayload.notif === '1' ? 'Aktif' : 'Nonaktif';
+                notifEl.appendChild(notifPill);
+
+                const joinedEl = document.getElementById('detailUserJoined');
+                joinedEl.textContent = currentDetailPayload.joined;
+                if (currentDetailPayload.joinedTime) {
+                    const timeEl = document.createElement('span');
+                    timeEl.className = 'up-joined-time';
+                    timeEl.textContent = currentDetailPayload.joinedTime + ' WIB';
+                    joinedEl.appendChild(timeEl);
+                }
+
                 const statusEl = document.getElementById('detailUserStatus');
                 if (statusEl) {
                     const isActive = currentDetailPayload.active === '1';

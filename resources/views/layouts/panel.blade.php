@@ -20,7 +20,7 @@
             });
             window.scrollTo(0, 0);
 
-            if (window.matchMedia('(max-width: 640px)').matches) {
+            if (window.matchMedia('(max-width: 768px)').matches) {
                 root.classList.add('sipadu-mobile');
             } else if (localStorage.getItem('sipadu-sidebar-state') === 'closed' || window.innerWidth <= 1024) {
                 root.classList.add('sipadu-sidebar-closed');
@@ -313,30 +313,31 @@
     }
 
     .sipadu-notif-dropdown {
-        position: absolute;
-        top: calc(100% + 10px);
-        right: 0;
-        width: min(415px, calc(100vw - 24px));
-        max-width: calc(100vw - 20px);
+        position: fixed;
+        top: 90px;
+        left: 50%;
+        right: auto;
+        width: min(440px, calc(100vw - 24px));
+        max-width: calc(100vw - 24px);
         background: #ffffff !important;
         border: 1px solid #e2ece6;
         border-radius: 16px;
-        box-shadow: 0 16px 42px rgba(22, 54, 38, .15);
-        z-index: 110;
+        box-shadow: 0 18px 46px rgba(22, 54, 38, .18);
+        z-index: 1200;
         overflow: hidden;
         opacity: 0;
         visibility: hidden;
-        transform: translateY(-6px) scale(.98);
-        transform-origin: top right;
+        transform: translate(-50%, -8px) scale(.98);
+        transform-origin: top center;
         pointer-events: none;
-        transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+        transition: opacity .2s ease, transform .2s ease, visibility .2s ease;
         box-sizing: border-box;
     }
 
     .sipadu-notif-dropdown.is-open {
         opacity: 1;
         visibility: visible;
-        transform: translateY(0) scale(1);
+        transform: translate(-50%, 0) scale(1);
         pointer-events: auto;
     }
 
@@ -476,75 +477,56 @@
         height: 16px;
     }
 
+    /* Palet notifikasi seragam: hijau = sukses, kuning = menunggu/revisi/jadwal, merah = ditolak, biru = informasi, abu = dibatalkan */
+    .sipadu-notif-item-icon.is-disetujui,
+    .sipadu-notif-item-icon.is-approved {
+        background: rgba(31, 122, 73, .15);
+        color: #1f7a49;
+    }
+
     .sipadu-notif-item-icon.is-pengajuan,
     .sipadu-notif-item-icon.is-booking-baru,
     .sipadu-notif-item-icon.is-pending,
     .sipadu-notif-item-icon.is-menunggu,
     .sipadu-notif-item-icon.is-perlu-revisi,
-    .sipadu-notif-item-icon.is-revisi {
-        background: #fef3c7;
+    .sipadu-notif-item-icon.is-revisi,
+    .sipadu-notif-item-icon.is-jadwal,
+    .sipadu-notif-item-icon.is-sesi,
+    .sipadu-notif-item-icon.is-reminder {
+        background: rgba(217, 119, 6, .15);
         color: #b45309;
-    }
-
-    .sipadu-notif-item-icon.is-disetujui,
-    .sipadu-notif-item-icon.is-approved {
-        background: rgba(31, 122, 73, .14);
-        color: #1f7a49;
     }
 
     .sipadu-notif-item-icon.is-ditolak,
     .sipadu-notif-item-icon.is-rejected {
-        background: #fee2e2;
+        background: rgba(220, 38, 38, .14);
         color: #b91c1c;
     }
 
     .sipadu-notif-item-icon.is-dibatalkan,
     .sipadu-notif-item-icon.is-cancelled {
-        background: #f1f5f9;
-        color: #475569;
+        background: #eef2f0;
+        color: #5b6b62;
     }
 
     .sipadu-notif-item-icon.is-konten,
     .sipadu-notif-item-icon.is-sop,
     .sipadu-notif-item-icon.is-alur,
-    .sipadu-notif-item-icon.is-panduan {
-        background: #e0e7ff;
-        color: #4338ca;
-    }
-
+    .sipadu-notif-item-icon.is-panduan,
     .sipadu-notif-item-icon.is-faq,
     .sipadu-notif-item-icon.is-kontak,
-    .sipadu-notif-item-icon.is-bantuan {
-        background: #e0f2fe;
-        color: #0369a1;
-    }
-
+    .sipadu-notif-item-icon.is-bantuan,
     .sipadu-notif-item-icon.is-auditorium,
     .sipadu-notif-item-icon.is-ruangan,
-    .sipadu-notif-item-icon.is-fasilitas {
-        background: #ccfbf1;
-        color: #0f766e;
-    }
-
+    .sipadu-notif-item-icon.is-fasilitas,
     .sipadu-notif-item-icon.is-pengguna,
     .sipadu-notif-item-icon.is-akun,
-    .sipadu-notif-item-icon.is-profil {
-        background: #f3e8ff;
-        color: #7e22ce;
-    }
-
-    .sipadu-notif-item-icon.is-jadwal,
-    .sipadu-notif-item-icon.is-sesi,
-    .sipadu-notif-item-icon.is-reminder {
-        background: #ffedd5;
-        color: #c2410c;
-    }
-
+    .sipadu-notif-item-icon.is-profil,
     .sipadu-notif-item-icon.is-info,
     .sipadu-notif-item-icon.is-pengumuman,
     .sipadu-notif-item-icon.is-sistem {
-        background: rgba(31, 122, 73, .12);
-        color: #1f7a49;
+        background: rgba(2, 132, 199, .14);
+        color: #0369a1;
     }
 
     .sipadu-notif-item-body {
@@ -591,42 +573,34 @@
     }
 
     .sipadu-notif-status-badge.is-pending,
-    .sipadu-notif-status-badge.is-new {
-        background: #fef3c7;
+    .sipadu-notif-status-badge.is-new,
+    .sipadu-notif-status-badge.is-revision {
+        background: rgba(217, 119, 6, .15);
         color: #92400e;
     }
 
-    .sipadu-notif-status-badge.is-revision {
-        background: #dbeafe;
-        color: #1e40af;
-    }
-
-    .sipadu-notif-status-badge.is-rejected,
-    .sipadu-notif-status-badge.is-cancelled {
-        background: #fee2e2;
+    .sipadu-notif-status-badge.is-rejected {
+        background: rgba(220, 38, 38, .13);
         color: #991b1b;
     }
 
-    .sipadu-notif-status-badge.is-auditorium {
-        background: #ccfbf1;
-        color: #0f766e;
+    .sipadu-notif-status-badge.is-cancelled {
+        background: #eef2f0;
+        color: #4b5a52;
     }
 
-    .sipadu-notif-status-badge.is-account {
-        background: #f3e8ff;
-        color: #7e22ce;
-    }
-
+    .sipadu-notif-status-badge.is-auditorium,
+    .sipadu-notif-status-badge.is-account,
     .sipadu-notif-status-badge.is-info {
-        background: rgba(31, 122, 73, .11);
-        color: #1f7a49;
+        background: rgba(2, 132, 199, .13);
+        color: #0369a1;
     }
 
     .sipadu-notif-dot {
         width: 7px;
         height: 7px;
         border-radius: 50%;
-        background: #1f7a49;
+        background: #0284c7;
         flex-shrink: 0;
         margin-left: auto;
     }
@@ -1240,7 +1214,7 @@
         -webkit-overflow-scrolling: touch;
     }
 
-    @media (min-width: 641px) {
+    @media (min-width: 769px) {
 
         .sipadu-table-scroll.is-empty,
         .app-layout>main>.main-content .table-wrap.is-empty,
@@ -1275,7 +1249,7 @@
         min-width: 560px;
     }
 
-    @media (min-width: 641px) {
+    @media (min-width: 769px) {
 
         .app-layout>main>.main-content table:not([class*="fc-"]).sipadu-table-empty,
         .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody:empty),
@@ -1336,7 +1310,7 @@
         max-width: 240px !important;
     }
 
-    @media (min-width: 641px) {
+    @media (min-width: 769px) {
 
         .app-layout>main>.main-content table:not([class*="fc-"]).sipadu-table-empty th:first-child,
         .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody:empty) th:first-child,
@@ -1513,7 +1487,7 @@
             min-width: 680px;
         }
 
-        @media (min-width: 641px) {
+        @media (min-width: 769px) {
 
             .app-layout>main>.main-content table:not([class*="fc-"]).sipadu-table-empty,
             .app-layout>main>.main-content table:not([class*="fc-"]):has(tbody:empty),
@@ -1537,8 +1511,8 @@
         }
     }
 
-    /* RESPONSIVE HP (<= 640px) */
-    @media (max-width: 640px) {
+    /* RESPONSIVE HP & TABLET KECIL (<= 768px) */
+    @media (max-width: 768px) {
 
         html,
         body {
@@ -1565,8 +1539,8 @@
             left: 0 !important;
             height: 100dvh !important;
             max-height: 100dvh !important;
-            width: min(84vw, 300px) !important;
-            min-width: min(84vw, 300px) !important;
+            width: clamp(168px, 50vw, 200px) !important;
+            min-width: clamp(168px, 50vw, 200px) !important;
             border-radius: 0 16px 16px 0 !important;
             transform: translateX(-110%) !important;
             z-index: 1000 !important;
@@ -1621,17 +1595,19 @@
             gap: 8px !important;
         }
 
-        .sipadu-notif-wrap {
-            position: static !important;
+        .sipadu-notif-dropdown {
+            top: 78px;
+            width: calc(100vw - 20px) !important;
+            max-width: calc(100vw - 20px) !important;
+            max-height: calc(100dvh - 92px);
+            display: flex;
+            flex-direction: column;
         }
 
-        .sipadu-notif-dropdown {
-            top: calc(100% + 8px) !important;
-            left: 0 !important;
-            right: 0 !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            transform-origin: top center;
+        .sipadu-notif-dropdown .sipadu-notif-list {
+            flex: 1 1 auto;
+            max-height: none;
+            min-height: 0;
         }
 
         .sipadu-notif-item {
@@ -2072,7 +2048,7 @@
                 }
 
                 return [
-                'icon' => $notif['icon'] ?? 'megaphone',
+                'icon' => $notif['icon'] ?? 'info',
                 'tone' => 'is-' . ($slug ?: 'info'),
                 'badge_variant' => 'is-info',
                 ];
@@ -2420,7 +2396,7 @@
         }
         layout.dataset.sipaduPanelInit = '1';
 
-        const isMobile = () => window.matchMedia('(max-width: 640px)').matches;
+        const isMobile = () => window.matchMedia('(max-width: 768px)').matches;
         const isCompactViewport = () => window.innerWidth <= 1024;
         let previousWidth = window.innerWidth;
         let userManualOverride = false;
@@ -2690,9 +2666,21 @@
         }
 
         if (notifWrap && notifBtn && notifDropdown) {
+            // Panel notifikasi dipindah ke <body> agar posisinya tetap di tengah atas layar
+            // (topbar memakai backdrop-filter sehingga elemen fixed di dalamnya ikut terpotong).
+            document.body.appendChild(notifDropdown);
+
+            const positionNotifDropdown = function() {
+                const topbar = document.querySelector('.app-layout>main>.topbar');
+                const bottom = topbar ? topbar.getBoundingClientRect().bottom : 70;
+                notifDropdown.style.top = Math.round(bottom + 10) + 'px';
+            };
+            window.addEventListener('resize', positionNotifDropdown);
+
             notifBtn.addEventListener('click', function(e) {
                 e.stopPropagation();
                 closeProfileDropdown();
+                positionNotifDropdown();
                 const willOpen = !notifDropdown.classList.contains('is-open');
                 notifDropdown.classList.toggle('is-open', willOpen);
                 notifBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
