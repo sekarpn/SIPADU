@@ -113,21 +113,20 @@
         }
 
         /* ==========================================================================
-           SISTEM NOTIFIKASI TOAST SIPADU (ATAS TENGAH LAYAR, RESPONSIF SEMUA UKURAN)
+           SISTEM NOTIFIKASI TOAST SIPADU (DESKTOP KANAN ATAS, MOBILE LEBAR PENUH DI ATAS)
            ========================================================================== */
         .sipadu-toast-container {
             position: fixed !important;
-            top: calc(16px + env(safe-area-inset-top, 0px)) !important;
-            left: 50% !important;
-            right: auto !important;
+            top: calc(22px + env(safe-area-inset-top, 0px)) !important;
+            right: 22px !important;
+            left: auto !important;
             bottom: auto !important;
-            transform: translateX(-50%) !important;
             z-index: 2147483647 !important;
             display: flex !important;
             flex-direction: column !important;
-            align-items: stretch !important;
-            width: min(460px, calc(100vw - 32px)) !important;
-            max-width: calc(100vw - 20px) !important;
+            align-items: flex-end !important;
+            width: min(360px, calc(100vw - 32px)) !important;
+            max-width: 100% !important;
             pointer-events: none !important;
             box-sizing: border-box !important;
         }
@@ -137,9 +136,10 @@
             width: 100% !important;
             display: flex !important;
             align-items: flex-start !important;
-            gap: 12px !important;
-            padding: 14px 40px 16px 15px !important;
-            border-radius: 16px !important;
+            gap: 10px !important;
+            padding: 11px 38px 13px 12px !important;
+            border-radius: 14px !important;
+            max-height: min(120px, 24vh) !important;
             backdrop-filter: blur(18px) saturate(150%) !important;
             -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
             box-shadow: 0 14px 34px rgba(22, 54, 38, 0.14), 0 4px 12px rgba(22, 54, 38, 0.06) !important;
@@ -147,7 +147,7 @@
             pointer-events: auto !important;
             box-sizing: border-box !important;
             opacity: 0;
-            transform: translate3d(0, -18px, 0) scale(0.97);
+            transform: translate3d(28px, -8px, 0) scale(0.98);
             transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease !important;
         }
 
@@ -158,14 +158,14 @@
 
         .sipadu-toast.is-hiding {
             opacity: 0;
-            transform: translate3d(0, -18px, 0) scale(0.97);
+            transform: translate3d(32px, 0, 0) scale(0.97);
             transition: transform 0.28s ease, opacity 0.24s ease !important;
         }
 
         .sipadu-toast-icon {
-            width: 34px !important;
-            height: 34px !important;
-            border-radius: 10px !important;
+            width: 30px !important;
+            height: 30px !important;
+            border-radius: 9px !important;
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
@@ -174,8 +174,8 @@
         }
 
         .sipadu-toast-icon svg {
-            width: 18px !important;
-            height: 18px !important;
+            width: 16px !important;
+            height: 16px !important;
             display: block !important;
         }
 
@@ -186,27 +186,35 @@
 
         .sipadu-toast-title {
             display: block !important;
-            font-size: 13px !important;
+            font-size: 12.5px !important;
             font-weight: 800 !important;
             letter-spacing: -0.01em !important;
-            line-height: 1.35 !important;
-            margin: 0 0 2px !important;
+            line-height: 1.3 !important;
+            margin: 0 0 1px !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            white-space: nowrap !important;
         }
 
         .sipadu-toast-message {
             margin: 0 !important;
-            font-size: 12.5px !important;
+            font-size: 12px !important;
             font-weight: 500 !important;
-            line-height: 1.5 !important;
+            line-height: 1.4 !important;
             overflow-wrap: anywhere !important;
+            display: -webkit-box !important;
+            -webkit-box-orient: vertical !important;
+            -webkit-line-clamp: 2 !important;
+            line-clamp: 2 !important;
+            overflow: hidden !important;
         }
 
         .sipadu-toast-close {
             position: absolute !important;
-            top: 10px !important;
-            right: 10px !important;
-            width: 26px !important;
-            height: 26px !important;
+            top: 8px !important;
+            right: 8px !important;
+            width: 24px !important;
+            height: 24px !important;
             padding: 0 !important;
             border: 0 !important;
             border-radius: 8px !important;
@@ -347,18 +355,22 @@
             background: #0284c9 !important;
         }
 
-        /* TAMPILAN MOBILE: TETAP DI ATAS TENGAH, LEBAR MENGIKUTI LAYAR */
+        /* TAMPILAN MOBILE & LAYAR KECIL: RINGKAS, DI ATAS, TIDAK MENUTUPI LAYAR */
         @media (max-width: 640px) {
             .sipadu-toast-container {
-                top: calc(10px + env(safe-area-inset-top, 0px)) !important;
-                width: calc(100vw - 20px) !important;
-                max-width: calc(100vw - 20px) !important;
+                top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+                right: 10px !important;
+                left: 10px !important;
+                width: auto !important;
+                max-width: none !important;
+                align-items: stretch !important;
             }
 
             .sipadu-toast {
-                padding: 13px 40px 15px 13px !important;
-                border-radius: 14px !important;
-                gap: 10px !important;
+                padding: 8px 34px 10px 9px !important;
+                border-radius: 12px !important;
+                gap: 8px !important;
+                max-height: min(84px, 16vh) !important;
                 transform: translate3d(0, -18px, 0) scale(0.98);
             }
 
@@ -371,43 +383,70 @@
             }
 
             .sipadu-toast-icon {
-                width: 30px !important;
-                height: 30px !important;
-                border-radius: 9px !important;
+                width: 26px !important;
+                height: 26px !important;
+                border-radius: 8px !important;
+                margin-top: 0 !important;
             }
 
             .sipadu-toast-icon svg {
-                width: 16px !important;
-                height: 16px !important;
+                width: 14px !important;
+                height: 14px !important;
             }
 
             .sipadu-toast-title {
-                font-size: 12.5px !important;
+                font-size: 12px !important;
             }
 
             .sipadu-toast-message {
-                font-size: 12px !important;
-                max-height: 40vh;
-                overflow-y: auto;
+                font-size: 11.5px !important;
+                line-height: 1.35 !important;
+                -webkit-line-clamp: 2 !important;
+                line-clamp: 2 !important;
             }
 
             .sipadu-toast-close {
-                width: 30px !important;
-                height: 30px !important;
-                top: 8px !important;
-                right: 8px !important;
+                width: 24px !important;
+                height: 24px !important;
+                top: 6px !important;
+                right: 6px !important;
             }
         }
 
         @media (max-width: 380px) {
             .sipadu-toast-container {
-                width: calc(100vw - 14px) !important;
-                max-width: calc(100vw - 14px) !important;
+                right: 8px !important;
+                left: 8px !important;
             }
 
             .sipadu-toast {
-                padding: 12px 36px 14px 11px !important;
-                gap: 8px !important;
+                padding: 7px 32px 9px 8px !important;
+                gap: 7px !important;
+            }
+
+            .sipadu-toast-icon {
+                width: 24px !important;
+                height: 24px !important;
+            }
+
+            .sipadu-toast-message {
+                font-size: 11px !important;
+            }
+        }
+
+        /* Layar pendek (landscape HP): satu baris pesan agar tidak menutupi konten */
+        @media (max-height: 480px) {
+            .sipadu-toast-container {
+                width: min(340px, calc(100vw - 20px)) !important;
+            }
+
+            .sipadu-toast {
+                max-height: 64px !important;
+            }
+
+            .sipadu-toast-message {
+                -webkit-line-clamp: 1 !important;
+                line-clamp: 1 !important;
             }
         }
 
@@ -598,6 +637,17 @@
                 return TOAST_META[type].title;
             }
 
+            // Pesan panjang diringkas agar notifikasi tetap pendek (teks lengkap tersedia lewat tooltip)
+            function shortenMessage(text, max) {
+                if (text.length <= max) return text;
+                let cut = text.slice(0, max);
+                const sentenceEnd = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+                if (sentenceEnd >= Math.floor(max * 0.5)) return cut.slice(0, sentenceEnd + 1);
+                const lastSpace = cut.lastIndexOf(' ');
+                if (lastSpace > 0) cut = cut.slice(0, lastSpace);
+                return cut.replace(/[\s,;:.\-–]+$/, '') + '…';
+            }
+
             // Seragamkan teks: spasi rapi, awal kalimat kapital, diakhiri tanda baca
             function normalizeMessage(message) {
                 let text = String(message || '').replace(/\s+/g, ' ').trim();
@@ -662,7 +712,8 @@
 
                 const msgEl = document.createElement('p');
                 msgEl.className = 'sipadu-toast-message';
-                msgEl.textContent = cleanMessage;
+                msgEl.textContent = shortenMessage(cleanMessage, window.innerWidth <= 640 ? 90 : 120);
+                if (msgEl.textContent !== cleanMessage) toast.title = cleanMessage;
 
                 body.appendChild(titleEl);
                 body.appendChild(msgEl);

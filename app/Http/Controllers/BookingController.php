@@ -479,8 +479,9 @@ class BookingController extends Controller
         }
 
         $hasSubCode = $this->hasSubmissionCodeColumn();
+        $idAsText = $query->getModel()->getConnection()->getDriverName() === 'pgsql' ? 'CAST(id AS TEXT)' : 'CAST(id AS CHAR(20))';
 
-        return $query->where(function (Builder $q) use ($term, $numericId, $hasSubCode) {
+        return $query->where(function (Builder $q) use ($term, $numericId, $hasSubCode, $idAsText) {
             if ($numericId !== null) {
                 $q->orWhere('id', $numericId);
             }
@@ -489,7 +490,9 @@ class BookingController extends Controller
                 $q->orWhere('submission_code', 'like', "%{$term}%");
             }
 
-            $q->orWhereRaw("CONCAT('SPD-', LPAD(id, 4, '0')) LIKE ?", ["%{$term}%"])
+            // LPAD di PostgreSQL hanya menerima text, jadi kolom id harus di-cast dulu (MySQL memakai CHAR).
+
+            $q->orWhereRaw("CONCAT('SPD-', LPAD({$idAsText}, 4, '0')) LIKE ?", ["%{$term}%"])
                 ->orWhereRaw("CONCAT('SPD-', id) LIKE ?", ["%{$term}%"])
                 ->orWhere('event_name', 'like', "%{$term}%")
                 ->orWhere('event_description', 'like', "%{$term}%")
