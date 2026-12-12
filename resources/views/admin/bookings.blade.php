@@ -3462,6 +3462,13 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                         hoistFloatingLayers();
                         hideDuplicateTopPagination();
                         if (window.lucide) window.lucide.createIcons();
+
+                        const requestedBookingId = new URLSearchParams(window.location.search).get('open');
+                        if (requestedBookingId) {
+                            requestAnimationFrame(function() {
+                                openBookingDrawer(requestedBookingId, null);
+                            });
+                        }
                     });
                 </script>
                 @endsection

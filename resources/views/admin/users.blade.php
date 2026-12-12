@@ -123,20 +123,20 @@ $hasUsers = $userCollection->count() > 0;
         transition: transform .2s ease;
     }
 
-    .user-switch input:checked + .user-switch-track {
+    .user-switch input:checked+.user-switch-track {
         background: #237c4d;
     }
 
-    .user-switch input:checked + .user-switch-track::before {
+    .user-switch input:checked+.user-switch-track::before {
         transform: translateX(18px);
     }
 
-    .user-switch input:focus-visible + .user-switch-track {
+    .user-switch input:focus-visible+.user-switch-track {
         outline: 3px solid rgba(35, 124, 77, .2);
         outline-offset: 2px;
     }
 
-    .user-switch input:disabled + .user-switch-track {
+    .user-switch input:disabled+.user-switch-track {
         opacity: .55;
         cursor: not-allowed;
     }
@@ -1546,7 +1546,6 @@ $hasUsers = $userCollection->count() > 0;
                         <th>NIM / NIP</th>
                         <th>Role</th>
                         <th>Status Akun</th>
-                        <th>Bergabung</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -1595,14 +1594,6 @@ $hasUsers = $userCollection->count() > 0;
                             <span class="status-pill {{ $isActiveUser ? 'active' : 'inactive' }}">{{ $statusLabel }}</span>
                         </td>
                         <td>
-                            @if($u->created_at)
-                            <span class="up-joined-date">{{ $u->created_at->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}</span>
-                            <span class="up-joined-time">{{ $u->created_at->timezone('Asia/Jakarta')->format('H:i') }} WIB</span>
-                            @else
-                            —
-                            @endif
-                        </td>
-                        <td>
                             <div class="user-actions">
                                 <button
                                     type="button"
@@ -1648,7 +1639,7 @@ $hasUsers = $userCollection->count() > 0;
                     @endforeach
 
                     <tr id="userFilterEmptyRow" class="{{ $hasUsers ? 'is-hidden' : '' }}">
-                        <td colspan="7" class="up-empty-cell">
+                        <td colspan="6" class="up-empty-cell">
                             <div class="up-empty">
                                 <div class="up-empty-icon">
                                     <i data-lucide="inbox"></i>
@@ -2080,9 +2071,9 @@ $hasUsers = $userCollection->count() > 0;
                     row.hidden = row.dataset.only !== detailRole;
                 });
                 document.getElementById('detailNimLabel').textContent = detailRole === 'mahasiswa' ? 'NIM' : 'NIP';
-                document.getElementById('detailOrgTitle').textContent = detailRole === 'admin'
-                    ? 'Informasi Administrator'
-                    : (detailRole === 'pegawai' ? 'Informasi Kepegawaian' : 'Informasi Akademik');
+                document.getElementById('detailOrgTitle').textContent = detailRole === 'admin' ?
+                    'Informasi Administrator' :
+                    (detailRole === 'pegawai' ? 'Informasi Kepegawaian' : 'Informasi Akademik');
 
                 const notifEl = document.getElementById('detailUserNotif');
                 notifEl.innerHTML = '';
@@ -2156,9 +2147,9 @@ $hasUsers = $userCollection->count() > 0;
                 editActiveCheckbox.checked = isSelf ? true : data.active !== '0';
                 editActiveCheckbox.disabled = isSelf;
                 if (editStatusHint) {
-                    editStatusHint.textContent = isSelf
-                        ? 'Akun yang sedang Anda gunakan tidak dapat dinonaktifkan.'
-                        : defaultStatusHint;
+                    editStatusHint.textContent = isSelf ?
+                        'Akun yang sedang Anda gunakan tidak dapat dinonaktifkan.' :
+                        defaultStatusHint;
                 }
                 syncEditStatusUI();
             }

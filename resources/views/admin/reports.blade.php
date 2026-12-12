@@ -3941,6 +3941,13 @@ DETAIL SLIDE-OVER PANEL & TIMELINE
                 if (window.lucide) {
                     window.lucide.createIcons();
                 }
+
+                const requestedBookingId = new URLSearchParams(window.location.search).get('open');
+                if (requestedBookingId) {
+                    requestAnimationFrame(function() {
+                        openBookingDrawer(requestedBookingId, null);
+                    });
+                }
             });
 
             document.addEventListener('click', function(event) {

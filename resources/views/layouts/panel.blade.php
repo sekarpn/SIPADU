@@ -1634,6 +1634,12 @@
             transform-origin: top center;
         }
 
+        /* Pada layar kecil, tampilkan sekitar dua notifikasi; sisanya melalui scroll. */
+        .sipadu-notif-list {
+            max-height: 176px;
+            overflow-y: auto;
+        }
+
         .sipadu-notif-item {
             padding: 10px 8px 10px 11px;
             gap: 6px;
@@ -1763,7 +1769,8 @@
         }
 
         .sipadu-notif-list {
-            max-height: min(340px, 60dvh);
+            max-height: 164px;
+            overflow-y: auto;
         }
 
         #sidebarToggle,
