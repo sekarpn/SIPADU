@@ -1192,7 +1192,7 @@ $draftSyncUrl = \Illuminate\Support\Facades\Route::has($routePrefix . '.booking.
         $photoUrl = $photoPath;
         } else {
         $cleanPath = ltrim(preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', $photoPath)), '/');
-        $photoUrl = asset('storage/' . $cleanPath);
+        $photoUrl = \App\Support\Media::url($cleanPath);
         }
         }
 

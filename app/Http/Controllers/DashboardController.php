@@ -210,15 +210,23 @@ class DashboardController extends Controller
             $photoUpdates = [];
 
             if ($r->boolean('remove_profile_photo') && $user->profile_photo_path) {
-                Storage::disk('public')->delete($user->profile_photo_path);
+                Storage::disk(\App\Support\Media::disk())->delete($user->profile_photo_path);
                 $photoUpdates['profile_photo_path'] = null;
             }
 
             if ($r->hasFile('profile_photo')) {
                 if ($user->profile_photo_path) {
-                    Storage::disk('public')->delete($user->profile_photo_path);
+                    Storage::disk(\App\Support\Media::disk())->delete($user->profile_photo_path);
                 }
-                $photoUpdates['profile_photo_path'] = $r->file('profile_photo')->store('profile-photos', 'public');
+                try {
+                    $photoUpdates['profile_photo_path'] = $r->file('profile_photo')->store('profile-photos', \App\Support\Media::disk());
+                } catch (\Throwable $e) {
+                    report($e);
+
+                    return back()->withInput()->withErrors([
+                        'profile_photo' => 'Foto profil gagal diunggah ke penyimpanan. Silakan coba lagi.',
+                    ]);
+                }
             }
 
             if (!empty($photoUpdates)) {
@@ -281,15 +289,23 @@ class DashboardController extends Controller
         ], $messages);
 
         if ($r->boolean('remove_profile_photo') && $user->profile_photo_path) {
-            Storage::disk('public')->delete($user->profile_photo_path);
+            Storage::disk(\App\Support\Media::disk())->delete($user->profile_photo_path);
             $data['profile_photo_path'] = null;
         }
 
         if ($r->hasFile('profile_photo')) {
             if ($user->profile_photo_path) {
-                Storage::disk('public')->delete($user->profile_photo_path);
+                Storage::disk(\App\Support\Media::disk())->delete($user->profile_photo_path);
             }
-            $data['profile_photo_path'] = $r->file('profile_photo')->store('profile-photos', 'public');
+            try {
+                $data['profile_photo_path'] = $r->file('profile_photo')->store('profile-photos', \App\Support\Media::disk());
+            } catch (\Throwable $e) {
+                report($e);
+
+                return back()->withInput()->withErrors([
+                    'profile_photo' => 'Foto profil gagal diunggah ke penyimpanan. Silakan coba lagi.',
+                ]);
+            }
         }
 
         unset($data['profile_photo'], $data['remove_profile_photo']);

@@ -42,6 +42,9 @@ $mime = @mime_content_type($appStorageFile) ?: 'image/jpeg';
 $photoUrl = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($appStorageFile));
 }
 }
+if ($cleanPhotoPath !== '' && \App\Support\Media::disk() !== 'public') {
+$photoUrl = \App\Support\Media::url($rawPhotoPath);
+}
 }
 
 $roleBadgeLabel = $isAdmin ? 'ADMINISTRATOR' : ($isEmployee ? 'DOSEN & TENDIK' : 'MAHASISWA');
@@ -579,6 +582,8 @@ $activeTab = 'profil';
         max-width: 420px;
         max-height: calc(100dvh - 40px);
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
         border-radius: 20px;
         padding: 22px;
         background: #ffffff;
@@ -682,22 +687,27 @@ $activeTab = 'profil';
         width: 100%;
         height: 100%;
         display: block;
+        pointer-events: none;
     }
 
     .photo-zoom-bar {
         display: flex;
         align-items: center;
         gap: 10px;
+        width: 100%;
         margin-top: 14px;
-        padding: 10px 12px;
+        padding: 8px 12px;
         border-radius: 12px;
         background: #f4f8f5;
         border: 1px solid #dce5e0;
+        touch-action: pan-x;
+        user-select: none;
+        -webkit-user-select: none;
     }
 
     .photo-zoom-btn {
-        width: 30px;
-        height: 30px;
+        width: 32px;
+        height: 32px;
         padding: 0;
         border-radius: 8px;
         border: 1px solid #dce5e0;
@@ -723,14 +733,85 @@ $activeTab = 'profil';
     }
 
     .photo-zoom-range {
+        --zoom-progress: 0%;
+        -webkit-appearance: none;
+        appearance: none;
         flex: 1;
         min-width: 0;
+        width: 100%;
+        height: 28px;
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        outline: none;
+        cursor: grab;
+        touch-action: pan-x;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .photo-zoom-range:active {
+        cursor: grabbing;
+    }
+
+    .photo-zoom-range::-webkit-slider-runnable-track {
+        width: 100%;
+        height: 6px;
+        border-radius: 999px;
+        background: linear-gradient(to right,
+                #2f7d58 0%,
+                #2f7d58 var(--zoom-progress),
+                #d5e2db var(--zoom-progress),
+                #d5e2db 100%);
+    }
+
+    .photo-zoom-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 20px;
+        height: 20px;
+        margin-top: -7px;
+        border-radius: 50%;
+        background: #2f7d58;
+        border: 2.5px solid #ffffff;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, .24);
+        cursor: grab;
+        transition: transform .14s ease, background-color .14s ease;
+    }
+
+    .photo-zoom-range:active::-webkit-slider-thumb {
+        cursor: grabbing;
+        transform: scale(1.12);
+        background: #246345;
+    }
+
+    .photo-zoom-range::-moz-range-track {
+        width: 100%;
         height: 6px;
         border-radius: 999px;
         background: #d5e2db;
-        outline: none;
-        accent-color: #2f7d58;
-        cursor: pointer;
+    }
+
+    .photo-zoom-range::-moz-range-progress {
+        height: 6px;
+        border-radius: 999px;
+        background: #2f7d58;
+    }
+
+    .photo-zoom-range::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #2f7d58;
+        border: 2.5px solid #ffffff;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, .24);
+        cursor: grab;
+        transition: transform .14s ease, background-color .14s ease;
+    }
+
+    .photo-zoom-range:active::-moz-range-thumb {
+        cursor: grabbing;
+        transform: scale(1.12);
+        background: #246345;
     }
 
     .photo-zoom-pct {
@@ -739,6 +820,7 @@ $activeTab = 'profil';
         font-size: 11.5px;
         font-weight: 700;
         color: #2f7d58;
+        flex-shrink: 0;
     }
 
     .photo-crop-tip {
@@ -1417,14 +1499,50 @@ $activeTab = 'profil';
             gap: 12px;
         }
 
+        .settings-photo-modal {
+            padding: 14px;
+        }
+
         .settings-photo-dialog {
-            padding: 18px;
+            padding: 16px;
             border-radius: 16px;
+            max-height: calc(100dvh - 28px);
         }
 
         .photo-crop-stage {
-            width: 240px;
-            height: 240px;
+            width: min(240px, 100%);
+            height: auto;
+            aspect-ratio: 1 / 1;
+        }
+
+        .photo-zoom-bar {
+            gap: 8px;
+            padding: 8px 10px;
+        }
+
+        .photo-zoom-btn {
+            width: 34px;
+            height: 34px;
+        }
+
+        .photo-zoom-range {
+            height: 34px;
+        }
+
+        .photo-zoom-range::-webkit-slider-thumb {
+            width: 24px;
+            height: 24px;
+            margin-top: -9px;
+        }
+
+        .photo-zoom-range::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+        }
+
+        .photo-zoom-pct {
+            min-width: 38px;
+            font-size: 11px;
         }
     }
 </style>
@@ -2385,6 +2503,7 @@ $activeTab = 'profil';
         const cropStage = document.getElementById('photoCropStage');
         const cropCanvas = document.getElementById('photoCropCanvas');
         const cropCtx = cropCanvas ? cropCanvas.getContext('2d') : null;
+        const zoomBar = cropModal ? cropModal.querySelector('.photo-zoom-bar') : null;
         const zoomRange = document.getElementById('photoZoomRange');
         const zoomOutBtn = document.getElementById('photoZoomOutBtn');
         const zoomInBtn = document.getElementById('photoZoomInBtn');
@@ -2415,6 +2534,7 @@ $activeTab = 'profil';
                     img.hasAttribute('data-topbar-avatar-img') ||
                     (userDisplayName && altText.toLowerCase() === userDisplayName.toLowerCase()) ||
                     imgSrc.includes('/storage/') ||
+                    imgSrc.includes('/media/') ||
                     imgSrc.includes('profile_photo');
 
                 if (!isUserAvatar) return;
@@ -2475,7 +2595,13 @@ $activeTab = 'profil';
 
         function preventBackgroundScroll(e) {
             if (!isAnyPhotoModalOpen()) return;
-            if (cropStage && cropStage.contains(e.target)) return;
+            const target = e.target;
+            if (target && target.nodeType === 1) {
+                if (cropStage && cropStage.contains(target)) return;
+                if (zoomBar && zoomBar.contains(target)) return;
+                const dialog = target.closest('.settings-photo-dialog');
+                if (dialog && dialog.scrollHeight > dialog.clientHeight) return;
+            }
             e.preventDefault();
         }
 
@@ -2577,7 +2703,13 @@ $activeTab = 'profil';
             cropCtx.imageSmoothingQuality = 'high';
             cropCtx.drawImage(rawCropImage, drawX, drawY, drawW, drawH);
 
-            if (zoomRange) zoomRange.value = String(cropScale);
+            if (zoomRange) {
+                zoomRange.value = String(cropScale);
+                const minZoom = parseFloat(zoomRange.min) || 1;
+                const maxZoom = parseFloat(zoomRange.max) || 3;
+                const progress = ((cropScale - minZoom) / (maxZoom - minZoom)) * 100;
+                zoomRange.style.setProperty('--zoom-progress', Math.min(100, Math.max(0, progress)) + '%');
+            }
             if (zoomPct) zoomPct.textContent = Math.round(cropScale * 100) + '%';
         }
 
@@ -2614,6 +2746,22 @@ $activeTab = 'profil';
             zoomRange.addEventListener('input', function() {
                 setZoomLevel(zoomRange.value);
             });
+            zoomRange.addEventListener('change', function() {
+                setZoomLevel(zoomRange.value);
+            });
+            zoomRange.addEventListener('touchstart', function(e) {
+                e.stopPropagation();
+            }, {
+                passive: true
+            });
+            zoomRange.addEventListener('touchmove', function(e) {
+                e.stopPropagation();
+            }, {
+                passive: true
+            });
+            zoomRange.addEventListener('pointerdown', function(e) {
+                e.stopPropagation();
+            });
         }
         if (zoomOutBtn) {
             zoomOutBtn.addEventListener('click', function() {
@@ -2635,19 +2783,33 @@ $activeTab = 'profil';
         }
 
         if (cropStage) {
+            function getStageScaleRatio() {
+                if (!cropCanvas) return 1;
+                const rect = cropStage.getBoundingClientRect();
+                return rect.width > 0 ? (cropCanvas.width / rect.width) : 1;
+            }
+
             cropStage.addEventListener('pointerdown', function(e) {
                 if (!rawCropImage) return;
+                e.preventDefault();
                 isDraggingCrop = true;
-                dragStartX = e.clientX - cropOffsetX;
-                dragStartY = e.clientY - cropOffsetY;
+                const ratio = getStageScaleRatio();
+                dragStartX = e.clientX * ratio - cropOffsetX;
+                dragStartY = e.clientY * ratio - cropOffsetY;
                 cropStage.classList.add('is-dragging');
-                cropStage.setPointerCapture(e.pointerId);
+                if (cropStage.setPointerCapture) {
+                    try {
+                        cropStage.setPointerCapture(e.pointerId);
+                    } catch (err) {}
+                }
             });
 
             cropStage.addEventListener('pointermove', function(e) {
                 if (!isDraggingCrop) return;
-                cropOffsetX = e.clientX - dragStartX;
-                cropOffsetY = e.clientY - dragStartY;
+                e.preventDefault();
+                const ratio = getStageScaleRatio();
+                cropOffsetX = e.clientX * ratio - dragStartX;
+                cropOffsetY = e.clientY * ratio - dragStartY;
                 renderCropCanvas();
             });
 
@@ -2655,7 +2817,7 @@ $activeTab = 'profil';
                 if (!isDraggingCrop) return;
                 isDraggingCrop = false;
                 cropStage.classList.remove('is-dragging');
-                if (e && e.pointerId !== undefined) {
+                if (e && e.pointerId !== undefined && cropStage.releasePointerCapture) {
                     try {
                         cropStage.releasePointerCapture(e.pointerId);
                     } catch (err) {}

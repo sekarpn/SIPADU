@@ -5,6 +5,7 @@ use App\Http\Controllers\{
     AuthController,
     BookingController,
     ChatbotController,
+    MediaController,
     DashboardController,
     PublicController
 };
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicController::class, 'landing'])->name('landing');
+Route::get('/media/{path}', [MediaController::class, 'show'])->where('path', '.*')->name('media.show');
 Route::post('/chatbot/reply', [ChatbotController::class, 'reply'])->name('chatbot.reply');
 
 // AUTH

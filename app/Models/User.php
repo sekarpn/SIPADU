@@ -42,9 +42,7 @@ class User extends Authenticatable
 
     public function getProfilePhotoUrlAttribute(): ?string
     {
-        return $this->profile_photo_path
-            ? asset('storage/' . $this->profile_photo_path)
-            : null;
+        return \App\Support\Media::url($this->profile_photo_path);
     }
 
     public function bookings()

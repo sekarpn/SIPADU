@@ -2018,6 +2018,9 @@
                 $topbarPhotoUrl = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($appStorageFile));
                 }
                 }
+                if ($cleanPhotoPath !== '' && \App\Support\Media::disk() !== 'public') {
+                $topbarPhotoUrl = \App\Support\Media::url($rawPhotoPath);
+                }
                 }
 
                 $deletedNotifIds = session('sipadu_deleted_notifications_' . auth()->id(), []);

@@ -1788,7 +1788,7 @@ $campusLocations = [
 
             $photoItems = array_map(fn ($p) => [
             'path' => $p,
-            'url' => asset('storage/' . $p),
+            'url' => \App\Support\Media::url($p),
             ], $photoPaths);
 
             $jamMulaiFmt = $a->jam_mulai ? \Carbon\Carbon::parse($a->jam_mulai)->format('H:i') : '';

@@ -561,12 +561,20 @@ class BookingController extends Controller
         $oldSuratPath = $booking->surat_path;
         $oldProposalPath = $booking->proposal_path;
 
-        if ($r->hasFile('surat')) {
-            $newSuratPath = $r->file('surat')->store('surat-peminjaman', 'local');
-        }
+        try {
+            if ($r->hasFile('surat')) {
+                $newSuratPath = $r->file('surat')->store('surat-peminjaman', \App\Support\Media::documentsDisk());
+            }
 
-        if ($r->hasFile('proposal')) {
-            $newProposalPath = $r->file('proposal')->store('proposal-kegiatan', 'local');
+            if ($r->hasFile('proposal')) {
+                $newProposalPath = $r->file('proposal')->store('proposal-kegiatan', \App\Support\Media::documentsDisk());
+            }
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withInput()->withErrors([
+                'surat' => 'Berkas gagal diunggah ke penyimpanan. Silakan coba lagi beberapa saat atau hubungi admin.',
+            ]);
         }
 
         unset($data['surat'], $data['proposal']);
@@ -610,20 +618,20 @@ class BookingController extends Controller
             });
         } catch (\Throwable $e) {
             if ($newSuratPath) {
-                Storage::disk('local')->delete($newSuratPath);
+                Storage::disk(\App\Support\Media::documentsDisk())->delete($newSuratPath);
             }
             if ($newProposalPath) {
-                Storage::disk('local')->delete($newProposalPath);
+                Storage::disk(\App\Support\Media::documentsDisk())->delete($newProposalPath);
             }
             throw $e;
         }
 
         if ($notEditable) {
             if ($newSuratPath) {
-                Storage::disk('local')->delete($newSuratPath);
+                Storage::disk(\App\Support\Media::documentsDisk())->delete($newSuratPath);
             }
             if ($newProposalPath) {
-                Storage::disk('local')->delete($newProposalPath);
+                Storage::disk(\App\Support\Media::documentsDisk())->delete($newProposalPath);
             }
 
             return redirect()
@@ -632,10 +640,10 @@ class BookingController extends Controller
         }
 
         if ($newSuratPath && $oldSuratPath && $oldSuratPath !== $newSuratPath) {
-            Storage::disk('local')->delete($oldSuratPath);
+            Storage::disk(\App\Support\Media::documentsDisk())->delete($oldSuratPath);
         }
         if ($newProposalPath && $oldProposalPath && $oldProposalPath !== $newProposalPath) {
-            Storage::disk('local')->delete($oldProposalPath);
+            Storage::disk(\App\Support\Media::documentsDisk())->delete($oldProposalPath);
         }
 
         return redirect()
@@ -831,8 +839,32 @@ class BookingController extends Controller
             ]);
         }
 
-        $suratPath = $r->file('surat')->store('surat-peminjaman', 'local');
-        $proposalPath = $r->file('proposal')->store('proposal-kegiatan', 'local');
+        $suratPath = null;
+        $proposalPath = null;
+
+        try {
+            $suratPath = $r->file('surat')->store('surat-peminjaman', \App\Support\Media::documentsDisk());
+            $proposalPath = $r->file('proposal')->store('proposal-kegiatan', \App\Support\Media::documentsDisk());
+
+            if (!$suratPath || !$proposalPath) {
+                throw new \RuntimeException('Upload berkas peminjaman gagal disimpan.');
+            }
+        } catch (\Throwable $e) {
+            report($e);
+
+            $uploaded = array_filter([$suratPath, $proposalPath]);
+            if (!empty($uploaded)) {
+                try {
+                    Storage::disk(\App\Support\Media::documentsDisk())->delete($uploaded);
+                } catch (\Throwable $cleanupError) {
+                    report($cleanupError);
+                }
+            }
+
+            return back()->withInput()->withErrors([
+                'surat' => 'Berkas gagal diunggah ke penyimpanan. Silakan coba lagi beberapa saat atau hubungi admin.',
+            ]);
+        }
 
         unset($data['surat'], $data['proposal']);
 
@@ -877,7 +909,11 @@ class BookingController extends Controller
                 ]);
             });
         } catch (\Throwable $e) {
-            Storage::disk('local')->delete([$suratPath, $proposalPath]);
+            try {
+                Storage::disk(\App\Support\Media::documentsDisk())->delete([$suratPath, $proposalPath]);
+            } catch (\Throwable $cleanupError) {
+                report($cleanupError);
+            }
             throw $e;
         }
 
@@ -1238,10 +1274,10 @@ class BookingController extends Controller
         abort_unless(Auth::check(), 403);
         abort_unless(in_array(Auth::user()->role, ['mahasiswa', 'pegawai', 'dosen', 'tendik', 'dosen & tendik'], true), 403);
         abort_unless((int) $booking->user_id === (int) Auth::id(), 403);
-        abort_unless($booking->surat_path && Storage::disk('local')->exists($booking->surat_path), 404, 'File surat peminjaman tidak ditemukan.');
+        abort_unless($booking->surat_path && Storage::disk(\App\Support\Media::documentsDisk())->exists($booking->surat_path), 404, 'File surat peminjaman tidak ditemukan.');
 
         /** @var FilesystemAdapter $disk */
-        $disk = Storage::disk('local');
+        $disk = Storage::disk(\App\Support\Media::documentsDisk());
 
         return $disk->response(
             $booking->surat_path,
@@ -1260,10 +1296,10 @@ class BookingController extends Controller
         abort_unless(Auth::check(), 403);
         abort_unless(in_array(Auth::user()->role, ['mahasiswa', 'pegawai', 'dosen', 'tendik', 'dosen & tendik'], true), 403);
         abort_unless((int) $booking->user_id === (int) Auth::id(), 403);
-        abort_unless($booking->proposal_path && Storage::disk('local')->exists($booking->proposal_path), 404, 'File proposal kegiatan tidak ditemukan.');
+        abort_unless($booking->proposal_path && Storage::disk(\App\Support\Media::documentsDisk())->exists($booking->proposal_path), 404, 'File proposal kegiatan tidak ditemukan.');
 
         /** @var FilesystemAdapter $disk */
-        $disk = Storage::disk('local');
+        $disk = Storage::disk(\App\Support\Media::documentsDisk());
 
         return $disk->response(
             $booking->proposal_path,
@@ -1282,13 +1318,13 @@ class BookingController extends Controller
         abort_unless(Auth::check() && Auth::user()->role === 'admin', 403);
 
         abort_unless(
-            $booking->surat_path && Storage::disk('local')->exists($booking->surat_path),
+            $booking->surat_path && Storage::disk(\App\Support\Media::documentsDisk())->exists($booking->surat_path),
             404,
             'File surat peminjaman tidak ditemukan.'
         );
 
         /** @var FilesystemAdapter $disk */
-        $disk = Storage::disk('local');
+        $disk = Storage::disk(\App\Support\Media::documentsDisk());
 
         return $disk->response(
             $booking->surat_path,
@@ -1307,13 +1343,13 @@ class BookingController extends Controller
         abort_unless(Auth::check() && Auth::user()->role === 'admin', 403);
 
         abort_unless(
-            $booking->proposal_path && Storage::disk('local')->exists($booking->proposal_path),
+            $booking->proposal_path && Storage::disk(\App\Support\Media::documentsDisk())->exists($booking->proposal_path),
             404,
             'File proposal kegiatan tidak ditemukan.'
         );
 
         /** @var FilesystemAdapter $disk */
-        $disk = Storage::disk('local');
+        $disk = Storage::disk(\App\Support\Media::documentsDisk());
 
         return $disk->response(
             $booking->proposal_path,

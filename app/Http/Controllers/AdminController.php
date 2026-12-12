@@ -184,7 +184,7 @@ class AdminController extends Controller
 
             $currentImages = array_values(array_filter(
                 is_array($rawImages) ? $rawImages : [],
-                fn($p) => is_string($p) && trim($p) !== ''
+                fn ($p) => is_string($p) && trim($p) !== ''
             ));
 
             if (empty($currentImages) && is_string($auditorium->image_path) && trim($auditorium->image_path) !== '') {
@@ -197,17 +197,25 @@ class AdminController extends Controller
         if (!empty($removeImages) && is_array($removeImages)) {
             foreach ($removeImages as $removedPath) {
                 if (in_array($removedPath, $currentImages, true)) {
-                    Storage::disk('public')->delete($removedPath);
+                    Storage::disk(\App\Support\Media::disk())->delete($removedPath);
                 }
             }
             $currentImages = array_values(array_diff($currentImages, $removeImages));
         }
 
-        // Simpan foto-foto baru ke storage/app/public/auditoriums
+        // Simpan foto-foto baru ke penyimpanan media (bucket S3 bila dikonfigurasi)
         if ($r->hasFile('images')) {
             foreach ($r->file('images') as $file) {
                 if ($file && $file->isValid()) {
-                    $currentImages[] = $file->store('auditoriums', 'public');
+                    try {
+                        $currentImages[] = $file->store('auditoriums', \App\Support\Media::disk());
+                    } catch (\Throwable $e) {
+                        report($e);
+
+                        return back()->withInput()->withErrors([
+                            'images' => 'Foto gagal diunggah ke penyimpanan. Periksa konfigurasi bucket lalu coba lagi.',
+                        ]);
+                    }
                 }
             }
         }
@@ -326,7 +334,7 @@ class AdminController extends Controller
         }
 
         foreach ($paths as $path) {
-            Storage::disk('public')->delete($path);
+            Storage::disk(\App\Support\Media::disk())->delete($path);
         }
 
         $this->pushNotificationBroadcast(

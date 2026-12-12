@@ -2704,7 +2704,7 @@ return \Carbon\Carbon::parse($tgl->toDateString() . ' ' . $endRaw, 'Asia/Jakarta
             if (empty($photoPaths) && is_string($a->image_path) && trim($a->image_path) !== '') {
             $photoPaths[] = trim($a->image_path);
             }
-            $photoItems = array_map(fn ($p) => ['path' => $p, 'url' => asset('storage/' . $p)], $photoPaths);
+            $photoItems = array_map(fn ($p) => ['path' => $p, 'url' => \App\Support\Media::url($p)], $photoPaths);
             $bookingCreateHref = route($routePrefix . '.booking.create', ['auditorium' => $a->id]);
             @endphp
 

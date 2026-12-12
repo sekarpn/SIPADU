@@ -2356,7 +2356,7 @@ $wizardSteps = [
                                         return $raw;
                                         }
                                         $clean = ltrim((string) preg_replace('#^(public/|storage/)#', '', str_replace('\\', '/', $raw)), '/');
-                                        return $clean !== '' ? asset('storage/' . $clean) : '';
+                                        return $clean !== '' ? \App\Support\Media::url($clean) : '';
                                         };
 
                                         $collectedImages = [];
