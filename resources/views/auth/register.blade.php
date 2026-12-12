@@ -136,7 +136,7 @@
     .auth-art .eyebrow {
         margin: 0 0 clamp(6px, 1.1dvh, 14px);
         color: rgba(255, 255, 255, .85);
-        font-size: clamp(9.5px, 0.9vw, 11px);
+        font-size: clamp(9.5px, 0.85vw, 11.5px);
         font-weight: 800;
         letter-spacing: 1.8px;
     }
@@ -145,7 +145,7 @@
         max-width: 520px;
         margin: 0 0 clamp(8px, 1.4dvh, 16px);
         color: #fff;
-        font-size: clamp(20px, 2.8vw, 40px);
+        font-size: clamp(20px, min(2.6vw, 4.2dvh), 38px);
         font-weight: 800;
         line-height: 1.16;
         letter-spacing: -0.03em;
@@ -155,7 +155,7 @@
         max-width: 430px;
         margin: 0;
         color: rgba(255, 255, 255, .9);
-        font-size: clamp(12px, 1.05vw, 14px);
+        font-size: clamp(12px, min(1.02vw, 1.75dvh), 14px);
         line-height: 1.6;
     }
 
@@ -215,7 +215,7 @@
         gap: 6px;
         margin: 0 0 var(--gap-section);
         color: #2f7d58;
-        font-size: clamp(11.5px, 1vw, 12.5px);
+        font-size: clamp(11.5px, 0.95vw, 13px);
         font-weight: 600;
         line-height: 1.2;
         text-decoration: none;
@@ -241,7 +241,7 @@
     .auth-form h2 {
         margin: 0 0 clamp(4px, 0.8dvh, 8px);
         color: #172b20;
-        font-size: clamp(19px, 2.1vw, 28px);
+        font-size: clamp(20px, min(2.1vw, 3.4dvh), 28px);
         font-weight: 800;
         line-height: 1.2;
         letter-spacing: -0.025em;
@@ -250,7 +250,7 @@
     .auth-intro {
         margin: 0 0 var(--gap-section);
         color: #68736c;
-        font-size: clamp(11px, 0.92vw, 12.5px);
+        font-size: clamp(12px, 0.95vw, 13.5px);
         line-height: 1.44;
     }
 
@@ -271,9 +271,9 @@
     .auth-field label {
         margin: 0;
         color: #20372a;
-        font-size: clamp(11px, 0.9vw, 12px);
+        font-size: clamp(12px, 0.95vw, 13px);
         font-weight: 700;
-        line-height: 1.2;
+        line-height: 1.25;
     }
 
     .auth-form input:not([type="checkbox"]) {
@@ -286,7 +286,7 @@
         outline: none;
         background: #fff;
         color: #172b20;
-        font-size: 13px;
+        font-size: clamp(13px, 0.95vw, 14px);
         font-weight: 400;
         transition: border-color .18s ease, box-shadow .18s ease;
     }
@@ -357,7 +357,7 @@
         border-radius: 8px;
         background: #2f7d58 !important;
         color: #fff;
-        font-size: 13.5px;
+        font-size: clamp(13.5px, 1vw, 14.5px);
         font-weight: 700;
         cursor: pointer;
         transition: background-color .18s ease;
@@ -370,7 +370,7 @@
     .auth-switch {
         margin: var(--gap-section) 0 0;
         color: #68736c;
-        font-size: clamp(11.5px, 0.95vw, 12px);
+        font-size: clamp(12px, 0.92vw, 13px);
         line-height: 1.4;
         text-align: center;
     }
@@ -389,14 +389,14 @@
     .auth-hint {
         margin: 0;
         color: #6b7280;
-        font-size: 10.5px;
+        font-size: clamp(11px, 0.82vw, 12px);
         line-height: 1.3;
     }
 
     .auth-error {
         margin: 0;
         color: #b32e2e;
-        font-size: 10.5px;
+        font-size: clamp(11px, 0.82vw, 12px);
         line-height: 1.25;
     }
 
@@ -425,12 +425,57 @@
             padding: 24px;
         }
 
+        .auth-art .eyebrow {
+            font-size: clamp(9.5px, 1.15vw, 11px);
+        }
+
+        .auth-art h1 {
+            font-size: clamp(19px, 2.7vw, 28px);
+        }
+
+        .auth-art-copy>p:last-child {
+            font-size: clamp(11.5px, 1.35vw, 13px);
+        }
+
         .auth-form-panel {
             padding: clamp(18px, 2.8dvh, 30px) clamp(18px, 3vw, 32px);
         }
 
         .auth-form {
             padding: clamp(10px, 1.8dvh, 20px) clamp(12px, 2.2vw, 24px);
+        }
+
+        .auth-form .back {
+            font-size: clamp(11.5px, 1.35vw, 12.5px);
+        }
+
+        .auth-form h2 {
+            font-size: clamp(20px, 2.6vw, 26px);
+        }
+
+        .auth-intro {
+            font-size: clamp(11.5px, 1.35vw, 13px);
+        }
+
+        .auth-field label {
+            font-size: clamp(12px, 1.4vw, 13px);
+        }
+
+        .auth-form input:not([type="checkbox"]) {
+            font-size: clamp(13px, 1.5vw, 14px);
+        }
+
+        .btn.wide {
+            font-size: clamp(13.5px, 1.55vw, 14.5px);
+        }
+
+        .auth-switch {
+            font-size: clamp(11.5px, 1.35vw, 12.5px);
+        }
+
+        .auth-hint,
+        .auth-error {
+            font-size: clamp(10.5px, 1.2vw, 11.5px);
         }
     }
 
@@ -458,7 +503,7 @@
 
         .auth-art .eyebrow {
             margin: 0 0 2px;
-            font-size: clamp(9px, 2.3vw, 10px);
+            font-size: clamp(9px, 2.3vw, 10.5px);
             letter-spacing: 1.4px;
         }
 
@@ -483,9 +528,25 @@
             --gap-section: clamp(8px, 1.5dvh, 16px);
             --gap-field: clamp(7px, 1.3dvh, 13px);
             --gap-label: clamp(3px, 0.5dvh, 5px);
-            --input-h: clamp(34px, 5dvh, 42px);
+            --input-h: clamp(35px, 5.1dvh, 43px);
             width: min(460px, 100%);
             padding: clamp(8px, 1.5dvh, 18px) clamp(12px, 3.2vw, 22px);
+        }
+
+        .auth-form .back {
+            font-size: clamp(11.5px, 3.1vw, 13px);
+        }
+
+        .auth-form h2 {
+            font-size: clamp(19px, 4.9vw, 25px);
+        }
+
+        .auth-intro {
+            font-size: clamp(11.5px, 3.1vw, 13px);
+        }
+
+        .auth-field label {
+            font-size: clamp(12px, 3.2vw, 13.5px);
         }
 
         /* Font 16px mencegah iOS Safari auto-zoom saat input difokuskan */
@@ -495,12 +556,21 @@
         }
 
         .btn.wide {
-            font-size: 14px;
+            font-size: clamp(14px, 3.7vw, 15px);
+        }
+
+        .auth-switch {
+            font-size: clamp(11.5px, 3.1vw, 13px);
+        }
+
+        .auth-hint,
+        .auth-error {
+            font-size: clamp(10.5px, 2.8vw, 11.5px);
         }
     }
 
-    /* HANDPHONE LAYAR PENDEK / VIRTUAL KEYBOARD AKTIF (tinggi <= 620px) */
-    @media (max-width: 640px) and (max-height: 620px) {
+    /* HANDPHONE LAYAR PENDEK / VIRTUAL KEYBOARD AKTIF (tinggi <= 560px) */
+    @media (max-width: 640px) and (max-height: 560px) {
         .auth-page {
             padding: 12px 14px;
         }
@@ -538,6 +608,22 @@
         .auth-form h2 {
             font-size: 17px;
             margin-bottom: 5px;
+        }
+
+        .auth-field label {
+            font-size: 11px;
+        }
+
+        .auth-form input:not([type="checkbox"]) {
+            font-size: 14.5px;
+        }
+
+        .btn.wide {
+            font-size: 13px;
+        }
+
+        .auth-switch {
+            font-size: 11px;
         }
     }
 
@@ -588,6 +674,22 @@
         .auth-form h2 {
             font-size: 17px;
             margin-bottom: 4px;
+        }
+
+        .auth-field label {
+            font-size: 11px;
+        }
+
+        .auth-form input:not([type="checkbox"]) {
+            font-size: 14px;
+        }
+
+        .btn.wide {
+            font-size: 13px;
+        }
+
+        .auth-switch {
+            font-size: 11px;
         }
     }
 </style>
