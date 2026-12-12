@@ -48,15 +48,15 @@
         height: 100vh;
         height: 100dvh;
         max-height: 100dvh;
-        padding: clamp(10px, 2.2vw, 32px);
+        padding: clamp(24px, 4.2dvh, 52px) clamp(24px, 4.5vw, 68px);
         overflow: hidden !important;
         overscroll-behavior: none !important;
         background: #e9efec;
     }
 
     .auth-shell {
-        width: min(1380px, 100%);
-        height: min(880px, 100%);
+        width: min(1260px, 100%);
+        height: min(800px, 100%);
         min-width: 0;
         min-height: 0;
         display: grid;
@@ -185,7 +185,7 @@
         min-width: 0;
         min-height: 0;
         height: 100%;
-        padding: clamp(12px, 2.4dvh, 36px) clamp(18px, 3.6vw, 56px);
+        padding: clamp(20px, 3.4dvh, 46px) clamp(22px, 3.8vw, 58px);
         background: #fff;
         overflow: hidden !important;
         overscroll-behavior: none !important;
@@ -194,13 +194,14 @@
     }
 
     .auth-form {
-        --gap-section: clamp(8px, 1.6dvh, 18px);
-        --gap-field: clamp(6px, 1.2dvh, 13px);
-        --gap-label: clamp(3px, 0.55dvh, 6px);
-        --input-h: clamp(34px, 4.9dvh, 44px);
+        --gap-section: clamp(10px, 1.7dvh, 18px);
+        --gap-field: clamp(8px, 1.35dvh, 14px);
+        --gap-label: clamp(4px, 0.6dvh, 6px);
+        --input-h: clamp(36px, 5dvh, 44px);
 
-        width: min(440px, 100%);
+        width: min(468px, 100%);
         max-height: 100%;
+        padding: clamp(10px, 1.8dvh, 22px) clamp(14px, 2.2vw, 28px);
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -238,7 +239,7 @@
     }
 
     .auth-form h2 {
-        margin: 0 0 clamp(3px, 0.7dvh, 7px);
+        margin: 0 0 clamp(4px, 0.8dvh, 8px);
         color: #172b20;
         font-size: clamp(19px, 2.1vw, 28px);
         font-weight: 800;
@@ -250,7 +251,7 @@
         margin: 0 0 var(--gap-section);
         color: #68736c;
         font-size: clamp(11px, 0.92vw, 12.5px);
-        line-height: 1.4;
+        line-height: 1.44;
     }
 
     /* SUSUNAN FIELD */
@@ -351,7 +352,7 @@
     .btn.wide {
         width: 100%;
         height: var(--input-h);
-        margin-top: clamp(0px, 0.5dvh, 4px);
+        margin-top: clamp(2px, 0.6dvh, 6px);
         border: 1px solid #276b4c;
         border-radius: 8px;
         background: #2f7d58 !important;
@@ -412,7 +413,7 @@
     /* TABLET LANDSCAPE & MEDIUM SCREEN (<= 960px) */
     @media (max-width: 960px) {
         .auth-page {
-            padding: 12px;
+            padding: clamp(22px, 3.6dvh, 36px) clamp(22px, 4vw, 42px);
         }
 
         .auth-shell {
@@ -425,7 +426,11 @@
         }
 
         .auth-form-panel {
-            padding: clamp(14px, 2.2dvh, 26px) clamp(18px, 3vw, 32px);
+            padding: clamp(18px, 2.8dvh, 30px) clamp(18px, 3vw, 32px);
+        }
+
+        .auth-form {
+            padding: clamp(10px, 1.8dvh, 20px) clamp(12px, 2.2vw, 24px);
         }
     }
 
@@ -433,7 +438,7 @@
     @media (max-width: 768px) and (orientation: portrait),
     (max-width: 640px) {
         .auth-page {
-            padding: clamp(6px, 1.5dvh, 14px) clamp(8px, 2.4vw, 16px);
+            padding: clamp(16px, 3dvh, 28px) clamp(16px, 4.5vw, 26px);
         }
 
         .auth-shell {
@@ -446,7 +451,7 @@
         }
 
         .auth-art {
-            flex: 0 0 clamp(72px, 13.5dvh, 150px);
+            flex: 0 0 clamp(68px, 12.5dvh, 145px);
             padding: clamp(10px, 1.8dvh, 20px) clamp(16px, 4vw, 24px);
             justify-content: flex-end;
         }
@@ -459,7 +464,7 @@
 
         .auth-art h1 {
             margin: 0;
-            font-size: clamp(15.5px, 4.2vw, 22px);
+            font-size: clamp(15px, 4vw, 21px);
             line-height: 1.2;
             letter-spacing: -0.02em;
         }
@@ -471,15 +476,16 @@
         .auth-form-panel {
             flex: 1 1 auto;
             min-height: 0;
-            padding: clamp(10px, 2dvh, 24px) clamp(16px, 4.5vw, 28px);
+            padding: clamp(12px, 2dvh, 22px) clamp(16px, 4vw, 28px);
         }
 
         .auth-form {
-            --gap-section: clamp(6px, 1.3dvh, 16px);
-            --gap-field: clamp(6px, 1.15dvh, 13px);
-            --gap-label: clamp(2px, 0.45dvh, 5px);
-            --input-h: clamp(33px, 4.8dvh, 42px);
+            --gap-section: clamp(8px, 1.5dvh, 16px);
+            --gap-field: clamp(7px, 1.3dvh, 13px);
+            --gap-label: clamp(3px, 0.5dvh, 5px);
+            --input-h: clamp(34px, 5dvh, 42px);
             width: min(460px, 100%);
+            padding: clamp(8px, 1.5dvh, 18px) clamp(12px, 3.2vw, 22px);
         }
 
         /* Font 16px mencegah iOS Safari auto-zoom saat input difokuskan */
@@ -496,11 +502,11 @@
     /* HANDPHONE LAYAR PENDEK / VIRTUAL KEYBOARD AKTIF (tinggi <= 620px) */
     @media (max-width: 640px) and (max-height: 620px) {
         .auth-page {
-            padding: 6px;
+            padding: 12px 14px;
         }
 
         .auth-art {
-            flex: 0 0 54px;
+            flex: 0 0 52px;
             padding: 8px 14px;
         }
 
@@ -509,7 +515,7 @@
         }
 
         .auth-art h1 {
-            font-size: 14px;
+            font-size: 13.5px;
         }
 
         .auth-form-panel {
@@ -521,6 +527,7 @@
             --gap-field: 5px;
             --gap-label: 2px;
             --input-h: 31px;
+            padding: 6px 8px;
         }
 
         .auth-form .back,
@@ -537,7 +544,7 @@
     /* HANDPHONE LANDSCAPE (lebar > tinggi & tinggi <= 520px) */
     @media (min-width: 480px) and (max-height: 520px) {
         .auth-page {
-            padding: 8px;
+            padding: 12px 16px;
         }
 
         .auth-shell {
@@ -562,7 +569,7 @@
         }
 
         .auth-form-panel {
-            padding: 8px 18px;
+            padding: 8px 16px;
         }
 
         .auth-form {
@@ -570,6 +577,7 @@
             --gap-field: 4px;
             --gap-label: 2px;
             --input-h: 30px;
+            padding: 6px 10px;
         }
 
         .auth-form .back,
