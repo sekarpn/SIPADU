@@ -47,6 +47,11 @@ return [
             'prefix_indexes' => true,
             'search_path' => env('DB_SEARCH_PATH', 'public'),
             'sslmode' => env('DB_SSLMODE', 'require'),
+            // Neon pooler (PgBouncer): matikan server-side prepared statement
+            // supaya transaksi tidak error 25P02.
+            'options' => extension_loaded('pdo_pgsql')
+                ? [PDO::ATTR_EMULATE_PREPARES => true]
+                : [],
         ],
     ],
 
