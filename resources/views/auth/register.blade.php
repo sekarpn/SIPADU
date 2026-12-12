@@ -286,13 +286,15 @@
         outline: none;
         background: #fff;
         color: #172b20;
-        font-size: clamp(13px, 0.95vw, 14px);
+        font-size: clamp(12px, 0.92vw, 13px);
         font-weight: 400;
+        text-align: center;
         transition: border-color .18s ease, box-shadow .18s ease;
     }
 
     .auth-form input:not([type="checkbox"])::placeholder {
-        font-size: clamp(12px, 0.92vw, 13px);
+        font-size: inherit;
+        text-align: center;
     }
 
     /* Sembunyikan ikon password bawaan browser */
@@ -322,7 +324,7 @@
 
     .auth-form .password-field input {
         margin: 0;
-        padding-right: 42px;
+        padding: 0 42px;
     }
 
     .password-toggle {
@@ -466,10 +468,6 @@
         }
 
         .auth-form input:not([type="checkbox"]) {
-            font-size: clamp(13px, 1.5vw, 14px);
-        }
-
-        .auth-form input:not([type="checkbox"])::placeholder {
             font-size: clamp(11.5px, 1.35vw, 12.5px);
         }
 
@@ -557,14 +555,13 @@
             font-size: clamp(9.5px, min(2.5vw, 1.35dvh), 11px);
         }
 
-        /* Font 16px mencegah iOS Safari auto-zoom saat input difokuskan */
         .auth-form input:not([type="checkbox"]) {
-            font-size: 16px;
+            font-size: clamp(11.5px, 3.1vw, 13px);
             padding: 0 11px;
         }
 
-        .auth-form input:not([type="checkbox"])::placeholder {
-            font-size: clamp(11.5px, 3.1vw, 13px);
+        .auth-form .password-field input {
+            padding: 0 38px;
         }
 
         .btn.wide {
@@ -627,11 +624,12 @@
         }
 
         .auth-form input:not([type="checkbox"]) {
-            font-size: 14.5px;
+            font-size: 11px;
+            padding: 0 10px;
         }
 
-        .auth-form input:not([type="checkbox"])::placeholder {
-            font-size: 11px;
+        .auth-form .password-field input {
+            padding: 0 36px;
         }
 
         .btn.wide {
@@ -697,11 +695,12 @@
         }
 
         .auth-form input:not([type="checkbox"]) {
-            font-size: 14px;
+            font-size: 11px;
+            padding: 0 10px;
         }
 
-        .auth-form input:not([type="checkbox"])::placeholder {
-            font-size: 11px;
+        .auth-form .password-field input {
+            padding: 0 36px;
         }
 
         .btn.wide {
