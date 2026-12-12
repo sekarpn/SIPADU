@@ -169,7 +169,7 @@ $toStatus === 'Disetujui' => ['is-approved', 'Disetujui', 'Disetujui'],
 $toStatus === 'Perlu Revisi' => ['is-revision', 'Perlu Revisi', 'Perlu Revisi'],
 $toStatus === 'Ditolak' || $isConflict => ['is-rejected', $isConflict ? 'Ditolak (Bentrok)' : 'Ditolak', 'Ditolak'],
 $toStatus === 'Dibatalkan' => ['is-cancelled', 'Dibatalkan', 'Dibatalkan'],
-$toStatus === 'Pending' => ['is-general', 'Pending', 'Pending'],
+$toStatus === 'Pending' => ['is-pending', 'Pending', 'Pending'],
 default => ['is-general', 'Catatan Admin', $toStatus ?: 'Catatan'],
 };
 };
@@ -1687,6 +1687,12 @@ DETAIL SLIDE-OVER PANEL & TIMELINE
                 background: #f0f9ff;
             }
 
+            .bp-admin-note-history-item.is-pending {
+                border-color: #fef08a;
+                border-left-color: #eab308;
+                background: #fefce8;
+            }
+
             .bp-admin-note-history-meta {
                 display: flex;
                 align-items: center;
@@ -1725,6 +1731,10 @@ DETAIL SLIDE-OVER PANEL & TIMELINE
 
             .bp-admin-note-history-item.is-general .bp-admin-note-history-meta strong {
                 color: #075985;
+            }
+
+            .bp-admin-note-history-item.is-pending .bp-admin-note-history-meta strong {
+                color: #854d0e;
             }
 
             .bp-admin-note-history-meta time {

@@ -17,6 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 class SessionIdleTimeout
 {
     public const SESSION_KEY = 'sipadu_last_activity_at';
+    public const REMEMBER_KEY = 'sipadu_remembered';
     public const ROLES = ['mahasiswa', 'pegawai'];
 
     public function handle(Request $request, Closure $next): Response
@@ -27,22 +28,30 @@ class SessionIdleTimeout
             return $next($request);
         }
 
+        // Pengguna yang mencentang "Ingat saya" (atau masuk lewat cookie "Ingat saya") tetap login
+        // dan tidak terkena logout otomatis karena tidak aktif.
+        if (Auth::viaRemember()) {
+            $request->session()->put(self::REMEMBER_KEY, true);
+        }
+
+        if ($request->session()->get(self::REMEMBER_KEY)) {
+            return $this->withNoStoreHeaders($next($request));
+        }
+
         $timeoutSeconds = max(1, (int) config('session.idle_timeout', 30)) * 60;
         $lastActivity = (int) $request->session()->get(self::SESSION_KEY, 0);
 
-        // Login ulang otomatis lewat cookie "Ingat saya" setelah session lama habis
-        // juga dianggap sesi berakhir, supaya akun yang lupa logout tetap terkunci.
-        $restoredByRememberCookie = $lastActivity === 0 && Auth::viaRemember();
-        $idleTooLong = $lastActivity > 0 && (time() - $lastActivity) > $timeoutSeconds;
-
-        if ($restoredByRememberCookie || $idleTooLong) {
+        if ($lastActivity > 0 && (time() - $lastActivity) > $timeoutSeconds) {
             return self::expire($request);
         }
 
         $request->session()->put(self::SESSION_KEY, time());
 
-        $response = $next($request);
+        return $this->withNoStoreHeaders($next($request));
+    }
 
+    private function withNoStoreHeaders(Response $response): Response
+    {
         // Cegah halaman ter-cache sehingga tombol "Back" setelah logout tidak menampilkan data.
         $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
         $response->headers->set('Pragma', 'no-cache');

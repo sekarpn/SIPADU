@@ -150,6 +150,33 @@ $isServerDraftExpired = \Carbon\Carbon::createFromTimestamp($epochSec, 'Asia/Jak
 $activeDraftData = $isServerDraftExpired ? [] : $rawActiveDraft;
 $effectiveDraftId = ($isEditMode || $isServerDraftExpired) ? '' : $requestedDraftId;
 
+// File PDF yang sudah tersimpan di draft (surat & proposal)
+$draftFileShowUrl = static function (string $kind) use ($effectiveDraftId, $routePrefix): string {
+if ($effectiveDraftId === '' || !\Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.draft.file.show")) {
+return '';
+}
+return route("{$routePrefix}.booking.draft.file.show", ['draftKey' => $effectiveDraftId, 'kind' => $kind]);
+};
+$draftFileUploadUrl = (!$isEditMode && \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.draft.file.upload"))
+? route("{$routePrefix}.booking.draft.file.upload")
+: '';
+$draftFileShowTemplate = (!$isEditMode && \Illuminate\Support\Facades\Route::has("{$routePrefix}.booking.draft.file.show"))
+? route("{$routePrefix}.booking.draft.file.show", ['draftKey' => '__KEY__', 'kind' => '__KIND__'])
+: '';
+$hasDraftSurat = !$isEditMode && !empty($activeDraftData['surat_path']);
+$hasDraftProposal = !$isEditMode && !empty($activeDraftData['proposal_path']);
+if ($hasDraftSurat) {
+$hasExistingSurat = true;
+$existingSuratName = trim((string) ($activeDraftData['surat_name'] ?? '')) ?: 'Surat-Peminjaman.pdf';
+$existingSuratUrl = $draftFileShowUrl('surat');
+}
+if ($hasDraftProposal) {
+$hasExistingProposal = true;
+$existingProposalName = trim((string) ($activeDraftData['proposal_name'] ?? '')) ?: 'Proposal-Kegiatan.pdf';
+$existingProposalUrl = $draftFileShowUrl('proposal');
+}
+unset($activeDraftData['surat_path'], $activeDraftData['proposal_path']);
+
 $preselectedAuditorium = (string) ($selected ?? request()->query('selected', request()->query('auditorium_id', '')));
 $defaultAuditoriumId = $isEditMode
 ? (string) $booking->auditorium_id
@@ -288,6 +315,7 @@ $initialWizardStep = match (true) {
 $errors->hasAny(['auditorium_id', 'booking_date', 'start_time', 'end_time']) => 1,
 $errors->hasAny(['event_name', 'organization', 'event_description']) => 3,
 $errors->hasAny(['surat_number', 'surat_date', 'surat', 'proposal']) => 4,
+(!$isEditMode && !empty($activeDraftData['step'])) => max(1, min(5, (int) $activeDraftData['step'])),
 default => 1,
 };
 
@@ -2293,6 +2321,8 @@ $wizardSteps = [
             data-draft-url="{{ $draftSyncUrl }}"
             data-csrf-token="{{ csrf_token() }}"
             data-server-draft='@json($activeDraftData)'
+            data-draft-file-upload-url="{{ $draftFileUploadUrl }}"
+            data-draft-file-show-template="{{ $draftFileShowTemplate }}"
             data-has-existing-surat="{{ $hasExistingSurat ? '1' : '0' }}"
             data-existing-surat-url="{{ $existingSuratUrl }}"
             data-existing-surat-name="{{ $existingSuratName }}"
@@ -2619,14 +2649,12 @@ $wizardSteps = [
                                     </label>
                                 </div>
 
-                                @if($hasExistingSurat)
-                                <div class="doc-existing-card" id="existingSuratCard">
+                                <div class="doc-existing-card" id="existingSuratCard" data-visible="{{ $hasExistingSurat ? '1' : '0' }}" @if(!$hasExistingSurat) style="display:none;" @endif>
                                     <div class="doc-existing-meta">
-                                        <span class="doc-existing-badge">File Terunggah</span>
-                                        <span class="doc-existing-name" title="{{ $existingSuratName }}">{{ $existingSuratName }}</span>
+                                        <span class="doc-existing-badge" id="existingSuratBadge">{{ $hasDraftSurat ? 'Tersimpan di Draft' : 'File Terunggah' }}</span>
+                                        <span class="doc-existing-name" id="existingSuratNameEl" title="{{ $existingSuratName }}">{{ $existingSuratName }}</span>
                                     </div>
                                 </div>
-                                @endif
 
                                 <input type="file" id="suratFileInput" name="surat" accept="application/pdf,.pdf" {{ $hasExistingSurat ? '' : 'required' }}>
                                 <div class="doc-aud-upload-zone" id="suratDropzone" role="button" tabindex="0">
@@ -2667,14 +2695,12 @@ $wizardSteps = [
                                     </label>
                                 </div>
 
-                                @if($hasExistingProposal)
-                                <div class="doc-existing-card" id="existingProposalCard">
+                                <div class="doc-existing-card" id="existingProposalCard" data-visible="{{ $hasExistingProposal ? '1' : '0' }}" @if(!$hasExistingProposal) style="display:none;" @endif>
                                     <div class="doc-existing-meta">
-                                        <span class="doc-existing-badge">File Terunggah</span>
-                                        <span class="doc-existing-name" title="{{ $existingProposalName }}">{{ $existingProposalName }}</span>
+                                        <span class="doc-existing-badge" id="existingProposalBadge">{{ $hasDraftProposal ? 'Tersimpan di Draft' : 'File Terunggah' }}</span>
+                                        <span class="doc-existing-name" id="existingProposalNameEl" title="{{ $existingProposalName }}">{{ $existingProposalName }}</span>
                                     </div>
                                 </div>
-                                @endif
 
                                 <input type="file" id="proposalFileInput" name="proposal" accept="application/pdf,.pdf" {{ $hasExistingProposal ? '' : 'required' }}>
                                 <div class="doc-aud-upload-zone" id="proposalDropzone" role="button" tabindex="0">
@@ -2954,12 +2980,12 @@ $wizardSteps = [
         const bookingForm = document.getElementById('multiStepBookingForm');
         const isEditMode = bookingForm?.dataset.isEditMode === '1';
         const initialWizardStep = parseInt(bookingForm?.dataset.initialWizardStep || '1', 10) || 1;
-        const hasExistingSurat = bookingForm?.dataset.hasExistingSurat === '1';
-        const existingSuratUrl = (bookingForm?.dataset.existingSuratUrl || '').trim();
-        const existingSuratName = (bookingForm?.dataset.existingSuratName || '').trim();
-        const hasExistingProposal = bookingForm?.dataset.hasExistingProposal === '1';
-        const existingProposalUrl = (bookingForm?.dataset.existingProposalUrl || '').trim();
-        const existingProposalName = (bookingForm?.dataset.existingProposalName || '').trim();
+        let hasExistingSurat = bookingForm?.dataset.hasExistingSurat === '1';
+        let existingSuratUrl = (bookingForm?.dataset.existingSuratUrl || '').trim();
+        let existingSuratName = (bookingForm?.dataset.existingSuratName || '').trim();
+        let hasExistingProposal = bookingForm?.dataset.hasExistingProposal === '1';
+        let existingProposalUrl = (bookingForm?.dataset.existingProposalUrl || '').trim();
+        let existingProposalName = (bookingForm?.dataset.existingProposalName || '').trim();
 
         const parseJsonData = (raw, fallback) => {
             try {
@@ -3487,6 +3513,53 @@ $wizardSteps = [
             }
         });
 
+        /* Simpan PDF yang dipilih ke draft di server agar tetap ada saat pengajuan dilanjutkan */
+        const syncDraftFile = async (kind, file) => {
+            if (isEditMode || !file) return;
+            const uploadUrl = bookingForm?.dataset.draftFileUploadUrl || '';
+            const showTemplate = bookingForm?.dataset.draftFileShowTemplate || '';
+            const csrf = bookingForm?.dataset.csrfToken || '';
+            const draftKey = document.getElementById('draftIdInput')?.value || '';
+            const warningEl = document.getElementById(kind === 'surat' ? 'suratUploadWarning' : 'proposalUploadWarning');
+            if (!uploadUrl || !csrf || !draftKey || !navigator.onLine) return;
+
+            const body = new FormData();
+            body.append('draft_key', draftKey);
+            body.append('kind', kind);
+            body.append('file', file, file.name);
+
+            try {
+                const res = await fetch(uploadUrl, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                    body,
+                    credentials: 'same-origin',
+                });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok || !json.ok) throw new Error(json.message || 'gagal');
+
+                const url = showTemplate.replace('__KEY__', encodeURIComponent(draftKey)).replace('__KIND__', kind);
+                const card = document.getElementById(kind === 'surat' ? 'existingSuratCard' : 'existingProposalCard');
+                const nameEl = document.getElementById(kind === 'surat' ? 'existingSuratNameEl' : 'existingProposalNameEl');
+                const badgeEl = document.getElementById(kind === 'surat' ? 'existingSuratBadge' : 'existingProposalBadge');
+                if (card) card.dataset.visible = '1';
+                if (nameEl) { nameEl.textContent = json.name || file.name; nameEl.title = json.name || file.name; }
+                if (badgeEl) badgeEl.textContent = 'Tersimpan di Draft';
+
+                if (kind === 'surat') {
+                    hasExistingSurat = true; existingSuratUrl = url; existingSuratName = json.name || file.name;
+                } else {
+                    hasExistingProposal = true; existingProposalUrl = url; existingProposalName = json.name || file.name;
+                }
+                if (warningEl) { warningEl.textContent = ''; warningEl.style.display = 'none'; }
+            } catch (err) {
+                if (warningEl) {
+                    warningEl.textContent = 'File belum tersimpan di draft (koneksi bermasalah). File tetap bisa dikirim saat pengajuan.';
+                    warningEl.style.display = 'block';
+                }
+            }
+        };
+
         const setupPdfDropzone = ({
             inputId,
             dropzoneId,
@@ -3496,7 +3569,8 @@ $wizardSteps = [
             removeBtnId,
             warningId,
             errorId,
-            existingCardId
+            existingCardId,
+            onPicked = null
         }) => {
             const input = document.getElementById(inputId);
             const dropzone = document.getElementById(dropzoneId);
@@ -3519,7 +3593,7 @@ $wizardSteps = [
                     if (input) input.value = '';
                     bar?.classList.remove('is-visible');
                     if (dropzone) dropzone.style.display = 'flex';
-                    if (existingCard) existingCard.style.display = 'flex';
+                    if (existingCard && existingCard.dataset.visible === '1') existingCard.style.display = 'flex';
                     return;
                 }
 
@@ -3543,6 +3617,7 @@ $wizardSteps = [
                 if (sizeEl) sizeEl.textContent = formatBytes(file.size) ? `(${formatBytes(file.size)})` : '';
                 bar?.classList.add('is-visible');
                 if (dropzone) dropzone.style.display = 'none';
+                if (typeof onPicked === 'function') onPicked(file);
             };
 
             dropzone?.addEventListener('click', () => input?.click());
@@ -3603,6 +3678,7 @@ $wizardSteps = [
             warningId: 'suratUploadWarning',
             errorId: 'suratClientError',
             existingCardId: 'existingSuratCard',
+            onPicked: file => syncDraftFile('surat', file),
         });
 
         const proposalUploader = setupPdfDropzone({
@@ -3615,10 +3691,17 @@ $wizardSteps = [
             warningId: 'proposalUploadWarning',
             errorId: 'proposalClientError',
             existingCardId: 'existingProposalCard',
+            onPicked: file => syncDraftFile('proposal', file),
         });
 
-        if (hasExistingSurat) suratUploader.hideError();
-        if (hasExistingProposal) proposalUploader.hideError();
+        if (hasExistingSurat) {
+            suratUploader.hideError();
+            const sIn = document.getElementById('suratFileInput'); if (sIn) sIn.required = false;
+        }
+        if (hasExistingProposal) {
+            proposalUploader.hideError();
+            const pIn = document.getElementById('proposalFileInput'); if (pIn) pIn.required = false;
+        }
 
         document.getElementById('reviewSuratBtn')?.addEventListener('click', e => {
             e.preventDefault();
@@ -3746,6 +3829,7 @@ $wizardSteps = [
                 event_description: evDesc,
                 surat_number: sNum,
                 surat_date: sDate,
+                step: (() => { try { return currentStep; } catch { return 1; } })(),
                 updated_at: new Date().toISOString(),
             };
 
@@ -3983,6 +4067,8 @@ $wizardSteps = [
             if (nextBtn) nextBtn.style.display = clamped < 5 ? 'inline-flex' : 'none';
             if (submitBtn) submitBtn.style.display = clamped === 5 ? 'inline-flex' : 'none';
             navFooter?.classList.toggle('is-first-step', clamped === 1);
+
+            if (animate && !isEditMode) scheduleSaveDraft();
         };
 
         nextBtn?.addEventListener('click', () => {

@@ -691,7 +691,7 @@
                                 name="remember"
                                 value="1"
                                 {{ old('remember') ? 'checked' : '' }}>
-                            <span>Ingat saya</span>
+                            <span>Ingat saya (30 hari)</span>
                         </label>
                     </div>
 

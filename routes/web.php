@@ -104,6 +104,8 @@ Route::middleware(['auth', 'role:mahasiswa'])
         Route::get('/pengajuan/baru', [BookingController::class, 'create']);
         Route::post('/ajukan', [BookingController::class, 'store'])->name('booking.store');
         Route::post('/ajukan/draft', [BookingController::class, 'saveDraft'])->name('booking.draft');
+        Route::post('/ajukan/draft/file', [BookingController::class, 'uploadDraftFile'])->name('booking.draft.file.upload');
+        Route::get('/ajukan/draft/{draftKey}/file/{kind}', [BookingController::class, 'showDraftFile'])->name('booking.draft.file.show');
         Route::delete('/ajukan/draft/{draftKey}', [BookingController::class, 'deleteDraft'])->name('booking.draft.delete');
 
         Route::get('/pengajuan/{booking}/edit', [BookingController::class, 'edit'])->name('booking.edit');
@@ -139,6 +141,8 @@ Route::middleware(['auth', 'role:pegawai'])
         Route::get('/pengajuan/baru', [BookingController::class, 'create']);
         Route::post('/ajukan', [BookingController::class, 'store'])->name('booking.store');
         Route::post('/ajukan/draft', [BookingController::class, 'saveDraft'])->name('booking.draft');
+        Route::post('/ajukan/draft/file', [BookingController::class, 'uploadDraftFile'])->name('booking.draft.file.upload');
+        Route::get('/ajukan/draft/{draftKey}/file/{kind}', [BookingController::class, 'showDraftFile'])->name('booking.draft.file.show');
         Route::delete('/ajukan/draft/{draftKey}', [BookingController::class, 'deleteDraft'])->name('booking.draft.delete');
 
         Route::get('/pengajuan/{booking}/edit', [BookingController::class, 'edit'])->name('booking.edit');

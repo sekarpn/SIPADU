@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -134,6 +135,151 @@ class BookingController extends Controller
         return $available;
     }
 
+    /* ===== File PDF pada draft (surat & proposal) ===== */
+
+    private function draftFileDir(int $userId, string $draftKey): string
+    {
+        return 'draft-files/' . $userId . '/' . sha1($draftKey);
+    }
+
+    private function deleteDraftFiles(int $userId, string $draftKey): void
+    {
+        try {
+            Storage::disk(\App\Support\Media::documentsDisk())->deleteDirectory($this->draftFileDir($userId, $draftKey));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** Path file draft yang masih ada di penyimpanan, atau null. */
+    private function existingDraftFilePath(?BookingDraft $draft, string $kind): ?string
+    {
+        if (!$draft || !in_array($kind, ['surat', 'proposal'], true)) {
+            return null;
+        }
+
+        $payload = is_array($draft->payload) ? $draft->payload : [];
+        $path = trim((string) ($payload[$kind . '_path'] ?? ''));
+        if ($path === '' || !str_starts_with($path, 'draft-files/' . $draft->user_id . '/')) {
+            return null;
+        }
+
+        try {
+            return Storage::disk(\App\Support\Media::documentsDisk())->exists($path) ? $path : null;
+        } catch (\Throwable $e) {
+            report($e);
+            return null;
+        }
+    }
+
+    public function uploadDraftFile(Request $r): JsonResponse
+    {
+        if (!$this->draftsAvailable()) {
+            return response()->json(['ok' => false, 'message' => 'Fitur draft belum tersedia.'], 503);
+        }
+
+        /** @var User $user */
+        $user = $r->user();
+
+        $data = $r->validate([
+            'draft_key' => 'required|string|max:100',
+            'kind' => 'required|in:surat,proposal',
+            'file' => 'required|file|mimes:pdf|max:10240',
+        ]);
+
+        $kind = $data['kind'];
+        $draftKey = trim($data['draft_key']);
+        $diskName = \App\Support\Media::documentsDisk();
+
+        try {
+            $newPath = $r->file('file')->storeAs(
+                $this->draftFileDir($user->id, $draftKey),
+                $kind . '-' . Str::random(16) . '.pdf',
+                $diskName
+            );
+
+            if (!$newPath) {
+                throw new \RuntimeException('File draft gagal disimpan.');
+            }
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'ok' => false,
+                'message' => 'File gagal disimpan ke penyimpanan. Silakan coba lagi.',
+            ], 500);
+        }
+
+        $oldPath = null;
+        $originalName = $r->file('file')->getClientOriginalName();
+
+        DB::transaction(function () use ($user, $draftKey, $kind, $newPath, $originalName, $r, &$oldPath) {
+            $draft = BookingDraft::where('user_id', $user->id)
+                ->where('draft_key', $draftKey)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$draft) {
+                $draft = new BookingDraft(['user_id' => $user->id, 'draft_key' => $draftKey]);
+            }
+
+            $payload = is_array($draft->payload) ? $draft->payload : [];
+            $oldPath = $payload[$kind . '_path'] ?? null;
+
+            $seq = $this->extractDraftSequence($payload);
+            if ($seq <= 0) {
+                $seq = $this->resolveNextDraftSequence($user->id, $draftKey);
+            }
+
+            $payload['draft_number'] = $seq;
+            $payload['draft_code'] = !empty($payload['draft_code']) ? (string) $payload['draft_code'] : $this->buildDraftCode($seq);
+            $payload[$kind . '_path'] = $newPath;
+            $payload[$kind . '_name'] = $originalName;
+            $payload[$kind . '_size'] = (int) $r->file('file')->getSize();
+
+            $draft->payload = $payload;
+            $draft->save();
+        });
+
+        if ($oldPath && $oldPath !== $newPath && str_starts_with((string) $oldPath, 'draft-files/' . $user->id . '/')) {
+            try {
+                Storage::disk($diskName)->delete($oldPath);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return response()->json([
+            'ok' => true,
+            'kind' => $kind,
+            'name' => $originalName,
+        ]);
+    }
+
+    public function showDraftFile(Request $r, string $draftKey, string $kind)
+    {
+        abort_unless(in_array($kind, ['surat', 'proposal'], true), 404);
+        abort_unless($this->draftsAvailable(), 404);
+
+        $draft = BookingDraft::where('user_id', $r->user()->id)->where('draft_key', $draftKey)->first();
+        $path = $this->existingDraftFilePath($draft, $kind);
+        abort_unless($path, 404);
+
+        $payload = is_array($draft->payload) ? $draft->payload : [];
+        $name = trim((string) ($payload[$kind . '_name'] ?? '')) ?: ($kind . '.pdf');
+        $safeName = str_replace(['"', "\r", "\n"], '', $name);
+
+        try {
+            return Storage::disk(\App\Support\Media::documentsDisk())->response($path, $safeName, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="' . $safeName . '"',
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+            abort(404);
+        }
+    }
+
     private function purgeExpiredDrafts(int $userId): array
     {
         if (!$this->draftsAvailable()) {
@@ -142,9 +288,14 @@ class BookingController extends Controller
 
         $cutoff = Carbon::now('Asia/Jakarta')->subDays(self::DRAFT_TTL_DAYS);
 
-        BookingDraft::where('user_id', $userId)
+        $expired = BookingDraft::where('user_id', $userId)
             ->where('updated_at', '<', $cutoff)
-            ->delete();
+            ->get();
+
+        foreach ($expired as $expiredDraft) {
+            $this->deleteDraftFiles($userId, (string) $expiredDraft->draft_key);
+            $expiredDraft->delete();
+        }
 
         $records = BookingDraft::where('user_id', $userId)
             ->orderBy('created_at', 'asc')
@@ -710,6 +861,7 @@ class BookingController extends Controller
             'booking_date',
             'start_time',
             'end_time',
+            'step',
         ];
 
         $payload = [];
@@ -719,8 +871,11 @@ class BookingController extends Controller
             if ($field === 'booking_date' && $val !== '' && $val < $minBookingDate) {
                 $val = '';
             }
+            if ($field === 'step') {
+                $val = (string) max(1, min(5, (int) $val));
+            }
             $payload[$field] = $val;
-            if (!in_array($field, ['auditorium_name'], true) && $val !== '') {
+            if (!in_array($field, ['auditorium_name', 'step'], true) && $val !== '') {
                 $hasValue = true;
             }
         }
@@ -792,6 +947,8 @@ class BookingController extends Controller
             ->where('draft_key', $draftKey)
             ->delete();
 
+        $this->deleteDraftFiles($user->id, $draftKey);
+
         return response()->json(['ok' => true]);
     }
 
@@ -807,6 +964,14 @@ class BookingController extends Controller
         $minimumDate = $this->getMinimumBookingDate();
         $minDateString = $minimumDate->toDateString();
 
+        // File surat/proposal yang sudah tersimpan di draft boleh dipakai tanpa upload ulang.
+        $submittedDraftKey = trim((string) $r->input('draft_id', ''));
+        $submittedDraft = ($submittedDraftKey !== '' && $this->draftsAvailable())
+            ? BookingDraft::where('user_id', $user->id)->where('draft_key', $submittedDraftKey)->first()
+            : null;
+        $draftSuratPath = $r->hasFile('surat') ? null : $this->existingDraftFilePath($submittedDraft, 'surat');
+        $draftProposalPath = $r->hasFile('proposal') ? null : $this->existingDraftFilePath($submittedDraft, 'proposal');
+
         $data = $r->validate([
             'auditorium_id' => 'required|exists:auditoriums,id',
             'event_name' => 'required|string|max:255',
@@ -817,8 +982,8 @@ class BookingController extends Controller
             'booking_date' => ['required', 'date', 'after_or_equal:' . $minDateString],
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'required|date_format:H:i|after:start_time',
-            'surat' => 'required|file|mimes:pdf|max:10240',
-            'proposal' => 'required|file|mimes:pdf|max:10240',
+            'surat' => ($draftSuratPath ? 'nullable' : 'required') . '|file|mimes:pdf|max:10240',
+            'proposal' => ($draftProposalPath ? 'nullable' : 'required') . '|file|mimes:pdf|max:10240',
         ], [
             'booking_date.after_or_equal' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan wajib dilakukan minimal 7 hari sebelum tanggal kegiatan.',
         ]);
@@ -882,8 +1047,25 @@ class BookingController extends Controller
         $proposalPath = null;
 
         try {
-            $suratPath = $r->file('surat')->store('surat-peminjaman', \App\Support\Media::documentsDisk());
-            $proposalPath = $r->file('proposal')->store('proposal-kegiatan', \App\Support\Media::documentsDisk());
+            $docDisk = \App\Support\Media::documentsDisk();
+
+            if ($r->hasFile('surat')) {
+                $suratPath = $r->file('surat')->store('surat-peminjaman', $docDisk);
+            } elseif ($draftSuratPath) {
+                $suratPath = 'surat-peminjaman/' . Str::random(40) . '.pdf';
+                if (!Storage::disk($docDisk)->copy($draftSuratPath, $suratPath)) {
+                    $suratPath = null;
+                }
+            }
+
+            if ($r->hasFile('proposal')) {
+                $proposalPath = $r->file('proposal')->store('proposal-kegiatan', $docDisk);
+            } elseif ($draftProposalPath) {
+                $proposalPath = 'proposal-kegiatan/' . Str::random(40) . '.pdf';
+                if (!Storage::disk($docDisk)->copy($draftProposalPath, $proposalPath)) {
+                    $proposalPath = null;
+                }
+            }
 
             if (!$suratPath || !$proposalPath) {
                 throw new \RuntimeException('Upload berkas peminjaman gagal disimpan.');
@@ -961,6 +1143,7 @@ class BookingController extends Controller
             BookingDraft::where('user_id', $user->id)
                 ->where('draft_key', $submittedDraftId)
                 ->delete();
+            $this->deleteDraftFiles($user->id, $submittedDraftId);
         }
 
         return redirect()

@@ -802,7 +802,7 @@
 
     {{-- AUTO LOGOUT MAHASISWA & PEGAWAI SAAT TIDAK AKTIF --}}
     @auth
-    @if (in_array(strtolower((string) auth()->user()->role), \App\Http\Middleware\SessionIdleTimeout::ROLES, true))
+    @if (in_array(strtolower((string) auth()->user()->role), \App\Http\Middleware\SessionIdleTimeout::ROLES, true) && !session(\App\Http\Middleware\SessionIdleTimeout::REMEMBER_KEY))
     <style>
         .sipadu-idle-banner {
             position: fixed;

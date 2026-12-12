@@ -1000,30 +1000,32 @@ $contactIcons = [
         overflow-wrap: anywhere;
     }
 
-    /* FAQ ACCORDION */
+    /* FAQ ACCORDION (ringan: hanya animasi tinggi + opacity, tanpa reflow berlebih di HP) */
     .faq-pill-stack {
         display: flex;
         flex-direction: column;
         gap: 11px;
+        overflow-anchor: none;
     }
 
     .faq-pill-card {
         width: 100%;
         display: block;
         text-align: left;
-        padding: 17px 20px;
+        padding: 0;
         border-radius: 15px;
         background: rgba(255, 255, 255, .82);
         border: 1px solid rgba(22, 54, 38, .08);
         box-shadow: 0 3px 12px rgba(22, 54, 38, .03);
-        cursor: pointer;
-        font-family: inherit;
-        transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
+        contain: layout style;
+        transition: background-color .18s ease, border-color .18s ease;
     }
 
-    .faq-pill-card:hover:not(.is-pinned) {
-        background: rgba(255, 255, 255, .96);
-        border-color: rgba(35, 124, 77, .22);
+    @media (hover: hover) {
+        .faq-pill-card:hover:not(.is-pinned) {
+            background: rgba(255, 255, 255, .96);
+            border-color: rgba(35, 124, 77, .22);
+        }
     }
 
     .faq-pill-card.is-pinned {
@@ -1032,16 +1034,28 @@ $contactIcons = [
         box-shadow: 0 10px 24px rgba(22, 54, 38, .07);
     }
 
-    .faq-pill-card:focus-visible {
-        outline: 2px solid var(--lp-green);
-        outline-offset: 2px;
-    }
-
     .faq-pill-header {
+        width: 100%;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 16px;
+        padding: 17px 20px;
+        margin: 0;
+        border: 0;
+        background: none;
+        text-align: left;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        border-radius: 15px;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .faq-pill-header:focus-visible {
+        outline: 2px solid var(--lp-green);
+        outline-offset: 2px;
     }
 
     .faq-pill-question {
@@ -1059,7 +1073,8 @@ $contactIcons = [
         align-items: center;
         justify-content: center;
         color: var(--lp-green);
-        transition: transform .24s ease;
+        transition: transform .22s ease;
+        will-change: transform;
     }
 
     .faq-pill-symbol svg {
@@ -1075,14 +1090,15 @@ $contactIcons = [
         display: grid;
         grid-template-rows: 0fr;
         opacity: 0;
-        margin-top: 0;
-        transition: grid-template-rows .28s cubic-bezier(.22, 1, .36, 1), opacity .22s ease, margin-top .25s ease;
+        visibility: hidden;
+        transition: grid-template-rows .26s cubic-bezier(.22, 1, .36, 1), opacity .2s ease, visibility 0s linear .26s;
     }
 
     .faq-pill-card.is-pinned .faq-pill-reveal {
         grid-template-rows: 1fr;
         opacity: 1;
-        margin-top: 10px;
+        visibility: visible;
+        transition-delay: 0s;
     }
 
     .faq-pill-reveal-inner {
@@ -1090,7 +1106,8 @@ $contactIcons = [
         overflow: hidden;
     }
 
-    .faq-pill-card.is-pinned .faq-pill-reveal-inner {
+    .faq-pill-body {
+        margin: 0 20px 17px;
         padding-top: 10px;
         border-top: 1px solid rgba(22, 54, 38, .08);
     }
@@ -1101,6 +1118,14 @@ $contactIcons = [
         line-height: 1.65;
         color: var(--lp-muted);
         overflow-wrap: anywhere;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .faq-pill-reveal,
+        .faq-pill-symbol,
+        .faq-pill-card {
+            transition: none;
+        }
     }
 
     /* CTA & KONTAK */
@@ -1581,12 +1606,17 @@ $contactIcons = [
         }
 
         .faq-pill-card {
-            padding: 14px 15px;
             border-radius: 14px;
         }
 
         .faq-pill-header {
             gap: 10px;
+            padding: 14px 15px;
+            border-radius: 14px;
+        }
+
+        .faq-pill-body {
+            margin: 0 15px 14px;
         }
 
         .faq-pill-question {
@@ -1885,21 +1915,23 @@ $contactIcons = [
 
                 <div class="faq-pill-stack" id="landingFaqList">
                     @foreach($faqItems as $fItem)
-                    <button type="button" class="faq-pill-card" aria-expanded="false">
-                        <div class="faq-pill-header">
+                    <div class="faq-pill-card">
+                        <button type="button" class="faq-pill-header" aria-expanded="false" aria-controls="faq-panel-{{ $loop->index }}" id="faq-btn-{{ $loop->index }}">
                             <span class="faq-pill-question">{{ $fItem['question'] }}</span>
                             <span class="faq-pill-symbol" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                     <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
                                 </svg>
                             </span>
-                        </div>
-                        <div class="faq-pill-reveal">
+                        </button>
+                        <div class="faq-pill-reveal" id="faq-panel-{{ $loop->index }}" role="region" aria-labelledby="faq-btn-{{ $loop->index }}">
                             <div class="faq-pill-reveal-inner">
-                                <p class="faq-pill-answer">{{ $fItem['answer'] }}</p>
+                                <div class="faq-pill-body">
+                                    <p class="faq-pill-answer">{{ $fItem['answer'] }}</p>
+                                </div>
                             </div>
                         </div>
-                    </button>
+                    </div>
                     @endforeach
                 </div>
             </div>
@@ -2036,22 +2068,30 @@ $contactIcons = [
             });
         }
 
-        // 2. Single-open FAQ Accordion (Event Delegation)
+        // 2. Single-open FAQ Accordion (ringan: hanya mengubah kartu yang terbuka & yang diklik)
         const faqList = document.getElementById('landingFaqList');
         if (faqList) {
+            let openCard = null;
+
+            const setCard = (card, open) => {
+                card.classList.toggle('is-pinned', open);
+                card.querySelector('.faq-pill-header')?.setAttribute('aria-expanded', open ? 'true' : 'false');
+            };
+
             faqList.addEventListener('click', (e) => {
-                const card = e.target.closest('.faq-pill-card');
+                const header = e.target.closest('.faq-pill-header');
+                if (!header || !faqList.contains(header)) return;
+
+                const card = header.closest('.faq-pill-card');
                 if (!card) return;
 
-                const willOpen = !card.classList.contains('is-pinned');
-                faqList.querySelectorAll('.faq-pill-card').forEach((item) => {
-                    item.classList.remove('is-pinned');
-                    item.setAttribute('aria-expanded', 'false');
-                });
-
+                const willOpen = card !== openCard;
+                if (openCard) setCard(openCard, false);
                 if (willOpen) {
-                    card.classList.add('is-pinned');
-                    card.setAttribute('aria-expanded', 'true');
+                    setCard(card, true);
+                    openCard = card;
+                } else {
+                    openCard = null;
                 }
             });
         }

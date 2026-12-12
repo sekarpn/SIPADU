@@ -47,6 +47,13 @@ class AppServiceProvider extends ServiceProvider
                 ? Carbon::parse($user->system_notifications_enabled_at)
                 : null;
 
+            // Notifikasi hanya untuk kejadian setelah akun dibuat (akun baru tidak menerima pembaruan lama)
+            // dan setelah notifikasi sistem diaktifkan.
+            $accountCreatedAt = $user->created_at ? Carbon::parse($user->created_at) : null;
+            $notificationsSince = ($accountCreatedAt && (!$notificationsEnabledAt || $accountCreatedAt->gt($notificationsEnabledAt)))
+                ? $accountCreatedAt
+                : $notificationsEnabledAt;
+
             $notificationStates = Schema::hasTable('user_notification_states')
                 ? DB::table('user_notification_states')
                 ->where('user_id', $user->id)
@@ -96,7 +103,7 @@ class AppServiceProvider extends ServiceProvider
                 // Notifikasi Admin: Pengajuan baru berstatus Pending
                 $pendingBookings = Booking::with(['user', 'auditorium'])
                     ->where('status', 'Pending')
-                    ->when($notificationsEnabledAt, fn($q) => $q->where('updated_at', '>=', $notificationsEnabledAt))
+                    ->when($notificationsSince, fn($q) => $q->where('updated_at', '>=', $notificationsSince))
                     ->latest('updated_at')
                     ->take(15)
                     ->get();
@@ -138,7 +145,7 @@ class AppServiceProvider extends ServiceProvider
 
                 $histories = BookingHistory::with(['booking.auditorium'])
                     ->whereHas('booking', fn($q) => $q->where('user_id', $user->id))
-                    ->when($notificationsEnabledAt, fn($q) => $q->where('created_at', '>=', $notificationsEnabledAt))
+                    ->when($notificationsSince, fn($q) => $q->where('created_at', '>=', $notificationsSince))
                     ->latest('created_at')
                     ->take(15)
                     ->get();
@@ -203,12 +210,12 @@ class AppServiceProvider extends ServiceProvider
             };
 
             $broadcasts = collect($systemNotificationsEnabled ? Cache::get('sipadu_admin_broadcasts', []) : [])
-                ->filter(function ($item) use ($user, $role, $notificationsEnabledAt) {
+                ->filter(function ($item) use ($user, $role, $notificationsSince) {
                     if (!is_array($item) || empty($item['id'])) {
                         return false;
                     }
 
-                    if ($notificationsEnabledAt && !empty($item['created_at']) && Carbon::parse($item['created_at'])->lt($notificationsEnabledAt)) {
+                    if ($notificationsSince && !empty($item['created_at']) && Carbon::parse($item['created_at'])->lt($notificationsSince)) {
                         return false;
                     }
 

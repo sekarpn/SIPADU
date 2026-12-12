@@ -33,9 +33,10 @@
         pointer-events: auto;
         display: inline-flex;
         align-items: center;
-        gap: 11px;
-        padding: 10px 20px 10px 12px;
-        border-radius: 999px;
+        justify-content: center;
+        gap: 0;
+        padding: 6px;
+        border-radius: 50%;
         border: 1px solid rgba(255, 255, 255, .28);
         background: #237c4d;
         color: #ffffff;
@@ -696,7 +697,7 @@
         }
 
         .sipadu-bot-launcher {
-            padding: 9px 16px 9px 11px;
+            padding: 5px;
         }
 
         .sipadu-bot-window {
@@ -776,7 +777,6 @@
                 <path d="M11 26.5H21" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
             </svg>
         </span>
-        <span>Tanya SIPADU</span>
     </button>
 </div>
 
