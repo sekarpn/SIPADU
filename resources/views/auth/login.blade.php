@@ -284,7 +284,7 @@
     .auth-field label {
         margin: 0;
         color: #20372a;
-        font-size: clamp(11.5px, min(0.95vw, 1.75dvh), 13px);
+        font-size: clamp(10.5px, min(0.82vw, 1.45dvh), 11.5px);
         font-weight: 700;
         line-height: 1.25;
     }
@@ -503,7 +503,7 @@
         }
 
         .auth-field label {
-            font-size: clamp(11px, 1.3vw, 12.5px);
+            font-size: clamp(10px, 1.15vw, 11px);
         }
 
         .auth-form input:not([type="checkbox"]) {
@@ -598,7 +598,7 @@
         }
 
         .auth-field label {
-            font-size: clamp(10px, min(2.75vw, 1.55dvh), 12px);
+            font-size: clamp(9.5px, min(2.5vw, 1.35dvh), 11px);
         }
 
         /* Font 16px mencegah iOS Safari auto-zoom saat input difokuskan */
@@ -666,7 +666,7 @@
         }
 
         .auth-field label {
-            font-size: 10px;
+            font-size: 9px;
         }
 
         .auth-form input:not([type="checkbox"]) {
@@ -736,7 +736,7 @@
         }
 
         .auth-field label {
-            font-size: 10px;
+            font-size: 9px;
         }
 
         .auth-form input:not([type="checkbox"]) {
