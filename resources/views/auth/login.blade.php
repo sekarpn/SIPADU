@@ -304,6 +304,10 @@
         transition: border-color .18s ease, box-shadow .18s ease;
     }
 
+    .auth-form input:not([type="checkbox"])::placeholder {
+        font-size: clamp(12px, 0.92vw, 13px);
+    }
+
     /* Sembunyikan ikon password bawaan browser */
     .auth-form input[type="password"]::-ms-reveal,
     .auth-form input[type="password"]::-ms-clear,
@@ -510,6 +514,10 @@
             font-size: clamp(13px, 1.5vw, 14px);
         }
 
+        .auth-form input:not([type="checkbox"])::placeholder {
+            font-size: clamp(11.5px, 1.35vw, 12.5px);
+        }
+
         .auth-form .remember-row {
             font-size: clamp(11.5px, 1.35vw, 12.5px);
         }
@@ -607,6 +615,10 @@
             padding: 0 12px;
         }
 
+        .auth-form input:not([type="checkbox"])::placeholder {
+            font-size: clamp(11.5px, 3.1vw, 13px);
+        }
+
         .auth-form .remember-row {
             font-size: clamp(12px, 3.1vw, 13px);
         }
@@ -671,6 +683,10 @@
 
         .auth-form input:not([type="checkbox"]) {
             font-size: 15px;
+        }
+
+        .auth-form input:not([type="checkbox"])::placeholder {
+            font-size: 11px;
         }
 
         .auth-form .remember-row {
@@ -741,6 +757,10 @@
 
         .auth-form input:not([type="checkbox"]) {
             font-size: 14px;
+        }
+
+        .auth-form input:not([type="checkbox"])::placeholder {
+            font-size: 11px;
         }
 
         .auth-form .remember-row {
