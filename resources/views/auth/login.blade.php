@@ -301,13 +301,13 @@
         color: #172b20;
         font-size: clamp(12px, 0.92vw, 13px);
         font-weight: 400;
-        text-align: center;
+        text-align: left;
         transition: border-color .18s ease, box-shadow .18s ease;
     }
 
     .auth-form input:not([type="checkbox"])::placeholder {
         font-size: inherit;
-        text-align: center;
+        text-align: left;
     }
 
     /* Sembunyikan ikon password bawaan browser */
@@ -337,7 +337,7 @@
 
     .auth-form .password-field input {
         margin: 0;
-        padding: 0 42px;
+        padding-right: 42px;
     }
 
     .password-toggle {
@@ -613,7 +613,7 @@
         }
 
         .auth-form .password-field input {
-            padding: 0 38px;
+            padding-right: 38px;
         }
 
         .auth-form .remember-row {
@@ -684,7 +684,7 @@
         }
 
         .auth-form .password-field input {
-            padding: 0 36px;
+            padding-right: 36px;
         }
 
         .auth-form .remember-row {
@@ -759,7 +759,7 @@
         }
 
         .auth-form .password-field input {
-            padding: 0 36px;
+            padding-right: 36px;
         }
 
         .auth-form .remember-row {

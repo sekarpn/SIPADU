@@ -299,6 +299,7 @@ $contactIcons = [
     body {
         margin: 0;
         padding-top: var(--nav-offset);
+        min-height: 100vh;
         max-width: 100%;
         overflow-x: hidden;
         overflow-x: clip;
@@ -306,7 +307,6 @@ $contactIcons = [
         font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
         background-color: #e8f1eb !important;
         background-image: linear-gradient(135deg, #f1f6f2 0%, #e8f1eb 52%, #dcebe1 100%) !important;
-        background-attachment: fixed !important;
         scrollbar-width: thin;
         scrollbar-color: rgba(22, 54, 38, 0.18) transparent;
     }
@@ -317,11 +317,9 @@ $contactIcons = [
         border-radius: clamp(16px, 1.8vw, 24px);
         overflow: hidden;
         overflow: clip;
-        background: var(--lp-glass);
+        background: linear-gradient(145deg, rgba(255, 255, 255, .82) 0%, rgba(255, 255, 255, .64) 100%);
         border: 1px solid rgba(255, 255, 255, .68);
         box-shadow: 0 18px 48px rgba(22, 54, 38, .08);
-        backdrop-filter: blur(18px) saturate(150%);
-        -webkit-backdrop-filter: blur(18px) saturate(150%);
     }
 
     /* FLOATING GLASS TOPBAR */
@@ -408,7 +406,7 @@ $contactIcons = [
         background: rgba(255, 255, 255, .85);
         color: var(--lp-ink);
         cursor: pointer;
-        transition: background-color .2s ease, border-color .2s ease;
+        transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
     }
 
     .lnav-toggle:hover {
@@ -427,24 +425,40 @@ $contactIcons = [
         position: fixed;
         top: 82px;
         left: 50%;
-        transform: translateX(-50%);
+        transform: translate3d(-50%, -8px, 0) scale(.98);
+        transform-origin: top center;
         z-index: 9998;
         width: calc(100% - 20px);
         max-height: calc(100dvh - 96px);
         overflow-y: auto;
         padding: 12px;
         border-radius: 16px;
-        background: rgba(255, 255, 255, .94);
+        background: rgba(255, 255, 255, .96);
         border: 1px solid rgba(22, 54, 38, .12);
         box-shadow: 0 16px 36px rgba(22, 54, 38, .12);
         backdrop-filter: blur(18px) saturate(150%);
         -webkit-backdrop-filter: blur(18px) saturate(150%);
         flex-direction: column;
         gap: 4px;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        will-change: transform, opacity;
+        transition:
+            transform .26s cubic-bezier(.22, 1, .36, 1),
+            opacity .2s ease,
+            visibility 0s linear .26s;
     }
 
     .lnav-drawer.is-open {
-        display: flex;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translate3d(-50%, 0, 0) scale(1);
+        transition:
+            transform .26s cubic-bezier(.22, 1, .36, 1),
+            opacity .2s ease,
+            visibility 0s linear 0s;
     }
 
     .lnav-drawer a {
@@ -926,9 +940,10 @@ $contactIcons = [
 
     /* Hindari recalculation backdrop-filter berlapis saat kartu FAQ berubah tinggi */
     .panduan-card.faq-card {
-        background: linear-gradient(145deg, rgba(255, 255, 255, .86) 0%, rgba(255, 255, 255, .72) 100%);
+        background: linear-gradient(145deg, rgba(255, 255, 255, .88) 0%, rgba(255, 255, 255, .74) 100%);
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
+        contain: layout style;
     }
 
     .panduan-heading {
@@ -1007,7 +1022,7 @@ $contactIcons = [
         overflow-wrap: anywhere;
     }
 
-    /* FAQ ACCORDION */
+    /* FAQ ACCORDION (Smooth CSS Grid Track + GPU Transform/Opacity) */
     .faq-pill-stack {
         display: flex;
         flex-direction: column;
@@ -1021,23 +1036,24 @@ $contactIcons = [
         text-align: left;
         padding: 0;
         border-radius: 15px;
-        background: rgba(255, 255, 255, .86);
+        background: rgba(255, 255, 255, .92);
         border: 1px solid rgba(22, 54, 38, .08);
         box-shadow: 0 3px 12px rgba(22, 54, 38, .03);
-        transition: background-color .2s ease, border-color .2s ease, box-shadow .24s ease;
+        contain: layout style;
+        transition: background-color .2s ease, border-color .2s ease;
     }
 
     @media (hover: hover) {
         .faq-pill-card:hover:not(.is-pinned) {
-            background: rgba(255, 255, 255, .98);
+            background: #ffffff;
             border-color: rgba(35, 124, 77, .22);
         }
     }
 
     .faq-pill-card.is-pinned {
-        background: #fff;
+        background: #ffffff;
         border-color: rgba(35, 124, 77, .34);
-        box-shadow: 0 10px 24px rgba(22, 54, 38, .07);
+        box-shadow: 0 8px 20px rgba(22, 54, 38, .06);
     }
 
     .faq-pill-header {
@@ -1079,8 +1095,8 @@ $contactIcons = [
         align-items: center;
         justify-content: center;
         color: var(--lp-green);
-        transform: translateZ(0) rotate(0deg);
-        transition: transform .28s cubic-bezier(.22, 1, .36, 1);
+        transform: translate3d(0, 0, 0) rotate(0deg);
+        transition: transform .3s cubic-bezier(.22, 1, .36, 1);
         will-change: transform;
     }
 
@@ -1090,27 +1106,33 @@ $contactIcons = [
     }
 
     .faq-pill-card.is-pinned .faq-pill-symbol {
-        transform: translateZ(0) rotate(180deg);
+        transform: translate3d(0, 0, 0) rotate(180deg);
     }
 
     .faq-pill-reveal {
-        height: 0;
-        overflow: hidden;
+        display: grid;
+        grid-template-rows: 0fr;
         opacity: 0;
         visibility: hidden;
-        will-change: height, opacity;
         transition:
-            height .28s cubic-bezier(.22, 1, .36, 1),
-            opacity .22s ease;
+            grid-template-rows .3s cubic-bezier(.22, 1, .36, 1),
+            opacity .22s ease,
+            visibility 0s linear .3s;
     }
 
     .faq-pill-card.is-pinned .faq-pill-reveal {
+        grid-template-rows: 1fr;
         opacity: 1;
         visibility: visible;
+        transition:
+            grid-template-rows .3s cubic-bezier(.22, 1, .36, 1),
+            opacity .24s ease .03s,
+            visibility 0s linear 0s;
     }
 
     .faq-pill-reveal-inner {
-        display: flow-root;
+        min-height: 0;
+        overflow: hidden;
     }
 
     .faq-pill-body {
@@ -1118,15 +1140,19 @@ $contactIcons = [
         padding-top: 10px;
         border-top: 1px solid rgba(22, 54, 38, .08);
         opacity: 0;
-        transform: translateY(-6px);
+        transform: translate3d(0, -6px, 0);
+        will-change: transform, opacity;
         transition:
-            opacity .22s ease,
-            transform .28s cubic-bezier(.22, 1, .36, 1);
+            opacity .2s ease,
+            transform .3s cubic-bezier(.22, 1, .36, 1);
     }
 
     .faq-pill-card.is-pinned .faq-pill-body {
         opacity: 1;
-        transform: translateY(0);
+        transform: translate3d(0, 0, 0);
+        transition:
+            opacity .24s ease .04s,
+            transform .3s cubic-bezier(.22, 1, .36, 1);
     }
 
     .faq-pill-answer {
@@ -1139,6 +1165,7 @@ $contactIcons = [
 
     @media (prefers-reduced-motion: reduce) {
 
+        .lnav-drawer,
         .faq-pill-reveal,
         .faq-pill-body,
         .faq-pill-symbol,
@@ -1463,6 +1490,10 @@ $contactIcons = [
 
         .lnav-toggle {
             display: inline-flex;
+        }
+
+        .lnav-drawer {
+            display: flex;
         }
 
         .hero {
@@ -2084,76 +2115,22 @@ $contactIcons = [
 
             window.addEventListener('resize', () => {
                 if (window.innerWidth > 940) closeDrawer();
+            }, {
+                passive: true
             });
         }
 
-        // 2. Single-open FAQ Accordion (animasi tinggi piksel eksplisit dengan rAF agar mulus & responsif)
+        // 2. Single-open FAQ Accordion (Pure CSS grid-template-rows tanpa forced reflow JS)
         const faqList = document.getElementById('landingFaqList');
         if (faqList) {
             let openCard = null;
-            const rafMap = new WeakMap();
 
-            const cancelPendingFrame = (panel) => {
-                const frameId = rafMap.get(panel);
-                if (frameId) {
-                    cancelAnimationFrame(frameId);
-                    rafMap.delete(panel);
-                }
-            };
-
-            const openCardPanel = (card) => {
+            const setCardState = (card, isOpen) => {
+                if (!card) return;
+                card.classList.toggle('is-pinned', isOpen);
                 const header = card.querySelector('.faq-pill-header');
-                const panel = card.querySelector('.faq-pill-reveal');
-                const inner = card.querySelector('.faq-pill-reveal-inner');
-                if (!panel || !inner) return;
-
-                cancelPendingFrame(panel);
-
-                const currentHeight = panel.getBoundingClientRect().height;
-                panel.style.visibility = 'visible';
-                panel.style.height = `${currentHeight}px`;
-
-                card.classList.add('is-pinned');
-                header?.setAttribute('aria-expanded', 'true');
-
-                const targetHeight = inner.offsetHeight;
-                const frameId = requestAnimationFrame(() => {
-                    panel.style.height = `${targetHeight}px`;
-                    rafMap.delete(panel);
-                });
-                rafMap.set(panel, frameId);
+                header?.setAttribute('aria-expanded', String(isOpen));
             };
-
-            const closeCardPanel = (card) => {
-                const header = card.querySelector('.faq-pill-header');
-                const panel = card.querySelector('.faq-pill-reveal');
-                if (!panel) return;
-
-                cancelPendingFrame(panel);
-
-                const currentHeight = panel.getBoundingClientRect().height;
-                panel.style.height = `${currentHeight}px`;
-
-                const frameId = requestAnimationFrame(() => {
-                    card.classList.remove('is-pinned');
-                    header?.setAttribute('aria-expanded', 'false');
-                    panel.style.height = '0px';
-                    rafMap.delete(panel);
-                });
-                rafMap.set(panel, frameId);
-            };
-
-            faqList.querySelectorAll('.faq-pill-reveal').forEach((panel) => {
-                panel.addEventListener('transitionend', (e) => {
-                    if (e.target !== panel || e.propertyName !== 'height') return;
-                    const card = panel.closest('.faq-pill-card');
-                    if (card?.classList.contains('is-pinned')) {
-                        panel.style.height = 'auto';
-                    } else {
-                        panel.style.visibility = 'hidden';
-                    }
-                });
-            });
 
             faqList.addEventListener('click', (e) => {
                 const header = e.target.closest('.faq-pill-header');
@@ -2164,11 +2141,11 @@ $contactIcons = [
 
                 const willOpen = card !== openCard;
                 if (openCard) {
-                    closeCardPanel(openCard);
+                    setCardState(openCard, false);
                 }
 
                 if (willOpen) {
-                    openCardPanel(card);
+                    setCardState(card, true);
                     openCard = card;
                 } else {
                     openCard = null;
