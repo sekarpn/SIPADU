@@ -34,6 +34,8 @@ return [
             'endpoint' => env('AWS_ENDPOINT_URL_S3'),
             'use_path_style_endpoint' => true,
             'throw' => true,
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
         ],
     ],
 

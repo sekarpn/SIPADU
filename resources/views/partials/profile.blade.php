@@ -1734,11 +1734,10 @@ $activeTab = 'profil';
                             <input id="profileEmail"
                                 type="email"
                                 name="email"
-                                value="{{ $submittedSection === 'personal' ? old('email', $userEmail) : $userEmail }}"
-                                data-edit-placeholder="Masukkan email"
-                                placeholder="{{ $initPersonalEdit ? 'Masukkan email' : '' }}"
-                                {{ $initPersonalEdit ? '' : 'readonly tabindex=-1' }}
-                                required>
+                                value="{{ $userEmail }}"
+                                readonly
+                                tabindex="-1"
+                                data-permanent-readonly>
                             @error('email')
                             <div class="settings-error">{{ $message }}</div>
                             @enderror
@@ -2930,7 +2929,7 @@ $activeTab = 'profil';
             const actionBar = card.querySelector('[data-card-actions]');
             const cancelBtn = card.querySelector('[data-card-cancel-btn]');
 
-            const textInputs = Array.from(card.querySelectorAll('.settings-fields-grid input[name]:not([type="hidden"]):not([type="file"])'));
+            const textInputs = Array.from(card.querySelectorAll('.settings-fields-grid input[name]:not([type="hidden"]):not([type="file"]):not([data-permanent-readonly])'));
             const glassSelects = Array.from(card.querySelectorAll('[data-glass-select]'));
 
             const originalInputValues = new Map(textInputs.map(function(inp) {
@@ -2946,6 +2945,7 @@ $activeTab = 'profil';
                 card.classList.toggle('is-card-editing', editing);
 
                 textInputs.forEach(function(inp) {
+                    if (inp.hasAttribute('data-permanent-readonly')) return;
                     if (editing) {
                         inp.removeAttribute('readonly');
                         inp.removeAttribute('tabindex');
