@@ -318,6 +318,11 @@
                 </div>
 
                 <div class="user-item">
+                    <label>Status Akun</label>
+                    <div>{{ $user->isActive() ? 'Aktif' : 'Nonaktif' }}</div>
+                </div>
+
+                <div class="user-item">
                     <label>Jumlah Riwayat Peminjaman</label>
                     <div>{{ $user->bookings_count }} pengajuan</div>
                 </div>
@@ -337,18 +342,18 @@
 
                 <form
                     method="POST"
-                    action="{{ route('admin.users.delete', $user) }}"
-                    onsubmit="return confirm('Yakin ingin menghapus pengguna ini?')"
+                    action="{{ route('admin.users.toggle', $user) }}"
+                    onsubmit="return confirm('{{ $user->isActive() ? 'Nonaktifkan' : 'Aktifkan' }} akun pengguna ini?')"
                 >
                     @csrf
-                    @method('DELETE')
+                    @method('PATCH')
 
                     <button
                         class="user-btn danger"
                         type="submit"
                         {{ (string) $user->getAuthIdentifier() === (string) auth()->id() ? 'disabled' : '' }}
                     >
-                        Hapus Pengguna
+                        {{ $user->isActive() ? 'Nonaktifkan Akun' : 'Aktifkan Akun' }}
                     </button>
                 </form>
             </div>

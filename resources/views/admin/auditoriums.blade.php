@@ -2121,7 +2121,7 @@ $campusLocations = [
                 </div>
                 <div class="aud-upload-text-wrap">
                     <div class="aud-upload-title" id="audUploadTitle">Seret &amp; lepas foto di sini, atau <span>pilih file</span></div>
-                    <div class="aud-upload-sub" id="audDropzoneSub">Unggah banyak foto, maksimal 2 MB per foto (JPG, JPEG, PNG, WEBP)</div>
+                    <div class="aud-upload-sub" id="audDropzoneSub">Unggah banyak foto, maksimal 5 MB per foto (JPG, JPEG, PNG, WEBP)</div>
                 </div>
             </div>
 
@@ -2203,7 +2203,7 @@ $campusLocations = [
 <script>
     const audSaveRoute = "{{ route('admin.auditoriums.save') }}";
     const AUD_SLIDE_INTERVAL = 4000;
-    const AUD_MAX_FILE_BYTES = 2 * 1024 * 1024;
+    const AUD_MAX_FILE_BYTES = 5 * 1024 * 1024;
     let audStagedFiles = [];
 
     /* DROPDOWN KARTU DI UKURAN HP */
@@ -2615,7 +2615,7 @@ $campusLocations = [
             dropzone.classList.remove('is-compact');
             title.innerHTML = 'Seret &amp; lepas foto di sini, atau <span>pilih file</span>';
             sub.style.display = '';
-            sub.textContent = 'Unggah banyak foto sekaligus, maksimal 2 MB per foto (JPG, JPEG, PNG, WEBP)';
+            sub.textContent = 'Unggah banyak foto sekaligus, maksimal 5 MB per foto (JPG, JPEG, PNG, WEBP)';
             return;
         }
 
@@ -2679,7 +2679,7 @@ $campusLocations = [
             }
 
             if (file.size > AUD_MAX_FILE_BYTES) {
-                rejectedMessages.push(file.name + ' (ukuran melebihi 2 MB)');
+                rejectedMessages.push(file.name + ' (ukuran melebihi 5 MB)');
                 return;
             }
 

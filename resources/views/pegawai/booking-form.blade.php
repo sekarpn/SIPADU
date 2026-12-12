@@ -2668,7 +2668,7 @@ $wizardSteps = [
                                         <span>pilih berkas</span>
                                     </div>
                                     <div class="doc-aud-upload-sub">
-                                        {{ $hasExistingSurat ? 'Opsional jika tidak mengganti · Otomatis mengganti file lama saat dipilih · Maksimal 2 MB.' : 'Format PDF (.pdf) · Maksimal 2 MB.' }}
+                                        {{ $hasExistingSurat ? 'Opsional jika tidak mengganti · Otomatis mengganti file lama saat dipilih · Maksimal 5 MB.' : 'Format PDF (.pdf) · Maksimal 5 MB.' }}
                                     </div>
                                 </div>
                                 <div class="doc-uploaded-inline" id="suratUploadedBar">
@@ -2681,7 +2681,7 @@ $wizardSteps = [
                                         <button type="button" class="doc-uploaded-remove" id="removeSuratFileBtn">Hapus</button>
                                     </div>
                                 </div>
-                                <div class="doc-upload-warning" id="suratUploadWarning" role="alert"></div>
+                                <p class="notice" id="suratUploadWarning" role="alert" style="display:none;"></p>
                                 <p id="suratClientError" class="notice" style="display:none;">Silakan unggah dokumen Surat Peminjaman terlebih dahulu.</p>
                                 @error('surat') <p class="notice">{{ $message }}</p> @enderror
                             </div>
@@ -2714,7 +2714,7 @@ $wizardSteps = [
                                         <span>pilih berkas</span>
                                     </div>
                                     <div class="doc-aud-upload-sub">
-                                        {{ $hasExistingProposal ? 'Opsional jika tidak mengganti · Otomatis mengganti file lama saat dipilih · Maksimal 2 MB.' : 'Format PDF (.pdf) · Maksimal 2 MB.' }}
+                                        {{ $hasExistingProposal ? 'Opsional jika tidak mengganti · Otomatis mengganti file lama saat dipilih · Maksimal 5 MB.' : 'Format PDF (.pdf) · Maksimal 5 MB.' }}
                                     </div>
                                 </div>
                                 <div class="doc-uploaded-inline" id="proposalUploadedBar">
@@ -2727,7 +2727,7 @@ $wizardSteps = [
                                         <button type="button" class="doc-uploaded-remove" id="removeProposalFileBtn">Hapus</button>
                                     </div>
                                 </div>
-                                <div class="doc-upload-warning" id="proposalUploadWarning" role="alert"></div>
+                                <p class="notice" id="proposalUploadWarning" role="alert" style="display:none;"></p>
                                 <p id="proposalClientError" class="notice" style="display:none;">Silakan unggah dokumen Proposal Kegiatan terlebih dahulu.</p>
                                 @error('proposal') <p class="notice">{{ $message }}</p> @enderror
                             </div>
@@ -3442,7 +3442,7 @@ $wizardSteps = [
         /* ==========================================================================
 4. FILE UPLOAD & PDF PREVIEW (STEP 5)
            ========================================================================== */
-        const MAX_PDF_BYTES = 2 * 1024 * 1024; // 2 MB
+        const MAX_PDF_BYTES = 5 * 1024 * 1024; // 5 MB
         const formatBytes = bytes => {
             if (!Number.isFinite(bytes) || bytes <= 0) return '';
             const units = ['B', 'KB', 'MB'];
@@ -3533,19 +3533,20 @@ $wizardSteps = [
             body.append('file', file, file.name);
 
             try {
+                const payload = await window.SipaduUpload.prepare(body, csrf);
                 const res = await fetch(uploadUrl, {
                     method: 'POST',
                     headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
-                    body,
+                    body: payload,
                     credentials: 'same-origin',
                 });
 
-                // File ditolak server (mis. > 2 MB): hanya file ini yang dibatalkan.
+                // File ditolak server (mis. > 5 MB): hanya file ini yang dibatalkan.
                 if (res.status === 413 || res.status === 422) {
                     const j = await res.json().catch(() => ({}));
                     return {
                         status: 'rejected',
-                        message: (res.status === 413 ? '' : (j.message || '')) || 'Ukuran berkas melebihi batas maksimal 2 MB.',
+                        message: (res.status === 413 ? '' : (j.message || '')) || 'Ukuran berkas melebihi batas maksimal 5 MB.',
                     };
                 }
 
@@ -3678,7 +3679,7 @@ $wizardSteps = [
                 }
 
                 if (file.size > MAX_PDF_BYTES) {
-                    rejectFile(`Ukuran berkas (${formatBytes(file.size)}) melebihi batas maksimal 2 MB. Silakan pilih file yang lebih kecil.`);
+                    rejectFile(`Ukuran berkas (${formatBytes(file.size)}) melebihi batas maksimal 5 MB. Silakan pilih file yang lebih kecil.`);
                     return;
                 }
 
@@ -3703,7 +3704,7 @@ $wizardSteps = [
                         } else if (result.status === 'rejected') {
                             // Hanya file yang gagal yang dibuang.
                             resetThisFile();
-                            showWarning(result.message || 'Ukuran berkas melebihi batas maksimal 2 MB.');
+                            showWarning(result.message || 'Ukuran berkas melebihi batas maksimal 5 MB.');
                         }
                     });
                 }
@@ -3762,7 +3763,7 @@ $wizardSteps = [
                     const f = input?.files?.[0] || pickedFile;
                     if (f && f.size > MAX_PDF_BYTES) {
                         resetThisFile();
-                        showWarning(`Ukuran berkas (${formatBytes(f.size)}) melebihi batas maksimal 2 MB. Silakan pilih file yang lebih kecil.`);
+                        showWarning(`Ukuran berkas (${formatBytes(f.size)}) melebihi batas maksimal 5 MB. Silakan pilih file yang lebih kecil.`);
                         return false;
                     }
                     return true;
@@ -4223,7 +4224,7 @@ $wizardSteps = [
                     return;
                 }
             }
-            // Pastikan tidak ada file > 2 MB yang terkirim. Hanya file bermasalah yang dibuang.
+            // Pastikan tidak ada file > 5 MB yang terkirim. Hanya file bermasalah yang dibuang.
             const suratSizeOk = suratUploader.checkSize();
             const proposalSizeOk = proposalUploader.checkSize();
             if (!suratSizeOk || !proposalSizeOk) {

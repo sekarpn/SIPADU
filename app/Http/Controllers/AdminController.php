@@ -138,7 +138,7 @@ class AdminController extends Controller
             'description' => 'nullable|string',
             'facilities' => 'nullable|string',
             'images' => 'nullable|array',
-            'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:2048',
+            'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
             'remove_images' => 'nullable|array',
             'remove_images.*' => 'string',
         ], [
@@ -151,7 +151,7 @@ class AdminController extends Controller
             'jam_selesai.after' => 'Jam selesai harus lebih akhir dari jam mulai.',
             'images.*.image' => 'Semua file yang diunggah harus berupa gambar.',
             'images.*.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
-            'images.*.max' => 'Ukuran setiap foto maksimal 2 MB.',
+            'images.*.max' => 'Ukuran setiap foto maksimal 5 MB.',
         ]);
 
         // Fallback agar halaman lama yang masih membaca kolom `location` tetap terisi
@@ -408,7 +408,7 @@ class AdminController extends Controller
             'name' => 'required|string|max:255',
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id), new UpnvjEmail($request->input('role'))],
             'phone' => 'nullable|string|max:30',
-            'nim_nip' => ['nullable', 'string|max:50', Rule::unique('users', 'nim_nip')->ignore($user->id)],
+            'nim_nip' => ['nullable', 'string', 'max:50', Rule::unique('users', 'nim_nip')->ignore($user->id)],
             'role' => 'required|in:mahasiswa,pegawai,admin',
             'password' => 'nullable|string|min:8|confirmed',
         ]);
@@ -443,27 +443,23 @@ class AdminController extends Controller
         return redirect()->route('admin.users')->with('success', 'Data pengguna berhasil diperbarui.');
     }
 
-    public function deleteUser(User $user)
+    /** Aktifkan / nonaktifkan akun. Data pengguna dan riwayat peminjamannya tidak dihapus. */
+    public function toggleUserStatus(User $user)
     {
         if ((string) $user->getAuthIdentifier() === (string) Auth::id()) {
-            return back()->with('error', 'Akun yang sedang digunakan tidak dapat dihapus.');
+            return back()->with('error', 'Akun yang sedang digunakan tidak dapat dinonaktifkan.');
         }
 
-        if ($user->bookings()->exists()) {
-            return back()->with('error', 'Pengguna tidak dapat dihapus karena masih memiliki riwayat peminjaman.');
-        }
+        $active = !$user->isActive();
 
-        try {
-            $user->delete();
-        } catch (QueryException $e) {
-            report($e);
+        // remember_token diganti agar cookie "Ingat saya" lama tidak berlaku lagi.
+        $user->forceFill([
+            'is_active' => $active,
+            'remember_token' => \Illuminate\Support\Str::random(60),
+        ])->save();
 
-            return back()->with(
-                'error',
-                'Pengguna tidak dapat dihapus karena masih terhubung dengan data lain. Periksa kembali riwayat dan relasi data pengguna tersebut.'
-            );
-        }
-
-        return redirect()->route('admin.users')->with('success', 'Pengguna berhasil dihapus.');
+        return back()->with('success', $active
+            ? "Akun {$user->name} berhasil diaktifkan kembali."
+            : "Akun {$user->name} berhasil dinonaktifkan. Data peminjamannya tetap tersimpan.");
     }
 }

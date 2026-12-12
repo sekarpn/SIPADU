@@ -83,6 +83,20 @@ class AuthController extends Controller
                 ->onlyInput('email');
         }
 
+        // Dicek setelah password benar, agar status akun tidak terbaca oleh orang lain.
+        $user = Auth::user();
+
+        if ($user instanceof User && !$user->isActive()) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()
+                ->route('login')
+                ->with('inactive', \App\Http\Middleware\EnsureAccountActive::MESSAGE)
+                ->withInput($request->only('email'));
+        }
+
         $request->session()->regenerate();
 
         if ($remember) {

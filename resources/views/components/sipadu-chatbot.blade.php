@@ -36,7 +36,7 @@
         justify-content: center;
         gap: 0;
         padding: 6px;
-        border-radius: 50%;
+        border-radius: 999px;
         border: 1px solid rgba(255, 255, 255, .28);
         background: #237c4d;
         color: #ffffff;
@@ -690,6 +690,22 @@
         cursor: wait;
     }
 
+    .sipadu-bot-launcher-label {
+        padding: 0 14px 0 10px;
+        white-space: nowrap;
+    }
+
+    /* LAYAR KECIL: hanya robot; teks muncul setelah diketuk */
+    @media (max-width: 768px) {
+        .sipadu-bot-launcher-label {
+            display: none;
+        }
+
+        .sipadu-bot-launcher.is-expanded .sipadu-bot-launcher-label {
+            display: inline;
+        }
+    }
+
     @media (max-width: 480px) {
         .sipadu-bot-dock {
             right: 16px;
@@ -777,6 +793,7 @@
                 <path d="M11 26.5H21" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
             </svg>
         </span>
+        <span class="sipadu-bot-launcher-label">Tanya Sipadu</span>
     </button>
 </div>
 
@@ -956,7 +973,29 @@
             handleEl.addEventListener('pointercancel', finishDrag);
         }
 
-        attachDockDrag(launcher, () => toggleChat());
+        /* Layar kecil: ketukan pertama memunculkan "Tanya Sipadu", ketukan kedua membuka chat. */
+        const smallScreen = window.matchMedia('(max-width: 768px)');
+        let collapseTimer = null;
+
+        function setLauncherExpanded(expanded) {
+            clearTimeout(collapseTimer);
+            launcher.classList.toggle('is-expanded', expanded);
+            if (dock.style.left) snapDockToEdge(false);
+            if (expanded) collapseTimer = setTimeout(() => setLauncherExpanded(false), 5000);
+        }
+
+        document.addEventListener('pointerdown', e => {
+            if (launcher.classList.contains('is-expanded') && !dock.contains(e.target)) setLauncherExpanded(false);
+        });
+
+        attachDockDrag(launcher, () => {
+            if (smallScreen.matches && !win.classList.contains('is-open') && !launcher.classList.contains('is-expanded')) {
+                setLauncherExpanded(true);
+                return;
+            }
+            if (launcher.classList.contains('is-expanded')) setLauncherExpanded(false);
+            toggleChat();
+        });
         attachDockDrag(headerHandle, null);
 
         window.addEventListener('resize', function() {

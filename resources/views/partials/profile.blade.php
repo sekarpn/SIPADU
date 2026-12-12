@@ -1672,7 +1672,7 @@ $activeTab = 'profil';
                                             <span>Hapus Foto</span>
                                         </button>
                                     </div>
-                                    <div id="profilePhotoHint" class="settings-photo-hint">Format JPG, JPEG, PNG, atau WEBP (maks. 2 MB).</div>
+                                    <div id="profilePhotoHint" class="settings-photo-hint">Format JPG, JPEG, PNG, atau WEBP (maks. 5 MB).</div>
                                     <div id="profilePhotoClientError" class="settings-error" hidden></div>
                                 </div>
 
@@ -3032,7 +3032,7 @@ $activeTab = 'profil';
                             photoClientError.textContent = '';
                         }
                         if (photoHint) {
-                            photoHint.textContent = 'Format JPG, JPEG, PNG, atau WEBP (maks. 2 MB).';
+                            photoHint.textContent = 'Format JPG, JPEG, PNG, atau WEBP (maks. 5 MB).';
                         }
                         updatePhotoPreview(savedPhotoUrl, false);
                     }
@@ -3072,10 +3072,10 @@ $activeTab = 'profil';
                     return;
                 }
 
-                if (file.size > 2 * 1024 * 1024) {
+                if (file.size > 5 * 1024 * 1024) {
                     photoInput.value = '';
                     if (photoClientError) {
-                        photoClientError.textContent = 'Ukuran foto profil maksimal 2 MB.';
+                        photoClientError.textContent = 'Ukuran foto profil maksimal 5 MB.';
                         photoClientError.hidden = false;
                     }
                     return;

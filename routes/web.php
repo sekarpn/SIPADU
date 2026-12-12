@@ -5,6 +5,7 @@ use App\Http\Controllers\{
     AuthController,
     BookingController,
     ChatbotController,
+    ChunkUploadController,
     MediaController,
     DashboardController,
     PublicController
@@ -46,6 +47,11 @@ Route::post('/session/ping', fn() => response()->json(['ok' => true]))
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
+
+// UPLOAD BERTAHAP (file sampai 5 MB)
+Route::post('/uploads/chunk', [ChunkUploadController::class, 'store'])
+    ->middleware(['auth', 'throttle:200,1'])
+    ->name('uploads.chunk');
 
 // NOTIFIKASI TOPBAR (SEMUA ROLE TERAUTENTIKASI)
 Route::middleware('auth')->group(function () {
@@ -203,7 +209,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/pengguna/{user}', [AdminController::class, 'showUser'])->name('users.show');
         Route::get('/pengguna/{user}/edit', [AdminController::class, 'editUser'])->name('users.edit');
         Route::put('/pengguna/{user}', [AdminController::class, 'updateUser'])->name('users.update');
-        Route::delete('/pengguna/{user}', [AdminController::class, 'deleteUser'])->name('users.delete');
+        Route::patch('/pengguna/{user}/status', [AdminController::class, 'toggleUserStatus'])->name('users.toggle');
 
         // PROFIL ADMIN
         Route::get('/profil', [DashboardController::class, 'profile'])->name('profile');

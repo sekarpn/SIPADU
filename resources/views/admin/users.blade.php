@@ -12,6 +12,8 @@ $hasUsers = $userCollection->count() > 0;
 @endphp
 
 <style>
+    .up-inactive-pill { display:inline-block; margin-top:4px; padding:3px 9px; border-radius:999px; background:#fee2e2; color:#991b1b; font-size:11px; font-weight:700; }
+
     .user-page {
         --up-ink: #163626;
         --up-muted: #4c6456;
@@ -1526,6 +1528,9 @@ $hasUsers = $userCollection->count() > 0;
                         <td>{{ $u->nim_nip ?: '—' }}</td>
                         <td>
                             <span class="role-pill {{ $roleLower }}">{{ $roleLabel }}</span>
+                            @unless($u->isActive())
+                            <span class="up-inactive-pill">Nonaktif</span>
+                            @endunless
                         </td>
                         <td>
                             <span class="up-joined-date">{{ $joinedDate }}</span>
@@ -1565,12 +1570,13 @@ $hasUsers = $userCollection->count() > 0;
 
                                 <button
                                     type="button"
-                                    class="up-btn danger js-open-delete-user"
-                                    data-delete-url="{{ route('admin.users.delete', $u) }}"
+                                    class="up-btn {{ $u->isActive() ? 'danger' : 'edit' }} js-open-toggle-user"
+                                    data-toggle-url="{{ route('admin.users.toggle', $u) }}"
+                                    data-active="{{ $u->isActive() ? '1' : '0' }}"
                                     data-user-name="{{ $u->name }}"
                                     data-user-email="{{ $u->email }}"
                                     {{ $isSelf ? 'disabled' : '' }}>
-                                    Hapus
+                                    {{ $u->isActive() ? 'Nonaktifkan' : 'Aktifkan' }}
                                 </button>
                             </div>
                         </td>
@@ -1811,8 +1817,8 @@ $hasUsers = $userCollection->count() > 0;
                 <line x1="14" x2="14" y1="11" y2="17" />
             </svg>
         </div>
-        <h3 id="deleteUserModalTitle">Hapus Pengguna?</h3>
-        <p>Tindakan ini bersifat permanen dan akun pengguna tidak dapat dipulihkan setelah dihapus.</p>
+        <h3 id="deleteUserModalTitle">Nonaktifkan Pengguna?</h3>
+        <p id="toggleUserDescription">Pengguna tidak dapat login sampai diaktifkan kembali. Data dan riwayat peminjaman tetap tersimpan.</p>
 
         <div class="sipadu-user-delete-target">
             <strong id="deleteUserTargetName">-</strong>
@@ -1821,10 +1827,10 @@ $hasUsers = $userCollection->count() > 0;
 
         <form method="POST" id="deleteUserForm" action="">
             @csrf
-            @method('DELETE')
+            @method('PATCH')
             <div class="sipadu-user-delete-actions">
                 <button type="button" class="up-btn secondary" id="cancelDeleteUserBtn">Batal</button>
-                <button type="submit" class="up-btn danger-solid">Ya, Hapus</button>
+                <button type="submit" class="up-btn danger-solid" id="toggleUserSubmit">Ya, Nonaktifkan</button>
             </div>
         </form>
     </div>
@@ -2050,10 +2056,16 @@ $hasUsers = $userCollection->count() > 0;
             });
         }
 
-        function openDeleteUserModal(deleteUrl, userName, userEmail) {
+        function openDeleteUserModal(deleteUrl, userName, userEmail, isActive) {
             if (!deleteModal || !deleteForm) return;
             closeAllUserDrawers();
             deleteForm.action = deleteUrl || '';
+            const verb = isActive ? 'Nonaktifkan' : 'Aktifkan';
+            document.getElementById('deleteUserModalTitle').textContent = verb + ' Pengguna?';
+            document.getElementById('toggleUserSubmit').textContent = 'Ya, ' + verb;
+            document.getElementById('toggleUserDescription').textContent = isActive
+                ? 'Pengguna tidak dapat login sampai diaktifkan kembali. Data dan riwayat peminjaman tetap tersimpan.'
+                : 'Pengguna akan dapat login kembali seperti biasa.';
             if (deleteTargetName) deleteTargetName.textContent = userName || 'Pengguna';
             if (deleteTargetEmail) deleteTargetEmail.textContent = userEmail || '-';
             lockUserPageScroll();
@@ -2066,10 +2078,10 @@ $hasUsers = $userCollection->count() > 0;
             unlockUserPageScroll();
         }
 
-        document.querySelectorAll('.js-open-delete-user').forEach(function(btn) {
+        document.querySelectorAll('.js-open-toggle-user').forEach(function(btn) {
             btn.addEventListener('click', function() {
                 if (btn.disabled) return;
-                openDeleteUserModal(btn.dataset.deleteUrl, btn.dataset.userName, btn.dataset.userEmail);
+                openDeleteUserModal(btn.dataset.toggleUrl, btn.dataset.userName, btn.dataset.userEmail, btn.dataset.active === '1');
             });
         });
 

@@ -1003,6 +1003,7 @@
     @endauth
 
     <script src="{{ asset('js/sipadu-select.js') }}?v=1"></script>
+    <script src="{{ asset('js/sipadu-upload.js') }}?v=1" data-chunk-url="{{ route('uploads.chunk', [], false) }}" data-navigate-once></script>
     @stack('scripts')
 
 </body>

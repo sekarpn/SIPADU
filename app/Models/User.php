@@ -36,6 +36,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'system_notifications' => 'boolean',
+            'is_active' => 'boolean',
             'system_notifications_enabled_at' => 'datetime',
         ];
     }
@@ -43,6 +44,12 @@ class User extends Authenticatable
     public function getProfilePhotoUrlAttribute(): ?string
     {
         return \App\Support\Media::url($this->profile_photo_path);
+    }
+
+    public function isActive(): bool
+    {
+        // null dianggap aktif (kolom belum ada / data lama).
+        return $this->is_active === null || (bool) $this->is_active;
     }
 
     public function bookings()

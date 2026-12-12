@@ -814,6 +814,13 @@
                 </div>
                 @endif
 
+                @if (session('inactive'))
+                <div role="alert" style="margin:0 0 16px;padding:12px 14px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;line-height:1.5;">
+                    <strong style="display:block;">Akun nonaktif</strong>
+                    {{ session('inactive') }}
+                </div>
+                @endif
+
                 <form method="POST" action="{{ route('login.post') }}">
                     @csrf
 

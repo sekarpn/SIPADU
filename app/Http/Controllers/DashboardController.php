@@ -198,12 +198,12 @@ class DashboardController extends Controller
             'position.required' => 'Jabatan wajib dipilih.',
             'profile_photo.image' => 'File foto profil harus berupa gambar.',
             'profile_photo.mimes' => 'Format foto profil harus JPG, JPEG, PNG, atau WEBP.',
-            'profile_photo.max' => 'Ukuran foto profil maksimal 2 MB.',
+            'profile_photo.max' => 'Ukuran foto profil maksimal 5 MB.',
         ];
 
         if ($section === 'identity') {
             $r->validate([
-                'profile_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+                'profile_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
                 'remove_profile_photo' => 'nullable|boolean',
             ], $messages);
 
@@ -284,7 +284,7 @@ class DashboardController extends Controller
             'study_program' => $user->role === 'mahasiswa' ? 'required|string|max:150' : 'nullable|string|max:150',
             'employee_unit' => $user->role === 'pegawai' ? 'required|string|max:150' : 'nullable|string|max:150',
             'position' => $user->role === 'pegawai' ? 'required|string|max:150' : 'nullable|string|max:150',
-            'profile_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'profile_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'remove_profile_photo' => 'nullable|boolean',
         ], $messages);
 

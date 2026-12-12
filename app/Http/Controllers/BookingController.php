@@ -29,8 +29,8 @@ class BookingController extends Controller
 
     private const DRAFT_TTL_DAYS = 7;
 
-    /** Batas ukuran PDF (KB). Vercel membatasi body request ±4,5 MB, jadi 2 MB per file aman untuk 2 file sekaligus. */
-    private const MAX_PDF_KB = 2048;
+    /** Batas ukuran PDF (KB). File besar dikirim bertahap (lihat App\Support\ChunkedUpload). */
+    private const MAX_PDF_KB = \App\Support\ChunkedUpload::MAX_FILE_KB;
 
     private const NOTE_PENDING   = '[Pengajuan menunggu verifikasi admin]';
     private const NOTE_APPROVED  = '[Pengajuan disetujui admin]';
@@ -180,8 +180,8 @@ class BookingController extends Controller
     {
         $msgs = [];
         foreach (['surat' => 'Surat Peminjaman', 'proposal' => 'Proposal Kegiatan', 'file' => 'Berkas'] as $field => $label) {
-            $msgs["{$field}.max"] = "Ukuran {$label} melebihi batas maksimal 2 MB. Silakan pilih file yang lebih kecil.";
-            $msgs["{$field}.uploaded"] = "{$label} gagal diunggah karena ukurannya melebihi batas maksimal 2 MB.";
+            $msgs["{$field}.max"] = "Ukuran {$label} melebihi batas maksimal 5 MB. Silakan pilih file yang lebih kecil.";
+            $msgs["{$field}.uploaded"] = "{$label} gagal diunggah karena ukurannya melebihi batas maksimal 5 MB.";
             $msgs["{$field}.mimes"] = "{$label} harus berformat PDF (.pdf).";
             $msgs["{$field}.required"] = "{$label} wajib diunggah.";
         }
@@ -1094,13 +1094,13 @@ class BookingController extends Controller
                 'booking_date' => ['required', 'date', 'after_or_equal:' . $minDateString],
                 'start_time' => 'required|date_format:H:i',
                 'end_time' => 'required|date_format:H:i|after:start_time',
-                'surat' => ($draftSuratPath ? 'nullable' : 'required') . '|file|mimes:pdf|max:2048',
-                'proposal' => ($draftProposalPath ? 'nullable' : 'required') . '|file|mimes:pdf|max:2048',
+                'surat' => ($draftSuratPath ? 'nullable' : 'required') . '|file|mimes:pdf|max:' . self::MAX_PDF_KB,
+                'proposal' => ($draftProposalPath ? 'nullable' : 'required') . '|file|mimes:pdf|max:' . self::MAX_PDF_KB,
             ], array_merge($this->pdfValidationMessages(), [
                 'booking_date.after_or_equal' => 'Tanggal kegiatan tidak memenuhi kriteria H-7. Pengajuan wajib dilakukan minimal 7 hari sebelum tanggal kegiatan.',
             ]));
         } catch (ValidationException $e) {
-            // Jika salah satu file gagal (mis. ukuran > 2 MB), file lain yang valid
+            // Jika salah satu file gagal (mis. ukuran > 5 MB), file lain yang valid
             // diselamatkan ke draft supaya tidak ikut hilang dan tidak perlu diunggah ulang.
             $this->rescueValidFilesIntoDraft($r, $user, $submittedDraftKey, $e);
             throw $e;
