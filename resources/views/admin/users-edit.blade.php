@@ -4,6 +4,8 @@
 @php
     $selectedRole = old('role', $user->role);
     $initials = mb_strtoupper(mb_substr(trim($user->name ?? 'US'), 0, 2));
+    $isSelfEdit = (string) $user->getAuthIdentifier() === (string) auth()->id();
+    $isActiveNow = $isSelfEdit ? true : (bool) old('is_active', $user->isActive());
 @endphp
 
 <style>
@@ -106,6 +108,99 @@
     font-size: 12px;
     color: var(--ue-subtle);
     font-weight: 500;
+}
+
+/* SWITCH STATUS AKUN (sama dengan halaman Data Auditorium) */
+.user-edit-status-row {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 13px 15px;
+    border: 1px solid #d5e1da;
+    border-radius: 12px;
+    background: #f8fbf9;
+}
+
+.user-edit-status-row strong {
+    display: block;
+    font-size: 12.8px;
+    font-weight: 700;
+    color: #294735;
+}
+
+.user-edit-status-row small {
+    display: block;
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: #718078;
+    line-height: 1.45;
+}
+
+.user-edit-status-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: #294735;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.user-edit-switch {
+    position: relative;
+    display: inline-block;
+    width: 42px;
+    height: 24px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.user-edit-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+}
+
+.user-edit-switch-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 99px;
+    background: #cbd5cf;
+    transition: background .2s ease;
+}
+
+.user-edit-switch-track::before {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+    transition: transform .2s ease;
+}
+
+.user-edit-switch input:checked + .user-edit-switch-track {
+    background: var(--ue-green-mid);
+}
+
+.user-edit-switch input:checked + .user-edit-switch-track::before {
+    transform: translateX(18px);
+}
+
+.user-edit-switch input:focus-visible + .user-edit-switch-track {
+    outline: 3px solid rgba(35, 124, 77, .2);
+    outline-offset: 2px;
+}
+
+.user-edit-switch input:disabled + .user-edit-switch-track {
+    opacity: .55;
+    cursor: not-allowed;
 }
 
 .role-pill {
@@ -399,6 +494,21 @@
                     @error('phone')<div class="user-edit-field-error">{{ $message }}</div>@enderror
                 </div>
 
+                <div class="user-edit-status-row">
+                    <div>
+                        <strong>Status Akun</strong>
+                        <small>{{ $isSelfEdit ? 'Akun yang sedang Anda gunakan tidak dapat dinonaktifkan.' : 'Akun nonaktif tidak dapat login. Data dan riwayat peminjaman tetap tersimpan.' }}</small>
+                    </div>
+                    <div class="user-edit-status-control">
+                        <span id="editUserStatusText">{{ $isActiveNow ? 'Aktif' : 'Nonaktif' }}</span>
+                        <label class="user-edit-switch" aria-label="Ubah status akun">
+                            <input type="hidden" name="is_active" value="0">
+                            <input type="checkbox" id="editUserActive" name="is_active" value="1" {{ $isActiveNow ? 'checked' : '' }} {{ $isSelfEdit ? 'disabled' : '' }}>
+                            <span class="user-edit-switch-track"></span>
+                        </label>
+                    </div>
+                </div>
+
                 <div class="user-edit-field">
                     <label for="editUserPassword">Password Baru</label>
                     <div class="user-edit-password-wrap">
@@ -493,6 +603,14 @@ document.addEventListener('DOMContentLoaded', function () {
     syncEditRoleFields();
 
     // Tampilkan/sembunyikan password dengan ikon mata.
+    const activeCheckbox = document.getElementById('editUserActive');
+    const activeText = document.getElementById('editUserStatusText');
+    if (activeCheckbox && activeText) {
+        activeCheckbox.addEventListener('change', function () {
+            activeText.textContent = activeCheckbox.checked ? 'Aktif' : 'Nonaktif';
+        });
+    }
+
     document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
         button.addEventListener('click', function () {
             const input = document.getElementById(button.dataset.togglePassword);

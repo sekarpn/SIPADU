@@ -568,7 +568,7 @@ $pendingBookingsCount = $isAdmin
         class="nav-link {{ request()->routeIs($userRoutePrefix . 'dashboard') ? 'active' : '' }}"
         href="{{ route($userRoutePrefix . 'dashboard') }}"
         title="Beranda">
-        <i data-lucide="house"></i>
+        <i data-lucide="layout-dashboard"></i>
         <span>Beranda</span>
     </a>
 

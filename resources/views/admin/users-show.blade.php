@@ -308,16 +308,6 @@
                 </div>
 
                 <div class="user-item">
-                    <label>Tanggal Bergabung</label>
-                    <div>
-                        {{ optional($user->created_at)->translatedFormat('d F Y') ?: '—' }}
-                        @if($user->created_at)
-                        <span style="display:block;margin-top:2px;font-size:12px;font-weight:500;color:#7a8c82;">{{ $user->created_at->format('H:i') }} WIB</span>
-                        @endif
-                    </div>
-                </div>
-
-                <div class="user-item">
                     <label>Status Akun</label>
                     <div>{{ $user->isActive() ? 'Aktif' : 'Nonaktif' }}</div>
                 </div>
@@ -339,23 +329,6 @@
                 <a class="user-btn edit" href="{{ route('admin.users.edit', $user) }}">
                     Edit Data Pengguna
                 </a>
-
-                <form
-                    method="POST"
-                    action="{{ route('admin.users.toggle', $user) }}"
-                    onsubmit="return confirm('{{ $user->isActive() ? 'Nonaktifkan' : 'Aktifkan' }} akun pengguna ini?')"
-                >
-                    @csrf
-                    @method('PATCH')
-
-                    <button
-                        class="user-btn danger"
-                        type="submit"
-                        {{ (string) $user->getAuthIdentifier() === (string) auth()->id() ? 'disabled' : '' }}
-                    >
-                        {{ $user->isActive() ? 'Nonaktifkan Akun' : 'Aktifkan Akun' }}
-                    </button>
-                </form>
             </div>
         </section>
     </div>

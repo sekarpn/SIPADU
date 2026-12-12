@@ -411,14 +411,33 @@ class AdminController extends Controller
             'nim_nip' => ['nullable', 'string', 'max:50', Rule::unique('users', 'nim_nip')->ignore($user->id)],
             'role' => 'required|in:mahasiswa,pegawai,admin',
             'password' => 'nullable|string|min:8|confirmed',
+            'is_active' => 'nullable|boolean',
         ]);
 
         if (empty($data['password'])) {
             unset($data['password']);
         }
 
+        // Status akun (switch aktif/nonaktif di form edit). Akun yang sedang dipakai
+        // tidak boleh dinonaktifkan sendiri. Bila field tidak dikirim, status tidak berubah.
+        $isSelf = (string) $user->getAuthIdentifier() === (string) Auth::id();
+        $wasActive = $user->isActive();
+        $newActive = $request->has('is_active') ? $request->boolean('is_active') : $wasActive;
+        if ($isSelf) {
+            $newActive = true;
+        }
+        unset($data['is_active']);
+
         $oldRole = $user->role;
         $user->update($data);
+
+        if ($newActive !== $wasActive) {
+            // remember_token diganti agar cookie "Ingat saya" lama tidak berlaku lagi saat dinonaktifkan.
+            $user->forceFill(array_filter([
+                'is_active' => $newActive,
+                'remember_token' => $newActive ? null : Str::random(60),
+            ], fn ($v) => $v !== null))->save();
+        }
 
         $roleLabel = match ($user->role) {
             'admin' => 'Administrator',
@@ -440,7 +459,12 @@ class AdminController extends Controller
             routeKey: 'profile'
         );
 
-        return redirect()->route('admin.users')->with('success', 'Data pengguna berhasil diperbarui.');
+        $statusMsg = '';
+        if ($newActive !== $wasActive) {
+            $statusMsg = $newActive ? ' Akun diaktifkan kembali.' : ' Akun dinonaktifkan.';
+        }
+
+        return redirect()->route('admin.users')->with('success', 'Data pengguna berhasil diperbarui.' . $statusMsg);
     }
 
     /** Aktifkan / nonaktifkan akun. Data pengguna dan riwayat peminjamannya tidak dihapus. */

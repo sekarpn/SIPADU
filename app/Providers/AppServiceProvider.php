@@ -100,24 +100,59 @@ class AppServiceProvider extends ServiceProvider
             $notifications = collect();
 
             if ($systemNotificationsEnabled && $role === 'admin') {
-                // Notifikasi Admin: Pengajuan baru berstatus Pending
-                $pendingBookings = Booking::with(['user', 'auditorium'])
-                    ->where('status', 'Pending')
-                    ->when($notificationsSince, fn($q) => $q->where('updated_at', '>=', $notificationsSince))
-                    ->latest('updated_at')
-                    ->take(15)
-                    ->get();
+                // Notifikasi Admin: setiap pengajuan yang masuk (baru atau diajukan ulang setelah revisi).
+                // Notifikasi TIDAK bergantung pada status saat ini, sehingga tetap tampil setelah admin
+                // menyetujui, menolak, atau meminta revisi. Notifikasi hanya hilang jika admin menghapusnya.
+                $submittedAtByBooking = collect();
 
-                foreach ($pendingBookings as $booking) {
+                if (Schema::hasTable('booking_histories')) {
+                    $submittedAtByBooking = BookingHistory::query()
+                        ->where('to_status', 'Pending')
+                        ->when($notificationsSince, fn($q) => $q->where('created_at', '>=', $notificationsSince))
+                        ->selectRaw('booking_id, MAX(created_at) as submitted_at')
+                        ->groupBy('booking_id')
+                        ->orderByDesc('submitted_at')
+                        ->limit(15)
+                        ->pluck('submitted_at', 'booking_id')
+                        ->map(fn($value) => Carbon::parse($value));
+                }
+
+                // Cadangan untuk pengajuan Pending lama yang belum punya riwayat.
+                Booking::query()
+                    ->where('status', 'Pending')
+                    ->whereNotIn('id', $submittedAtByBooking->keys()->all())
+                    ->when($notificationsSince, fn($q) => $q->where('created_at', '>=', $notificationsSince))
+                    ->latest('created_at')
+                    ->take(15)
+                    ->get(['id', 'created_at'])
+                    ->each(function ($booking) use ($submittedAtByBooking) {
+                        $submittedAtByBooking->put($booking->id, Carbon::parse($booking->created_at));
+                    });
+
+                $submittedAtByBooking = $submittedAtByBooking->sortByDesc(fn($time) => $time->getTimestamp())->take(15);
+
+                $submittedBookings = Booking::with(['user', 'auditorium'])
+                    ->whereIn('id', $submittedAtByBooking->keys()->all())
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($submittedAtByBooking as $bookingId => $submittedAt) {
+                    $booking = $submittedBookings->get($bookingId);
+                    if (!$booking) {
+                        continue;
+                    }
+
                     $code = $formatBookingCode($booking);
-                    $notifId = 'admin-booking-' . $booking->id . '-' . ($booking->updated_at?->timestamp ?? 0);
+                    // ID stabil: hanya berubah bila pengajuan dikirim ulang (revisi), bukan saat status berubah.
+                    $notifId = 'admin-booking-' . $booking->id . '-' . $submittedAt->getTimestamp();
 
                     $borrowerName = $booking->user->name ?? 'Peminjam';
                     $eventName = $booking->event_name ?? 'Kegiatan';
                     $auditoriumName = $booking->auditorium->name ?? 'Auditorium';
                     $eventDate = $formatEventDate($booking);
+                    $currentStatus = (string) ($booking->status ?? 'Pending');
 
-                    $notifications->push([
+                    $item = [
                         'id' => $notifId,
                         'booking_id' => (int) $booking->id,
                         'code' => $code,
@@ -129,13 +164,21 @@ class AppServiceProvider extends ServiceProvider
                         'icon' => 'calendar-plus',
                         'title' => "Pengajuan Baru ({$code})",
                         'message' => "{$eventName} · {$auditoriumName} · {$eventDate}",
-                        'time' => $booking->updated_at ?? $booking->created_at,
+                        'time' => $submittedAt,
                         'url' => route('admin.bookings', [
                             'booking_id' => $booking->id,
                             'q' => $code,
                         ]),
                         'is_read' => in_array($notifId, $readIds, true),
-                    ]);
+                    ];
+
+                    // Setelah diverifikasi, badge menampilkan status terbaru (Disetujui / Ditolak / Perlu Revisi / dst).
+                    if (strtolower($currentStatus) !== 'pending') {
+                        $item['badge_label'] = $currentStatus;
+                        $item['status_label'] = $currentStatus;
+                    }
+
+                    $notifications->push($item);
                 }
             } elseif ($systemNotificationsEnabled) {
                 // Notifikasi Peminjam (Mahasiswa / Pegawai): Perubahan status & catatan admin

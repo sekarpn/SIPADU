@@ -8,11 +8,142 @@ $countMahasiswa = $roleCounts['mahasiswa'] ?? $userCollection->where('role', 'ma
 $countPegawai = $roleCounts['pegawai'] ?? $userCollection->where('role', 'pegawai')->count();
 $countAdmin = $roleCounts['admin'] ?? $userCollection->where('role', 'admin')->count();
 $activeRole = request('role', '');
+$activeStatus = in_array(request('status', ''), ['aktif', 'nonaktif'], true) ? request('status') : '';
 $hasUsers = $userCollection->count() > 0;
 @endphp
 
 <style>
-    .up-inactive-pill { display:inline-block; margin-top:4px; padding:3px 9px; border-radius:999px; background:#fee2e2; color:#991b1b; font-size:11px; font-weight:700; }
+    /* STATUS AKUN (pill) */
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.25;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .status-pill::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .status-pill.active {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid rgba(22, 163, 74, .22);
+    }
+
+    .status-pill.inactive {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1px solid rgba(220, 38, 38, .22);
+    }
+
+    /* SWITCH AKTIF / NONAKTIF (sama dengan halaman Data Auditorium) */
+    .user-status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 13px 15px;
+        border: 1px solid #d5e1da;
+        border-radius: 12px;
+        background: #f8fbf9;
+    }
+
+    .user-status-row-text strong {
+        display: block;
+        font-size: 12.8px;
+        font-weight: 700;
+        color: #294735;
+    }
+
+    .user-status-row-text small {
+        display: block;
+        margin-top: 2px;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: #718078;
+        line-height: 1.45;
+    }
+
+    .user-status-control {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        color: #294735;
+        font-size: 12.5px;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    .user-switch {
+        position: relative;
+        display: inline-block;
+        width: 42px;
+        height: 24px;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .user-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+        position: absolute;
+    }
+
+    .user-switch-track {
+        position: absolute;
+        inset: 0;
+        border-radius: 99px;
+        background: #cbd5cf;
+        transition: background .2s ease;
+    }
+
+    .user-switch-track::before {
+        content: '';
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        left: 3px;
+        top: 3px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+        transition: transform .2s ease;
+    }
+
+    .user-switch input:checked + .user-switch-track {
+        background: #237c4d;
+    }
+
+    .user-switch input:checked + .user-switch-track::before {
+        transform: translateX(18px);
+    }
+
+    .user-switch input:focus-visible + .user-switch-track {
+        outline: 3px solid rgba(35, 124, 77, .2);
+        outline-offset: 2px;
+    }
+
+    .user-switch input:disabled + .user-switch-track {
+        opacity: .55;
+        cursor: not-allowed;
+    }
+
+    .user-switch:has(input:disabled) {
+        cursor: not-allowed;
+    }
 
     .user-page {
         --up-ink: #163626;
@@ -36,18 +167,13 @@ $hasUsers = $userCollection->count() > 0;
     .sipadu-user-panel,
     .sipadu-user-panel *,
     .sipadu-user-panel *::before,
-    .sipadu-user-panel *::after,
-    .sipadu-user-delete-modal,
-    .sipadu-user-delete-modal *,
-    .sipadu-user-delete-modal *::before,
-    .sipadu-user-delete-modal *::after {
+    .sipadu-user-panel *::after {
         font-family: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
         box-sizing: border-box;
     }
 
     .user-page button,
-    .sipadu-user-panel button,
-    .sipadu-user-delete-modal button {
+    .sipadu-user-panel button {
         box-shadow: none !important;
     }
 
@@ -82,8 +208,7 @@ $hasUsers = $userCollection->count() > 0;
 
     /* BUTTONS */
     .user-page .up-btn,
-    .sipadu-user-panel .up-btn,
-    .sipadu-user-delete-modal .up-btn {
+    .sipadu-user-panel .up-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -105,16 +230,14 @@ $hasUsers = $userCollection->count() > 0;
     }
 
     .user-page .up-btn svg,
-    .sipadu-user-panel .up-btn svg,
-    .sipadu-user-delete-modal .up-btn svg {
+    .sipadu-user-panel .up-btn svg {
         width: 15px;
         height: 15px;
         flex-shrink: 0;
     }
 
     .user-page .up-btn:hover,
-    .sipadu-user-panel .up-btn:hover,
-    .sipadu-user-delete-modal .up-btn:hover {
+    .sipadu-user-panel .up-btn:hover {
         transform: translateY(-1px);
     }
 
@@ -173,30 +296,15 @@ $hasUsers = $userCollection->count() > 0;
         transform: none;
     }
 
-    .sipadu-user-delete-modal .up-btn.danger-solid {
-        background: #dc2626 !important;
-        color: #ffffff !important;
-        border-color: #dc2626 !important;
-        padding: 10px 18px;
-        font-size: 12.5px;
-    }
-
-    .sipadu-user-delete-modal .up-btn.danger-solid:hover {
-        background: #b91c1c !important;
-        border-color: #b91c1c !important;
-    }
-
     .user-page .up-btn.secondary,
-    .sipadu-user-panel .up-btn.secondary,
-    .sipadu-user-delete-modal .up-btn.secondary {
+    .sipadu-user-panel .up-btn.secondary {
         background: #f3f6f4 !important;
         color: #294735 !important;
         border-color: rgba(22, 54, 38, .14) !important;
     }
 
     .user-page .up-btn.secondary:hover,
-    .sipadu-user-panel .up-btn.secondary:hover,
-    .sipadu-user-delete-modal .up-btn.secondary:hover {
+    .sipadu-user-panel .up-btn.secondary:hover {
         background: #e7eeea !important;
         color: #163626 !important;
     }
@@ -465,6 +573,39 @@ $hasUsers = $userCollection->count() > 0;
         color: var(--up-green);
     }
 
+    .user-page .up-filter {
+        flex: 0 0 auto;
+    }
+
+    .user-page .up-filter select {
+        width: auto;
+        min-width: 138px;
+        height: 40px;
+        padding: 0 34px 0 14px;
+        border-radius: 12px;
+        border: 1px solid rgba(22, 54, 38, .12);
+        background-color: rgba(255, 255, 255, .78);
+        color: var(--up-ink);
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        outline: none;
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234c6456' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 11px center;
+        background-size: 14px 14px;
+        transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
+    }
+
+    .user-page .up-filter select:hover,
+    .user-page .up-filter select:focus {
+        background-color: #fff;
+        border-color: var(--up-green);
+        box-shadow: 0 0 0 3px rgba(31, 122, 73, .14);
+    }
+
     .user-page .up-reset-btn {
         height: 40px;
         padding: 0 14px;
@@ -522,10 +663,12 @@ $hasUsers = $userCollection->count() > 0;
         -webkit-overflow-scrolling: touch;
     }
 
+    /* Tabel seragam: layout fixed -> semua kolom sama lebar, padding sama di semua sel */
     .user-page table.user-table {
         width: 100%;
         border-collapse: collapse;
-        min-width: 920px;
+        table-layout: fixed;
+        min-width: 1080px;
         font-size: 13px;
     }
 
@@ -543,54 +686,23 @@ $hasUsers = $userCollection->count() > 0;
     }
 
     .user-page table.user-table td {
-        padding: 15px 18px;
+        padding: 14px 18px;
+        text-align: left;
         border-bottom: 1px solid rgba(22, 54, 38, .06);
         vertical-align: middle;
         font-size: 12.5px;
         line-height: 1.5;
         color: var(--up-ink);
         background: transparent;
-        overflow: visible;
-        text-overflow: clip;
+        overflow-wrap: anywhere;
+        word-break: normal;
         transition: background .18s ease;
     }
 
-    .user-page table.user-table th:nth-child(1),
-    .user-page table.user-table td:nth-child(1) {
-        min-width: 220px;
-    }
-
-    .user-page table.user-table th:nth-child(2),
-    .user-page table.user-table td:nth-child(2) {
-        min-width: 145px;
-        white-space: nowrap;
-    }
-
-    .user-page table.user-table th:nth-child(3),
-    .user-page table.user-table td:nth-child(3) {
-        min-width: 150px;
-        white-space: nowrap;
-    }
-
-    .user-page table.user-table th:nth-child(4),
-    .user-page table.user-table td:nth-child(4) {
-        min-width: 138px;
-        white-space: nowrap;
-    }
-
-    .user-page table.user-table th:nth-child(5),
-    .user-page table.user-table td:nth-child(5) {
-        min-width: 125px;
-        white-space: nowrap;
-    }
-
-    .user-page table.user-table th:last-child,
+    .user-page table.user-table td:nth-child(4),
+    .user-page table.user-table td:nth-child(5),
     .user-page table.user-table td:last-child {
-        width: 1%;
-        min-width: 195px;
         white-space: nowrap;
-        text-align: right;
-        padding-right: 18px;
     }
 
     .user-page table.user-table td.up-empty-cell {
@@ -616,21 +728,6 @@ $hasUsers = $userCollection->count() > 0;
         word-break: normal;
     }
 
-    .user-page .up-joined-date {
-        display: block;
-        color: inherit;
-    }
-
-    .user-page .up-joined-time,
-    .user-detail-row strong .up-joined-time {
-        display: block;
-        margin-top: 2px;
-        font-size: 11px;
-        font-weight: 500;
-        color: var(--up-subtle, #7a8c82);
-        letter-spacing: .01em;
-    }
-
     .user-page .up-sub {
         display: block;
         color: var(--up-subtle);
@@ -644,7 +741,7 @@ $hasUsers = $userCollection->count() > 0;
     .user-actions {
         display: inline-flex;
         align-items: center;
-        justify-content: flex-end;
+        justify-content: flex-start;
         gap: 7px;
         flex-shrink: 0;
     }
@@ -1087,124 +1184,6 @@ $hasUsers = $userCollection->count() > 0;
         word-break: normal;
     }
 
-    /* MODAL KONFIRMASI HAPUS */
-    .sipadu-user-delete-backdrop {
-        position: fixed;
-        inset: 0;
-        z-index: 99999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-        background: rgba(12, 28, 19, .36);
-        backdrop-filter: blur(2px);
-        -webkit-backdrop-filter: blur(2px);
-        touch-action: none;
-        overscroll-behavior: none;
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-        transition: opacity .28s ease, visibility .28s ease;
-    }
-
-    .sipadu-user-delete-backdrop.is-open {
-        opacity: 1;
-        visibility: visible;
-        pointer-events: auto;
-    }
-
-    .sipadu-user-delete-modal {
-        width: min(440px, 100%);
-        max-height: calc(100dvh - 40px);
-        overflow-y: auto;
-        background: #ffffff;
-        border-radius: 18px;
-        padding: 26px 24px 22px;
-        box-shadow: 0 20px 54px rgba(22, 54, 38, .18);
-        border: 1px solid #e2ebe5;
-        text-align: center;
-        color: #163626;
-        transform: translateY(8px) scale(.97);
-        opacity: 0;
-        transition: transform .28s cubic-bezier(.22, 1, .36, 1), opacity .24s ease;
-    }
-
-    .sipadu-user-delete-backdrop.is-open .sipadu-user-delete-modal {
-        transform: translateY(0) scale(1);
-        opacity: 1;
-    }
-
-    .sipadu-user-delete-icon {
-        width: 52px;
-        height: 52px;
-        margin: 0 auto 14px;
-        border-radius: 16px;
-        background: #fee2e2;
-        color: #dc2626;
-        display: grid;
-        place-items: center;
-    }
-
-    .sipadu-user-delete-icon svg {
-        width: 24px;
-        height: 24px;
-    }
-
-    .sipadu-user-delete-modal h3 {
-        margin: 0 0 8px;
-        font-size: 17px;
-        font-weight: 800;
-        color: #163626;
-        letter-spacing: -.02em;
-    }
-
-    .sipadu-user-delete-modal p {
-        margin: 0;
-        font-size: 13px;
-        color: #4c6456;
-        line-height: 1.55;
-    }
-
-    .sipadu-user-delete-target {
-        margin: 14px 0 0;
-        padding: 11px 14px;
-        border-radius: 12px;
-        background: #fdf6f6;
-        border: 1px solid rgba(220, 38, 38, .15);
-        text-align: left;
-    }
-
-    .sipadu-user-delete-target strong {
-        display: block;
-        font-size: 13px;
-        font-weight: 700;
-        color: #163626;
-        overflow-wrap: anywhere;
-        word-break: normal;
-    }
-
-    .sipadu-user-delete-target span {
-        display: block;
-        margin-top: 2px;
-        font-size: 12px;
-        color: #64786c;
-        overflow-wrap: anywhere;
-        word-break: normal;
-    }
-
-    .sipadu-user-delete-actions {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-        margin-top: 20px;
-    }
-
-    .sipadu-user-delete-actions .up-btn {
-        width: 100%;
-        min-height: 40px;
-        border-radius: 11px;
-    }
-
     /* RESPONSIVE TABLET & LAYAR MENENGAH (<= 900px) */
     @media (max-width: 900px) {
         .user-page .up-table-top-controls {
@@ -1302,9 +1281,8 @@ $hasUsers = $userCollection->count() > 0;
             padding: 12px 14px;
         }
 
-        .user-page table.user-table th:nth-child(4),
-        .user-page table.user-table td:nth-child(4) {
-            min-width: 138px;
+        .user-page table.user-table {
+            min-width: 960px;
         }
 
         .role-pill {
@@ -1385,18 +1363,29 @@ $hasUsers = $userCollection->count() > 0;
             min-width: 0;
         }
 
+        .user-page .up-toolbar {
+            flex-wrap: wrap;
+        }
+
+        .user-page .up-search {
+            flex: 1 1 100%;
+        }
+
+        .user-page .up-filter {
+            flex: 1 1 0;
+        }
+
+        .user-page .up-filter select {
+            width: 100%;
+        }
+
         .user-page .up-reset-btn {
             flex: 0 0 auto;
             padding: 0 11px;
         }
 
-        .sipadu-user-delete-modal {
-            padding: 20px 18px 18px;
-            border-radius: 16px;
-        }
-
-        .sipadu-user-delete-actions {
-            grid-template-columns: minmax(0, 1fr);
+        .user-status-row {
+            flex-wrap: wrap;
         }
     }
 </style>
@@ -1471,6 +1460,14 @@ $hasUsers = $userCollection->count() > 0;
                     </button>
                 </div>
 
+                <div class="up-filter">
+                    <select name="status" id="userStatusFilter" aria-label="Filter status akun">
+                        <option value="" {{ $activeStatus === '' ? 'selected' : '' }}>Semua Status</option>
+                        <option value="aktif" {{ $activeStatus === 'aktif' ? 'selected' : '' }}>Aktif</option>
+                        <option value="nonaktif" {{ $activeStatus === 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
+                    </select>
+                </div>
+
                 <a class="up-reset-btn" href="{{ route('admin.users') }}" id="resetUserFilter" title="Reset filter dan pencarian">
                     <i data-lucide="rotate-ccw"></i>
                     <span>Reset</span>
@@ -1486,7 +1483,7 @@ $hasUsers = $userCollection->count() > 0;
                         <th>No. Telepon</th>
                         <th>NIM / NIP</th>
                         <th>Role</th>
-                        <th>Bergabung</th>
+                        <th>Status Akun</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -1500,17 +1497,15 @@ $hasUsers = $userCollection->count() > 0;
                     'admin' => 'Admin',
                     default => ucfirst($u->role),
                     };
-                    $joinedDate = optional($u->created_at)->format('d M Y') ?: '-';
-                    $joinedDateTranslated = optional($u->created_at)->translatedFormat('d M Y') ?: '-';
-                    $joinedTime = optional($u->created_at)->format('H:i') ?: '';
+                    $isActiveUser = $u->isActive();
+                    $statusKey = $isActiveUser ? 'aktif' : 'nonaktif';
+                    $statusLabel = $isActiveUser ? 'Aktif' : 'Nonaktif';
                     $searchIndex = strtolower(trim(
                     ($u->name ?? '') . ' ' .
                     ($u->email ?? '') . ' ' .
                     ($u->phone ?? '') . ' ' .
                     ($u->nim_nip ?? '') . ' ' .
-                    $joinedDate . ' ' .
-                    $joinedDateTranslated . ' ' .
-                    $joinedTime
+                    $statusLabel
                     ));
                     $isSelf = (string) $u->getAuthIdentifier() === (string) auth()->id();
                     $initials = collect(explode(' ', trim($u->name)))
@@ -1519,7 +1514,7 @@ $hasUsers = $userCollection->count() > 0;
                     ->map(fn($part) => strtoupper(mb_substr($part, 0, 1)))
                     ->implode('') ?: 'U';
                     @endphp
-                    <tr class="user-data-row" data-role="{{ $roleLower }}" data-search="{{ $searchIndex }}">
+                    <tr class="user-data-row" data-role="{{ $roleLower }}" data-status="{{ $statusKey }}" data-search="{{ $searchIndex }}">
                         <td>
                             <span class="up-primary">{{ $u->name }}</span>
                             <span class="up-sub">{{ $u->email }}</span>
@@ -1528,15 +1523,9 @@ $hasUsers = $userCollection->count() > 0;
                         <td>{{ $u->nim_nip ?: '—' }}</td>
                         <td>
                             <span class="role-pill {{ $roleLower }}">{{ $roleLabel }}</span>
-                            @unless($u->isActive())
-                            <span class="up-inactive-pill">Nonaktif</span>
-                            @endunless
                         </td>
                         <td>
-                            <span class="up-joined-date">{{ $joinedDate }}</span>
-                            @if($joinedTime !== '')
-                            <span class="up-joined-time">{{ $joinedTime }} WIB</span>
-                            @endif
+                            <span class="status-pill {{ $isActiveUser ? 'active' : 'inactive' }}">{{ $statusLabel }}</span>
                         </td>
                         <td>
                             <div class="user-actions">
@@ -1550,8 +1539,8 @@ $hasUsers = $userCollection->count() > 0;
                                     data-nim="{{ $u->nim_nip ?: '—' }}"
                                     data-role="{{ $roleLower }}"
                                     data-role-label="{{ $roleLabel }}"
-                                    data-joined="{{ $joinedDate }}"
-                                    data-joined-time="{{ $joinedTime }}"
+                                    data-active="{{ $isActiveUser ? '1' : '0' }}"
+                                    data-self="{{ $isSelf ? '1' : '0' }}"
                                     data-update-url="{{ route('admin.users.update', $u) }}">
                                     Detail
                                 </button>
@@ -1564,19 +1553,10 @@ $hasUsers = $userCollection->count() > 0;
                                     data-phone="{{ $u->phone ?? '' }}"
                                     data-nim="{{ $u->nim_nip ?? '' }}"
                                     data-role="{{ $roleLower }}"
+                                    data-active="{{ $isActiveUser ? '1' : '0' }}"
+                                    data-self="{{ $isSelf ? '1' : '0' }}"
                                     data-update-url="{{ route('admin.users.update', $u) }}">
                                     Edit
-                                </button>
-
-                                <button
-                                    type="button"
-                                    class="up-btn {{ $u->isActive() ? 'danger' : 'edit' }} js-open-toggle-user"
-                                    data-toggle-url="{{ route('admin.users.toggle', $u) }}"
-                                    data-active="{{ $u->isActive() ? '1' : '0' }}"
-                                    data-user-name="{{ $u->name }}"
-                                    data-user-email="{{ $u->email }}"
-                                    {{ $isSelf ? 'disabled' : '' }}>
-                                    {{ $u->isActive() ? 'Nonaktifkan' : 'Aktifkan' }}
                                 </button>
                             </div>
                         </td>
@@ -1717,8 +1697,8 @@ $hasUsers = $userCollection->count() > 0;
                 <strong id="detailUserPhone">—</strong>
             </div>
             <div class="user-detail-row">
-                <small>Tanggal Bergabung</small>
-                <strong id="detailUserJoined">-</strong>
+                <small>Status Akun</small>
+                <strong id="detailUserStatus">-</strong>
             </div>
         </div>
     </div>
@@ -1777,6 +1757,22 @@ $hasUsers = $userCollection->count() > 0;
                         <option value="admin" @selected(old('role')==='admin' )>Admin</option>
                     </select>
                 </div>
+                <div class="user-field full">
+                    <div class="user-status-row">
+                        <div class="user-status-row-text">
+                            <strong>Status Akun</strong>
+                            <small id="editUserStatusHint">Akun nonaktif tidak dapat login. Data dan riwayat peminjaman tetap tersimpan.</small>
+                        </div>
+                        <div class="user-status-control">
+                            <span id="editUserStatusText">Aktif</span>
+                            <label class="user-switch" aria-label="Ubah status akun">
+                                <input type="hidden" name="is_active" value="0">
+                                <input type="checkbox" id="editUserActive" name="is_active" value="1" {{ old('_form_mode') === 'edit' && old('is_active', '1') ? 'checked' : '' }}>
+                                <span class="user-switch-track"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
                 <div class="user-field">
                     <label for="editUserPassword">Password Baru</label>
                     <div class="user-password-wrap">
@@ -1805,40 +1801,9 @@ $hasUsers = $userCollection->count() > 0;
     </form>
 </aside>
 
-{{-- 4. POP-UP KONFIRMASI HAPUS PENGGUNA --}}
-<div class="sipadu-user-delete-backdrop" id="deleteUserModal" role="dialog" aria-modal="true" aria-labelledby="deleteUserModalTitle">
-    <div class="sipadu-user-delete-modal">
-        <div class="sipadu-user-delete-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 6h18" />
-                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-                <line x1="10" x2="10" y1="11" y2="17" />
-                <line x1="14" x2="14" y1="11" y2="17" />
-            </svg>
-        </div>
-        <h3 id="deleteUserModalTitle">Nonaktifkan Pengguna?</h3>
-        <p id="toggleUserDescription">Pengguna tidak dapat login sampai diaktifkan kembali. Data dan riwayat peminjaman tetap tersimpan.</p>
-
-        <div class="sipadu-user-delete-target">
-            <strong id="deleteUserTargetName">-</strong>
-            <span id="deleteUserTargetEmail">-</span>
-        </div>
-
-        <form method="POST" id="deleteUserForm" action="">
-            @csrf
-            @method('PATCH')
-            <div class="sipadu-user-delete-actions">
-                <button type="button" class="up-btn secondary" id="cancelDeleteUserBtn">Batal</button>
-                <button type="submit" class="up-btn danger-solid" id="toggleUserSubmit">Ya, Nonaktifkan</button>
-            </div>
-        </form>
-    </div>
-</div>
-
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        ['userDrawerOverlay', 'addUserPanel', 'detailUserPanel', 'editUserPanel', 'deleteUserModal'].forEach(function(id) {
+        ['userDrawerOverlay', 'addUserPanel', 'detailUserPanel', 'editUserPanel'].forEach(function(id) {
             const el = document.getElementById(id);
             if (el && el.parentElement !== document.body) {
                 document.body.appendChild(el);
@@ -1897,8 +1862,7 @@ $hasUsers = $userCollection->count() > 0;
 
         function unlockUserPageScroll() {
             const anyDrawerOpen = document.getElementById('userDrawerOverlay')?.classList.contains('is-open');
-            const deleteOpen = document.getElementById('deleteUserModal')?.classList.contains('is-open');
-            if (anyDrawerOpen || deleteOpen || !isUserScrollLocked) return;
+            if (anyDrawerOpen || !isUserScrollLocked) return;
 
             isUserScrollLocked = false;
             window.removeEventListener('scroll', handleLockedUserScroll);
@@ -1937,7 +1901,6 @@ $hasUsers = $userCollection->count() > 0;
 
         function openSpecificDrawer(targetPanel, focusSelector) {
             if (!overlay || !targetPanel) return;
-            closeDeleteUserModal();
             allPanels.forEach(function(p) {
                 p.classList.toggle('is-open', p === targetPanel);
             });
@@ -1966,8 +1929,8 @@ $hasUsers = $userCollection->count() > 0;
                     nim: btn.dataset.nim || '—',
                     role: btn.dataset.role || 'mahasiswa',
                     roleLabel: btn.dataset.roleLabel || 'Mahasiswa',
-                    joined: btn.dataset.joined || '-',
-                    joinedTime: btn.dataset.joinedTime || '',
+                    active: btn.dataset.active === '0' ? '0' : '1',
+                    isSelf: btn.dataset.self === '1' ? '1' : '0',
                     updateUrl: btn.dataset.updateUrl || ''
                 };
 
@@ -1978,13 +1941,14 @@ $hasUsers = $userCollection->count() > 0;
                 document.getElementById('detailUserEmailRow').textContent = currentDetailPayload.email;
                 document.getElementById('detailUserNim').textContent = currentDetailPayload.nim;
                 document.getElementById('detailUserPhone').textContent = currentDetailPayload.phone;
-                const joinedEl = document.getElementById('detailUserJoined');
-                joinedEl.textContent = currentDetailPayload.joined;
-                if (currentDetailPayload.joinedTime) {
-                    const timeEl = document.createElement('span');
-                    timeEl.className = 'up-joined-time';
-                    timeEl.textContent = currentDetailPayload.joinedTime + ' WIB';
-                    joinedEl.appendChild(timeEl);
+                const statusEl = document.getElementById('detailUserStatus');
+                if (statusEl) {
+                    const isActive = currentDetailPayload.active === '1';
+                    statusEl.innerHTML = '';
+                    const pill = document.createElement('span');
+                    pill.className = 'status-pill ' + (isActive ? 'active' : 'inactive');
+                    pill.textContent = isActive ? 'Aktif' : 'Nonaktif';
+                    statusEl.appendChild(pill);
                 }
 
                 const badgeEl = document.getElementById('detailUserRoleBadge');
@@ -2004,6 +1968,17 @@ $hasUsers = $userCollection->count() > 0;
         const editRoleSelect = document.getElementById('editUserRole');
         const editPasswordInput = document.getElementById('editUserPassword');
         const editPasswordConfirmInput = document.getElementById('editUserPasswordConfirm');
+        const editActiveCheckbox = document.getElementById('editUserActive');
+        const editStatusText = document.getElementById('editUserStatusText');
+        const editStatusHint = document.getElementById('editUserStatusHint');
+        const defaultStatusHint = 'Akun nonaktif tidak dapat login. Data dan riwayat peminjaman tetap tersimpan.';
+
+        function syncEditStatusUI() {
+            if (!editActiveCheckbox) return;
+            if (editStatusText) editStatusText.textContent = editActiveCheckbox.checked ? 'Aktif' : 'Nonaktif';
+        }
+
+        editActiveCheckbox?.addEventListener('change', syncEditStatusUI);
 
         function populateAndOpenEdit(data) {
             if (!editForm) return;
@@ -2017,6 +1992,18 @@ $hasUsers = $userCollection->count() > 0;
             if (editPasswordInput) editPasswordInput.value = '';
             if (editPasswordConfirmInput) editPasswordConfirmInput.value = '';
 
+            if (editActiveCheckbox) {
+                const isSelf = data.isSelf === '1';
+                editActiveCheckbox.checked = isSelf ? true : data.active !== '0';
+                editActiveCheckbox.disabled = isSelf;
+                if (editStatusHint) {
+                    editStatusHint.textContent = isSelf
+                        ? 'Akun yang sedang Anda gunakan tidak dapat dinonaktifkan.'
+                        : defaultStatusHint;
+                }
+                syncEditStatusUI();
+            }
+
             openSpecificDrawer(editPanel, '#editUserName');
         }
 
@@ -2028,6 +2015,8 @@ $hasUsers = $userCollection->count() > 0;
                     nim: btn.dataset.nim,
                     phone: btn.dataset.phone,
                     role: btn.dataset.role,
+                    active: btn.dataset.active,
+                    isSelf: btn.dataset.self,
                     updateUrl: btn.dataset.updateUrl
                 });
             });
@@ -2037,59 +2026,6 @@ $hasUsers = $userCollection->count() > 0;
             if (currentDetailPayload) populateAndOpenEdit(currentDetailPayload);
         });
 
-        const deleteModal = document.getElementById('deleteUserModal');
-        const deleteForm = document.getElementById('deleteUserForm');
-        const deleteTargetName = document.getElementById('deleteUserTargetName');
-        const deleteTargetEmail = document.getElementById('deleteUserTargetEmail');
-        const cancelDeleteBtn = document.getElementById('cancelDeleteUserBtn');
-
-        if (deleteModal) {
-            deleteModal.addEventListener('wheel', function(e) {
-                e.preventDefault();
-            }, {
-                passive: false
-            });
-            deleteModal.addEventListener('touchmove', function(e) {
-                e.preventDefault();
-            }, {
-                passive: false
-            });
-        }
-
-        function openDeleteUserModal(deleteUrl, userName, userEmail, isActive) {
-            if (!deleteModal || !deleteForm) return;
-            closeAllUserDrawers();
-            deleteForm.action = deleteUrl || '';
-            const verb = isActive ? 'Nonaktifkan' : 'Aktifkan';
-            document.getElementById('deleteUserModalTitle').textContent = verb + ' Pengguna?';
-            document.getElementById('toggleUserSubmit').textContent = 'Ya, ' + verb;
-            document.getElementById('toggleUserDescription').textContent = isActive
-                ? 'Pengguna tidak dapat login sampai diaktifkan kembali. Data dan riwayat peminjaman tetap tersimpan.'
-                : 'Pengguna akan dapat login kembali seperti biasa.';
-            if (deleteTargetName) deleteTargetName.textContent = userName || 'Pengguna';
-            if (deleteTargetEmail) deleteTargetEmail.textContent = userEmail || '-';
-            lockUserPageScroll();
-            deleteModal.classList.add('is-open');
-        }
-
-        function closeDeleteUserModal() {
-            if (!deleteModal) return;
-            deleteModal.classList.remove('is-open');
-            unlockUserPageScroll();
-        }
-
-        document.querySelectorAll('.js-open-toggle-user').forEach(function(btn) {
-            btn.addEventListener('click', function() {
-                if (btn.disabled) return;
-                openDeleteUserModal(btn.dataset.toggleUrl, btn.dataset.userName, btn.dataset.userEmail, btn.dataset.active === '1');
-            });
-        });
-
-        cancelDeleteBtn?.addEventListener('click', closeDeleteUserModal);
-        deleteModal?.addEventListener('click', function(e) {
-            if (e.target === deleteModal) closeDeleteUserModal();
-        });
-
         document.querySelectorAll('.js-close-user-drawer').forEach(function(btn) {
             btn.addEventListener('click', closeAllUserDrawers);
         });
@@ -2097,10 +2033,6 @@ $hasUsers = $userCollection->count() > 0;
 
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
-                if (deleteModal?.classList.contains('is-open')) {
-                    closeDeleteUserModal();
-                    return;
-                }
                 if (overlay?.classList.contains('is-open')) {
                     closeAllUserDrawers();
                 }
@@ -2110,6 +2042,7 @@ $hasUsers = $userCollection->count() > 0;
         if (addPanel?.dataset.hasErrors === '1') {
             openSpecificDrawer(addPanel, '#newUserName');
         } else if (editPanel?.dataset.hasErrors === '1') {
+            syncEditStatusUI();
             openSpecificDrawer(editPanel, '#editUserName');
         }
 
@@ -2136,6 +2069,7 @@ $hasUsers = $userCollection->count() > 0;
         const roleTabsContainer = document.getElementById('userRoleTabs');
         const tabIndicator = document.getElementById('userTabIndicator');
         const roleTabs = document.querySelectorAll('[data-role-tab]');
+        const statusFilterSelect = document.getElementById('userStatusFilter');
         const perPageSelect = document.getElementById('userPerPageSelect');
         const userRows = Array.from(document.querySelectorAll('.user-data-row'));
         const emptyFilterRow = document.getElementById('userFilterEmptyRow');
@@ -2150,6 +2084,9 @@ $hasUsers = $userCollection->count() > 0;
         const urlParams = new URLSearchParams(window.location.search);
         const serverInitialRole = roleTabsContainer ? (roleTabsContainer.dataset.activeRole || '') : '';
         let activeRole = (urlParams.get('role') || serverInitialRole).toLowerCase();
+        let activeStatus = (urlParams.get('status') || statusFilterSelect?.value || '').toLowerCase();
+        if (!['aktif', 'nonaktif'].includes(activeStatus)) activeStatus = '';
+        if (statusFilterSelect) statusFilterSelect.value = activeStatus;
 
         if (urlParams.get('q') && searchInput && !searchInput.value) {
             searchInput.value = urlParams.get('q');
@@ -2200,10 +2137,11 @@ $hasUsers = $userCollection->count() > 0;
             }
         }
 
-        function syncUrlParams(query, role, perPage) {
+        function syncUrlParams(query, role, perPage, status) {
             const nextUrl = new URL(window.location.href);
             query ? nextUrl.searchParams.set('q', query) : nextUrl.searchParams.delete('q');
             role ? nextUrl.searchParams.set('role', role) : nextUrl.searchParams.delete('role');
+            status ? nextUrl.searchParams.set('status', status) : nextUrl.searchParams.delete('status');
             (perPage && perPage !== 10) ? nextUrl.searchParams.set('per_page', String(perPage)): nextUrl.searchParams.delete('per_page');
             window.history.replaceState({}, '', nextUrl.toString());
         }
@@ -2252,7 +2190,7 @@ $hasUsers = $userCollection->count() > 0;
             });
         }
 
-        function updateEmptyStateMessage(query, roleVal) {
+        function updateEmptyStateMessage(query, roleVal, statusVal) {
             if (!emptyTitleEl || !emptySubEl) return;
             const roleLabels = {
                 mahasiswa: 'Mahasiswa',
@@ -2262,7 +2200,12 @@ $hasUsers = $userCollection->count() > 0;
             const label = roleLabels[roleVal] || '';
 
             emptyTitleEl.textContent = 'Belum ada data pengguna';
-            if (query) {
+            if (statusVal) {
+                const statusLabel = statusVal === 'aktif' ? 'Aktif' : 'Nonaktif';
+                emptySubEl.textContent = label ?
+                    `Belum ada pengguna ${label} dengan status ${statusLabel}${query ? ' yang sesuai pencarian' : ''}.` :
+                    `Belum ada pengguna dengan status ${statusLabel}${query ? ' yang sesuai pencarian' : ''}.`;
+            } else if (query) {
                 emptySubEl.textContent = label ?
                     `Belum ada data pengguna pada tab ${label} yang sesuai pencarian.` :
                     'Belum ada data pengguna yang sesuai pencarian.';
@@ -2279,7 +2222,7 @@ $hasUsers = $userCollection->count() > 0;
             if (clearSearchBtn) clearSearchBtn.classList.toggle('show', query.length > 0);
             syncActiveRoleTabUI(activeRole, Boolean(options.immediateTab));
 
-            const filterKey = query + '|' + activeRole;
+            const filterKey = query + '|' + activeRole + '|' + activeStatus;
             if (window.__sipaduUserFilterKey !== filterKey) {
                 userCurrentPage = 1;
                 window.__sipaduUserFilterKey = filterKey;
@@ -2294,7 +2237,9 @@ $hasUsers = $userCollection->count() > 0;
             userRows.forEach(function(row) {
                 const rowRole = (row.dataset.role || '').toLowerCase();
                 const rowText = (row.dataset.search || '').toLowerCase();
-                const matchesSearch = query === '' || rowText.includes(query);
+                const rowStatus = (row.dataset.status || '').toLowerCase();
+                const matchesStatus = activeStatus === '' || rowStatus === activeStatus;
+                const matchesSearch = (query === '' || rowText.includes(query)) && matchesStatus;
 
                 if (matchesSearch) {
                     matchedAll++;
@@ -2317,14 +2262,14 @@ $hasUsers = $userCollection->count() > 0;
                 const isEmpty = filteredRows.length === 0;
                 emptyFilterRow.classList.toggle('is-hidden', !isEmpty);
                 if (isEmpty) {
-                    updateEmptyStateMessage(query, activeRole);
+                    updateEmptyStateMessage(query, activeRole, activeStatus);
                     if (window.lucide) window.lucide.createIcons();
                 }
             }
 
             renderUserPagination(filteredRows);
             if (options.animate) animateUserTableBody();
-            syncUrlParams(query, activeRole, usersPerPage);
+            syncUrlParams(query, activeRole, usersPerPage, activeStatus);
         }
 
         perPageSelect?.addEventListener('change', function() {
@@ -2353,10 +2298,20 @@ $hasUsers = $userCollection->count() > 0;
             searchInput.focus();
         });
 
+        statusFilterSelect?.addEventListener('change', function() {
+            activeStatus = (this.value || '').toLowerCase();
+            userCurrentPage = 1;
+            applyUserFilter({
+                animate: true
+            });
+        });
+
         resetFilterBtn?.addEventListener('click', function(event) {
             event.preventDefault();
             if (searchInput) searchInput.value = '';
             activeRole = '';
+            activeStatus = '';
+            if (statusFilterSelect) statusFilterSelect.value = '';
             userCurrentPage = 1;
             applyUserFilter({
                 animate: true

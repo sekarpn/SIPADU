@@ -844,14 +844,14 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
 
             .booking-page table {
                 width: 100%;
-                min-width: 960px;
+                min-width: 1000px;
                 border-collapse: collapse;
                 table-layout: fixed;
                 font-size: 13px;
             }
 
             .booking-page th {
-                padding: 13px 16px;
+                padding: 13px 18px;
                 text-align: left;
                 background: rgba(255, 255, 255, .44);
                 border-bottom: 1px solid var(--bp-line);
@@ -864,7 +864,7 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
             }
 
             .booking-page td {
-                padding: 14px 16px;
+                padding: 14px 18px;
                 border-bottom: 1px solid rgba(22, 54, 38, .06);
                 vertical-align: middle;
                 font-size: 12.5px;
@@ -874,34 +874,11 @@ usort($items, static fn ($a, $b) => ($a['ts'] <=> $b['ts']) ?: ($a['sort_order']
                 transition: background .18s ease;
             }
 
-            .booking-page th:nth-child(1),
-            .booking-page td:nth-child(1) {
-                width: 24%;
-            }
-
-            .booking-page th:nth-child(2),
-            .booking-page td:nth-child(2) {
-                width: 20%;
-            }
-
-            .booking-page th:nth-child(3),
-            .booking-page td:nth-child(3) {
-                width: 24%;
-            }
-
-            .booking-page th:nth-child(4),
-            .booking-page td:nth-child(4) {
-                width: 16%;
-                text-align: left;
-                white-space: nowrap;
-            }
-
-            .booking-page th:last-child,
+            /* Semua kolom sama lebar (table-layout: fixed) dengan padding sel yang seragam */
+            .booking-page td:nth-child(4),
             .booking-page td:last-child {
-                width: 16%;
-                white-space: nowrap;
                 text-align: left;
-                padding: 14px 16px;
+                white-space: nowrap;
             }
 
             .booking-page td.bp-empty-cell {
