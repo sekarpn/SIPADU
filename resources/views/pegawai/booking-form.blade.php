@@ -293,7 +293,7 @@ default => 1,
 };
 
 $wizardSteps = [
-1 => 'Informasi Peminjaman',
+1 => 'Informasi Pengajuan',
 2 => 'Data Peminjam',
 3 => 'Informasi Kegiatan',
 4 => 'Upload Dokumen',
@@ -2326,7 +2326,7 @@ $wizardSteps = [
                     {{-- STEP 1 --}}
                     <div class="form-step-panel is-active" data-step-panel="1">
                         <div class="step-panel-header">
-                            <h3>Informasi Peminjaman</h3>
+                            <h3>Informasi Pengajuan</h3>
                             <span class="step-counter-pill">Langkah 1 dari 5</span>
                         </div>
 
@@ -2632,7 +2632,7 @@ $wizardSteps = [
                                         <span>pilih berkas</span>
                                     </div>
                                     <div class="doc-aud-upload-sub">
-                                        {{ $hasExistingSurat ? 'Opsional jika tidak mengganti · Otomatis mengganti file lama saat dipilih · Maksimal 10 MB.' : 'Format PDF (.pdf) · Maksimal 10 MB.' }}
+                                        {{ $hasExistingSurat ? 'Opsional jika tidak mengganti · Otomatis mengganti file lama saat dipilih · Maksimal 2 MB.' : 'Format PDF (.pdf) · Maksimal 2 MB.' }}
                                     </div>
                                 </div>
                                 <div class="doc-uploaded-inline" id="suratUploadedBar">
@@ -2680,7 +2680,7 @@ $wizardSteps = [
                                         <span>pilih berkas</span>
                                     </div>
                                     <div class="doc-aud-upload-sub">
-                                        {{ $hasExistingProposal ? 'Opsional jika tidak mengganti · Otomatis mengganti file lama saat dipilih · Maksimal 10 MB.' : 'Format PDF (.pdf) · Maksimal 10 MB.' }}
+                                        {{ $hasExistingProposal ? 'Opsional jika tidak mengganti · Otomatis mengganti file lama saat dipilih · Maksimal 2 MB.' : 'Format PDF (.pdf) · Maksimal 2 MB.' }}
                                     </div>
                                 </div>
                                 <div class="doc-uploaded-inline" id="proposalUploadedBar">
@@ -2709,7 +2709,7 @@ $wizardSteps = [
 
                         <div class="review-sections-stack">
                             <div class="review-group-card">
-                                <h4 class="review-group-title">Informasi Peminjaman</h4>
+                                <h4 class="review-group-title">Informasi Pengajuan</h4>
                                 <div class="review-grid-rows">
                                     <div class="review-field-item">
                                         <span class="review-field-label">Auditorium</span>
@@ -3527,7 +3527,7 @@ $wizardSteps = [
 
                 if (file.size > MAX_PDF_BYTES) {
                     if (input) input.value = '';
-                    showWarning('Ukuran berkas melebihi batas maksimal 10 MB.');
+                    showWarning('Ukuran berkas melebihi batas maksimal 2 MB.');
                     return;
                 }
 
