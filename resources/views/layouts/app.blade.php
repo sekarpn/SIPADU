@@ -7,11 +7,18 @@
 
     <title>{{ $title ?? 'SIPADU' }}</title>
 
-    {{-- FAVICON SIPADU --}}
-    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=3">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}?v=3">
-    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=3">
-    <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}?v=3">
+    {{-- FAVICON SIPADU: sumber utama public/images/logo/LogoFavicon_sipadu.png, ukuran lain dibuat dari logo yang sama --}}
+    <link rel="icon" type="image/png" href="{{ asset('images/logo/LogoFavicon_sipadu.png') }}?v=4">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/icons/favicon-16.png') }}?v=4">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}?v=4">
+    <link rel="icon" type="image/png" sizes="48x48" href="{{ asset('images/icons/favicon-48.png') }}?v=4">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=4">
+    <link rel="shortcut icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=4">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-icon.png') }}?v=4">
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}?v=4">
+    <meta name="theme-color" content="#46715d">
+    <meta name="application-name" content="SIPADU">
+    <meta name="apple-mobile-web-app-title" content="SIPADU">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

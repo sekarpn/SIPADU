@@ -110,8 +110,36 @@ class BookingController extends Controller
         return $maxSeq + 1;
     }
 
+    /**
+     * Tabel booking_drafts dibuat oleh migration terbaru. Jika database belum dimigrasi,
+     * fitur draft dilewati supaya halaman ajukan dan proses pengajuan tetap berjalan.
+     */
+    private function draftsAvailable(): bool
+    {
+        static $available = null;
+
+        if ($available === null) {
+            try {
+                $available = Schema::hasTable('booking_drafts');
+            } catch (\Throwable $e) {
+                report($e);
+                $available = false;
+            }
+
+            if (!$available) {
+                report(new \RuntimeException('Tabel booking_drafts belum ada. Jalankan: php artisan migrate --force'));
+            }
+        }
+
+        return $available;
+    }
+
     private function purgeExpiredDrafts(int $userId): array
     {
+        if (!$this->draftsAvailable()) {
+            return [];
+        }
+
         $cutoff = Carbon::now('Asia/Jakarta')->subDays(self::DRAFT_TTL_DAYS);
 
         BookingDraft::where('user_id', $userId)
@@ -653,6 +681,13 @@ class BookingController extends Controller
 
     public function saveDraft(Request $r): JsonResponse
     {
+        if (!$this->draftsAvailable()) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Fitur draft belum tersedia karena database belum diperbarui. Hubungi admin.',
+            ], 503);
+        }
+
         /** @var User $user */
         $user = $r->user();
 
@@ -746,6 +781,10 @@ class BookingController extends Controller
 
     public function deleteDraft(Request $r, string $draftKey): JsonResponse
     {
+        if (!$this->draftsAvailable()) {
+            return response()->json(['ok' => true]);
+        }
+
         /** @var User $user */
         $user = $r->user();
 
@@ -918,7 +957,7 @@ class BookingController extends Controller
         }
 
         $submittedDraftId = trim((string) $r->input('draft_id', ''));
-        if ($submittedDraftId !== '') {
+        if ($submittedDraftId !== '' && $this->draftsAvailable()) {
             BookingDraft::where('user_id', $user->id)
                 ->where('draft_key', $submittedDraftId)
                 ->delete();

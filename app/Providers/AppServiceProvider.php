@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Database\SipaduPostgresConnection;
 use App\Models\Booking;
 use App\Models\BookingHistory;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -18,7 +20,10 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Kirim boolean ke PostgreSQL sebagai boolean (bukan integer) agar where('is_active', true) tidak error.
+        Connection::resolverFor('pgsql', function ($connection, $database, $prefix, $config) {
+            return new SipaduPostgresConnection($connection, $database, $prefix, $config);
+        });
     }
 
     public function boot(): void
