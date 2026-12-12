@@ -28,8 +28,8 @@ return [
         // Disk S3-compatible (bucket eksternal). Dipakai di Vercel karena filesystem-nya read-only.
         'neon' => [
             'driver' => 's3',
-            'key' => env('AWS_ACCESS_KEY_ID'),
-            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'key' => env('NEON_S3_KEY', env('AWS_ACCESS_KEY_ID')),
+            'secret' => env('NEON_S3_SECRET', env('AWS_SECRET_ACCESS_KEY')),
             'region' => env('AWS_DEFAULT_REGION', 'us-east-2'),
             'bucket' => env('AWS_BUCKET'),
 
@@ -57,8 +57,8 @@ return [
         // (Storage::disk(...)->response()) atau temporaryUrl().
         'neon_docs' => [
             'driver' => 's3',
-            'key' => env('AWS_ACCESS_KEY_ID'),
-            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'key' => env('NEON_S3_KEY', env('AWS_ACCESS_KEY_ID')),
+            'secret' => env('NEON_S3_SECRET', env('AWS_SECRET_ACCESS_KEY')),
             'region' => env('AWS_DEFAULT_REGION', 'us-east-2'),
             'bucket' => env('AWS_BUCKET_DOCS'),
             'endpoint' => env('AWS_ENDPOINT_URL_S3', env('AWS_ENDPOINT')),
