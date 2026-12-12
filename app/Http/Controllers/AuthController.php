@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Rules\UpnvjEmail;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -65,6 +66,15 @@ class AuthController extends Controller
 
         $remember = $request->boolean('remember');
 
+        // Cookie "Ingat saya" berlaku 30 hari (bukan bawaan Laravel yang sangat lama).
+        // Auth::guard() bertipe kontrak Guard, sedangkan setRememberDuration() hanya ada di
+        // SessionGuard. Pengecekan instanceof membuat editor paham tipenya dan tetap aman saat runtime.
+        $guard = Auth::guard();
+
+        if ($remember && $guard instanceof SessionGuard) {
+            $guard->setRememberDuration(60 * 24 * 30);
+        }
+
         if (!Auth::attempt($credentials, $remember)) {
             return back()
                 ->withErrors([
@@ -74,6 +84,12 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
+
+        if ($remember) {
+            $request->session()->put(\App\Http\Middleware\SessionIdleTimeout::REMEMBER_KEY, true);
+        } else {
+            $request->session()->forget(\App\Http\Middleware\SessionIdleTimeout::REMEMBER_KEY);
+        }
 
         $user = Auth::user();
 
