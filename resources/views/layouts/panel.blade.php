@@ -1564,18 +1564,23 @@
         }
 
         .app-layout>.sidebar {
-            top: 0 !important;
-            bottom: 0 !important;
-            left: 0 !important;
-            height: 100dvh !important;
-            max-height: 100dvh !important;
-            width: clamp(232px, 78vw, 272px) !important;
-            min-width: clamp(232px, 78vw, 272px) !important;
-            border-radius: 0 16px 16px 0 !important;
-            transform: translateX(-110%) !important;
+            top: 10px !important;
+            bottom: 10px !important;
+            left: 10px !important;
+            height: auto !important;
+            max-height: calc(100dvh - 20px) !important;
+            width: clamp(168px, 50vw, 200px) !important;
+            min-width: clamp(168px, 50vw, 200px) !important;
+            border-radius: 16px !important;
+            transform: translateX(calc(-100% - 24px)) !important;
             z-index: 1000 !important;
-            background: rgba(255, 255, 255, .94) !important;
-            box-shadow: 18px 0 40px rgba(15, 35, 28, .12);
+            background: linear-gradient(145deg,
+                    rgba(255, 255, 255, .58) 0%,
+                    rgba(255, 255, 255, .32) 100%) !important;
+            backdrop-filter: blur(18px) saturate(150%) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+            border: 1px solid rgba(255, 255, 255, .42) !important;
+            box-shadow: 0 8px 28px rgba(22, 54, 38, .10) !important;
             transition: transform .24s ease !important;
         }
 
@@ -1588,7 +1593,7 @@
             inset: 0 !important;
             z-index: 990 !important;
             display: block !important;
-            background: rgba(13, 31, 23, .30) !important;
+            background: rgba(13, 31, 23, .22) !important;
             opacity: 0 !important;
             pointer-events: none !important;
             transition: opacity .2s ease !important;
@@ -1974,136 +1979,6 @@
 
         html.sipadu-nav-loading::before {
             animation-duration: .01ms !important;
-        }
-    }
-
-    /* ============================================================
-       TABEL RESPONSIF (SEMUA UKURAN LAYAR, TERMASUK HP)
-       Prinsip: tidak ada teks yang turun ke baris berikutnya ("ketekuk").
-       Saat layar mengecil, tabel tetap utuh & sejajar dan area tabel di-scroll
-       ke samping. Teks yang sangat panjang dipotong dengan "..." (isi lengkap
-       ada di tombol Detail). Menimpa aturan lebar tetap & wrap di atas.
-       ============================================================ */
-    .app-layout>main>.main-content .sipadu-table-scroll,
-    .app-layout>main>.main-content .table-wrap,
-    .app-layout>main>.main-content .dashboard-table-wrap,
-    .app-layout>main>.main-content .bp-table-wrap,
-    .app-layout>main>.main-content .up-table-wrap {
-        width: 100%;
-        max-width: 100%;
-        overflow-x: auto !important;
-        overflow-y: hidden !important;
-        -webkit-overflow-scrolling: touch;
-        overscroll-behavior-x: contain;
-        scrollbar-width: thin;
-        scrollbar-color: rgba(35, 124, 77, .38) transparent;
-    }
-
-    .app-layout>main>.main-content .bp-table-wrap::-webkit-scrollbar,
-    .app-layout>main>.main-content .up-table-wrap::-webkit-scrollbar,
-    .app-layout>main>.main-content .sipadu-table-scroll::-webkit-scrollbar {
-        height: 6px;
-    }
-
-    .app-layout>main>.main-content .bp-table-wrap::-webkit-scrollbar-thumb,
-    .app-layout>main>.main-content .up-table-wrap::-webkit-scrollbar-thumb,
-    .app-layout>main>.main-content .sipadu-table-scroll::-webkit-scrollbar-thumb {
-        background: rgba(35, 124, 77, .38);
-        border-radius: 999px;
-    }
-
-    /* Tabel selebar isinya (minimal selebar wadah), bukan dipaksa sempit / lebar tetap. */
-    .app-layout>main>.main-content table:not([class*="fc-"]) {
-        width: 100% !important;
-        min-width: 0 !important;
-        table-layout: auto !important;
-    }
-
-    /* Semua data satu baris: tidak ada pembungkusan teks di sel mana pun. */
-    .app-layout>main>.main-content table:not([class*="fc-"]) th,
-    .app-layout>main>.main-content table:not([class*="fc-"]) td,
-    .app-layout>main>.main-content table:not([class*="fc-"]) td * {
-        white-space: nowrap !important;
-        word-break: normal !important;
-        overflow-wrap: normal !important;
-    }
-
-    /* Kolom mengikuti isi (sebelumnya dikunci 240px / 155px sehingga teks terpaksa turun). */
-    .app-layout>main>.main-content table:not([class*="fc-"]) th:first-child,
-    .app-layout>main>.main-content table:not([class*="fc-"]) td:first-child:not([colspan]) {
-        width: auto !important;
-        min-width: 0 !important;
-        max-width: none !important;
-    }
-
-    .app-layout>main>.main-content table:not([class*="fc-"]) td>* {
-        max-width: none;
-    }
-
-    /* Teks judul/subjudul sangat panjang dipotong "..." agar tinggi baris tetap seragam. */
-    .app-layout>main>.main-content table:not([class*="fc-"]) .bp-primary,
-    .app-layout>main>.main-content table:not([class*="fc-"]) .bp-sub,
-    .app-layout>main>.main-content table:not([class*="fc-"]) .up-primary,
-    .app-layout>main>.main-content table:not([class*="fc-"]) .up-sub {
-        display: block;
-        max-width: 340px !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-    }
-
-    /* Catatan admin: ringkas satu baris per bagian (judul & isi). */
-    .app-layout>main>.main-content table:not([class*="fc-"]) .bp-note-stack {
-        min-width: 0 !important;
-        max-width: 280px;
-    }
-
-    .app-layout>main>.main-content table:not([class*="fc-"]) .bp-note-box strong,
-    .app-layout>main>.main-content table:not([class*="fc-"]) .bp-note-box p {
-        display: block;
-        max-width: 100%;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        white-space: nowrap !important;
-    }
-
-    /* Tombol aksi sebaris, tidak boleh turun. */
-    .app-layout>main>.main-content table:not([class*="fc-"]) .bp-action-row,
-    .app-layout>main>.main-content table:not([class*="fc-"]) .user-actions {
-        display: inline-flex !important;
-        flex-wrap: nowrap !important;
-        width: max-content;
-    }
-
-    /* Pengecualian: pesan "data kosong" boleh membungkus & rata tengah agar muat di layar HP. */
-    .app-layout>main>.main-content table:not([class*="fc-"]) td[colspan],
-    .app-layout>main>.main-content table:not([class*="fc-"]) td[colspan] * {
-        white-space: normal !important;
-        overflow-wrap: break-word !important;
-        max-width: none !important;
-        text-overflow: clip !important;
-    }
-
-    .app-layout>main>.main-content table:not([class*="fc-"]) td[colspan] {
-        text-align: center !important;
-    }
-
-    @media (max-width: 768px) {
-
-        /* HP: sel lebih rapat supaya lebih banyak kolom terlihat sebelum perlu digeser. */
-        .app-layout>main>.main-content table:not([class*="fc-"]) th,
-        .app-layout>main>.main-content table:not([class*="fc-"]) td {
-            padding: 10px 12px !important;
-        }
-
-        .app-layout>main>.main-content table:not([class*="fc-"]) .bp-primary,
-        .app-layout>main>.main-content table:not([class*="fc-"]) .bp-sub,
-        .app-layout>main>.main-content table:not([class*="fc-"]) .up-primary,
-        .app-layout>main>.main-content table:not([class*="fc-"]) .up-sub {
-            max-width: 240px !important;
-        }
-
-        .app-layout>main>.main-content table:not([class*="fc-"]) .bp-note-stack {
-            max-width: 210px;
         }
     }
 </style>
