@@ -390,8 +390,8 @@ $pendingBookingsCount = $isAdmin
 
         .sidebar,
         #mainSidebar {
-            width: clamp(168px, 50vw, 200px) !important;
-            min-width: clamp(168px, 50vw, 200px) !important;
+            width: clamp(232px, 78vw, 272px) !important;
+            min-width: clamp(232px, 78vw, 272px) !important;
             top: 0 !important;
             bottom: 0 !important;
             left: 0 !important;
@@ -459,7 +459,7 @@ $pendingBookingsCount = $isAdmin
         }
     }
 
-    /* SIDEBAR HP: lebar setengah layar, teks menu dibungkus (tidak terpotong) */
+    /* SIDEBAR HP: menu tetap satu baris & sejajar (tidak membungkus/ketekuk) */
     @media (max-width: 768px) {
 
         .sidebar .sidebar-brand {
@@ -480,50 +480,60 @@ $pendingBookingsCount = $isAdmin
         .sidebar .brand-text,
         .sidebar .brand-text small,
         .sidebar .nav-caption {
-            white-space: normal !important;
-            overflow: visible !important;
-            text-overflow: clip !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
         }
 
         .sidebar .nav-link,
         .sidebar .nav-dropdown-toggle {
-            gap: 8px !important;
-            padding: 8px 9px !important;
-            font-size: 12px !important;
-            white-space: normal !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            gap: 9px !important;
+            padding: 8px 10px !important;
+            font-size: 12.5px !important;
+            white-space: nowrap !important;
             line-height: 1.25 !important;
         }
 
         .sidebar .nav-link svg,
         .sidebar .nav-dropdown-toggle svg {
-            width: 16px !important;
-            height: 16px !important;
-            min-width: 16px !important;
+            width: 17px !important;
+            height: 17px !important;
+            min-width: 17px !important;
+            flex-shrink: 0 !important;
         }
 
         .sidebar .nav-link span,
         .sidebar .nav-dropdown-toggle span {
             min-width: 0;
             flex: 1 1 auto;
-            overflow: visible !important;
-            text-overflow: clip !important;
-            overflow-wrap: anywhere;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+        }
+
+        .sidebar .nav-dropdown-caret {
+            margin-left: auto !important;
+            flex: 0 0 15px !important;
         }
 
         .sidebar .nav-sublink {
-            white-space: normal !important;
+            flex-wrap: nowrap !important;
+            white-space: nowrap !important;
         }
 
         .sidebar .nav-sublink span {
-            overflow: visible !important;
-            text-overflow: clip !important;
-            overflow-wrap: anywhere;
+            min-width: 0;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
         }
 
         .app-layout.sidebar-closed .sidebar .nav-submenu,
         html.sipadu-sidebar-closed .app-layout .sidebar .nav-submenu {
-            margin-left: 10px !important;
-            width: calc(100% - 10px) !important;
+            margin-left: 16px !important;
+            width: calc(100% - 16px) !important;
         }
     }
 
@@ -532,8 +542,8 @@ $pendingBookingsCount = $isAdmin
 
         .sidebar,
         #mainSidebar {
-            width: clamp(168px, 50vw, 200px) !important;
-            min-width: clamp(168px, 50vw, 200px) !important;
+            width: clamp(232px, 78vw, 272px) !important;
+            min-width: clamp(232px, 78vw, 272px) !important;
             padding: 12px 8px !important;
         }
 
@@ -545,6 +555,171 @@ $pendingBookingsCount = $isAdmin
         .sidebar .nav-dropdown-toggle {
             padding: 7px 9px !important;
             font-size: 12px !important;
+        }
+    }
+
+    /* ============================================================
+       SIDEBAR RESPONSIF: SEMUA MENU SEJAJAR, TIDAK MEMBUNGKUS/KETEKUK
+       ============================================================ */
+
+    /* Anak langsung sidebar tidak boleh ikut mengecil saat layar pendek (menu saling menimpa). */
+    .sidebar>*,
+    #mainSidebar>* {
+        flex-shrink: 0 !important;
+    }
+
+    .sidebar,
+    #mainSidebar {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        scrollbar-width: thin;
+    }
+
+    /* Ruang ikon dipesan dari awal. Sebelum Lucide (CDN) selesai dimuat, <i data-lucide> kosong
+       berukuran 0px sehingga teks menu bergeser/lompat saat ikon muncul. */
+    .sidebar i[data-lucide],
+    .sidebar svg.lucide {
+        display: inline-block !important;
+        width: 17px !important;
+        height: 17px !important;
+        min-width: 17px !important;
+        flex: 0 0 17px !important;
+    }
+
+    .sidebar .nav-sublink i[data-lucide],
+    .sidebar .nav-sublink svg.lucide {
+        width: 15px !important;
+        height: 15px !important;
+        min-width: 15px !important;
+        flex-basis: 15px !important;
+    }
+
+    .sidebar .nav-dropdown-caret,
+    .sidebar i.nav-dropdown-caret,
+    .sidebar svg.nav-dropdown-caret {
+        width: 15px !important;
+        height: 15px !important;
+        min-width: 15px !important;
+        flex: 0 0 15px !important;
+    }
+
+    /* Satu baris per menu: ikon | teks (terpotong …) | badge/caret. */
+    .sidebar .nav-link,
+    .sidebar .nav-dropdown-toggle,
+    .sidebar .nav-sublink {
+        flex-wrap: nowrap !important;
+        white-space: nowrap !important;
+        align-items: center !important;
+    }
+
+    .sidebar .nav-link>span,
+    .sidebar .nav-dropdown-toggle>span,
+    .sidebar .nav-sublink>span {
+        display: block !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+    }
+
+    .sidebar .nav-badge {
+        flex: 0 0 auto !important;
+    }
+
+    /* TABLET (769px - 1024px): sidebar ringkas. Teks disembunyikan dengan transisi lebar/opacity
+       (bukan display:none) agar saat dibuka/ditutup tidak ada teks yang sempat bungkus/melompat. */
+    @media (min-width: 769px) {
+
+        .sidebar .nav-link>span,
+        .sidebar .nav-dropdown-toggle>span,
+        .sidebar .nav-sublink>span,
+        .sidebar .brand-text,
+        .sidebar .nav-dropdown-caret {
+            max-width: 220px;
+            opacity: 1;
+            transition: max-width .24s ease, opacity .16s ease !important;
+        }
+
+        .app-layout.sidebar-closed .sidebar .nav-link>span,
+        .app-layout.sidebar-closed .sidebar .nav-dropdown-toggle>span,
+        .app-layout.sidebar-closed .sidebar .nav-sublink>span,
+        .app-layout.sidebar-closed .sidebar .brand-text,
+        .app-layout.sidebar-closed .sidebar .nav-dropdown-caret,
+        html.sipadu-sidebar-closed .app-layout .sidebar .nav-link>span,
+        html.sipadu-sidebar-closed .app-layout .sidebar .nav-dropdown-toggle>span,
+        html.sipadu-sidebar-closed .app-layout .sidebar .nav-sublink>span,
+        html.sipadu-sidebar-closed .app-layout .sidebar .brand-text,
+        html.sipadu-sidebar-closed .app-layout .sidebar .nav-dropdown-caret {
+            display: block !important;
+            flex: 0 0 0 !important;
+            width: 0 !important;
+            min-width: 0 !important;
+            max-width: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            opacity: 0 !important;
+            overflow: hidden !important;
+            pointer-events: none;
+        }
+
+        .app-layout.sidebar-closed .sidebar .nav-link,
+        .app-layout.sidebar-closed .sidebar .nav-dropdown-toggle,
+        .app-layout.sidebar-closed .sidebar .nav-sublink,
+        html.sipadu-sidebar-closed .app-layout .sidebar .nav-link,
+        html.sipadu-sidebar-closed .app-layout .sidebar .nav-dropdown-toggle,
+        html.sipadu-sidebar-closed .app-layout .sidebar .nav-sublink {
+            gap: 0 !important;
+        }
+
+        .app-layout.sidebar-closed .sidebar .nav-caption,
+        html.sipadu-sidebar-closed .app-layout .sidebar .nav-caption {
+            display: block !important;
+            max-height: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            opacity: 0 !important;
+            overflow: hidden !important;
+        }
+
+        .sidebar .nav-caption {
+            max-height: 32px;
+            transition: max-height .24s ease, opacity .16s ease, padding .24s ease !important;
+        }
+    }
+
+    /* HP & TABLET KECIL (<= 768px): drawer. Pakai tinggi dinamis (dvh) agar tidak terpotong bar browser. */
+    @media (max-width: 768px) {
+
+        .sidebar,
+        #mainSidebar {
+            height: 100vh !important;
+            height: 100dvh !important;
+            max-height: 100vh !important;
+            max-height: 100dvh !important;
+            will-change: transform;
+        }
+
+        .sidebar .nav-link,
+        .sidebar .nav-dropdown-toggle {
+            min-height: 40px !important;
+        }
+
+        /* Pastikan kondisi "ringkas" tidak ikut terbawa ke drawer HP. */
+        .sidebar .nav-link>span,
+        .sidebar .nav-dropdown-toggle>span,
+        .sidebar .nav-sublink>span,
+        .sidebar .brand-text,
+        .sidebar .nav-dropdown-caret,
+        .sidebar .nav-caption {
+            max-width: none !important;
+            max-height: none !important;
+            opacity: 1 !important;
+        }
+
+        .sidebar .nav-dropdown-caret {
+            width: 15px !important;
+            flex: 0 0 15px !important;
         }
     }
 </style>
