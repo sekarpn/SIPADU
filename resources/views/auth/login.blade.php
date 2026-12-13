@@ -368,44 +368,9 @@
         height: 16px;
     }
 
-    .auth-form .remember-row {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between;
-        gap: 10px;
-        margin: 0;
-        color: #35443a;
-        font-size: clamp(12px, 0.92vw, 13px);
-    }
 
-    .auth-form .remember-label {
-        display: inline-flex !important;
-        flex-direction: row !important;
-        align-items: center !important;
-        gap: 8px;
-        margin: 0 !important;
-        font-weight: 500;
-        line-height: 1.2;
-        white-space: nowrap;
-        cursor: pointer;
-        user-select: none;
-    }
 
-    .auth-form .remember-label input[type="checkbox"] {
-        display: inline-block !important;
-        flex-shrink: 0;
-        width: 15px !important;
-        height: 15px !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        accent-color: #2f7d58;
-        cursor: pointer;
-    }
 
-    .auth-form .remember-label span {
-        display: inline-block;
-        line-height: 1.2;
-    }
 
     .btn.wide {
         width: 100%;
@@ -516,9 +481,6 @@
             font-size: clamp(11.5px, 1.35vw, 12.5px);
         }
 
-        .auth-form .remember-row {
-            font-size: clamp(11.5px, 1.35vw, 12.5px);
-        }
 
         .btn.wide {
             font-size: clamp(13.5px, 1.55vw, 14.5px);
@@ -616,9 +578,6 @@
             padding-right: 38px;
         }
 
-        .auth-form .remember-row {
-            font-size: clamp(12px, 3.1vw, 13px);
-        }
 
         .btn.wide {
             font-size: clamp(14px, 3.7vw, 15px);
@@ -687,9 +646,6 @@
             padding-right: 36px;
         }
 
-        .auth-form .remember-row {
-            font-size: 11.5px;
-        }
 
         .btn.wide {
             font-size: 13.5px;
@@ -762,9 +718,6 @@
             padding-right: 36px;
         }
 
-        .auth-form .remember-row {
-            font-size: 11.5px;
-        }
 
         .btn.wide {
             font-size: 13px;
@@ -864,16 +817,6 @@
                         @enderror
                     </div>
 
-                    <div class="remember-row">
-                        <label class="remember-label">
-                            <input
-                                type="checkbox"
-                                name="remember"
-                                value="1"
-                                {{ old('remember') ? 'checked' : '' }}>
-                            <span>Ingat saya</span>
-                        </label>
-                    </div>
 
                     <button type="submit" class="btn wide">Masuk</button>
                 </form>

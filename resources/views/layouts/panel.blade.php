@@ -1564,15 +1564,15 @@
         }
 
         .app-layout>.sidebar {
-            top: 10px !important;
-            bottom: 10px !important;
-            left: 10px !important;
-            height: auto !important;
-            max-height: calc(100dvh - 20px) !important;
+            top: 0 !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            height: 100dvh !important;
+            max-height: 100dvh !important;
             width: clamp(168px, 50vw, 200px) !important;
             min-width: clamp(168px, 50vw, 200px) !important;
-            border-radius: 16px !important;
-            transform: translateX(calc(-100% - 24px)) !important;
+            border-radius: 0 16px 16px 0 !important;
+            transform: translateX(-110%) !important;
             z-index: 1000 !important;
             background: linear-gradient(145deg,
                     rgba(255, 255, 255, .58) 0%,

@@ -392,13 +392,13 @@ $pendingBookingsCount = $isAdmin
         #mainSidebar {
             width: clamp(168px, 50vw, 200px) !important;
             min-width: clamp(168px, 50vw, 200px) !important;
-            top: 10px !important;
-            bottom: 10px !important;
-            left: 10px !important;
-            height: auto !important;
-            max-height: calc(100dvh - 20px) !important;
-            padding: 14px 10px 14px !important;
-            border-radius: 16px !important;
+            top: 0 !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            padding: 14px 10px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+            border-radius: 0 16px 16px 0 !important;
             background: linear-gradient(145deg,
                     rgba(255, 255, 255, .58) 0%,
                     rgba(255, 255, 255, .32) 100%) !important;
@@ -465,7 +465,7 @@ $pendingBookingsCount = $isAdmin
         }
     }
 
-    /* SIDEBAR HP: lebar setengah layar, teks menu dibungkus (tidak terpotong) */
+    /* SIDEBAR HP: lebar setengah layar, teks menu satu baris (tidak ditekuk) */
     @media (max-width: 768px) {
 
         .sidebar .sidebar-brand {
@@ -486,17 +486,18 @@ $pendingBookingsCount = $isAdmin
         .sidebar .brand-text,
         .sidebar .brand-text small,
         .sidebar .nav-caption {
-            white-space: normal !important;
-            overflow: visible !important;
-            text-overflow: clip !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
         }
 
         .sidebar .nav-link,
         .sidebar .nav-dropdown-toggle {
             gap: 8px !important;
             padding: 8px 9px !important;
-            font-size: 12px !important;
-            white-space: normal !important;
+            font-size: 11.5px !important;
+            white-space: nowrap !important;
+            align-items: center !important;
             line-height: 1.25 !important;
         }
 
@@ -511,19 +512,20 @@ $pendingBookingsCount = $isAdmin
         .sidebar .nav-dropdown-toggle span {
             min-width: 0;
             flex: 1 1 auto;
-            overflow: visible !important;
-            text-overflow: clip !important;
-            overflow-wrap: anywhere;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
         }
 
         .sidebar .nav-sublink {
-            white-space: normal !important;
+            white-space: nowrap !important;
+            font-size: 11.5px !important;
         }
 
         .sidebar .nav-sublink span {
-            overflow: visible !important;
-            text-overflow: clip !important;
-            overflow-wrap: anywhere;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
         }
 
         .app-layout.sidebar-closed .sidebar .nav-submenu,
