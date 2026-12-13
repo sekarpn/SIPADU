@@ -351,7 +351,10 @@ class BookingController extends Controller
         $safeName = str_replace(['"', "\r", "\n"], '', $name);
 
         try {
-            return Storage::disk(\App\Support\Media::documentsDisk())->response($path, $safeName, [
+            /** @var FilesystemAdapter $disk */
+            $disk = Storage::disk(\App\Support\Media::documentsDisk());
+
+            return $disk->response($path, $safeName, [
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => 'inline; filename="' . $safeName . '"',
             ]);
@@ -479,9 +482,12 @@ class BookingController extends Controller
         }
 
         $hasSubCode = $this->hasSubmissionCodeColumn();
-        $idAsText = $query->getModel()->getConnection()->getDriverName() === 'pgsql' ? 'CAST(id AS TEXT)' : 'CAST(id AS CHAR(20))';
+        $isPgsql = $query->getModel()->getConnection()->getDriverName() === 'pgsql';
+        $idAsText = $isPgsql ? 'CAST(id AS TEXT)' : 'CAST(id AS CHAR(20))';
+        // Kolom DATE tidak bisa di-LIKE langsung di PostgreSQL ("booking_date"::date like ...), jadi di-cast ke teks dulu.
+        $dateAsText = $isPgsql ? 'CAST(booking_date AS TEXT)' : 'CAST(booking_date AS CHAR(20))';
 
-        return $query->where(function (Builder $q) use ($term, $numericId, $hasSubCode, $idAsText) {
+        return $query->where(function (Builder $q) use ($term, $numericId, $hasSubCode, $idAsText, $dateAsText) {
             if ($numericId !== null) {
                 $q->orWhere('id', $numericId);
             }
@@ -505,7 +511,7 @@ class BookingController extends Controller
                 ->orWhere('applicant_unit', 'like', "%{$term}%")
                 ->orWhere('applicant_position', 'like', "%{$term}%")
                 ->orWhere('admin_note', 'like', "%{$term}%")
-                ->orWhereDate('booking_date', 'like', "%{$term}%")
+                ->orWhereRaw("{$dateAsText} LIKE ?", ["%{$term}%"])
                 ->orWhereHas('user', function (Builder $user) use ($term) {
                     $user->where('name', 'like', "%{$term}%")
                         ->orWhere('email', 'like', "%{$term}%")
@@ -1314,9 +1320,51 @@ class BookingController extends Controller
         return back()->with('success', 'Pengajuan berhasil dibatalkan.');
     }
 
+    /**
+     * Notifikasi / dashboard admin membawa ?booking_id=...&q=KODE. Jika status pengajuan sudah berubah
+     * sejak tautan dibuat, arahkan ke halaman yang benar agar data + kode di kolom pencarian tetap tampil.
+     */
+    private function redirectToCorrectAdminPage(Request $request, bool $expectPending): ?RedirectResponse
+    {
+        if ($request->ajax() || ! $request->filled('booking_id') || ! $request->isMethod('get')) {
+            return null;
+        }
+
+        $target = Booking::find((int) $request->booking_id);
+        if (! $target) {
+            return null;
+        }
+
+        $isPending = strtolower(trim((string) $target->status)) === 'pending';
+        if ($isPending === $expectPending) {
+            return null;
+        }
+
+        $code = $this->formatBookingCode($target);
+
+        if ($isPending) {
+            return redirect()->route('admin.bookings', [
+                'q' => $code,
+                'booking_id' => $target->id,
+            ]);
+        }
+
+        return redirect()->route('admin.reports', array_filter([
+            'q' => $code,
+            'status' => in_array($target->status, ['Disetujui', 'Ditolak', 'Perlu Revisi', 'Dibatalkan'], true)
+                ? $target->status
+                : null,
+            'booking_id' => $target->id,
+        ]));
+    }
+
     public function adminIndex(Request $request)
     {
         Booking::cancelExpiredPendingBookings();
+
+        if ($redirect = $this->redirectToCorrectAdminPage($request, true)) {
+            return $redirect;
+        }
 
         $historyRelation = [
             'histories' => fn($q) => $q->orderBy('created_at', 'asc')->orderBy('id', 'asc'),
@@ -1415,6 +1463,10 @@ class BookingController extends Controller
     public function adminReports(Request $request)
     {
         Booking::cancelExpiredPendingBookings();
+
+        if ($redirect = $this->redirectToCorrectAdminPage($request, false)) {
+            return $redirect;
+        }
 
         $query = $this->applyReportFilters(
             Booking::with([
