@@ -1096,8 +1096,7 @@ $contactIcons = [
         justify-content: center;
         color: var(--lp-green);
         transform: translate3d(0, 0, 0) rotate(0deg);
-        transition: transform .3s cubic-bezier(.22, 1, .36, 1);
-        will-change: transform;
+        transition: transform .28s cubic-bezier(.22, 1, .36, 1);
     }
 
     .faq-pill-symbol svg {
@@ -1109,50 +1108,27 @@ $contactIcons = [
         transform: translate3d(0, 0, 0) rotate(180deg);
     }
 
+    /* Tinggi dianimasikan lewat Web Animations API (px, bukan grid track) agar mulus & tidak patah-patah */
     .faq-pill-reveal {
-        display: grid;
-        grid-template-rows: 0fr;
-        opacity: 0;
+        height: 0;
+        overflow: hidden;
         visibility: hidden;
-        transition:
-            grid-template-rows .3s cubic-bezier(.22, 1, .36, 1),
-            opacity .22s ease,
-            visibility 0s linear .3s;
+        contain: layout style;
     }
 
-    .faq-pill-card.is-pinned .faq-pill-reveal {
-        grid-template-rows: 1fr;
-        opacity: 1;
+    .faq-pill-reveal.is-open {
+        height: auto;
         visibility: visible;
-        transition:
-            grid-template-rows .3s cubic-bezier(.22, 1, .36, 1),
-            opacity .24s ease .03s,
-            visibility 0s linear 0s;
     }
 
     .faq-pill-reveal-inner {
         min-height: 0;
-        overflow: hidden;
     }
 
     .faq-pill-body {
         margin: 0 20px 17px;
         padding-top: 10px;
         border-top: 1px solid rgba(22, 54, 38, .08);
-        opacity: 0;
-        transform: translate3d(0, -6px, 0);
-        will-change: transform, opacity;
-        transition:
-            opacity .2s ease,
-            transform .3s cubic-bezier(.22, 1, .36, 1);
-    }
-
-    .faq-pill-card.is-pinned .faq-pill-body {
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
-        transition:
-            opacity .24s ease .04s,
-            transform .3s cubic-bezier(.22, 1, .36, 1);
     }
 
     .faq-pill-answer {
@@ -1166,8 +1142,6 @@ $contactIcons = [
     @media (prefers-reduced-motion: reduce) {
 
         .lnav-drawer,
-        .faq-pill-reveal,
-        .faq-pill-body,
         .faq-pill-symbol,
         .faq-pill-card {
             transition: none !important;
@@ -1368,19 +1342,27 @@ $contactIcons = [
         color: var(--lp-green);
     }
 
+    /* Logo + tulisan SIPADU sejajar tepat di tengah secara vertikal */
     .footer .brand {
+        display: inline-flex;
+        align-items: center;
         gap: 10px;
-        margin: 0;
-    }
-
-    .footer .brand span {
-        font-size: 18px;
+        margin: 0 0 6px;
         line-height: 1;
     }
 
+    .footer .brand span {
+        display: block;
+        font-size: 18px;
+        line-height: 1;
+        padding-top: 1px;
+    }
+
     .footer .brand img {
+        display: block;
         width: 32px;
         height: 32px;
+        flex-shrink: 0;
     }
 
     .footer-contact-list {
@@ -2032,7 +2014,7 @@ $contactIcons = [
     <footer class="footer">
         <div class="footer-grid">
             <div>
-                <a class="brand" href="{{ route('landing') }}">
+                <a class="brand" href="#top" aria-label="Kembali ke atas">
                     <img src="{{ asset('images/logosipadu.png') }}" alt="Logo SIPADU">
                     <span>SIPADU</span>
                 </a>
@@ -2120,16 +2102,63 @@ $contactIcons = [
             });
         }
 
-        // 2. Single-open FAQ Accordion (Pure CSS grid-template-rows tanpa forced reflow JS)
+        // 2. Single-open FAQ Accordion (animasi tinggi px via Web Animations API, tanpa transisi grid)
         const faqList = document.getElementById('landingFaqList');
         if (faqList) {
             let openCard = null;
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const DURATION = 260;
+            const EASING = 'cubic-bezier(.22, 1, .36, 1)';
+            const running = new WeakMap();
+
+            const animateReveal = (reveal, open) => {
+                const prev = running.get(reveal);
+                const fromHeight = reveal.getBoundingClientRect().height;
+                if (prev) prev.cancel();
+
+                const canAnimate = !reduceMotion && typeof reveal.animate === 'function';
+
+                if (open) {
+                    reveal.classList.add('is-open');
+                    if (!canAnimate) return;
+                    const toHeight = reveal.scrollHeight;
+                    reveal.style.willChange = 'height';
+                    const anim = reveal.animate(
+                        [{ height: fromHeight + 'px' }, { height: toHeight + 'px' }],
+                        { duration: DURATION, easing: EASING }
+                    );
+                    running.set(reveal, anim);
+                    anim.onfinish = () => { reveal.style.willChange = ''; running.delete(reveal); };
+                    anim.oncancel = () => { reveal.style.willChange = ''; };
+                    return;
+                }
+
+                if (!canAnimate || fromHeight === 0) {
+                    reveal.classList.remove('is-open');
+                    return;
+                }
+
+                reveal.style.willChange = 'height';
+                const anim = reveal.animate(
+                    [{ height: fromHeight + 'px' }, { height: '0px' }],
+                    { duration: DURATION, easing: EASING }
+                );
+                running.set(reveal, anim);
+                anim.onfinish = () => {
+                    reveal.classList.remove('is-open');
+                    reveal.style.willChange = '';
+                    running.delete(reveal);
+                };
+                anim.oncancel = () => { reveal.style.willChange = ''; };
+            };
 
             const setCardState = (card, isOpen) => {
                 if (!card) return;
                 card.classList.toggle('is-pinned', isOpen);
                 const header = card.querySelector('.faq-pill-header');
                 header?.setAttribute('aria-expanded', String(isOpen));
+                const reveal = card.querySelector('.faq-pill-reveal');
+                if (reveal) animateReveal(reveal, isOpen);
             };
 
             faqList.addEventListener('click', (e) => {
@@ -2140,16 +2169,11 @@ $contactIcons = [
                 if (!card) return;
 
                 const willOpen = card !== openCard;
-                if (openCard) {
-                    setCardState(openCard, false);
-                }
+                const previous = openCard;
+                openCard = willOpen ? card : null;
 
-                if (willOpen) {
-                    setCardState(card, true);
-                    openCard = card;
-                } else {
-                    openCard = null;
-                }
+                if (previous) setCardState(previous, false);
+                if (willOpen) setCardState(card, true);
             });
         }
 
@@ -2254,7 +2278,32 @@ $contactIcons = [
             });
         });
 
-        window.addEventListener('scroll', updateActiveNav, {
+        // Logo SIPADU (topbar & footer): gulir mulus ke atas tanpa memuat ulang halaman
+        document.querySelectorAll('a.brand[href="#top"]').forEach((brandLink) => {
+            brandLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                closeDrawer();
+                isNavScrolling = true;
+                setActiveNav(null);
+                clearTimeout(navScrollTimer);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+                navScrollTimer = setTimeout(() => {
+                    isNavScrolling = false;
+                    updateActiveNav();
+                }, 900);
+            });
+        });
+
+        let navTicking = false;
+        window.addEventListener('scroll', () => {
+            if (navTicking) return;
+            navTicking = true;
+            requestAnimationFrame(() => {
+                updateActiveNav();
+                navTicking = false;
+            });
+        }, {
             passive: true
         });
         window.addEventListener('resize', updateActiveNav, {

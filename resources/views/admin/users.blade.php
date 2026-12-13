@@ -123,20 +123,20 @@ $hasUsers = $userCollection->count() > 0;
         transition: transform .2s ease;
     }
 
-    .user-switch input:checked+.user-switch-track {
+    .user-switch input:checked + .user-switch-track {
         background: #237c4d;
     }
 
-    .user-switch input:checked+.user-switch-track::before {
+    .user-switch input:checked + .user-switch-track::before {
         transform: translateX(18px);
     }
 
-    .user-switch input:focus-visible+.user-switch-track {
+    .user-switch input:focus-visible + .user-switch-track {
         outline: 3px solid rgba(35, 124, 77, .2);
         outline-offset: 2px;
     }
 
-    .user-switch input:disabled+.user-switch-track {
+    .user-switch input:disabled + .user-switch-track {
         opacity: .55;
         cursor: not-allowed;
     }
@@ -797,21 +797,21 @@ $hasUsers = $userCollection->count() > 0;
     }
 
     .role-pill.mahasiswa {
-        background: #dcfce7;
-        color: #166534;
-        border-color: rgba(22, 163, 74, .22);
+        background: #dbeafe;
+        color: #1d4ed8;
+        border-color: rgba(37, 99, 235, .24);
     }
 
     .role-pill.admin {
-        background: #e0f2fe;
-        color: #075985;
-        border-color: rgba(2, 132, 199, .22);
+        background: #ede9fe;
+        color: #6d28d9;
+        border-color: rgba(124, 58, 237, .24);
     }
 
     .role-pill.pegawai {
-        background: #fef3c7;
-        color: #92400e;
-        border-color: rgba(217, 119, 6, .22);
+        background: #fae8ff;
+        color: #a21caf;
+        border-color: rgba(192, 38, 211, .26);
     }
 
     /* EMPTY STATE & PAGINATION */
@@ -1546,6 +1546,7 @@ $hasUsers = $userCollection->count() > 0;
                         <th>NIM / NIP</th>
                         <th>Role</th>
                         <th>Status Akun</th>
+                        <th>Bergabung</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -1594,6 +1595,14 @@ $hasUsers = $userCollection->count() > 0;
                             <span class="status-pill {{ $isActiveUser ? 'active' : 'inactive' }}">{{ $statusLabel }}</span>
                         </td>
                         <td>
+                            @if($u->created_at)
+                            <span class="up-joined-date">{{ $u->created_at->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}</span>
+                            <span class="up-joined-time">{{ $u->created_at->timezone('Asia/Jakarta')->format('H:i') }} WIB</span>
+                            @else
+                            —
+                            @endif
+                        </td>
+                        <td>
                             <div class="user-actions">
                                 <button
                                     type="button"
@@ -1639,7 +1648,7 @@ $hasUsers = $userCollection->count() > 0;
                     @endforeach
 
                     <tr id="userFilterEmptyRow" class="{{ $hasUsers ? 'is-hidden' : '' }}">
-                        <td colspan="6" class="up-empty-cell">
+                        <td colspan="7" class="up-empty-cell">
                             <div class="up-empty">
                                 <div class="up-empty-icon">
                                     <i data-lucide="inbox"></i>
@@ -1923,6 +1932,10 @@ $hasUsers = $userCollection->count() > 0;
         });
 
         let isUserScrollLocked = false;
+        let prevHtmlOverflow = '';
+        let prevBodyOverflow = '';
+        let prevBodyPaddingRight = '';
+        let compensatedBars = [];
         let lockedWinX = 0;
         let lockedWinY = 0;
         let lockedParents = [];
@@ -1936,7 +1949,10 @@ $hasUsers = $userCollection->count() > 0;
                     parents.push({
                         el: current,
                         top: current.scrollTop,
-                        left: current.scrollLeft
+                        left: current.scrollLeft,
+                        prevOverflowY: current.style.overflowY,
+                        prevPaddingRight: current.style.paddingRight,
+                        sbWidth: Math.max(0, current.offsetWidth - current.clientWidth)
                     });
                 }
                 current = current.parentElement;
@@ -1962,10 +1978,43 @@ $hasUsers = $userCollection->count() > 0;
             lockedWinY = window.scrollY;
             lockedParents = getUserScrollableAncestors(document.querySelector('.user-page'));
 
+            // Sembunyikan scrollbar vertikal utama (seperti halaman lain) dan kompensasi lebarnya
+            // agar konten & topbar tidak bergeser.
+            const winScrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+            prevHtmlOverflow = document.documentElement.style.overflow;
+            prevBodyOverflow = document.body.style.overflow;
+            prevBodyPaddingRight = document.body.style.paddingRight;
+            compensatedBars = [];
+
+            if (winScrollbarWidth > 0) {
+                const bodyPR = parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
+                document.body.style.paddingRight = (bodyPR + winScrollbarWidth) + 'px';
+
+                document.querySelectorAll('header, nav, .topbar, .navbar, .panel-topbar, .app-topbar, [data-topbar]').forEach(function(el) {
+                    if (el.closest('#userDrawerOverlay, #addUserPanel, #detailUserPanel, #editUserPanel')) return;
+                    const st = window.getComputedStyle(el);
+                    if (st.position === 'fixed' || st.position === 'sticky') {
+                        compensatedBars.push({
+                            el: el,
+                            prevPaddingRight: el.style.paddingRight
+                        });
+                        el.style.paddingRight = ((parseFloat(st.paddingRight) || 0) + winScrollbarWidth) + 'px';
+                    }
+                });
+            }
+
+            document.documentElement.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden';
+
             window.addEventListener('scroll', handleLockedUserScroll, {
                 passive: true
             });
             lockedParents.forEach(function(item) {
+                if (item.sbWidth > 0) {
+                    item.el.style.paddingRight = ((parseFloat(window.getComputedStyle(item.el).paddingRight) || 0) + item.sbWidth) + 'px';
+                }
+                item.el.style.overflowY = 'hidden';
+                item.el.scrollTop = item.top;
                 item.el.addEventListener('scroll', handleLockedUserScroll, {
                     passive: true
                 });
@@ -1978,8 +2027,19 @@ $hasUsers = $userCollection->count() > 0;
 
             isUserScrollLocked = false;
             window.removeEventListener('scroll', handleLockedUserScroll);
+
+            document.documentElement.style.overflow = prevHtmlOverflow;
+            document.body.style.overflow = prevBodyOverflow;
+            document.body.style.paddingRight = prevBodyPaddingRight;
+            compensatedBars.forEach(function(bar) {
+                bar.el.style.paddingRight = bar.prevPaddingRight;
+            });
+            compensatedBars = [];
+
             lockedParents.forEach(function(item) {
                 item.el.removeEventListener('scroll', handleLockedUserScroll);
+                item.el.style.overflowY = item.prevOverflowY;
+                item.el.style.paddingRight = item.prevPaddingRight;
             });
             lockedParents = [];
         }
@@ -2071,9 +2131,9 @@ $hasUsers = $userCollection->count() > 0;
                     row.hidden = row.dataset.only !== detailRole;
                 });
                 document.getElementById('detailNimLabel').textContent = detailRole === 'mahasiswa' ? 'NIM' : 'NIP';
-                document.getElementById('detailOrgTitle').textContent = detailRole === 'admin' ?
-                    'Informasi Administrator' :
-                    (detailRole === 'pegawai' ? 'Informasi Kepegawaian' : 'Informasi Akademik');
+                document.getElementById('detailOrgTitle').textContent = detailRole === 'admin'
+                    ? 'Informasi Administrator'
+                    : (detailRole === 'pegawai' ? 'Informasi Kepegawaian' : 'Informasi Akademik');
 
                 const notifEl = document.getElementById('detailUserNotif');
                 notifEl.innerHTML = '';
@@ -2147,9 +2207,9 @@ $hasUsers = $userCollection->count() > 0;
                 editActiveCheckbox.checked = isSelf ? true : data.active !== '0';
                 editActiveCheckbox.disabled = isSelf;
                 if (editStatusHint) {
-                    editStatusHint.textContent = isSelf ?
-                        'Akun yang sedang Anda gunakan tidak dapat dinonaktifkan.' :
-                        defaultStatusHint;
+                    editStatusHint.textContent = isSelf
+                        ? 'Akun yang sedang Anda gunakan tidak dapat dinonaktifkan.'
+                        : defaultStatusHint;
                 }
                 syncEditStatusUI();
             }

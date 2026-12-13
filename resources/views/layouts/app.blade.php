@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="{{ asset('css/sipadu.css') }}">
     <link rel="stylesheet" href="{{ asset('css/sipadu-theme.css') }}">
     <link rel="stylesheet" href="{{ asset('css/sipadu-select.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('css/sipadu-responsive.css') }}?v=1">
 
     <style>
         /* Satu keluarga font untuk seluruh SIPADU: landing, auth, sidebar, topbar, dan konten */
@@ -890,9 +891,9 @@
         })();
     </script>
 
-    {{-- AUTO LOGOUT MAHASISWA & PEGAWAI SAAT TIDAK AKTIF --}}
+    {{-- AUTO LOGOUT SEMUA ROLE (MAHASISWA, PEGAWAI, ADMIN) SAAT TIDAK AKTIF --}}
     @auth
-    @if (in_array(strtolower((string) auth()->user()->role), \App\Http\Middleware\SessionIdleTimeout::ROLES, true) && !session(\App\Http\Middleware\SessionIdleTimeout::REMEMBER_KEY))
+    @if (in_array(strtolower((string) auth()->user()->role), \App\Http\Middleware\SessionIdleTimeout::ROLES, true) && !\App\Http\Middleware\SessionIdleTimeout::isExemptedByRemember(request(), auth()->user()))
     <style>
         .sipadu-idle-banner {
             position: fixed;

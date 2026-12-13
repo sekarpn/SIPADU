@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Logout otomatis untuk mahasiswa & pegawai yang tidak aktif (lupa logout).
+ * Logout otomatis untuk semua pengguna (mahasiswa, pegawai, dan admin) yang tidak aktif (lupa logout).
  *
  * Setiap request menyimpan waktu aktivitas terakhir di session. Jika jeda sejak
  * aktivitas terakhir melebihi config('session.idle_timeout') menit, pengguna
@@ -18,7 +18,19 @@ class SessionIdleTimeout
 {
     public const SESSION_KEY = 'sipadu_last_activity_at';
     public const REMEMBER_KEY = 'sipadu_remembered';
-    public const ROLES = ['mahasiswa', 'pegawai'];
+    public const ROLES = ['mahasiswa', 'pegawai', 'admin'];
+
+    /** Role yang TIDAK boleh dikecualikan dari logout otomatis walau mencentang "Ingat saya". */
+    public const ALWAYS_EXPIRE_ROLES = ['admin'];
+
+    public static function isExemptedByRemember(Request $request, $user): bool
+    {
+        if (!$user || in_array(strtolower((string) $user->role), self::ALWAYS_EXPIRE_ROLES, true)) {
+            return false;
+        }
+
+        return (bool) $request->session()->get(self::REMEMBER_KEY);
+    }
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -30,11 +42,11 @@ class SessionIdleTimeout
 
         // Pengguna yang mencentang "Ingat saya" (atau masuk lewat cookie "Ingat saya") tetap login
         // dan tidak terkena logout otomatis karena tidak aktif.
-        if (Auth::viaRemember()) {
+        if (Auth::viaRemember() && !in_array(strtolower((string) $user->role), self::ALWAYS_EXPIRE_ROLES, true)) {
             $request->session()->put(self::REMEMBER_KEY, true);
         }
 
-        if ($request->session()->get(self::REMEMBER_KEY)) {
+        if (self::isExemptedByRemember($request, $user)) {
             return $this->withNoStoreHeaders($next($request));
         }
 

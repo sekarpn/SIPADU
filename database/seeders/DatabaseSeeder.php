@@ -116,7 +116,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'key' => 'sop',
-                'title' => 'SOP Peminjaman Ruang Auditorium UPN Veteran Jakarta',
+                'title' => 'SOP & FAQ Peminjaman Auditorium UPN Veteran Jakarta',
                 'body' => json_encode([
                     'type' => 'sop',
                     'items' => [

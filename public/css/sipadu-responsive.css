@@ -1,0 +1,103 @@
+/* ==========================================================================
+   SIPADU Responsive Safety Layer
+   Aturan dasar agar semua halaman tetap rapi di semua ukuran layar (desktop,
+   tablet, handphone). Memakai :where() (spesifisitas 0) sehingga CSS khusus
+   tiap halaman tetap diutamakan; lapisan ini hanya menambal yang terlewat.
+   ========================================================================== */
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: clip;
+}
+
+:where(img, video) {
+    max-width: 100%;
+    height: auto;
+}
+
+:where(.main-content) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+}
+
+/* Anak grid/flex boleh mengecil sehingga tidak mendorong halaman melebar */
+:where(.main-content) :where(.grid, [class*="-grid"], [class*="-row"], [class*="-list"], [class*="-card"], [class*="-panel"], [class*="-body"]) {
+    min-width: 0;
+}
+
+:where(h1, h2, h3, h4, p, td, th, label, a, button, li) {
+    overflow-wrap: break-word;
+}
+
+/* Tabel selalu boleh digeser horizontal di dalam pembungkusnya, bukan memperlebar halaman */
+:where(.table-wrap, .table-wrapper, .table-responsive, [class*="table-wrap"], [class*="table-scroll"], [class*="-table-card"]) {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Dialog / modal tidak pernah lebih lebar atau lebih tinggi dari layar */
+:where([role="dialog"], [class*="modal-box"], [class*="modal-card"], [class*="-dialog"]) {
+    max-width: calc(100vw - 20px);
+}
+
+@media (max-width: 768px) {
+
+    /* Bar aksi, toolbar, dan filter turun ke baris berikutnya, bukan terpotong */
+    :where([class*="toolbar"], [class*="-actions"], [class*="-filters"], [class*="filter-bar"], [class*="button-row"], [class*="btn-row"]) {
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+
+    /* Header halaman bertumpuk agar judul dan tombol tidak berdesakan */
+    :where(.main-content) :where([class$="-header"], [class$="-topbar"], [class$="-head"]):not([class*="modal"]):not([class*="drawer"]):not([class*="card"]):not([class*="panel"]) {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    /* Tombol di footer modal/drawer: isi lebar penuh bila sempit */
+    :where([class*="modal-actions"], [class*="dialog-actions"], [class*="form-footer"], [class*="drawer-footer"]) {
+        flex-wrap: wrap;
+    }
+
+    :where([class*="modal-actions"], [class*="dialog-actions"], [class*="form-footer"], [class*="drawer-footer"]) > :where(button, a) {
+        flex: 1 1 130px;
+    }
+
+    /* Panel/chatbot tidak melebihi layar */
+    :where(.sipadu-bot-window) {
+        max-width: calc(100vw - 24px);
+        max-height: calc(100dvh - 110px);
+    }
+
+    /* Tabel di dalam konten tetap bisa digeser jika pembungkusnya tidak ada */
+    :where(.main-content) > :where(table),
+    :where(.main-content) > :where(div, section) > :where(table) {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Teks panjang (nama kegiatan, email) tidak menembus kartu */
+    :where(.main-content) :where([class*="title"], [class*="name"], [class*="email"], [class*="subtitle"]) {
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 480px) {
+    :where(.main-content) {
+        padding-left: max(12px, env(safe-area-inset-left, 0px));
+        padding-right: max(12px, env(safe-area-inset-right, 0px));
+    }
+}
+
+/* Layar pendek / landscape HP: modal & drawer bisa di-scroll */
+@media (max-height: 520px) {
+    :where([role="dialog"], [class*="modal-box"], [class*="modal-card"], [class*="-dialog"]) {
+        max-height: calc(100dvh - 16px);
+        overflow-y: auto;
+    }
+}

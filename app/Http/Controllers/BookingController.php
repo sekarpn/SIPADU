@@ -479,9 +479,8 @@ class BookingController extends Controller
         }
 
         $hasSubCode = $this->hasSubmissionCodeColumn();
-        $driver = $query->getModel()->getConnection()->getDriverName();
-        $idAsText = $driver === 'pgsql' ? 'CAST(id AS TEXT)' : 'CAST(id AS CHAR(20))';
-        // PostgreSQL tidak mendukung LIKE langsung pada kolom bertipe DATE.
+        $idAsText = $query->getModel()->getConnection()->getDriverName() === 'pgsql' ? 'CAST(id AS TEXT)' : 'CAST(id AS CHAR(20))';
+
         return $query->where(function (Builder $q) use ($term, $numericId, $hasSubCode, $idAsText) {
             if ($numericId !== null) {
                 $q->orWhere('id', $numericId);
@@ -506,7 +505,7 @@ class BookingController extends Controller
                 ->orWhere('applicant_unit', 'like', "%{$term}%")
                 ->orWhere('applicant_position', 'like', "%{$term}%")
                 ->orWhere('admin_note', 'like', "%{$term}%")
-                // Tanggal dicari melalui filter tanggal khusus, bukan LIKE pada kolom DATE.
+                ->orWhereDate('booking_date', 'like', "%{$term}%")
                 ->orWhereHas('user', function (Builder $user) use ($term) {
                     $user->where('name', 'like', "%{$term}%")
                         ->orWhere('email', 'like', "%{$term}%")

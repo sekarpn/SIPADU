@@ -214,17 +214,23 @@
     color: #065f46;
     border: 1px solid #34d399;
 }
+.role-pill.mahasiswa {
+    background: #dbeafe;
+    color: #1d4ed8;
+    border-color: rgba(37, 99, 235, .24);
+}
+
 
 .role-pill.admin {
     background: #ede9fe;
-    color: #5b21b6;
-    border: 1px solid #c4b5fd;
+    color: #6d28d9;
+    border: 1px solid rgba(124, 58, 237, .24);
 }
 
 .role-pill.pegawai {
-    background: #dbeafe;
-    color: #1e40af;
-    border: 1px solid #93c5fd;
+    background: #fae8ff;
+    color: #a21caf;
+    border: 1px solid rgba(192, 38, 211, .26);
 }
 
 /* FORM GRID & GLASS INPUTS */

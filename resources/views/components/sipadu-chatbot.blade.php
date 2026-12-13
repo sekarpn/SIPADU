@@ -973,27 +973,26 @@
             handleEl.addEventListener('pointercancel', finishDrag);
         }
 
-        /* Layar kecil: ketukan pertama memunculkan "Tanya Sipadu", ketukan kedua membuka chat. */
+        /* Layar kecil: satu ketukan langsung membuka panel chat, dan tulisan "Tanya Sipadu"
+           tampil selama panel terbuka (hilang lagi saat panel ditutup). */
         const smallScreen = window.matchMedia('(max-width: 768px)');
-        let collapseTimer = null;
 
         function setLauncherExpanded(expanded) {
-            clearTimeout(collapseTimer);
             launcher.classList.toggle('is-expanded', expanded);
             if (dock.style.left) snapDockToEdge(false);
-            if (expanded) collapseTimer = setTimeout(() => setLauncherExpanded(false), 5000);
         }
 
-        document.addEventListener('pointerdown', e => {
-            if (launcher.classList.contains('is-expanded') && !dock.contains(e.target)) setLauncherExpanded(false);
-        });
+        function syncLauncherLabel() {
+            setLauncherExpanded(smallScreen.matches && win.classList.contains('is-open'));
+        }
+
+        // Label mengikuti status panel apa pun cara bukanya (ketuk robot, tombol tutup, dll.)
+        new MutationObserver(syncLauncherLabel).observe(win, { attributes: true, attributeFilter: ['class'] });
+        if (smallScreen.addEventListener) smallScreen.addEventListener('change', syncLauncherLabel);
+
+        syncLauncherLabel();
 
         attachDockDrag(launcher, () => {
-            if (smallScreen.matches && !win.classList.contains('is-open') && !launcher.classList.contains('is-expanded')) {
-                setLauncherExpanded(true);
-                return;
-            }
-            if (launcher.classList.contains('is-expanded')) setLauncherExpanded(false);
             toggleChat();
         });
         attachDockDrag(headerHandle, null);

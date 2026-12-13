@@ -666,20 +666,19 @@ return $endDateTime->gt($nowJakarta);
 
     /* KARTU PEMINJAMAN MENDATANG */
     .upcoming-card {
+        text-decoration: none;
+        color: #163626;
+        max-width: 100%;
         display: flex;
         align-items: stretch;
-        gap: 14px;
-        min-width: 0;
-        max-width: 100%;
-        padding: 14px 17px;
+        gap: clamp(9px, 1.2vw, 12px);
+        padding: clamp(10px, 1.2vw, 13px) clamp(11px, 1.4vw, 14px);
         border-radius: 14px;
         background: rgba(255, 255, 255, 0.9);
         border: 1px solid rgba(22, 54, 38, 0.09);
         box-shadow: 0 2px 8px rgba(22, 54, 38, 0.03);
-        min-height: 0;
-        text-decoration: none;
-        color: #163626;
         transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+        min-width: 0;
     }
 
     .upcoming-card:hover {
@@ -691,9 +690,9 @@ return $endDateTime->gt($nowJakarta);
 
     .upcoming-date-box {
         flex-shrink: 0;
-        width: 62px;
-        min-height: 64px;
-        border-radius: 12px;
+        width: 54px;
+        min-height: 58px;
+        border-radius: 11px;
         background: linear-gradient(145deg, #eaf5ed 0%, #dff0e5 100%);
         border: 1px solid rgba(35, 124, 77, 0.22);
         display: flex;
@@ -701,11 +700,11 @@ return $endDateTime->gt($nowJakarta);
         align-items: center;
         justify-content: center;
         text-align: center;
-        padding: 6px 4px;
+        padding: 5px 4px;
     }
 
     .upcoming-date-day {
-        font-size: 19px;
+        font-size: 18px;
         font-weight: 800;
         line-height: 1.05;
         color: #163626;
@@ -713,11 +712,11 @@ return $endDateTime->gt($nowJakarta);
     }
 
     .upcoming-date-month {
-        font-size: 9.5px;
+        font-size: 9px;
         font-weight: 800;
         letter-spacing: 0.04em;
         color: #1f7a49;
-        margin-top: 3px;
+        margin-top: 2px;
         text-transform: uppercase;
     }
 
@@ -733,9 +732,8 @@ return $endDateTime->gt($nowJakarta);
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 10px;
-        margin-bottom: 8px;
-        min-width: 0;
+        gap: 6px 8px;
+        margin-bottom: 6px;
     }
 
     .upcoming-heading {
@@ -745,11 +743,9 @@ return $endDateTime->gt($nowJakarta);
 
     .upcoming-title {
         margin: 0;
-        font-size: 14.5px;
+        font-size: 14px;
         font-weight: 800;
         color: #163626;
-        line-height: 1.35;
-        letter-spacing: -0.015em;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -761,27 +757,27 @@ return $endDateTime->gt($nowJakarta);
     }
 
     .upcoming-sub {
-        margin: 4px 0 0;
-        font-size: 12px;
+        margin: 2px 0 0;
+        font-size: 11.5px;
         color: #5c7265;
         display: flex;
         align-items: center;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 4px 6px;
         min-width: 0;
     }
 
     .upcoming-sub-item {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
+        gap: 4px;
         min-width: 0;
         max-width: 100%;
     }
 
     .upcoming-sub-item svg {
-        width: 13px;
-        height: 13px;
+        width: 12.5px;
+        height: 12.5px;
         color: #237c4d;
         flex-shrink: 0;
     }
@@ -811,13 +807,11 @@ return $endDateTime->gt($nowJakarta);
         flex-shrink: 0;
         display: inline-flex;
         align-items: center;
-        justify-content: center;
         gap: 5px;
-        padding: 4px 11px;
+        padding: 3px 9px;
         border-radius: 999px;
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 700;
-        line-height: 1.2;
         white-space: nowrap;
     }
 
@@ -833,7 +827,6 @@ return $endDateTime->gt($nowJakarta);
         height: 6px;
         border-radius: 50%;
         background: #237c4d;
-        flex-shrink: 0;
     }
 
     .upcoming-status-pill.is-upcoming {
@@ -846,27 +839,25 @@ return $endDateTime->gt($nowJakarta);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 10px;
-        padding-top: 9px;
+        gap: 5px 10px;
+        padding-top: 6px;
         border-top: 1px solid rgba(22, 54, 38, 0.06);
-        min-width: 0;
+        flex-wrap: wrap;
     }
 
     .upcoming-meta-item {
         display: inline-flex;
         align-items: center;
-        gap: 7px;
-        font-size: 12px;
+        gap: 5px;
+        font-size: 11.5px;
         font-weight: 500;
         color: #3d5446;
         min-width: 0;
-        max-width: 100%;
     }
 
     .upcoming-meta-item svg {
-        width: 14px;
-        height: 14px;
+        width: 13px;
+        height: 13px;
         color: #6b8274;
         flex-shrink: 0;
     }
@@ -942,18 +933,19 @@ return $endDateTime->gt($nowJakarta);
             max-height: 380px;
         }
 
-        .proto-card,
-        .upcoming-card {
+        .proto-card {
             padding: 13px 14px;
         }
 
         .upcoming-card {
-            gap: 10px;
+            padding: 10px 11px;
+            gap: 9px;
+            border-radius: 12px;
         }
 
         .upcoming-date-box {
-            width: 54px;
-            min-height: 56px;
+            width: 48px;
+            min-height: 52px;
             border-radius: 10px;
         }
 
@@ -966,11 +958,20 @@ return $endDateTime->gt($nowJakarta);
         }
 
         .upcoming-card-top {
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             gap: 6px;
+            margin-bottom: 5px;
         }
 
-        .upcoming-schedule-bar,
+        .upcoming-schedule-bar {
+            flex-direction: row;
+            align-items: center;
+            justify-content: flex-start;
+            flex-wrap: wrap;
+            gap: 3px 10px;
+            padding-top: 5px;
+        }
+
         .proto-schedule-bar {
             flex-direction: column;
             align-items: flex-start;
@@ -1196,7 +1197,7 @@ return $endDateTime->gt($nowJakarta);
                 $bVenue = optional($b->auditorium)->name ?? $b->event_name;
                 $hasDistinctEvent = !empty(optional($b->auditorium)->name) && !empty($b->event_name);
                 @endphp
-                <a href="{{ route('admin.bookings', ['q' => 'SPD-' . str_pad((string) $b->id, 4, '0', STR_PAD_LEFT), 'booking_id' => $b->id, 'open' => $b->id]) }}" class="proto-card">
+                <a href="{{ route('admin.bookings', ['q' => 'SPD-' . str_pad((int) $b->id, 4, '0', STR_PAD_LEFT), 'booking_id' => $b->id, 'open' => $b->id]) }}" class="proto-card">
                     <div class="proto-card-top">
                         <div class="proto-card-heading">
                             <h3 class="proto-card-title">{{ $bVenue }}</h3>
@@ -1282,11 +1283,11 @@ return $endDateTime->gt($nowJakarta);
 
                     $venueName = optional($u->auditorium)->name ?? $u->event_name ?? 'Auditorium';
                     $eventName = trim((string) ($u->event_name ?? ''));
-                    $hasUpcomingEventName = $eventName !== '';
+                    $hasUpcomingEventName = $eventName !== '' && strcasecmp($eventName, (string) $venueName) !== 0;
                     $organizerName = trim((string) ($u->organization ?? $u->organizer ?? optional($u->user)->name ?? ''));
                     @endphp
 
-                    <a href="{{ route('admin.reports', ['status' => 'Disetujui', 'q' => 'SPD-' . str_pad((string) $u->id, 4, '0', STR_PAD_LEFT), 'booking_id' => $u->id, 'open' => $u->id]) }}"
+                    <a href="{{ route('admin.reports', ['q' => 'SPD-' . str_pad((int) $u->id, 4, '0', STR_PAD_LEFT), 'status' => 'Disetujui', 'booking_id' => $u->id, 'open' => $u->id]) }}"
                         class="upcoming-card"
                         data-end-ts="{{ $endTimestampMs }}">
                         <div class="upcoming-date-box">
