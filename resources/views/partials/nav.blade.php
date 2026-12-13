@@ -390,8 +390,9 @@ $pendingBookingsCount = $isAdmin
 
         .sidebar,
         #mainSidebar {
-            width: clamp(168px, 50vw, 200px) !important;
+            width: max-content !important;
             min-width: clamp(168px, 50vw, 200px) !important;
+            max-width: calc(100vw - 40px) !important;
             top: 0 !important;
             bottom: 0 !important;
             left: 0 !important;
@@ -465,7 +466,7 @@ $pendingBookingsCount = $isAdmin
         }
     }
 
-    /* SIDEBAR HP: lebar setengah layar, teks menu satu baris (tidak ditekuk) */
+    /* SIDEBAR HP: lebar menyesuaikan isi, teks menu selalu satu baris & tidak terpotong */
     @media (max-width: 768px) {
 
         .sidebar .sidebar-brand {
@@ -487,15 +488,15 @@ $pendingBookingsCount = $isAdmin
         .sidebar .brand-text small,
         .sidebar .nav-caption {
             white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
         }
 
         .sidebar .nav-link,
         .sidebar .nav-dropdown-toggle {
             gap: 8px !important;
             padding: 8px 9px !important;
-            font-size: 11.5px !important;
+            font-size: clamp(11px, 3.1vw, 12px) !important;
             white-space: nowrap !important;
             align-items: center !important;
             line-height: 1.25 !important;
@@ -513,19 +514,21 @@ $pendingBookingsCount = $isAdmin
             min-width: 0;
             flex: 1 1 auto;
             white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            overflow-wrap: normal !important;
         }
 
         .sidebar .nav-sublink {
             white-space: nowrap !important;
-            font-size: 11.5px !important;
+            font-size: clamp(11px, 3.1vw, 12px) !important;
         }
 
         .sidebar .nav-sublink span {
             white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            overflow-wrap: normal !important;
         }
 
         .app-layout.sidebar-closed .sidebar .nav-submenu,
@@ -540,8 +543,9 @@ $pendingBookingsCount = $isAdmin
 
         .sidebar,
         #mainSidebar {
-            width: clamp(168px, 50vw, 200px) !important;
+            width: max-content !important;
             min-width: clamp(168px, 50vw, 200px) !important;
+            max-width: calc(100vw - 40px) !important;
             padding: 12px 8px !important;
         }
 

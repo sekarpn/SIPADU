@@ -1569,8 +1569,9 @@
             left: 0 !important;
             height: 100dvh !important;
             max-height: 100dvh !important;
-            width: clamp(168px, 50vw, 200px) !important;
+            width: max-content !important;
             min-width: clamp(168px, 50vw, 200px) !important;
+            max-width: calc(100vw - 40px) !important;
             border-radius: 0 16px 16px 0 !important;
             transform: translateX(-110%) !important;
             z-index: 1000 !important;
