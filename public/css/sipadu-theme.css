@@ -19,6 +19,18 @@
     --status-warn-text: #92400e;
     --status-err-bg: #fee2e2;
     --status-err-text: #b91c1c;
+
+    /* Warna role: tiga warna berbeda (ungu, biru, oranye) agar mudah dibedakan.
+       Dipakai di seluruh halaman yang menampilkan role. */
+    --role-admin-bg: #ede9fe;
+    --role-admin-text: #5b21b6;
+    --role-admin-border: rgba(124, 58, 237, .34);
+    --role-mahasiswa-bg: #dbeafe;
+    --role-mahasiswa-text: #1d4ed8;
+    --role-mahasiswa-border: rgba(37, 99, 235, .32);
+    --role-pegawai-bg: #ffedd5;
+    --role-pegawai-text: #c2410c;
+    --role-pegawai-border: rgba(234, 88, 12, .36);
 }
 
 * {
@@ -471,4 +483,38 @@ label {
     table th {
         white-space: nowrap;
     }
+}
+
+/* ===== Warna role (dipakai bersama) ===== */
+.role-pill.admin,
+.settings-role-badge.is-admin {
+    background: var(--role-admin-bg);
+    color: var(--role-admin-text);
+    border-color: var(--role-admin-border);
+}
+
+.role-pill.mahasiswa,
+.settings-role-badge.is-mahasiswa {
+    background: var(--role-mahasiswa-bg);
+    color: var(--role-mahasiswa-text);
+    border-color: var(--role-mahasiswa-border);
+}
+
+.role-pill.pegawai,
+.settings-role-badge.is-pegawai {
+    background: var(--role-pegawai-bg);
+    color: var(--role-pegawai-text);
+    border-color: var(--role-pegawai-border);
+}
+
+.topbar-role.is-admin {
+    color: var(--role-admin-text);
+}
+
+.topbar-role.is-mahasiswa {
+    color: var(--role-mahasiswa-text);
+}
+
+.topbar-role.is-pegawai {
+    color: var(--role-pegawai-text);
 }

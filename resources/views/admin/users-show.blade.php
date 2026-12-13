@@ -115,27 +115,28 @@
             padding: 5px 11px;
             font-size: 11px;
             font-weight: 800;
-            background: #bbf7d0;
-            color: #065f46;
-            border: 1px solid #34d399;
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
         }
 
+        /* Warna per role: lihat variabel --role-* di public/css/sipadu-theme.css */
         .role-pill.mahasiswa {
-            background: #dbeafe;
-            color: #1d4ed8;
-            border: 1px solid rgba(37, 99, 235, .24);
+            background: var(--role-mahasiswa-bg);
+            color: var(--role-mahasiswa-text);
+            border-color: var(--role-mahasiswa-border);
         }
 
         .role-pill.admin {
-            background: #ede9fe;
-            color: #6d28d9;
-            border: 1px solid rgba(124, 58, 237, .24);
+            background: var(--role-admin-bg);
+            color: var(--role-admin-text);
+            border-color: var(--role-admin-border);
         }
 
         .role-pill.pegawai {
-            background: #fae8ff;
-            color: #a21caf;
-            border: 1px solid rgba(192, 38, 211, .26);
+            background: var(--role-pegawai-bg);
+            color: var(--role-pegawai-text);
+            border-color: var(--role-pegawai-border);
         }
 
         .user-actions {

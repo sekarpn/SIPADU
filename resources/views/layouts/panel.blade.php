@@ -821,6 +821,10 @@
         color: #64786c;
     }
 
+    .topbar-user-info small.topbar-role {
+        font-weight: 700;
+    }
+
     .topbar-avatar {
         width: 36px;
         height: 36px;
@@ -2267,7 +2271,7 @@
                         title="Menu Akun ({{ $topbarName }})">
                         <span class="topbar-user-info">
                             <strong>{{ $topbarName }}</strong>
-                            <small>
+                            <small class="topbar-role is-{{ $topbarRole === 'admin' ? 'admin' : ($topbarRole === 'pegawai' ? 'pegawai' : 'mahasiswa') }}">
                                 {{ $topbarRole === 'admin' ? 'Administrator' : ($topbarRole === 'pegawai' ? 'Dosen & Tendik' : 'Mahasiswa') }}
                             </small>
                         </span>

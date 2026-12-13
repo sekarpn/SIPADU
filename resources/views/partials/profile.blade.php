@@ -1643,7 +1643,7 @@ $activeTab = 'profil';
                                 <p class="meta-email">{{ $userEmail }}</p>
 
                                 <div class="settings-identity-badges">
-                                    <span class="settings-role-badge">
+                                    <span class="settings-role-badge is-{{ $isAdmin ? 'admin' : ($isEmployee ? 'pegawai' : 'mahasiswa') }}">
                                         {{ $roleBadgeLabel }}
                                     </span>
                                     <button type="button"

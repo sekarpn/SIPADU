@@ -165,10 +165,20 @@ class AppServiceProvider extends ServiceProvider
                         'title' => "Pengajuan Baru ({$code})",
                         'message' => "{$eventName} · {$auditoriumName} · {$eventDate}",
                         'time' => $submittedAt,
-                        'url' => route('admin.bookings', [
-                            'booking_id' => $booking->id,
-                            'q' => $code,
-                        ]),
+                        // Pending -> Kelola Pengajuan; status lain (Disetujui/Ditolak/Perlu Revisi/Dibatalkan) -> Laporan.
+                        // Kode pengajuan otomatis terisi di kolom pencarian.
+                        'url' => strtolower(trim($currentStatus)) === 'pending'
+                            ? route('admin.bookings', [
+                                'q' => $code,
+                                'booking_id' => $booking->id,
+                            ])
+                            : route('admin.reports', array_filter([
+                                'q' => $code,
+                                'status' => in_array($currentStatus, ['Disetujui', 'Ditolak', 'Perlu Revisi', 'Dibatalkan'], true)
+                                    ? $currentStatus
+                                    : null,
+                                'booking_id' => $booking->id,
+                            ])),
                         'is_read' => in_array($notifId, $readIds, true),
                     ];
 

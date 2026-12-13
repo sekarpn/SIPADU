@@ -691,7 +691,7 @@ $hasUsers = $userCollection->count() > 0;
         width: 100%;
         border-collapse: collapse;
         table-layout: fixed;
-        min-width: 1080px;
+        min-width: 960px;
         font-size: 13px;
     }
 
@@ -786,9 +786,9 @@ $hasUsers = $userCollection->count() > 0;
         font-size: 11px;
         font-weight: 700;
         line-height: 1.25;
-        background: #dcfce7;
-        color: #166534;
-        border: 1px solid rgba(22, 163, 74, .22);
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid #cbd5e1;
         white-space: nowrap;
         flex-shrink: 0;
         max-width: none;
@@ -796,22 +796,23 @@ $hasUsers = $userCollection->count() > 0;
         text-overflow: clip;
     }
 
+    /* Warna per role: lihat variabel --role-* di public/css/sipadu-theme.css */
     .role-pill.mahasiswa {
-        background: #dbeafe;
-        color: #1d4ed8;
-        border-color: rgba(37, 99, 235, .24);
+        background: var(--role-mahasiswa-bg);
+        color: var(--role-mahasiswa-text);
+        border-color: var(--role-mahasiswa-border);
     }
 
     .role-pill.admin {
-        background: #ede9fe;
-        color: #6d28d9;
-        border-color: rgba(124, 58, 237, .24);
+        background: var(--role-admin-bg);
+        color: var(--role-admin-text);
+        border-color: var(--role-admin-border);
     }
 
     .role-pill.pegawai {
-        background: #fae8ff;
-        color: #a21caf;
-        border-color: rgba(192, 38, 211, .26);
+        background: var(--role-pegawai-bg);
+        color: var(--role-pegawai-text);
+        border-color: var(--role-pegawai-border);
     }
 
     /* EMPTY STATE & PAGINATION */
@@ -1209,10 +1210,6 @@ $hasUsers = $userCollection->count() > 0;
         color: #7a8c82;
     }
 
-    .user-page .up-joined-date {
-        display: block;
-    }
-
     .user-page .up-joined-time {
         display: block;
         margin-top: 2px;
@@ -1546,7 +1543,6 @@ $hasUsers = $userCollection->count() > 0;
                         <th>NIM / NIP</th>
                         <th>Role</th>
                         <th>Status Akun</th>
-                        <th>Bergabung</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -1595,14 +1591,6 @@ $hasUsers = $userCollection->count() > 0;
                             <span class="status-pill {{ $isActiveUser ? 'active' : 'inactive' }}">{{ $statusLabel }}</span>
                         </td>
                         <td>
-                            @if($u->created_at)
-                            <span class="up-joined-date">{{ $u->created_at->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}</span>
-                            <span class="up-joined-time">{{ $u->created_at->timezone('Asia/Jakarta')->format('H:i') }} WIB</span>
-                            @else
-                            —
-                            @endif
-                        </td>
-                        <td>
                             <div class="user-actions">
                                 <button
                                     type="button"
@@ -1648,7 +1636,7 @@ $hasUsers = $userCollection->count() > 0;
                     @endforeach
 
                     <tr id="userFilterEmptyRow" class="{{ $hasUsers ? 'is-hidden' : '' }}">
-                        <td colspan="7" class="up-empty-cell">
+                        <td colspan="6" class="up-empty-cell">
                             <div class="up-empty">
                                 <div class="up-empty-icon">
                                     <i data-lucide="inbox"></i>
