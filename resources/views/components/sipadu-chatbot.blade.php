@@ -695,12 +695,12 @@
         white-space: nowrap;
     }
 
-    /* LAYAR KECIL: hanya robot; teks muncul (melebar halus) setelah diketuk */
+    /* LAYAR KECIL: hanya robot; teks "Tanya Sipadu" melebar halus saat panel terbuka.
+       Panel chat TETAP seperti versi awal (ikut alur dock, bisa digeser lewat header). */
     @media (max-width: 768px) {
         .sipadu-bot-launcher {
             position: relative;
             z-index: 2;
-            /* tombol tetap di atas panel chat */
             -webkit-tap-highlight-color: transparent;
         }
 
@@ -718,58 +718,9 @@
             padding: 0 14px 0 10px;
             opacity: 1;
         }
-
-        /* PANEL CHAT = bottom sheet. Ia keluar dari alur dock (position: fixed) sehingga tombol robot
-           tidak bergeser/melompat saat panel dibuka. Panel selalu ter-render lalu di-fade & di-slide
-           (bukan display:none -> flex) supaya animasinya mulus, baik saat dibuka maupun ditutup. */
-        .sipadu-bot-window,
-        .sipadu-bot-window.is-open {
-            display: flex;
-            position: fixed;
-            left: 16px;
-            right: 16px;
-            top: auto;
-            bottom: calc(env(safe-area-inset-bottom, 0px) + 88px);
-            width: auto;
-            max-width: 420px;
-            margin-left: auto;
-            margin-right: auto;
-            height: min(500px, calc(100vh - 116px));
-            height: min(500px, calc(100dvh - 116px - env(safe-area-inset-bottom, 0px)));
-            max-height: none;
-            animation: none;
-            transform-origin: bottom center;
-            will-change: transform, opacity;
-        }
-
-        .sipadu-bot-window {
-            visibility: hidden;
-            opacity: 0;
-            pointer-events: none;
-            transform: translateY(28px) scale(.97);
-            transition:
-                opacity .2s ease,
-                transform .3s cubic-bezier(0.22, 1, 0.36, 1),
-                visibility 0s linear .3s;
-        }
-
-        .sipadu-bot-window.is-open {
-            visibility: visible;
-            opacity: 1;
-            pointer-events: auto;
-            transform: translateY(0) scale(1);
-            transition-delay: 0s;
-        }
-
-        /* Di layar kecil panel tidak digeser; hanya tombol robot yang bisa diseret. */
-        .sipadu-bot-header {
-            cursor: default;
-        }
     }
 
     @media (prefers-reduced-motion: reduce) {
-
-        .sipadu-bot-window,
         .sipadu-bot-launcher-label {
             transition: none !important;
         }
@@ -783,6 +734,10 @@
 
         .sipadu-bot-launcher {
             padding: 5px;
+        }
+
+        .sipadu-bot-window {
+            width: calc(100vw - 32px);
         }
     }
 </style>
@@ -985,8 +940,6 @@
             handleEl.addEventListener('pointerdown', function(e) {
                 if (e.button !== 0 && e.pointerType === 'mouse') return;
                 if (e.target.closest('button, a, input') && handleEl !== launcher) return;
-                // Layar kecil: panel berupa bottom sheet tetap, header tidak untuk menyeret.
-                if (handleEl === headerHandle && smallScreen.matches) return;
 
                 isPointerDown = true;
                 hasMoved = false;
@@ -1398,8 +1351,8 @@
             win.classList.toggle('is-open', shouldOpen);
             sessionStorage.setItem(STORAGE_KEY_OPEN, shouldOpen ? '1' : '0');
 
-            // Layar kecil: panel position:fixed, tinggi dock tidak berubah -> tidak perlu menggeser dock.
-            if (dock.style.left && !smallScreen.matches) {
+            // Panel ikut alur dock (semua ukuran layar): geser dock agar tombol robot tetap di tempatnya.
+            if (dock.style.left) {
                 const newLauncherRect = launcher.getBoundingClientRect();
                 const deltaY = prevLauncherRect.top - newLauncherRect.top;
                 const currentTop = parseFloat(dock.style.top || '0') + deltaY;
@@ -1415,11 +1368,9 @@
                         message: 'halo'
                     });
                 }
-                // Layar kecil: tunggu animasi panel selesai sebelum fokus, agar keyboard tidak
-                // muncul di tengah animasi dan membuat layar tersentak.
                 setTimeout(() => input.focus({
                     preventScroll: true
-                }), smallScreen.matches ? 340 : 180);
+                }), 180);
             }
         }
 
@@ -1433,13 +1384,7 @@
         applySavedDockState();
 
         if (sessionStorage.getItem(STORAGE_KEY_OPEN) === '1') {
-            // Pulihkan status terbuka tanpa animasi (transisi hanya untuk ketukan pengguna).
-            win.style.transition = 'none';
             win.classList.add('is-open');
-            void win.offsetWidth;
-            requestAnimationFrame(() => {
-                win.style.transition = '';
-            });
             if (dock.style.left) {
                 snapDockToEdge(false);
             }
